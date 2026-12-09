@@ -1,0 +1,12 @@
+{
+  "name": "minh-tran-word-hunter",
+  "version": "4.0.0",
+  "private": true,
+  "scripts": {
+    "check": "node --check public/app.js && node --check netlify/functions/api.js",
+    "test": "node tests/backend-smoke.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
