@@ -64,3 +64,5 @@ aside{background:linear-gradient(165deg,#16366e 0%,#254da4 64%,#423d99 100%)}
 
 /* V4: student practice chooser */
 .practice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 20px}.practice-grid .mode{min-height:82px;text-align:left;line-height:1.4;border:2px solid transparent}.practice-grid .mode p{margin:5px 0 0;font-size:12px}.practice-grid .practice-mixed{background:#e0eaff;color:#294791}.practice-grid .practice-synonym{background:#d7f5f1;color:#17635b}.practice-grid .practice-antonym{background:#ffe5d7;color:#8d4726}.practice-grid .practice-paraphrase{background:#e9ddff;color:#5e3795}.practice-grid .mode.active{border-color:currentColor;box-shadow:0 3px 0 currentColor}.practice-grid .mode:focus-visible{outline:3px solid #4978e4;outline-offset:3px}@media(max-width:480px){.practice-grid{grid-template-columns:1fr}}
+
+.bubble.pending { outline: 3px solid currentColor; cursor: progress; }
