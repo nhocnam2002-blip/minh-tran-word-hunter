@@ -6,13 +6,16 @@ const {handler}=require('../netlify/functions/api');let token;async function cal
 (async()=>{assert.equal((await call('config')).online,true);await call('load',{},false,401);token=(await call('login',{key:'test-teacher'})).token;const initial=await call('load',{},true);assert.equal(initial.handbook.bank.length,60);assert.equal(initial.handbook.sources.length,1);const question={id:'q',type:'synonym',prompt:'Large',context:'A large amount',options:[{id:'a',text:'Big',correct:true,explanation:'Same meaning'},{id:'b',text:'Tiny',correct:false,trap:'Opposite',explanation:'Opposite'},{id:'c',text:'Brief',correct:false,trap:'Related',explanation:'Duration'}],explanation:'Large = big',hint:'Think size'};const game={id:'g',title:'Smoke test',published:true,questions:[question],scoring:true,points:100,bonus:50,penalty:20,attempts:3};await call('save',{data:{games:[game],bank:[],sources:[]}},true);const pub=await call('game',{id:'g'});assert.equal(pub.game.questions,undefined);const i=await call('invite',{id:'g',name:'Learner'},true);const p=await call('start',{id:'g',invite:i.invite});assert.equal(p.question.options[0].correct,undefined);await call('finish',{session:p.session},false,409);const wrong=await call('answer',{session:p.session,option:'b'});assert.equal(wrong.good,false);assert.equal(wrong.reveal.length,0);await call('answer',{session:p.session,option:'a'});const next=await call('next',{session:p.session});assert.equal(next.finished,true);const r=await call('finish',{session:p.session});assert.equal(r.result.score,100);assert.equal(r.result.first,0);assert.equal(r.result.name,'Learner');assert.equal((await call('results',{},true)).results.length,1);
   await call('progress',{},false,401);
   const run=await call('start',{id:'g',name:'Follow-up learner'});
-  await call('answer',{session:run.session,question:'q',option:'b',advance:true});
+  await call('answer',{session:run.session,question:'q',option:'b',advance:true,version:run.state.version});
   const active=(await call('progress',{},true)).progress.find(item=>item.id===run.session);
   assert.equal(active.completed,0);
   assert.equal(active.wrong,1);
   assert.equal(active.review[0].partial,true);
   assert.equal(active.review[0].wrong[0].id,'b');
-  const graded=await call('answer',{session:run.session,question:'q',option:'a',advance:true});
+  const submit={session:run.session,question:'q',option:'a',advance:true,version:1};
+  const graded=await call('answer',submit);
+  assert.deepEqual(await call('answer',submit),graded);
+  assert.equal(graded.state.attempts,2);
   assert.equal(graded.state.status,'answered');
   assert.equal(graded.next.finished,true);
   const completed=await call('finish',{session:run.session});
