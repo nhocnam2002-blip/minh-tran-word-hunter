@@ -39,7 +39,7 @@ function importAI(){syncForm();if(!text.trim())return notify('Paste a reading pa
 
 function csv(rows,name){const text=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function downloadJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='word-hunter-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function teacher(){stop();preview=false;playing=null;const nav=[['studio','✦  Teacher Studio'],['bank','▤  Knowledge Bank'],['library','▦  Game Library'],['analytics','◫  Analytics'],...(online?[['progress','☷  Student progress']]:[])];app.innerHTML=`<div class="layout"><aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div><div class="nav">${nav.map(([id,n])=>`<button data-act="nav" data-id="${id}" class="${page===id?'active':''}">${n}</button>`).join('')}</div><div class="asidefoot">${online?'● Cloud workspace':'● Local demo workspace'}<br>${ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">Teacher workspace</div><h1>${({studio:'Create a new hunt',bank:'Knowledge Bank',library:'Game Library',analytics:'Student analytics',progress:'Student progress'})[page]}</h1></div><button class="ghost" data-act="demo">▶ Play demo</button></div>${!online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Netlify configuration.</div>':''}<div id="content">${page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='progress'?onlineProgressPage():analytics()}</div></main></div>`;}
+function teacher(){clearProgressRefresh();stop();preview=false;playing=null;const nav=[['studio','✦  Teacher Studio'],['bank','▤  Knowledge Bank'],['library','▦  Game Library'],['analytics','◫  Analytics'],...(online?[['progress','☷  Student progress']]:[])];app.innerHTML=`<div class="layout"><aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div><div class="nav">${nav.map(([id,n])=>`<button data-act="nav" data-id="${id}" class="${page===id?'active':''}">${n}</button>`).join('')}</div><div class="asidefoot">${online?'● Cloud workspace':'● Local demo workspace'}<br>${ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">Teacher workspace</div><h1>${({studio:'Create a new hunt',bank:'Knowledge Bank',library:'Game Library',analytics:'Student analytics',progress:'Student progress'})[page]}</h1></div><button class="ghost" data-act="demo">▶ Play demo</button></div>${!online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Netlify configuration.</div>':''}<div id="content">${page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='progress'?onlineProgressPage():analytics()}</div></main></div>`;}
 function studio(){return `<div class="panel hero"><div><div class="eyebrow">Build a better reader</div><h2>Don't just match words. Match meanings.</h2><p>Create targeted lexical challenges and meaning-based IELTS distractors.</p></div>${cat}</div><div class="cols"><section><div class="panel"><h2>1. Choose creation mode</h2><div class="grid" style="margin-top:12px"><button data-act="mode" data-id="basic" class="mode ${mode==='basic'?'active':''}">✦ Basic generation<p>Reuse the Knowledge Bank.</p></button><button data-act="mode" data-id="custom" class="mode ${mode==='custom'?'active':''}">✎ Customized<p>AI game from your reading passage.</p></button></div>${mode==='basic'?`<label class="field"><span>Source</span><select id="sourceSel"><option value="all" ${selectedSource==='all'?'selected':''}>All sources & demo bank</option><option value="Original demo" ${selectedSource==='Original demo'?'selected':''}>Original demo</option>${data.sources.map(s=>`<option value="${esc(s.id)}" ${selectedSource===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label><p>${data.bank.length} reviewed bank items available. ${ai?'AI can extend source-grounded questions.':'Without AI, generation uses existing bank items only.'}</p>`:`<label class="field"><span>Reading title</span><input id="readingTitle" value="${esc(title)}" placeholder="e.g. Urban biodiversity"></label><label class="field"><span>Reading passage</span><textarea id="readingText" rows="8" placeholder="Paste the reading passage here...">${esc(text)}</textarea></label><div class="row"><button class="tiny ghost" data-act="mark">Highlight selected text</button><label class="tiny ghost" style="cursor:pointer">Upload reading <input id="customFile" type="file" accept=".txt,.csv,.pdf,.docx,.xlsx,.xls" hidden></label></div><div style="margin-top:8px">${marks.map(m=>`<span class="highlighted">${esc(m)} <button class="tiny" data-act="unmark" data-id="${esc(m)}">×</button></span>`).join(' ')}</div>`}</div><div class="panel"><h2>2. Configure game</h2><div class="grid">${field('title','Game title')}${field('topic','Topic')}${field('type','Question type','select',['mixed','synonym','antonym','paraphrase'])}${field('studentChoice','Let students choose practice type','check')}${field('level','CEFR level','select',['A2','B1','B2','C1','C2'])}${field('difficulty','Difficulty','select',['Easy','Medium','Hard','Expert'])}${field('count','Questions','number')}${field('distractors','Distractors','number')}${field('minutes','Time limit (min, 0 = none)','number')}${field('attempts','Attempts per question','number')}${field('lives','Lives (0 = unlimited)','number')}${field('folder','Folder')}</div><details style="margin-top:8px"><summary>Scoring & assistance settings</summary><div class="grid">${field('points','Correct points','number')}${field('penalty','Wrong penalty','number')}${field('bonus','First attempt bonus','number')}${field('scoring','Scoring','check')}${field('rewards','Rewards','check')}${field('hints','Progressive hints','check')}${field('multiple','Multiple correct answers','check')}${field('mascot','Mascot','check')}${field('sound','Sound','check')}${field('vietnamese','Vietnamese meaning','check')}</div></details><div class="row" style="margin-top:15px"><button class="primary grow" data-act="generate" ${busy?'disabled':''}>${busy?'Generating…':mode==='custom'?'✦ Generate with AI':'✦ Generate game'}</button><button class="ghost" data-act="manual">+ Add manually</button></div>${mode==='custom'?`<div class="notice" style="margin-top:12px">${ai?'AI configured. Generate questions from the passage, then review every answer.':'AI API not connected. Use ChatGPT import or connect your online workspace.'}<div class="row" style="margin-top:8px"><button class="tiny ghost" data-act="importai">Copy AI prompt / import JSON</button><button class="tiny ghost" data-act="setup">AI setup</button></div></div>`:''}</div></section><section><div class="panel"><div class="sectionhead"><h2>3. Review questions</h2><span class="tag">${draft.filter(x=>x.include!==false).length} selected</span></div><p>Review wording, correctness and distractors before publishing. Only selected questions matching the chosen question type will be published.</p><div class="row" style="margin-top:10px"><button class="tiny" data-act="selectall">Select all</button><button class="tiny" data-act="deselect">Deselect all</button><button class="tiny ghost" data-act="generate" ${busy?'disabled':''}>Regenerate</button></div><div id="draftList">${draft.length?draft.map((q,i)=>qcard(q,i,'draft')).join(''):'<div class="empty" style="margin-top:15px">No questions yet. Generate a set or add a question manually.</div>'}</div><div class="row" style="margin-top:13px"><button class="ghost grow" data-act="preview" ${draft.length?'':'disabled'}>Preview</button><button class="ghost" data-act="savegame">Save draft</button><button class="primary" data-act="publish">Save & publish</button><button class="primary share-action" data-act="publishshare" ${draft.length?'':'disabled'}>🔗 Create student link</button></div>${editing?'<button class="tiny ghost" data-act="new" style="margin-top:10px">+ New game</button>':''}</div></section></div>`;}
 function qcard(q,i,scope){return `<article class="qcard"><div class="row">${scope==='draft'?`<input type="checkbox" data-include="${i}" ${q.include!==false?'checked':''} aria-label="Include question">`:''}<span class="tag">${esc(kinds[q.type])}</span>${q.generated?'<span class="tag purple">AI-generated</span>':''}${q.authoredDistractors?'<span class="tag">Handbook + authored traps</span>':''}<span class="grow"></span><button class="tiny ghost" data-act="editq" data-scope="${scope}" data-id="${i}">Edit</button><button class="tiny danger" data-act="delq" data-scope="${scope}" data-id="${i}">×</button></div><h3>${esc(q.prompt)}</h3>${q.context?`<p>${esc(q.context)}</p>`:''}${q.options.map(o=>`<div class="choice ${o.correct?'correct':''}">${o.correct?'✓ ':''}${esc(o.text)} ${o.correct?'':`<small class="muted">${esc(o.trap)}</small>`}</div>`).join('')}<p>Source: ${esc(q.source||'Teacher')}</p></article>`;}
 function bank(){return `<div class="cols"><div class="panel"><h2>Add source material</h2><label class="field"><span>Source title</span><input id="sourceName" placeholder="Vocabulary list / reading"></label><div class="grid"><label class="field"><span>Topic</span><input id="sourceTopic"></label><label class="field"><span>Level</span><select id="sourceLevel">${['A2','B1','B2','C1','C2'].map(x=>`<option ${x==='B2'?'selected':''}>${x}</option>`).join('')}</select></label></div><label class="field"><span>Paste material</span><textarea id="sourceText" rows="7" placeholder="Words, reading texts, vocabulary pairs..."></textarea></label><div class="row"><button class="primary" data-act="addsource">Save text</button><label class="ghost" style="padding:10px;border-radius:10px;cursor:pointer">Upload files <input type="file" id="bankFiles" multiple accept=".pdf,.docx,.xlsx,.xls,.csv,.txt" hidden></label></div><p style="margin-top:10px">PDF, DOCX, XLSX, XLS, CSV, TXT. Text-based PDFs only; scanned PDFs need OCR before upload.</p></div><div class="panel"><div class="sectionhead"><h2>Saved sources</h2><span class="tag">${data.sources.length}</span></div>${data.sources.length?data.sources.map(s=>`<div class="qcard"><div class="row"><strong class="grow">${esc(s.name)}${s.builtIn?' <span class="tag">Default source</span>':''}</strong><span class="tag">${esc(s.level)}</span></div><p>${esc(s.topic)} · ${s.text.length} characters</p><details><summary>View extracted text</summary><div class="sourcebody">${esc(s.text)}</div></details><div class="row" style="margin-top:8px"><button class="tiny" data-act="editsource" data-id="${s.id}">Edit</button><button class="tiny ghost" data-act="extract" data-id="${s.id}" ${busy?'disabled':''}>AI extract</button><button class="tiny danger" data-act="delsource" data-id="${s.id}">Delete</button></div></div>`).join(''):'<div class="empty">Upload your own source files here.</div>'}</div></div><div class="panel"><div class="sectionhead"><h2>Question bank · ${data.bank.length}</h2><button class="primary" data-act="manual" data-scope="bank">+ Add question</button></div><div class="grid">${data.bank.map((q,i)=>qcard(q,i,'bank')).join('')}</div></div>`;}
@@ -47,28 +47,54 @@ function library(){const games=data.games.filter(g=>(g.title+' '+g.topic+' '+g.f
 let onlineAttempts = [];
 let progressRequest = 0;
 let progressLoadedAt = '';
+let progressRefreshTimer;
+function clearProgressRefresh() {
+  clearTimeout(progressRefreshTimer);
+  progressRefreshTimer = undefined;
+}
+function scheduleProgressRefresh() {
+  clearProgressRefresh();
+  if (page !== 'progress' || !online || !token || document.hidden || !$('#progressRows')) return;
+  progressRefreshTimer = setTimeout(() => { void refreshOnlineProgress(); }, 15000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearProgressRefresh();
+  else if (page === 'progress' && $('#progressRows')) void refreshOnlineProgress();
+});
 async function refreshOnlineProgress() {
+  clearProgressRefresh();
   const request = ++progressRequest;
-  const attempts = [];
-  let before;
-  do {
-    const batch = await api('onlineProgress',{before},true);
-    attempts.push(...batch.attempts);
-    before = batch.before;
-  } while (before && request === progressRequest && page === 'progress' && online && token);
-  if (request !== progressRequest || page !== 'progress' || !token) return;
-  onlineAttempts = attempts.sort((a,b)=>Number(b.started)-Number(a.started));
-  progressLoadedAt = new Date().toLocaleTimeString();
-  const game = $('#progressGame');
-  if (!game) return;
-  const currentGame = game.value;
-  const games = new Map(onlineAttempts.map(r=>[r.gameId,r.title]));
-  game.innerHTML = '<option value="">All games</option>'+[...games].sort((a,b)=>a[1].localeCompare(b[1])).map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('');
-  game.value = games.has(currentGame)?currentGame:'';
-  renderOnlineProgress();
+  try {
+    const attempts = [];
+    let before;
+    do {
+      const batch = await api('onlineProgress',{before},true);
+      attempts.push(...batch.attempts);
+      before = batch.before;
+    } while (before && request === progressRequest && page === 'progress' && online && token);
+    if (request !== progressRequest || page !== 'progress' || !token) return;
+    onlineAttempts = attempts.sort((a,b)=>Number(b.started)-Number(a.started));
+    progressLoadedAt = new Date().toLocaleTimeString();
+    const game = $('#progressGame');
+    if (!game) return;
+    const currentGame = game.value;
+    const games = new Map(onlineAttempts.map(r=>[r.gameId,r.title]));
+    game.innerHTML = '<option value="">All games</option>'+[...games].sort((a,b)=>a[1].localeCompare(b[1])).map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('');
+    game.value = games.has(currentGame)?currentGame:'';
+    renderOnlineProgress();
+  } catch (error) {
+    const summary = $('#progressSummary');
+    if (request === progressRequest && page === 'progress' && summary) {
+      summary.textContent = progressLoadedAt
+        ? 'Could not refresh. Last updated '+progressLoadedAt+'. Retrying…'
+        : 'Could not load online attempts. Retrying…';
+    }
+  } finally {
+    if (request === progressRequest) scheduleProgressRefresh();
+  }
 }
 function onlineProgressPage() {
-  return `<section class="panel"><div class="sectionhead"><div><h2>Online attempts</h2><p>Students appear after starting an online game.</p></div><button class="ghost" data-act="refreshprogress">Refresh</button></div>
+  return `<section class="panel"><div class="sectionhead"><div><h2>Online attempts</h2><p>Students appear after starting an online game. Updates automatically every 15 seconds.</p></div><button class="ghost" data-act="refreshprogress">Refresh</button></div>
   <div class="grid">
     <label class="field"><span>Student name</span><input id="progressName" type="search" placeholder="Search by name"></label>
     <label class="field"><span>Game</span><select id="progressGame"><option value="">All games</option></select></label>
