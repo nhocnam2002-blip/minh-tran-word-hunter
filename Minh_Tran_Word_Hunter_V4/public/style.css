@@ -68,3 +68,15 @@ aside{background:linear-gradient(165deg,#16366e 0%,#254da4 64%,#423d99 100%)}
 .bubble.pending { outline: 3px solid currentColor; cursor: progress; }
 .bubble.pending::after { content: 'Checking…'; display: block; font-size: .75em; }
 .arena:has(.bubble.pending) .bubble { cursor: progress; }
+
+.prompt .question-type {
+  display: inline-block;
+  margin-inline-start: .25em;
+  padding: .25em .65em;
+  border-radius: .45em;
+  font-size: 1.2em;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+.prompt .synonym-type { background: #c4fae4; color: #06483c; }
+.prompt .antonym-type { background: #ffe5a3; color: #5f3000; }
