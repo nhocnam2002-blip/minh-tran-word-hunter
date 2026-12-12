@@ -211,7 +211,7 @@ function openRoomBoard(room) {
   teacherRoomId=room.id;
   const boardView=modal({title:'Live Room · '+esc(room.title),body:`<div class="race-controls"><label class="field"><span>Link gửi cho học sinh</span><input id="roomShareLink" readonly value="${esc(roomLink(room.id))}"></label>
     <div class="row"><button class="ghost" data-act="fullscreenroom" ${document.fullscreenEnabled?'':'hidden'}>⛶ Toàn màn hình</button><button class="ghost" data-act="copyroom">Sao chép link</button><button class="primary" data-act="launchroom" ${room.started?'hidden':''}>Bắt đầu cuộc đua</button><button class="primary race-reveal" data-act="revealroom" hidden>Công bố kết quả</button></div></div>
-    <section id="roomPodium" class="race-podium" hidden aria-labelledby="podiumTitle"></section><p id="roomStatus" role="status">${room.started?'Đang diễn ra':'Đang chờ giáo viên bắt đầu'}</p>
+    <div id="roomRevealConfirm" class="notice" hidden><p>Chốt thứ hạng theo điểm hiện tại và đóng phòng với lượt mới.</p><div class="row"><button class="primary" data-act="confirmreveal">Chốt và công bố</button><button class="ghost" data-act="cancelreveal">Hủy</button></div></div><section id="roomPodium" class="race-podium" hidden aria-labelledby="podiumTitle"></section><p id="roomStatus" role="status">${room.started?'Đang diễn ra':'Đang chờ giáo viên bắt đầu'}</p>
     <div class="tablewrap race-table"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Chính xác</th><th>Tiến độ</th><th>Đúng lần đầu</th><th>Thời gian</th></tr></thead><tbody id="roomBoardRows"></tbody></table></div>`});
   boardView.classList.add('race-overlay');
   const panel=boardView.querySelector('.modal');
@@ -1235,14 +1235,21 @@ case'launchroom':{
   break;
 }case'revealroom':{
   if(b.dataset.revealed==='true'){showRacePodium(podiumBoard);break;}
+  $('#roomRevealConfirm').hidden=false;
+  $('[data-act=confirmreveal]').focus();
+  break;
+}case'cancelreveal':$('#roomRevealConfirm').hidden=true;$('[data-act=revealroom]').focus();break;
+case'confirmreveal':{
   const idRoom=teacherRoomId;
-  if(!idRoom||!confirm('Công bố và chốt thứ hạng theo điểm hiện tại? Phòng sẽ đóng lượt mới.'))break;
+  if(!idRoom)break;
   b.disabled=true;
   try{
     const {board}=await api('revealRoom',{id:idRoom},true);
     if(teacherRoomId!==idRoom)break;
     clearTimeout(roomBoardTimer);
     await refreshRoomBoard(idRoom);
+    const confirmation=$('#roomRevealConfirm');
+    if(confirmation)confirmation.hidden=true;
     showRacePodium(board);
   }finally{b.disabled=false;}
   break;
