@@ -96,3 +96,29 @@ aside{background:linear-gradient(165deg,#16366e 0%,#254da4 64%,#423d99 100%)}
 .result-group summary { cursor:pointer; padding:12px 14px; }
 .result-title { font-weight:750; margin-inline:4px 8px; }
 .result-group .tablewrap { padding-inline:12px; }
+
+.race-overlay.modalback { padding:0; place-items:stretch; z-index:100; background:#eaf3ff; }
+.race-overlay .modal { box-sizing:border-box; width:100%; height:100dvh; max-height:none; max-width:none; border-radius:0; padding:clamp(16px,3vw,42px); overscroll-behavior:contain; background:radial-gradient(ellipse at top right,#f0e5ff 0,transparent 48%),linear-gradient(180deg,#eaf4ff,#f7faff 65%); }
+.race-overlay .sectionhead { padding:clamp(16px,3vw,32px); color:#fff; border-radius:20px; background:linear-gradient(115deg,#163974,#3c43a3 68%,#693eaa); }
+.race-overlay .sectionhead h2 { color:#fff; font-size:clamp(1.45rem,3vw,2.55rem); letter-spacing:-.02em; }
+.race-overlay .sectionhead button { color:#fff; border-color:#ffffff80; }
+.race-controls { display:flex; flex-wrap:wrap; align-items:end; gap:10px 20px; }
+.race-controls .field { flex:1 1 320px; margin:0; }
+.race-controls .row { padding-block:2px; }
+.race-overlay #roomStatus { display:table; color:#134d45; background:#d6f5eb; border-radius:999px; margin:16px 0; padding:6px 13px; font-weight:700; }
+.race-table { overflow:auto; border:1px solid #d5e3f8; border-radius:18px; background:white; box-shadow:0 10px 30px #243f7e14; }
+.race-table table { width:100%; min-width:690px; }
+.race-table th { background:#e6edff; color:#203d77; white-space:nowrap; }
+.race-table th, .race-table td { padding:clamp(10px,1.5vw,19px); font-size:clamp(.92rem,1.3vw,1.15rem); }
+.race-table .race-place-1 { background:#fff4d0; }
+.race-table .race-place-2 { background:#eaf3ff; }
+.race-table .race-place-3 { background:#f9e9df; }
+.race-table .race-place-other:nth-child(even) { background:#f4f8ff; }
+.race-rank { display:inline-grid; place-items:center; min-width:2.1em; height:2.1em; border-radius:50%; background:#e2eaff; color:#263c72; font-weight:800; font-variant-numeric:tabular-nums; }
+.race-place-1 .race-rank { background:#ffc85b; color:#522a04; }
+.race-place-2 .race-rank { background:#bdd6f1; color:#193864; }
+.race-place-3 .race-rank { background:#eab597; color:#602b13; }
+.race-name { font-weight:750; overflow-wrap:anywhere; }
+.race-table .race-score { color:#263c93; font-size:clamp(1.12rem,2vw,1.65rem); font-weight:850; font-variant-numeric:tabular-nums; }
+.race-accuracy, .race-progress { display:inline-block; padding:4px 9px; border-radius:999px; color:#273d87; background:#e7edff; font-weight:700; white-space:nowrap; }
+.race-progress.finished { color:#125146; background:#d3f4e8; }
