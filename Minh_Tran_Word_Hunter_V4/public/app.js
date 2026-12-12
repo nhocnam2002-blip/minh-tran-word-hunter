@@ -203,9 +203,8 @@ function liveRoomDesign(g) {
     <button class="primary" data-act="createroom" data-id="${esc(g.id)}">Tạo phòng</button>`});
 }
 function openRoomBoard(room) {
-  clearTimeout(roomBoardTimer);
-  teacherRoomId=room.id;
   closemodal();
+  teacherRoomId=room.id;
   modal({title:'Live Room · '+esc(room.title),body:`<label class="field"><span>Link gửi cho học sinh</span><input id="roomShareLink" readonly value="${esc(roomLink(room.id))}"></label>
     <div class="row"><button class="ghost" data-act="copyroom">Sao chép link</button><button class="primary" data-act="launchroom" ${room.started?'hidden':''}>Bắt đầu cuộc đua</button></div>
     <p id="roomStatus" role="status">${room.started?'Đang diễn ra':'Đang chờ giáo viên bắt đầu'}</p>
