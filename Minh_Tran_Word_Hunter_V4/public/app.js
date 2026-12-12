@@ -205,10 +205,18 @@ function liveRoomDesign(g) {
 function openRoomBoard(room) {
   closemodal();
   teacherRoomId=room.id;
-  modal({title:'Live Room · '+esc(room.title),body:`<label class="field"><span>Link gửi cho học sinh</span><input id="roomShareLink" readonly value="${esc(roomLink(room.id))}"></label>
-    <div class="row"><button class="ghost" data-act="copyroom">Sao chép link</button><button class="primary" data-act="launchroom" ${room.started?'hidden':''}>Bắt đầu cuộc đua</button></div>
+  const boardView=modal({title:'Live Room · '+esc(room.title),body:`<div class="race-controls"><label class="field"><span>Link gửi cho học sinh</span><input id="roomShareLink" readonly value="${esc(roomLink(room.id))}"></label>
+    <div class="row"><button class="ghost" data-act="fullscreenroom" ${document.fullscreenEnabled?'':'hidden'}>⛶ Toàn màn hình</button><button class="ghost" data-act="copyroom">Sao chép link</button><button class="primary" data-act="launchroom" ${room.started?'hidden':''}>Bắt đầu cuộc đua</button></div></div>
     <p id="roomStatus" role="status">${room.started?'Đang diễn ra':'Đang chờ giáo viên bắt đầu'}</p>
-    <div class="tablewrap"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Chính xác</th><th>Tiến độ</th><th>Đúng lần đầu</th><th>Thời gian</th></tr></thead><tbody id="roomBoardRows"></tbody></table></div>`});
+    <div class="tablewrap race-table"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Chính xác</th><th>Tiến độ</th><th>Đúng lần đầu</th><th>Thời gian</th></tr></thead><tbody id="roomBoardRows"></tbody></table></div>`});
+  boardView.classList.add('race-overlay');
+  const panel=boardView.querySelector('.modal');
+  panel.setAttribute('role','dialog');
+  panel.setAttribute('aria-modal','true');
+  const heading=panel.querySelector('h2');
+  heading.id='raceTitle';
+  panel.setAttribute('aria-labelledby',heading.id);
+  boardView.querySelector('[data-act=closemodal]').setAttribute('aria-label','Đóng bảng đua');
   void refreshRoomBoard(room.id);
 }
 async function refreshRoomBoard(id) {
@@ -217,12 +225,16 @@ async function refreshRoomBoard(id) {
     const {room,board}=await api('roomBoard',{id},true);
     const rows=$('#roomBoardRows');
     if(!rows||teacherRoomId!==id)return;
-    rows.innerHTML=board.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${r.score}</td><td>${r.accuracy}%</td><td>${r.done}/${r.total}${r.status==='finished'?' · Hoàn thành':''}</td><td>${r.first}</td><td>${r.seconds==null?'—':duration(r.seconds)}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có lượt chơi.</td></tr>';
+    rows.innerHTML=board.map((r,i)=>`<tr class="race-place-${i<3?i+1:'other'}"><td><span class="race-rank">${i+1}</span></td><td class="race-name">${esc(r.name)}</td><td class="race-score">${r.score}</td><td><span class="race-accuracy">${r.accuracy}%</span></td><td><span class="race-progress ${r.status==='finished'?'finished':''}">${r.done}/${r.total}${r.status==='finished'?' · Hoàn thành':''}</span></td><td>${r.first}</td><td>${r.seconds==null?'—':duration(r.seconds)}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có lượt chơi.</td></tr>';
     $('#roomStatus').textContent=room.started?'Đang diễn ra · '+board.length+' lượt trên bảng':'Đang chờ giáo viên bắt đầu';
     $('[data-act=launchroom]').hidden=!!room.started;
   }catch(error){if(teacherRoomId===id&&$('#roomStatus'))$('#roomStatus').textContent='Chưa tải được bảng xếp hạng. Đang thử lại…';}
   if(teacherRoomId===id&&$('#roomBoardRows'))roomBoardTimer=setTimeout(()=>void refreshRoomBoard(id),2000);
 }
+document.addEventListener('fullscreenchange',()=>{
+  const button=$('[data-act=fullscreenroom]');
+  if(button)button.textContent=document.fullscreenElement?'Thoát toàn màn hình':'⛶ Toàn màn hình';
+});
 function roomLobby(room) {
   clearTimeout(roomWaitTimer);
   studentRoom=room;
@@ -1176,6 +1188,12 @@ case'createroom':{
 case'launchroom':{
   const roomId=teacherRoomId;b.disabled=true;
   try{const {room}=await api('startRoom',{id:roomId},true);store('lastLiveRoom',room);clearTimeout(roomBoardTimer);await refreshRoomBoard(roomId);}finally{b.disabled=false;}
+  break;
+}case'fullscreenroom':{
+  const overlay=$('.race-overlay');
+  if(!overlay)break;
+  if(document.fullscreenElement===overlay)await document.exitFullscreen();
+  else if(overlay.requestFullscreen)await overlay.requestFullscreen();
   break;
 }case'copyroom':await copy(roomLink(teacherRoomId));break;
 case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'logout':progressRequest++;onlineAttempts=[];token='';store('token','');data=seed();results=[];login();break;case'backteacher':teacher();break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':stars[id]=!stars[id];store('stars',stars);reviewPage(lastResult,starView);break;case'starfilter':starView=!starView;reviewPage(lastResult,starView);break;case'replaywrong':await startGame(lastResult.review.filter(x=>x.wrong.length||!x.solved).map(x=>x.question.id));break;case'vocabexport':csv([['Target','Context','Correct','Vietnamese','Explanation'],...lastResult.review.map(x=>[x.question.prompt,x.question.context,x.question.options.filter(o=>o.correct).map(o=>o.text).join('; '),x.question.vi,x.question.explanation])],'word-hunter-vocabulary.csv');break;case'mistakeexport':csv([['Target','Wrong answer','Trap','Explanation'],...lastResult.review.flatMap(x=>x.wrong.map(o=>[x.question.prompt,o.text,o.trap,o.explanation]))],'word-hunter-mistakes.csv');break;case'refreshresults':if(online)await loadAnalytics();teacher();break;case'exportresults':csv([['Student','Game','Date','Score','Accuracy','First attempt','Attempts','Seconds'],...results.map(r=>[r.name,r.title,r.date,r.score,r.accuracy,r.first,r.attempts,r.seconds])],'word-hunter-results.csv');break;case'deleteresult':{
