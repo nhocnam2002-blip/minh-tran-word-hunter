@@ -146,8 +146,8 @@ function progressPanel() {
 function analytics(){const errors=results.flatMap(r=>r.review||[]).flatMap(q=>q.wrong||[]), counts={};errors.forEach(o=>counts[o.trap||'Unclassified']=(counts[o.trap||'Unclassified']||0)+1);const missed={};results.flatMap(r=>r.review||[]).filter(q=>q.wrong?.length).forEach(q=>missed[q.question.prompt]=(missed[q.question.prompt]||0)+1);return `<div class="grid" style="margin-bottom:16px"><div class="stat"><small>Completed attempts</small><strong>${results.length}</strong></div><div class="stat"><small>First-attempt accuracy</small><strong>${fmt(results.length?results.reduce((s,r)=>s+r.first,0)/results.length:0)}</strong></div><div class="stat"><small>Wrong selections</small><strong>${errors.length}</strong></div></div><div class="cols"><div class="panel"><h2>Common trap types</h2>${Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div style="margin-top:12px"><div class="row"><span class="grow">${esc(k)}</span><strong>${n}</strong></div><div class="progress"><div style="width:${n/errors.length*100}%"></div></div></div>`).join('')||'<p>No attempts yet.</p>'}</div><div class="panel"><h2>Most missed questions</h2>${Object.entries(missed).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>`<p>${esc(k)} · ${n}</p>`).join('')||'<p>No attempts yet.</p>'}</div></div><div class="panel"><div class="sectionhead"><h2>Results</h2><div class="row"><button class="tiny" data-act="refreshresults">Refresh</button><button class="tiny primary" data-act="exportresults">Export CSV</button></div></div><div class="tablewrap"><table><thead><tr><th>Student</th><th>Game</th><th>Date</th><th>Score</th><th>Accuracy</th><th>First attempt</th><th>Attempts</th><th>Time</th><th></th></tr></thead><tbody>${results.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${esc(r.title)}</td><td>${esc(new Date(r.date).toLocaleString())}</td><td>${r.score}</td><td>${fmt(r.accuracy)}</td><td>${fmt(r.first)}</td><td>${r.attempts}</td><td>${duration(r.seconds)}</td><td><button class="tiny" data-act="resultreview" data-id="${i}">Review</button><button class="tiny" data-act="remake" data-id="${i}">Create retry</button></td></tr>`).join('')}</tbody></table></div></div>${online?progressPanel():''}`;}
 function modal(html){const d=document.createElement('div');d.className='modalback';d.innerHTML=`<div class="modal"><div class="sectionhead"><h2>${html.title}</h2><button class="tiny ghost" data-act="closemodal">✕</button></div>${html.body}</div>`;document.body.append(d);return d;}
 function closemodal(){document.querySelector('.modalback')?.remove()}
-function questionEditor(scope,index){let q=(scope==='bank'?data.bank:draft)[index]||makeQ('synonym','','','',[['','',''],['','',''],['','','']],'','');const html=modal({title:index<0?'Add a question':'Edit question',body:`<div class="grid"><label class="field"><span>Type</span><select id="qtype">${['synonym','antonym','paraphrase'].map(t=>`<option ${t===q.type?'selected':''}>${t}</option>`).join('')}</select></label><label class="field"><span>Source</span><input id="qsource" value="${esc(q.source==='Original demo'&&index<0?'Teacher':q.source||'Teacher')}"></label></div><label class="field"><span>Target / original sentence</span><textarea id="qprompt" rows="2">${esc(q.prompt)}</textarea></label><label class="field"><span>Context</span><textarea id="qcontext" rows="2">${esc(q.context)}</textarea></label><div id="qoptions">${q.options.map(optionEditor).join('')}</div><button class="tiny" data-act="addoption">+ Option</button><div class="grid"><label class="field"><span>Explanation</span><textarea id="qexplain">${esc(q.explanation)}</textarea></label><label class="field"><span>Hint</span><textarea id="qhint">${esc(q.hint)}</textarea></label><label class="field"><span>Vietnamese meaning</span><input id="qvi" value="${esc(q.vi)}"></label><label class="field"><span>Bản dịch câu cho Chế độ học</span><input id="qtranslation" value="${esc(q.study?.translation||'')}"></label><label class="field"><span>Synonyms · mỗi cặp một dòng</span><textarea id="qstudySyn" rows="2">${esc(studyPairs(q.study?.synonyms).join('\n'))}</textarea></label><label class="field"><span>Antonyms · mỗi cặp một dòng</span><textarea id="qstudyAnt" rows="2">${esc(studyPairs(q.study?.antonyms).join('\n'))}</textarea></label><label class="field"><span>Additional example</span><input id="qexample" value="${esc(q.example)}"></label></div><button class="primary" id="saveQ">Save question</button>`});html.querySelector('#saveQ').onclick=()=>{const v={...q,type:$('#qtype').value,prompt:$('#qprompt').value.trim(),context:$('#qcontext').value,source:$('#qsource').value,explanation:$('#qexplain').value,hint:$('#qhint').value,vi:$('#qvi').value,study:{translation:$('#qtranslation').value.trim(),synonyms:studyPairs($('#qstudySyn').value.split('\n')),antonyms:studyPairs($('#qstudyAnt').value.split('\n'))},example:$('#qexample').value,options:[...document.querySelectorAll('.optedit')].map(e=>({id:e.dataset.oid||uid(),correct:e.querySelector('.oc').checked,text:e.querySelector('.ot').value.trim(),trap:e.querySelector('.otr').value,explanation:e.querySelector('.oe').value})).filter(o=>o.text)};if(!validQ(v))return notify('Enter a target, unique options, at least one correct and one wrong answer.');if(!form.multiple&&v.options.filter(o=>o.correct).length!==1)return notify('Enable multiple correct answers in game settings first.');const a=scope==='bank'?data.bank:draft;if(index<0)a.push(v);else a[index]=v;if(scope==='bank')save();closemodal();teacher();};}
-function optionEditor(o={}){return `<div class="qcard optedit" data-oid="${esc(o.id||'')}"><div class="row"><label class="checkline"><input class="oc" type="checkbox" ${o.correct?'checked':''}> Correct</label><span class="grow"></span><button class="tiny danger" data-act="removeoption">Remove</button></div><label class="field"><span>Answer text</span><input class="ot" value="${esc(o.text)}"></label><div class="grid"><label class="field"><span>Trap type</span><input class="otr" value="${esc(o.trap)}"></label><label class="field"><span>Why correct / wrong</span><input class="oe" value="${esc(o.explanation)}"></label></div></div>`;}
+function questionEditor(scope,index){let q=(scope==='bank'?data.bank:draft)[index]||makeQ('synonym','','','',[['','',''],['','',''],['','','']],'','');const html=modal({title:index<0?'Add a question':'Edit question',body:`<div class="grid"><label class="field"><span>Type</span><select id="qtype">${['synonym','antonym','paraphrase'].map(t=>`<option ${t===q.type?'selected':''}>${t}</option>`).join('')}</select></label><label class="field"><span>Source</span><input id="qsource" value="${esc(q.source==='Original demo'&&index<0?'Teacher':q.source||'Teacher')}"></label></div><label class="field"><span>Target / original sentence</span><textarea id="qprompt" rows="2">${esc(q.prompt)}</textarea></label><label class="field"><span>Context</span><textarea id="qcontext" rows="2">${esc(q.context)}</textarea></label><div id="qoptions">${q.options.map(optionEditor).join('')}</div><button class="tiny" data-act="addoption">+ Option</button><div class="grid"><label class="field"><span>Explanation</span><textarea id="qexplain">${esc(q.explanation)}</textarea></label><label class="field"><span>Hint</span><textarea id="qhint">${esc(q.hint)}</textarea></label><label class="field"><span>Vietnamese meaning</span><input id="qvi" value="${esc(q.vi)}"></label><label class="field"><span>Bản dịch câu cho Chế độ học</span><input id="qtranslation" value="${esc(q.study?.translation||'')}"></label><label class="field"><span>Synonyms · mỗi cặp một dòng</span><textarea id="qstudySyn" rows="2">${esc(studyPairs(q.study?.synonyms).join('\n'))}</textarea></label><label class="field"><span>Antonyms · mỗi cặp một dòng</span><textarea id="qstudyAnt" rows="2">${esc(studyPairs(q.study?.antonyms).join('\n'))}</textarea></label><label class="field"><span>Additional example</span><input id="qexample" value="${esc(q.example)}"></label></div><button class="primary" id="saveQ">Save question</button>`});html.querySelector('#saveQ').onclick=()=>{const v={...q,type:$('#qtype').value,prompt:$('#qprompt').value.trim(),context:$('#qcontext').value,source:$('#qsource').value,explanation:$('#qexplain').value,hint:$('#qhint').value,vi:$('#qvi').value,study:{translation:$('#qtranslation').value.trim(),synonyms:studyPairs($('#qstudySyn').value.split('\n')),antonyms:studyPairs($('#qstudyAnt').value.split('\n'))},example:$('#qexample').value,options:[...document.querySelectorAll('.optedit')].map(e=>({id:e.dataset.oid||uid(),correct:e.querySelector('.oc').checked,text:e.querySelector('.ot').value.trim(),trap:e.querySelector('.otr').value,vi:e.querySelector('.ovi').value.trim(),explanation:e.querySelector('.oe').value})).filter(o=>o.text)};if(!validQ(v))return notify('Enter a target, unique options, at least one correct and one wrong answer.');if(!form.multiple&&v.options.filter(o=>o.correct).length!==1)return notify('Enable multiple correct answers in game settings first.');const a=scope==='bank'?data.bank:draft;if(index<0)a.push(v);else a[index]=v;if(scope==='bank')save();closemodal();teacher();};}
+function optionEditor(o={}){return `<div class="qcard optedit" data-oid="${esc(o.id||'')}"><div class="row"><label class="checkline"><input class="oc" type="checkbox" ${o.correct?'checked':''}> Correct</label><span class="grow"></span><button class="tiny danger" data-act="removeoption">Remove</button></div><label class="field"><span>Answer text</span><input class="ot" value="${esc(o.text)}"></label><div class="grid"><label class="field"><span>Trap type</span><input class="otr" value="${esc(o.trap)}"></label><label class="field"><span>Nghĩa tiếng Việt của đáp án</span><input class="ovi" value="${esc(o.vi||'')}"></label><label class="field"><span>Why correct / wrong</span><input class="oe" value="${esc(o.explanation)}"></label></div></div>`;}
 function syncForm(){document.querySelectorAll('[data-form]').forEach(e=>{form[e.dataset.form]=e.type==='checkbox'?e.checked:e.type==='number'?Number(e.value):e.value});if($('#readingText')){text=$('#readingText').value;title=$('#readingTitle').value}if($('#sourceSel'))selectedSource=$('#sourceSel').value;}
 async function extractFile(f){const ext=f.name.split('.').pop().toLowerCase();if(['txt','csv'].includes(ext))return f.text();if(ext==='pdf'){const pdf=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';const doc=await pdf.getDocument({data:await f.arrayBuffer()}).promise;let out=[];for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),t=await p.getTextContent();out.push(t.items.map(x=>x.str).join(' '))}return out.join('\n\n')}if(ext==='docx'){await script('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js','mammoth');return (await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}if(['xls','xlsx'].includes(ext)){await script('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','XLSX');const w=window.XLSX.read(await f.arrayBuffer());return w.SheetNames.map(n=>n+'\n'+window.XLSX.utils.sheet_to_csv(w.Sheets[n])).join('\n')}throw Error('Unsupported file type')}
 function script(url,key){return window[key]?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=url;s.onload=res;s.onerror=()=>rej(Error('Could not load document parser. Check internet connection.'));document.head.append(s)})}
@@ -526,6 +526,483 @@ const builtInStudy = {
     "antonyms": []
   }
 };
+const builtInOptionMeanings = {
+  "The chart shows a sharp decline in sales.": {
+    "a dramatic fall": "một đợt giảm mạnh",
+    "a marginal reduction": "mức giảm nhẹ",
+    "a dramatic rise": "một đợt tăng mạnh",
+    "a stable trend": "xu hướng ổn định"
+  },
+  "The difference was negligible.": {
+    "too small to be significant": "quá nhỏ để đáng kể",
+    "substantial": "đáng kể",
+    "temporary": "tạm thời",
+    "unexpected": "bất ngờ"
+  },
+  "The measures aim to mitigate flood damage.": {
+    "lessen": "làm giảm nhẹ",
+    "make worse": "làm trầm trọng hơn",
+    "eliminate entirely": "loại bỏ hoàn toàn",
+    "predict in advance": "dự đoán trước"
+  },
+  "The delays stem from technical problems.": {
+    "originate in": "bắt nguồn từ",
+    "lead to": "dẫn đến",
+    "occur alongside": "xảy ra đồng thời với",
+    "prevent": "ngăn chặn"
+  },
+  "Researchers infer a pattern from the results.": {
+    "draw a conclusion from": "rút ra kết luận từ",
+    "record directly": "ghi nhận trực tiếp",
+    "prove conclusively": "chứng minh dứt khoát",
+    "ignore": "phớt lờ"
+  },
+  "Important details may be overlooked.": {
+    "receive little attention": "ít được chú ý",
+    "be emphasised": "được nhấn mạnh",
+    "be corroborated": "được xác nhận bằng bằng chứng khác",
+    "be measured precisely": "được đo chính xác"
+  },
+  "The programme aims to improve basic literacy.": {
+    "ability to read and write": "khả năng đọc và viết",
+    "ability to work with numbers": "khả năng làm việc với các con số",
+    "ability to travel independently": "khả năng tự đi lại",
+    "ability to perform manual tasks": "khả năng làm công việc thủ công"
+  },
+  "The college provides vocational training.": {
+    "job-related skills training": "đào tạo kỹ năng nghề nghiệp",
+    "compulsory schooling": "giáo dục bắt buộc",
+    "academic research": "nghiên cứu học thuật",
+    "recreational activities": "hoạt động giải trí"
+  },
+  "Deforestation threatens local habitats.": {
+    "large-scale clearing of forests": "việc chặt phá rừng trên diện rộng",
+    "planting new forests": "việc trồng rừng mới",
+    "loss of topsoil": "sự mất lớp đất mặt",
+    "protection of wildlife": "việc bảo vệ động vật hoang dã"
+  },
+  "Excessive consumption may deplete resources.": {
+    "use up supplies": "dùng cạn nguồn dự trữ",
+    "renew supplies": "bổ sung nguồn dự trữ",
+    "monitor supplies": "theo dõi nguồn dự trữ",
+    "redistribute supplies": "phân phối lại nguồn dự trữ"
+  },
+  "The earlier settlement appears to precede the fort.": {
+    "come before": "xảy ra trước",
+    "come after": "xảy ra sau",
+    "occur simultaneously": "xảy ra cùng lúc",
+    "replace entirely": "thay thế hoàn toàn"
+  },
+  "The story survived through oral tradition.": {
+    "knowledge passed by word of mouth": "tri thức được truyền bằng lời nói",
+    "written archives": "tài liệu lưu trữ bằng văn bản",
+    "archaeological excavation": "hoạt động khai quật khảo cổ",
+    "ceremonial objects": "đồ vật dùng trong nghi lễ"
+  },
+  "The production process is labour-intensive.": {
+    "requiring much human work": "đòi hỏi nhiều lao động của con người",
+    "requiring little human work": "cần ít lao động của con người",
+    "generating financial gain": "tạo ra lợi nhuận",
+    "using the latest advances": "sử dụng các tiến bộ mới nhất"
+  },
+  "Some models may be obsolete.": {
+    "no longer used or useful": "không còn được sử dụng hoặc hữu ích",
+    "be cutting-edge": "tiên tiến hàng đầu",
+    "be profitable": "có lãi",
+    "be portable": "dễ mang theo"
+  },
+  "The museum is adjacent to the station.": {
+    "next to": "ngay cạnh",
+    "far away from": "cách xa",
+    "inside": "ở bên trong",
+    "on the opposite side of town": "ở phía đối diện của thị trấn"
+  },
+  "The factory is on the outskirts.": {
+    "on the outer edge of a town": "ở rìa thị trấn",
+    "in the heart of town": "ở trung tâm thị trấn",
+    "under the town": "bên dưới thị trấn",
+    "throughout the town": "khắp thị trấn"
+  },
+  "Experts advocate stricter standards.": {
+    "support": "ủng hộ",
+    "oppose": "phản đối",
+    "enforce": "thực thi",
+    "ignore": "phớt lờ"
+  },
+  "Some residents may be reluctant to move.": {
+    "be hesitant": "do dự",
+    "be enthusiastic": "hào hứng",
+    "be legally prohibited": "bị pháp luật cấm",
+    "be unaware": "không hay biết"
+  },
+  "Initially, the method was expensive.": {
+    "at the outset": "lúc ban đầu",
+    "eventually": "cuối cùng",
+    "simultaneously": "đồng thời",
+    "repeatedly": "lặp đi lặp lại"
+  },
+  "The event may be postponed.": {
+    "be put off": "bị hoãn lại",
+    "be brought forward": "được dời lên sớm hơn",
+    "be cancelled permanently": "bị hủy hẳn",
+    "be held as planned": "được tổ chức theo kế hoạch"
+  },
+  "Damaged parts should be discarded.": {
+    "be thrown away": "bị vứt bỏ",
+    "be retained": "được giữ lại",
+    "be calibrated": "được hiệu chuẩn",
+    "be assembled": "được lắp ráp"
+  },
+  "The instruments must be calibrated.": {
+    "be adjusted for accuracy": "được điều chỉnh để đo chính xác",
+    "be thrown away": "bị vứt bỏ",
+    "be transported": "được vận chuyển",
+    "be refilled": "được đổ đầy lại"
+  },
+  "A sedentary lifestyle may affect health.": {
+    "involving little physical activity": "ít hoạt động thể chất",
+    "involving vigorous exercise": "có tập luyện cường độ cao",
+    "involving insufficient sleep": "ngủ không đủ",
+    "involving a restricted diet": "có chế độ ăn hạn chế"
+  },
+  "The patient has a chronic condition.": {
+    "long-lasting": "kéo dài",
+    "short-lived": "ngắn ngủi",
+    "hereditary": "di truyền",
+    "contagious": "lây nhiễm"
+  },
+  "The firm plans to expand its operations.": {
+    "contract": "thu hẹp",
+    "extend": "mở rộng",
+    "enlarge": "làm lớn hơn",
+    "maintain": "duy trì"
+  },
+  "The vehicle began to accelerate.": {
+    "decelerate": "giảm tốc",
+    "speed up": "tăng tốc",
+    "maintain speed": "giữ nguyên tốc độ",
+    "change direction": "đổi hướng"
+  },
+  "Food was abundant in the area.": {
+    "scarce": "khan hiếm",
+    "plentiful": "dồi dào",
+    "affordable": "có giá phải chăng",
+    "nutritious": "bổ dưỡng"
+  },
+  "The maximum capacity is 100 people.": {
+    "minimum": "mức tối thiểu",
+    "highest": "mức cao nhất",
+    "average": "mức trung bình",
+    "estimated": "ước tính"
+  },
+  "The region had a surplus of grain.": {
+    "shortage": "sự thiếu hụt",
+    "excess": "phần dư thừa",
+    "reserve": "nguồn dự trữ",
+    "distribution": "sự phân phối"
+  },
+  "A substantial amount of money was spent.": {
+    "negligible": "không đáng kể",
+    "considerable": "đáng kể",
+    "sufficient": "đủ",
+    "annual": "hằng năm"
+  },
+  "The course is compulsory.": {
+    "optional": "tùy chọn",
+    "mandatory": "bắt buộc",
+    "necessary": "cần thiết",
+    "regular": "định kỳ"
+  },
+  "The rules prohibit smoking.": {
+    "permit": "cho phép",
+    "ban": "cấm",
+    "restrict": "hạn chế",
+    "monitor": "giám sát"
+  },
+  "The company will retain the records.": {
+    "discard": "loại bỏ",
+    "preserve": "bảo tồn",
+    "store": "lưu trữ",
+    "review": "xem xét lại"
+  },
+  "The list will include local species.": {
+    "exclude": "loại trừ",
+    "contain": "chứa",
+    "comprise": "bao gồm",
+    "classify": "phân loại"
+  },
+  "Many residents support the proposal.": {
+    "oppose": "phản đối",
+    "endorse": "tán thành",
+    "approve": "chấp thuận",
+    "discuss": "thảo luận"
+  },
+  "The change was beneficial to residents.": {
+    "detrimental": "có hại",
+    "helpful": "hữu ích",
+    "profitable": "có lãi",
+    "temporary": "tạm thời"
+  },
+  "The instructions were explicit.": {
+    "implicit": "ngầm hiểu",
+    "clear": "rõ ràng",
+    "direct": "trực tiếp",
+    "lengthy": "dài dòng"
+  },
+  "The report aims to be objective.": {
+    "subjective": "chủ quan",
+    "impartial": "công bằng, không thiên vị",
+    "accurate": "chính xác",
+    "detailed": "chi tiết"
+  },
+  "The source is reliable.": {
+    "unreliable": "không đáng tin",
+    "trustworthy": "đáng tin cậy",
+    "available": "có sẵn",
+    "recent": "gần đây"
+  },
+  "The evidence was conclusive.": {
+    "inconclusive": "chưa đủ để kết luận",
+    "decisive": "có tính quyết định",
+    "relevant": "có liên quan",
+    "extensive": "trên diện rộng"
+  },
+  "The team was optimistic about the outcome.": {
+    "pessimistic": "bi quan",
+    "hopeful": "đầy hy vọng",
+    "confident": "tự tin",
+    "curious": "tò mò"
+  },
+  "The selection process was transparent.": {
+    "opaque": "thiếu minh bạch",
+    "open": "công khai",
+    "clear": "rõ ràng",
+    "lengthy": "dài dòng"
+  },
+  "The bridge is temporary.": {
+    "permanent": "lâu dài",
+    "brief": "ngắn ngủi",
+    "provisional": "tạm thời, chưa chính thức",
+    "portable": "dễ mang theo"
+  },
+  "The prior investigation found no evidence.": {
+    "subsequent": "tiếp theo",
+    "previous": "trước đó",
+    "earlier": "sớm hơn",
+    "ongoing": "đang diễn ra"
+  },
+  "The museum displays ancient objects.": {
+    "modern": "hiện đại",
+    "historic": "có giá trị lịch sử",
+    "old": "cũ",
+    "valuable": "có giá trị"
+  },
+  "The village is upstream of the dam.": {
+    "downstream": "ở hạ lưu",
+    "nearby": "ở gần",
+    "onshore": "ở trên bờ",
+    "inland": "ở sâu trong đất liền"
+  },
+  "The species is nocturnal.": {
+    "diurnal": "hoạt động ban ngày",
+    "active at night": "hoạt động ban đêm",
+    "migratory": "di cư",
+    "aquatic": "sống dưới nước"
+  },
+  "The species is extinct.": {
+    "extant": "còn tồn tại",
+    "endangered": "có nguy cơ tuyệt chủng",
+    "rare": "hiếm",
+    "invasive": "xâm lấn"
+  },
+  "The city expanded rapidly.": {
+    "there was rapid expansion in the city.": "Thành phố đã mở rộng nhanh chóng.",
+    "the city expanded gradually.": "Thành phố mở rộng dần dần.",
+    "the city shrank rapidly.": "Thành phố thu hẹp nhanh chóng.",
+    "the city is expected to expand rapidly.": "Thành phố được dự đoán sẽ mở rộng nhanh chóng."
+  },
+  "Scientists discovered the remains.": {
+    "the remains were discovered by scientists.": "Những di tích còn sót lại được các nhà khoa học phát hiện.",
+    "the remains were discovered before the scientists arrived.": "Các di tích được phát hiện trước khi các nhà khoa học đến.",
+    "scientists examined remains discovered by others.": "Các nhà khoa học xem xét những di tích do người khác phát hiện.",
+    "scientists failed to discover the remains.": "Các nhà khoa học không tìm thấy các di tích."
+  },
+  "Poor drainage caused flooding.": {
+    "flooding resulted from inadequate drainage.": "Ngập lụt là do thoát nước kém.",
+    "flooding caused poor drainage.": "Ngập lụt khiến hệ thống thoát nước hoạt động kém.",
+    "poor drainage followed flooding.": "Việc thoát nước kém xảy ra sau trận ngập.",
+    "poor drainage prevented flooding.": "Thoát nước kém đã ngăn được ngập lụt."
+  },
+  "The northern route is shorter than the southern one.": {
+    "the southern route is longer than the northern one.": "Tuyến phía nam dài hơn tuyến phía bắc.",
+    "the northern route is longer than the southern one.": "Tuyến phía bắc dài hơn tuyến phía nam.",
+    "the routes are the same length.": "Hai tuyến dài bằng nhau.",
+    "the northern route is the shortest of all routes.": "Tuyến phía bắc ngắn nhất trong tất cả các tuyến."
+  },
+  "Without regular maintenance, the system fails.": {
+    "unless it is maintained regularly, the system fails.": "Nếu không được bảo trì thường xuyên, hệ thống sẽ gặp sự cố.",
+    "the system fails even with regular maintenance.": "Hệ thống vẫn gặp sự cố ngay cả khi được bảo trì thường xuyên.",
+    "the system never needs maintenance.": "Hệ thống không bao giờ cần bảo trì.",
+    "regular maintenance is always sufficient to prevent every failure.": "Bảo trì thường xuyên luôn đủ để ngăn mọi sự cố."
+  },
+  "The scheme was introduced to reduce waste.": {
+    "waste reduction was the aim of the scheme.": "Mục tiêu của chương trình là giảm chất thải.",
+    "the scheme eliminated all waste.": "Chương trình đã loại bỏ toàn bộ chất thải.",
+    "waste reduction led to the introduction of the scheme.": "Việc giảm chất thải dẫn đến sự ra đời của chương trình.",
+    "the scheme was introduced to increase waste.": "Chương trình được đưa ra để tăng chất thải."
+  },
+  "People who live in the area opposed the change.": {
+    "local residents opposed the change.": "Cư dân địa phương phản đối sự thay đổi.",
+    "visitors opposed the change.": "Khách đến thăm phản đối sự thay đổi.",
+    "local residents supported the change.": "Cư dân địa phương ủng hộ sự thay đổi.",
+    "all local residents were legally required to oppose the change.": "Mọi cư dân địa phương đều bị pháp luật buộc phải phản đối sự thay đổi."
+  },
+  "The town has several historic bridges.": {
+    "there are several historic bridges in the town.": "Trong thị trấn có một số cây cầu mang giá trị lịch sử.",
+    "the town has only one historic bridge.": "Thị trấn chỉ có một cây cầu mang giá trị lịch sử.",
+    "several modern bridges are located in the town.": "Một số cây cầu hiện đại nằm trong thị trấn.",
+    "the town had historic bridges but has none now.": "Thị trấn từng có các cây cầu lịch sử nhưng hiện không còn cây nào."
+  },
+  "The bridge was built after the railway.": {
+    "the railway predates the bridge.": "Tuyến đường sắt có trước cây cầu.",
+    "the bridge predates the railway.": "Cây cầu có trước tuyến đường sắt.",
+    "the railway and bridge were built at the same time.": "Tuyến đường sắt và cây cầu được xây cùng lúc.",
+    "the bridge was constructed to replace the railway.": "Cây cầu được xây để thay thế tuyến đường sắt."
+  },
+  "The group had twice as many members as before.": {
+    "membership doubled.": "Số thành viên tăng gấp đôi.",
+    "the group gained two members.": "Nhóm có thêm hai thành viên.",
+    "membership fell by half.": "Số thành viên giảm một nửa.",
+    "the group had the same number of members as before.": "Số thành viên của nhóm vẫn bằng trước đây."
+  },
+  "Population growth slowed.": {
+    "the population continued to grow at a lower rate.": "Dân số tiếp tục tăng nhưng với tốc độ chậm hơn.",
+    "the population declined.": "Dân số giảm.",
+    "population growth accelerated.": "Tốc độ tăng dân số nhanh lên.",
+    "the population stopped growing completely.": "Dân số hoàn toàn ngừng tăng."
+  },
+  "All sites except Site B were surveyed.": {
+    "site b was the only site not surveyed.": "Địa điểm B là nơi duy nhất không được khảo sát.",
+    "site b was the only site surveyed.": "Địa điểm B là nơi duy nhất được khảo sát.",
+    "no sites were surveyed.": "Không có địa điểm nào được khảo sát.",
+    "site b and several other sites were not surveyed.": "Địa điểm B và một số địa điểm khác không được khảo sát."
+  },
+  "The project requires a substantial investment.": {
+    "considerable": "đáng kể",
+    "negligible": "không đáng kể",
+    "sustainable": "bền vững",
+    "moderate": "vừa phải",
+    "superficial": "hời hợt",
+    "sufficient": "đủ",
+    "temporary": "tạm thời",
+    "uncertain": "không chắc chắn"
+  },
+  "Fresh water is scarce in the region.": {
+    "abundant": "dồi dào",
+    "rare": "hiếm",
+    "limited": "hạn chế",
+    "valuable": "có giá trị",
+    "restricted": "bị giới hạn",
+    "expensive": "đắt đỏ",
+    "contaminated": "bị ô nhiễm",
+    "essential": "thiết yếu"
+  },
+  "Regular exercise may reduce the risk of developing cardiovascular diseases.": {
+    "engaging in physical activity regularly could lower the likelihood of heart-related illnesses.": "Hoạt động thể chất đều đặn có thể làm giảm khả năng mắc các bệnh về tim.",
+    "regular exercise completely prevents cardiovascular diseases.": "Tập thể dục thường xuyên ngăn ngừa hoàn toàn bệnh tim mạch.",
+    "cardiovascular diseases reduce people’s ability to exercise regularly.": "Bệnh tim mạch làm giảm khả năng tập thể dục thường xuyên của mọi người.",
+    "only intensive exercise can prevent heart-related illnesses.": "Chỉ tập thể dục cường độ cao mới có thể ngăn bệnh tim.",
+    "regular exercise increases the likelihood of heart disease.": "Tập thể dục thường xuyên làm tăng khả năng mắc bệnh tim.",
+    "exercise cures existing heart disease.": "Tập thể dục chữa khỏi bệnh tim hiện có."
+  },
+  "Air quality began to deteriorate.": {
+    "worsen": "xấu đi",
+    "improve": "cải thiện",
+    "maintain": "duy trì",
+    "determine": "xác định",
+    "stabilize": "ổn định",
+    "develop": "phát triển",
+    "measure": "đo lường",
+    "disappear": "biến mất"
+  },
+  "Attendance at the workshop is mandatory.": {
+    "optional": "tùy chọn",
+    "compulsory": "bắt buộc",
+    "necessary": "cần thiết",
+    "regular": "định kỳ",
+    "official": "chính thức",
+    "essential": "thiết yếu",
+    "permanent": "lâu dài",
+    "strict": "nghiêm ngặt"
+  },
+  "The new regulations apply only to factories built after 2010.": {
+    "only factories constructed after 2010 are subject to the new rules.": "Chỉ các nhà máy được xây sau năm 2010 mới phải tuân theo quy định mới.",
+    "all factories must follow the new regulations.": "Tất cả nhà máy phải tuân theo quy định mới.",
+    "factories built before 2010 must follow the new rules.": "Các nhà máy xây trước năm 2010 phải tuân theo quy định mới.",
+    "the regulations were introduced in 2010.": "Quy định được ban hành vào năm 2010.",
+    "factories built after 2010 are exempt from the rules.": "Các nhà máy xây sau năm 2010 được miễn áp dụng quy định.",
+    "the regulations apply to homes built after 2010.": "Quy định áp dụng cho nhà ở xây sau năm 2010."
+  },
+  "The measures aim to mitigate the effects of flooding.": {
+    "alleviate": "làm dịu, giảm nhẹ",
+    "intensify": "làm trầm trọng hơn",
+    "eliminate": "loại bỏ",
+    "predict": "dự đoán",
+    "initiate": "khởi xướng",
+    "monitor": "giám sát",
+    "distribute": "phân phối",
+    "ignore": "phớt lờ"
+  },
+  "The bridge is a temporary solution.": {
+    "permanent": "lâu dài",
+    "brief": "ngắn ngủi",
+    "provisional": "tạm thời, chưa chính thức",
+    "immediate": "ngay lập tức",
+    "flexible": "linh hoạt",
+    "portable": "dễ mang theo",
+    "occasional": "thỉnh thoảng",
+    "complex": "phức tạp"
+  },
+  "A decline in demand resulted in lower production levels.": {
+    "production decreased because demand had fallen.": "Sản lượng giảm vì nhu cầu đã giảm.",
+    "demand declined because production decreased.": "Nhu cầu giảm vì sản lượng giảm.",
+    "production increased despite falling demand.": "Sản lượng tăng dù nhu cầu giảm.",
+    "demand remained unchanged while production fell.": "Nhu cầu không đổi trong khi sản lượng giảm.",
+    "a decline in production caused prices to rise.": "Sản lượng giảm khiến giá tăng.",
+    "demand fell after production increased.": "Nhu cầu giảm sau khi sản lượng tăng."
+  },
+  "The condition is prevalent among older adults.": {
+    "widespread": "phổ biến rộng rãi",
+    "rare": "hiếm",
+    "severe": "nghiêm trọng",
+    "preventable": "có thể phòng tránh",
+    "contagious": "dễ lây",
+    "permanent": "lâu dài",
+    "obvious": "rõ ràng",
+    "harmful": "có hại"
+  },
+  "The survey suggests that most respondents prefer working from home.": {
+    "the findings indicate that a majority of participants favour remote work.": "Kết quả cho thấy đa số người tham gia thích làm việc từ xa hơn.",
+    "the survey proves all respondents prefer remote work.": "Khảo sát chứng minh mọi người trả lời đều thích làm việc từ xa hơn.",
+    "a minority of respondents favour remote work.": "Một thiểu số người trả lời thích làm việc từ xa.",
+    "the survey recommends working from home.": "Khảo sát khuyến nghị làm việc tại nhà.",
+    "respondents prefer working in the office.": "Người trả lời thích làm việc tại văn phòng hơn.",
+    "the survey excludes people who work from home.": "Khảo sát loại những người làm việc tại nhà khỏi đối tượng khảo sát."
+  },
+  "The company plans to expand its operations.": {
+    "contract": "thu hẹp",
+    "extend": "mở rộng",
+    "increase": "tăng lên",
+    "diversify": "đa dạng hóa",
+    "maintain": "duy trì",
+    "modernize": "hiện đại hóa",
+    "recruit": "tuyển dụng",
+    "invest": "đầu tư"
+  }
+};
+function optionMeaning(question, option) {
+  return (typeof option.vi==='string'&&option.vi.trim())||builtInOptionMeanings[question.context||question.prompt]?.[option.text.toLowerCase()]||(option.correct&&question.type==='synonym'?question.vi:'');
+}
 function studyPairs(items) {
   return Array.isArray(items)?items.filter(item=>typeof item==='string'&&item.trim()).map(item=>item.trim()):[];
 }
@@ -541,7 +1018,7 @@ function studyCard(q) {
     <h2 id="studyTitle" tabindex="-1">Học từ &amp; giải thích</h2>
     <h3>Nghĩa tiếng Việt</h3><p>${translation?esc(translation):'Câu này chưa có bản dịch.'}</p>
     ${q.vi&&q.type!=='paraphrase'?`<p><strong>${esc(q.prompt)}:</strong> ${esc(q.vi)}</p>`:''}
-    <h3>Đáp án đúng</h3><p>${correct.map(o=>esc(o.text)+(o.vi?' · '+esc(o.vi):'')).join(' / ')}</p>
+    <h3>Đáp án đúng</h3><p>${correct.map(o=>esc(o.text)+(optionMeaning(q,o)?' · '+esc(optionMeaning(q,o)):'')).join(' / ')}</p>
     ${q.explanation?`<p>${esc(q.explanation)}</p>`:''}
     <div class="grid">${pairs('Synonyms · Đồng nghĩa',synonyms)}${pairs('Antonyms · Trái nghĩa',antonyms)}</div>
     <button class="primary" data-act="studycontinue">Đã hiểu · Tiếp tục →</button>
@@ -575,7 +1052,7 @@ async function nextQuestion(p,advanced){if(playing!==p)return;if(p.cloud){try{co
 async function useReward(id){const p=playing;if(!p||p.lock||!p.rewards[id])return;try{if(p.cloud){const r=await api('reward',{session:p.session,reward:id});if(playing!==p)return;Object.assign(p,r.state);p.feedback=r.feedback||'';}else{const q=p.questions[p.index];p.rewards[id]--;if(id==='hint')p.feedback=q.hint||'Check context and meaning.';if(id==='eliminate'){const o=q.options.find(o=>!o.correct&&!p.badIds.includes(o.id)&&!p.eliminated.includes(o.id));if(o)p.eliminated.push(o.id);else p.rewards[id]++}if(id==='life')p.lives++;if(id==='shield')p.shield=true;}if(id==='freeze')p.freezeUntil=Date.now()+10000;renderArena()}catch(e){notify(e.message)}}
 let lastResult=null;
 async function finish(timeout=false){stop();const p=playing;if(!p||p.finishing)return;p.finishing=true;let r;try{if(p.cloud){r=(await api('finish',{session:p.session,timeout})).result}else{r={id:uid(),gameId:game.id,title:game.title,name:studentConfig.name,date:new Date().toISOString(),score:p.score,accuracy:p.solved/p.total*100,first:p.first/p.total*100,attempts:p.attempts,seconds:currentTime(),longest:p.longest,review:p.review,total:p.total,solved:p.solved};if(!preview){results.push(r);store('results',results)}}if(!preview)store('best_'+game.id,Math.max(load('best_'+game.id,0),r.score));lastResult=r;playing=null;reviewPage(r)}catch(e){p.finishing=false;notify('Could not save result: '+e.message);renderArena()}}
-function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.filter(q=>q.wrong?.length||!q.solved);const badges=[r.first===100?'Perfect Accuracy':'Word Detective',r.longest>=10?'IELTS Reading Champion':r.longest>=5?'Trap Breaker':'Vocabulary Hunter'];gameShell(`<div class="panel hero"><div><div class="eyebrow">Hunt complete</div><h2>${esc(r.name)}, great work!</h2><p>${esc(r.title)} · ${r.solved} / ${r.total} questions solved · ${duration(r.seconds)}</p><p>${badges.map(b=>`<span class="tag">${b}</span>`).join(' ')}</p></div>${cat}</div><div class="grid" style="margin-bottom:14px"><div class="stat"><small>Total score</small><strong>${r.score}</strong></div><div class="stat"><small>Accuracy</small><strong>${fmt(r.accuracy)}</strong></div><div class="stat"><small>First-attempt accuracy</small><strong>${fmt(r.first)}</strong></div><div class="stat"><small>Longest combo</small><strong>${r.longest}</strong></div></div><div class="panel"><div class="sectionhead"><h2>Review your hunt</h2><div class="row"><button class="tiny" data-act="starfilter">${starOnly?'All questions':'★ Starred only'}</button><button class="tiny" data-act="vocabexport">Vocabulary CSV</button><button class="tiny" data-act="mistakeexport">Mistakes CSV</button></div></div><div class="row" style="margin-bottom:12px"><button class="primary" data-act="replaywrong" ${!wrong.length?'disabled':''}>Replay mistakes (${wrong.length})</button><button class="ghost" data-act="lobby">Play again</button></div>${r.review.filter(x=>!starOnly||stars[x.question.id]).map(x=>{const q=x.question;return `<article class="qcard"><div class="row"><span class="tag">${esc(kinds[q.type])}</span><span class="grow"></span><button class="tiny" data-act="star" data-id="${q.id}">${stars[q.id]?'★':'☆'}</button></div><h3>${esc(q.prompt)}</h3><p>${esc(q.context)}</p>${q.options.map(o=>`<div class="choice ${o.correct?'correct':x.wrong.some(w=>w.id===o.id)?'wrong':''}">${o.correct?'✓ ':x.wrong.some(w=>w.id===o.id)?'✕ ':''}${esc(o.text)}<p>${esc(o.correct?'Correct answer':o.trap)} · ${esc(o.explanation)}</p></div>`).join('')}<p>${esc(q.explanation)}${game?.vietnamese&&q.vi?' · '+esc(q.vi):''}</p>${q.example?`<p>Example: ${esc(q.example)}</p>`:''}</article>`}).join('')||'<div class="empty">No items to review.</div>'}</div>`);}
+function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.filter(q=>q.wrong?.length||!q.solved);const badges=[r.first===100?'Perfect Accuracy':'Word Detective',r.longest>=10?'IELTS Reading Champion':r.longest>=5?'Trap Breaker':'Vocabulary Hunter'];gameShell(`<div class="panel hero"><div><div class="eyebrow">Hunt complete</div><h2>${esc(r.name)}, great work!</h2><p>${esc(r.title)} · ${r.solved} / ${r.total} questions solved · ${duration(r.seconds)}</p><p>${badges.map(b=>`<span class="tag">${b}</span>`).join(' ')}</p></div>${cat}</div><div class="grid" style="margin-bottom:14px"><div class="stat"><small>Total score</small><strong>${r.score}</strong></div><div class="stat"><small>Accuracy</small><strong>${fmt(r.accuracy)}</strong></div><div class="stat"><small>First-attempt accuracy</small><strong>${fmt(r.first)}</strong></div><div class="stat"><small>Longest combo</small><strong>${r.longest}</strong></div></div><div class="panel"><div class="sectionhead"><h2>Review your hunt</h2><div class="row"><button class="tiny" data-act="starfilter">${starOnly?'All questions':'★ Starred only'}</button><button class="tiny" data-act="vocabexport">Vocabulary CSV</button><button class="tiny" data-act="mistakeexport">Mistakes CSV</button></div></div><div class="row" style="margin-bottom:12px"><button class="primary" data-act="replaywrong" ${!wrong.length?'disabled':''}>Replay mistakes (${wrong.length})</button><button class="ghost" data-act="lobby">Play again</button></div>${r.review.filter(x=>!starOnly||stars[x.question.id]).map(x=>{const q=x.question;return `<article class="qcard"><div class="row"><span class="tag">${esc(kinds[q.type])}</span><span class="grow"></span><button class="tiny" data-act="star" data-id="${q.id}">${stars[q.id]?'★':'☆'}</button></div><h3>${esc(q.prompt)}</h3><p>${esc(q.context)}</p>${q.options.map(o=>`<div class="choice ${o.correct?'correct':x.wrong.some(w=>w.id===o.id)?'wrong':''}">${o.correct?'✓ ':x.wrong.some(w=>w.id===o.id)?'✕ ':''}${esc(o.text)}<p class="review-meaning" lang="vi">${esc(optionMeaning(q,o)||'Chưa có nghĩa tiếng Việt.')}</p></div>`).join('')}${q.vi?`<p class="review-meaning" lang="vi"><strong>Nghĩa của từ/cụm từ:</strong> ${esc(q.vi)}</p>`:''}${q.example?`<p class="review-example"><strong>Ví dụ:</strong> ${esc(q.example)}</p>`:''}</article>`}).join('')||'<div class="empty">No items to review.</div>'}</div>`);}
 async function copy(t){try{await navigator.clipboard.writeText(t);notify('Link copied.')}catch{prompt('Copy this link:',t)}}
 app.addEventListener('input',e=>{if(e.target.id==='searchGames'){search=e.target.value;const pos=e.target.selectionStart;$('#content').innerHTML=library();$('#searchGames').focus();$('#searchGames').setSelectionRange(pos,pos)}else syncForm()});
 app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!==undefined){draft[+el.dataset.include].include=el.checked;teacher()}if(el.dataset.form==='difficulty'){form.difficulty=el.value;form.distractors=el.value==='Easy'?3:el.value==='Medium'?5:7;teacher()}if(el.id==='bankFiles'||el.id==='customFile'){const fs=[...el.files];for(const f of fs){try{notify('Extracting '+f.name);const t=await extractFile(f);if(el.id==='bankFiles')addSource(f.name,t,$('#sourceTopic')?.value,$('#sourceLevel')?.value);else{text=t;title=f.name}}catch(err){notify(f.name+': '+err.message)}}teacher()} });
