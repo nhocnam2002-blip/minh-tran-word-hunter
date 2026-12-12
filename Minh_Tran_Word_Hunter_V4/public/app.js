@@ -221,7 +221,7 @@ async function refreshRoomBoard(id) {
     $('#roomStatus').textContent=room.started?'Đang diễn ra · '+board.length+' lượt trên bảng':'Đang chờ giáo viên bắt đầu';
     $('[data-act=launchroom]').hidden=!!room.started;
   }catch(error){if(teacherRoomId===id&&$('#roomStatus'))$('#roomStatus').textContent='Chưa tải được bảng xếp hạng. Đang thử lại…';}
-  if(teacherRoomId===id&&$('#roomBoardRows'))roomBoardTimer=setTimeout(()=>void refreshRoomBoard(id),4000);
+  if(teacherRoomId===id&&$('#roomBoardRows'))roomBoardTimer=setTimeout(()=>void refreshRoomBoard(id),2000);
 }
 function roomLobby(room) {
   clearTimeout(roomWaitTimer);
@@ -1114,10 +1114,9 @@ function studyCard(q) {
   const pairs=(title,items)=>items.length?`<div><h3>${title}</h3><ul>${[...new Set(items)].map(item=>`<li>${esc(item)}</li>`).join('')}</ul></div>`:'';
   return `<section class="study-card" aria-labelledby="studyTitle" lang="vi">
     <h2 id="studyTitle" tabindex="-1">Học từ &amp; giải thích</h2>
-    <h3>Nghĩa tiếng Việt</h3><p>${translation?esc(translation):'Câu này chưa có bản dịch.'}</p>
+    <h3>Nghĩa tiếng Việt</h3>
+    <p lang="en"><strong>${esc(q.type==='paraphrase'?q.prompt:q.context||q.prompt)}</strong></p><p>${translation?esc(translation):'Câu này chưa có bản dịch.'}</p>
     ${q.vi&&q.type!=='paraphrase'?`<p><strong>${esc(q.prompt)}:</strong> ${esc(q.vi)}</p>`:''}
-    <h3>Đáp án đúng</h3><p>${correct.map(o=>esc(o.text)+(optionMeaning(q,o)?' · '+esc(optionMeaning(q,o)):'')).join(' / ')}</p>
-    ${q.explanation?`<p>${esc(q.explanation)}</p>`:''}
     <div class="grid">${pairs('Synonyms · Đồng nghĩa',synonyms)}${pairs('Antonyms · Trái nghĩa',antonyms)}</div>
     <button class="primary" data-act="studycontinue">Đã hiểu · Tiếp tục →</button>
   </section>`;
