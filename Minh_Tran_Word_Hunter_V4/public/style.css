@@ -91,3 +91,8 @@ aside{background:linear-gradient(165deg,#16366e 0%,#254da4 64%,#423d99 100%)}
 .qcard .review-meaning, .qcard .review-example { font-size:1.08rem; line-height:1.6; color:#193755; }
 .qcard .review-meaning { margin-top:4px; font-weight:600; }
 .qcard .review-example { margin-top:12px; padding:10px 12px; background:#edf5ff; border-inline-start:4px solid #4265c2; border-radius:7px; }
+
+.result-group { border:1px solid var(--line); border-radius:12px; margin-block:10px; }
+.result-group summary { cursor:pointer; padding:12px 14px; }
+.result-title { font-weight:750; margin-inline:4px 8px; }
+.result-group .tablewrap { padding-inline:12px; }
