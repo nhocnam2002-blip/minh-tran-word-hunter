@@ -188,6 +188,7 @@ let studentPlacementSession;
 let studentPlacement;
 let roomWaitTimer;
 let studentRoom;
+let roomJoinSession;
 function roomLink(id) {
   const url=new URL(location.href);
   url.search=''; url.hash=''; url.searchParams.set('room',id);
@@ -229,11 +230,12 @@ async function refreshRoomBoard(id) {
     const {room,board}=await api('roomBoard',{id},true);
     const rows=$('#roomBoardRows');
     if(!rows||teacherRoomId!==id)return;
-    rows.innerHTML=board.map((r,i)=>`<tr class="race-place-${i<3?i+1:'other'}"><td><span class="race-rank">${i+1}</span></td><td class="race-name">${esc(r.name)}</td><td class="race-score">${r.score}</td><td><span class="race-accuracy">${r.accuracy}%</span></td><td><span class="race-progress ${r.status==='finished'?'finished':''}">${r.done}/${r.total}${r.status==='finished'?' · Hoàn thành':''}</span></td><td>${r.first}</td><td>${r.seconds==null?'—':duration(r.seconds)}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có lượt chơi.</td></tr>';
+    rows.innerHTML=board.map((r,i)=>`<tr class="race-place-${r.status!=='waiting'&&i<3?i+1:'other'}"><td><span class="race-rank">${r.status==='waiting'?'—':i+1}</span></td><td class="race-name">${esc(r.name)}</td><td class="race-score">${r.score}</td><td><span class="race-accuracy">${r.accuracy}%</span></td><td><span class="race-progress ${r.status==='finished'?'finished':''}">${r.status==='waiting'?'Đang chờ':r.done+'/'+r.total+(r.status==='finished'?' · Hoàn thành':'')}</span></td><td>${r.first}</td><td>${r.seconds==null?'—':duration(r.seconds)}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có lượt chơi.</td></tr>';
     podiumBoard=board;
-    $('#roomStatus').textContent=room.revealed?'Đã công bố · '+board.length+' lượt xếp hạng':room.started?'Đang diễn ra · '+board.length+' lượt trên bảng':'Đang chờ giáo viên bắt đầu';
+    const waiting=board.filter(r=>r.status==='waiting').length;
+    $('#roomStatus').textContent=room.revealed?'Đã công bố · '+board.length+' lượt xếp hạng':room.started?'Đang diễn ra · '+board.length+' học sinh':'Đang chờ giáo viên bắt đầu · '+waiting+' học sinh đã vào phòng';
     const reveal=$('[data-act=revealroom]');
-    reveal.hidden=!room.started||!board.length;
+    reveal.hidden=!room.started||!board.some(r=>r.status!=='waiting');
     reveal.textContent=room.revealed?'Chiếu lại bục vinh danh':'Công bố kết quả';
     reveal.dataset.revealed=String(room.revealed);
     $('[data-act=launchroom]').hidden=!!room.started;
@@ -275,6 +277,7 @@ document.addEventListener('fullscreenchange',()=>{
 function roomLobby(room) {
   clearTimeout(roomWaitTimer);
   studentRoom=room;
+  roomJoinSession=null;
   stop(); playing=null; preview=false;
   gameShell(`<div class="lobby"><div class="panel hero"><div><div class="eyebrow">Live Room</div><h2>${esc(room.title)}</h2></div></div><div class="panel"><form id="roomJoinForm">
     <label class="field"><span>Tên của bạn</span><input id="roomStudentName" name="studentName" autocomplete="name" maxlength="80" required value="${esc(studentConfig.name)}"></label>
@@ -287,8 +290,20 @@ function roomLobby(room) {
     if(!studentConfig.name){$('#roomWaitStatus').textContent='Bạn vui lòng nhập tên.';input.focus();return;}
     input.readOnly=true;
     $('#roomJoinForm button').disabled=true;
-    void joinLiveRoom(room.id);
+    void registerLivePlayer(room.id);
   };
+}
+async function registerLivePlayer(id) {
+  const status=$('#roomWaitStatus');
+  if(!status)return;
+  status.textContent='Đang đăng ký vào phòng…';
+  try{
+    if(!roomJoinSession){
+      const joined=await api('joinRoom',{roomId:id,name:studentConfig.name});
+      roomJoinSession=joined.session;
+    }
+    await joinLiveRoom(id);
+  }catch(error){status.textContent=error.message;$('#roomStudentName').readOnly=false;$('#roomJoinForm button').disabled=false;}
 }
 async function joinLiveRoom(id) {
   const status=$('#roomWaitStatus');
@@ -298,7 +313,7 @@ async function joinLiveRoom(id) {
     if(room.revealed){status.textContent='Phòng đã công bố kết quả và đã đóng lượt mới.';return;}
     if(!room.started){status.textContent='Đã sẵn sàng. Đang chờ giáo viên bắt đầu…';roomWaitTimer=setTimeout(()=>void joinLiveRoom(id),3000);return;}
     status.textContent='Đang vào cuộc đua…';
-    const r=await api('start',{roomId:id,name:studentConfig.name});
+    const r=await api('start',{roomId:id,session:roomJoinSession});
     game=r.game;
     Object.assign(studentConfig,r.settings,{studyMode:false});
     playing={...r.state,cloud:true,session:r.session,question:r.question,feedback:'',badIds:[],freezeUntil:0,liveRoom:true};
