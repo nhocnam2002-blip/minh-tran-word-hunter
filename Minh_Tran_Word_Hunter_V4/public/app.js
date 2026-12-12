@@ -182,6 +182,10 @@ function loadGame(g){editing=g.id;form={...defaults,...g};delete form.questions;
 function stop(){cancelAnimationFrame(anim);clearInterval(timer);anim=0;timer=0;}
 let teacherRoomId='';
 let roomBoardTimer;
+let podiumBoard=[];
+let studentPlacementTimer;
+let studentPlacementSession;
+let studentPlacement;
 let roomWaitTimer;
 let studentRoom;
 function roomLink(id) {
@@ -206,8 +210,8 @@ function openRoomBoard(room) {
   closemodal();
   teacherRoomId=room.id;
   const boardView=modal({title:'Live Room · '+esc(room.title),body:`<div class="race-controls"><label class="field"><span>Link gửi cho học sinh</span><input id="roomShareLink" readonly value="${esc(roomLink(room.id))}"></label>
-    <div class="row"><button class="ghost" data-act="fullscreenroom" ${document.fullscreenEnabled?'':'hidden'}>⛶ Toàn màn hình</button><button class="ghost" data-act="copyroom">Sao chép link</button><button class="primary" data-act="launchroom" ${room.started?'hidden':''}>Bắt đầu cuộc đua</button></div></div>
-    <p id="roomStatus" role="status">${room.started?'Đang diễn ra':'Đang chờ giáo viên bắt đầu'}</p>
+    <div class="row"><button class="ghost" data-act="fullscreenroom" ${document.fullscreenEnabled?'':'hidden'}>⛶ Toàn màn hình</button><button class="ghost" data-act="copyroom">Sao chép link</button><button class="primary" data-act="launchroom" ${room.started?'hidden':''}>Bắt đầu cuộc đua</button><button class="primary race-reveal" data-act="revealroom" hidden>Công bố kết quả</button></div></div>
+    <section id="roomPodium" class="race-podium" hidden aria-labelledby="podiumTitle"></section><p id="roomStatus" role="status">${room.started?'Đang diễn ra':'Đang chờ giáo viên bắt đầu'}</p>
     <div class="tablewrap race-table"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Chính xác</th><th>Tiến độ</th><th>Đúng lần đầu</th><th>Thời gian</th></tr></thead><tbody id="roomBoardRows"></tbody></table></div>`});
   boardView.classList.add('race-overlay');
   const panel=boardView.querySelector('.modal');
@@ -226,10 +230,43 @@ async function refreshRoomBoard(id) {
     const rows=$('#roomBoardRows');
     if(!rows||teacherRoomId!==id)return;
     rows.innerHTML=board.map((r,i)=>`<tr class="race-place-${i<3?i+1:'other'}"><td><span class="race-rank">${i+1}</span></td><td class="race-name">${esc(r.name)}</td><td class="race-score">${r.score}</td><td><span class="race-accuracy">${r.accuracy}%</span></td><td><span class="race-progress ${r.status==='finished'?'finished':''}">${r.done}/${r.total}${r.status==='finished'?' · Hoàn thành':''}</span></td><td>${r.first}</td><td>${r.seconds==null?'—':duration(r.seconds)}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có lượt chơi.</td></tr>';
-    $('#roomStatus').textContent=room.started?'Đang diễn ra · '+board.length+' lượt trên bảng':'Đang chờ giáo viên bắt đầu';
+    podiumBoard=board;
+    $('#roomStatus').textContent=room.revealed?'Đã công bố · '+board.length+' lượt xếp hạng':room.started?'Đang diễn ra · '+board.length+' lượt trên bảng':'Đang chờ giáo viên bắt đầu';
+    const reveal=$('[data-act=revealroom]');
+    reveal.hidden=!room.started||!board.length;
+    reveal.textContent=room.revealed?'Chiếu lại bục vinh danh':'Công bố kết quả';
+    reveal.dataset.revealed=String(room.revealed);
     $('[data-act=launchroom]').hidden=!!room.started;
   }catch(error){if(teacherRoomId===id&&$('#roomStatus'))$('#roomStatus').textContent='Chưa tải được bảng xếp hạng. Đang thử lại…';}
-  if(teacherRoomId===id&&$('#roomBoardRows'))roomBoardTimer=setTimeout(()=>void refreshRoomBoard(id),2000);
+  if(teacherRoomId===id&&$('#roomBoardRows')&&$('[data-act=revealroom]').dataset.revealed!=='true')roomBoardTimer=setTimeout(()=>void refreshRoomBoard(id),2000);
+}
+function showRacePodium(board){
+  const podium=$('#roomPodium');
+  if(!podium||!board.length)return;
+  const top=board.slice(0,3);
+  podium.hidden=false;
+  podium.innerHTML=`<div class="race-sparks" aria-hidden="true"></div><h2 id="podiumTitle">Bục vinh danh</h2>
+    <div class="podium-grid" data-count="${top.length}">${[1,0,2].filter(i=>top[i]).map(i=>`<article class="podium-place podium-place-${i+1}"><span class="podium-medal" aria-label="Hạng ${i+1}">${['🥇','🥈','🥉'][i]}</span><strong>${esc(top[i].name)}</strong><span>${top[i].score} điểm</span></article>`).join('')}</div>
+    <button class="ghost" data-act="hidepodium">Xem bảng xếp hạng</button>`;
+  podium.scrollIntoView({block:'start'});
+  podium.querySelector('button').focus({preventScroll:true});
+}
+function placementText(result){
+  if(!result||result.waiting)return '<h2>Chờ công bố thứ hạng</h2><p>Thứ hạng của bạn sẽ tự hiện khi giáo viên công bố.</p>';
+  if(result.rank==null)return '<h2>Đã công bố kết quả</h2><p>Lượt này nằm ngoài bảng xếp hạng đã chốt.</p>';
+  return `<h2>Hạng ${result.rank} <span>/ ${result.total}</span></h2><p>${result.score} điểm · ${result.accuracy}% chính xác tại lúc công bố</p>`;
+}
+async function refreshPlacement(){
+  clearTimeout(studentPlacementTimer);
+  const panel=$('#studentPlacement');
+  const session=studentPlacementSession;
+  if(!panel||!session)return;
+  try {
+    const placement=await api('roomPlacement',{id:roomRoute(),session});
+    if(session!==studentPlacementSession||!$('#studentPlacement'))return;
+    if(!placement.waiting){studentPlacement=placement;$('#studentPlacement').innerHTML=placementText(placement);return;}
+  }catch(error){if(session!==studentPlacementSession||!$('#studentPlacement'))return;}
+  studentPlacementTimer=setTimeout(()=>void refreshPlacement(),2000);
 }
 document.addEventListener('fullscreenchange',()=>{
   const button=$('[data-act=fullscreenroom]');
@@ -258,6 +295,7 @@ async function joinLiveRoom(id) {
   if(!status)return;
   try{
     const {room}=await api('roomInfo',{id});
+    if(room.revealed){status.textContent='Phòng đã công bố kết quả và đã đóng lượt mới.';return;}
     if(!room.started){status.textContent='Đã sẵn sàng. Đang chờ giáo viên bắt đầu…';roomWaitTimer=setTimeout(()=>void joinLiveRoom(id),3000);return;}
     status.textContent='Đang vào cuộc đua…';
     const r=await api('start',{roomId:id,name:studentConfig.name});
@@ -1160,8 +1198,8 @@ async function answer(id){const p=playing;if(!p||p.lock||p.badIds.includes(id)||
 async function nextQuestion(p,advanced){if(playing!==p)return;if(p.cloud){try{const r=advanced||await api('next',{session:p.session});if(playing!==p)return;Object.assign(p,r.state);if(r.finished)return finish();p.question=r.question;}catch(e){p.nextPending=false;if(p.studyQuestion){const button=$('[data-act=studycontinue]');if(button)button.disabled=false;}else p.lock=false;if(game.minutes&&currentTime()>=game.minutes*60)return finish(true);return notify(e.message)}}else{if(p.studyStarted){p.pausedMs=(p.pausedMs||0)+Date.now()-p.studyStarted;p.studyStarted=0;}p.index++;if(p.index>=p.total||(game.lives&&p.lives<=0))return finish();p.question=publicQ(p.questions[p.index]);p.wrong=[];p.correctIds=[];p.eliminated=[];}p.studyQuestion=null;p.nextPending=false;p.badIds=[];p.feedback='';p.feedbackClass='';p.lock=false;renderArena();}
 async function useReward(id){const p=playing;if(!p||p.lock||!p.rewards[id])return;try{if(p.cloud){const r=await api('reward',{session:p.session,reward:id});if(playing!==p)return;Object.assign(p,r.state);p.feedback=r.feedback||'';}else{const q=p.questions[p.index];p.rewards[id]--;if(id==='hint')p.feedback=q.hint||'Check context and meaning.';if(id==='eliminate'){const o=q.options.find(o=>!o.correct&&!p.badIds.includes(o.id)&&!p.eliminated.includes(o.id));if(o)p.eliminated.push(o.id);else p.rewards[id]++}if(id==='life')p.lives++;if(id==='shield')p.shield=true;}if(id==='freeze')p.freezeUntil=Date.now()+10000;renderArena()}catch(e){notify(e.message)}}
 let lastResult=null;
-async function finish(timeout=false){stop();const p=playing;if(!p||p.finishing)return;p.finishing=true;let r;try{if(p.cloud){r=(await api('finish',{session:p.session,timeout})).result}else{r={id:uid(),gameId:game.id,title:game.title,name:studentConfig.name,date:new Date().toISOString(),score:p.score,accuracy:p.solved/p.total*100,first:p.first/p.total*100,attempts:p.attempts,seconds:currentTime(),longest:p.longest,review:p.review,total:p.total,solved:p.solved};if(!preview){results.push(r);store('results',results)}}if(!preview)store('best_'+game.id,Math.max(load('best_'+game.id,0),r.score));lastResult=r;playing=null;reviewPage(r)}catch(e){p.finishing=false;notify('Could not save result: '+e.message);renderArena()}}
-function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.filter(q=>q.wrong?.length||!q.solved);const badges=[r.first===100?'Perfect Accuracy':'Word Detective',r.longest>=10?'IELTS Reading Champion':r.longest>=5?'Trap Breaker':'Vocabulary Hunter'];gameShell(`<div class="panel hero"><div><div class="eyebrow">Hunt complete</div><h2>${esc(r.name)}, great work!</h2><p>${esc(r.title)} · ${r.solved} / ${r.total} questions solved · ${duration(r.seconds)}</p><p>${badges.map(b=>`<span class="tag">${b}</span>`).join(' ')}</p></div>${cat}</div><div class="grid" style="margin-bottom:14px"><div class="stat"><small>Total score</small><strong>${r.score}</strong></div><div class="stat"><small>Accuracy</small><strong>${fmt(r.accuracy)}</strong></div><div class="stat"><small>First-attempt accuracy</small><strong>${fmt(r.first)}</strong></div><div class="stat"><small>Longest combo</small><strong>${r.longest}</strong></div></div><div class="panel"><div class="sectionhead"><h2>Review your hunt</h2><div class="row"><button class="tiny" data-act="starfilter">${starOnly?'All questions':'★ Starred only'}</button><button class="tiny" data-act="vocabexport">Vocabulary CSV</button><button class="tiny" data-act="mistakeexport">Mistakes CSV</button></div></div><div class="row" style="margin-bottom:12px">${roomRoute()?'':`<button class="primary" data-act="replaywrong" ${!wrong.length?'disabled':''}>Replay mistakes (${wrong.length})</button>`}${roomRoute()?'':'<button class="ghost" data-act="lobby">Play again</button>'}</div>${r.review.filter(x=>!starOnly||stars[x.question.id]).map(x=>{const q=x.question;return `<article class="qcard"><div class="row"><span class="tag">${esc(kinds[q.type])}</span><span class="grow"></span><button class="tiny" data-act="star" data-id="${q.id}">${stars[q.id]?'★':'☆'}</button></div><h3>${esc(q.prompt)}</h3><p>${esc(q.context)}</p>${q.options.map(o=>`<div class="choice ${o.correct?'correct':x.wrong.some(w=>w.id===o.id)?'wrong':''}">${o.correct?'✓ ':x.wrong.some(w=>w.id===o.id)?'✕ ':''}${esc(o.text)}<p class="review-meaning" lang="vi">${esc(optionMeaning(q,o)||'Chưa có nghĩa tiếng Việt.')}</p></div>`).join('')}${q.vi?`<p class="review-meaning" lang="vi"><strong>Nghĩa của từ/cụm từ:</strong> ${esc(q.vi)}</p>`:''}${q.example?`<p class="review-example"><strong>Ví dụ:</strong> ${esc(q.example)}</p>`:''}</article>`}).join('')||'<div class="empty">No items to review.</div>'}</div>`);}
+async function finish(timeout=false){stop();const p=playing;if(!p||p.finishing)return;p.finishing=true;let r;try{if(p.cloud){r=(await api('finish',{session:p.session,timeout})).result}else{r={id:uid(),gameId:game.id,title:game.title,name:studentConfig.name,date:new Date().toISOString(),score:p.score,accuracy:p.solved/p.total*100,first:p.first/p.total*100,attempts:p.attempts,seconds:currentTime(),longest:p.longest,review:p.review,total:p.total,solved:p.solved};if(!preview){results.push(r);store('results',results)}}if(!preview)store('best_'+game.id,Math.max(load('best_'+game.id,0),r.score));lastResult=r;if(p.liveRoom){studentPlacementSession=p.session;studentPlacement=null;}playing=null;reviewPage(r)}catch(e){p.finishing=false;notify('Could not save result: '+e.message);renderArena()}}
+function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.filter(q=>q.wrong?.length||!q.solved);const badges=[r.first===100?'Perfect Accuracy':'Word Detective',r.longest>=10?'IELTS Reading Champion':r.longest>=5?'Trap Breaker':'Vocabulary Hunter'];gameShell(`${roomRoute()&&studentPlacementSession?`<section id="studentPlacement" class="race-placement panel" aria-live="polite">${placementText(studentPlacement)}</section>`:''}<div class="panel hero"><div><div class="eyebrow">Hunt complete</div><h2>${esc(r.name)}, great work!</h2><p>${esc(r.title)} · ${r.solved} / ${r.total} questions solved · ${duration(r.seconds)}</p><p>${badges.map(b=>`<span class="tag">${b}</span>`).join(' ')}</p></div>${cat}</div><div class="grid" style="margin-bottom:14px"><div class="stat"><small>Total score</small><strong>${r.score}</strong></div><div class="stat"><small>Accuracy</small><strong>${fmt(r.accuracy)}</strong></div><div class="stat"><small>First-attempt accuracy</small><strong>${fmt(r.first)}</strong></div><div class="stat"><small>Longest combo</small><strong>${r.longest}</strong></div></div><div class="panel"><div class="sectionhead"><h2>Review your hunt</h2><div class="row"><button class="tiny" data-act="starfilter">${starOnly?'All questions':'★ Starred only'}</button><button class="tiny" data-act="vocabexport">Vocabulary CSV</button><button class="tiny" data-act="mistakeexport">Mistakes CSV</button></div></div><div class="row" style="margin-bottom:12px">${roomRoute()?'':`<button class="primary" data-act="replaywrong" ${!wrong.length?'disabled':''}>Replay mistakes (${wrong.length})</button>`}${roomRoute()?'':'<button class="ghost" data-act="lobby">Play again</button>'}</div>${r.review.filter(x=>!starOnly||stars[x.question.id]).map(x=>{const q=x.question;return `<article class="qcard"><div class="row"><span class="tag">${esc(kinds[q.type])}</span><span class="grow"></span><button class="tiny" data-act="star" data-id="${q.id}">${stars[q.id]?'★':'☆'}</button></div><h3>${esc(q.prompt)}</h3><p>${esc(q.context)}</p>${q.options.map(o=>`<div class="choice ${o.correct?'correct':x.wrong.some(w=>w.id===o.id)?'wrong':''}">${o.correct?'✓ ':x.wrong.some(w=>w.id===o.id)?'✕ ':''}${esc(o.text)}<p class="review-meaning" lang="vi">${esc(optionMeaning(q,o)||'Chưa có nghĩa tiếng Việt.')}</p></div>`).join('')}${q.vi?`<p class="review-meaning" lang="vi"><strong>Nghĩa của từ/cụm từ:</strong> ${esc(q.vi)}</p>`:''}${q.example?`<p class="review-example"><strong>Ví dụ:</strong> ${esc(q.example)}</p>`:''}</article>`}).join('')||'<div class="empty">No items to review.</div>'}</div>`);if(roomRoute()&&studentPlacementSession&&!studentPlacement)void refreshPlacement();}
 async function copy(t){try{await navigator.clipboard.writeText(t);notify('Link copied.')}catch{prompt('Copy this link:',t)}}
 app.addEventListener('input',e=>{if(e.target.id==='searchGames'){search=e.target.value;const pos=e.target.selectionStart;$('#content').innerHTML=library();$('#searchGames').focus();$('#searchGames').setSelectionRange(pos,pos)}else syncForm()});
 app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!==undefined){draft[+el.dataset.include].include=el.checked;teacher()}if(el.dataset.form==='difficulty'){form.difficulty=el.value;form.distractors=el.value==='Easy'?3:el.value==='Medium'?5:7;teacher()}if(el.id==='bankFiles'||el.id==='customFile'){const fs=[...el.files];for(const f of fs){try{notify('Extracting '+f.name);const t=await extractFile(f);if(el.id==='bankFiles')addSource(f.name,t,$('#sourceTopic')?.value,$('#sourceLevel')?.value);else{text=t;title=f.name}}catch(err){notify(f.name+': '+err.message)}}teacher()} });
@@ -1195,7 +1233,21 @@ case'launchroom':{
   if(document.fullscreenElement===overlay)await document.exitFullscreen();
   else if(overlay.requestFullscreen)await overlay.requestFullscreen();
   break;
-}case'copyroom':await copy(roomLink(teacherRoomId));break;
+}case'revealroom':{
+  if(b.dataset.revealed==='true'){showRacePodium(podiumBoard);break;}
+  const idRoom=teacherRoomId;
+  if(!idRoom||!confirm('Công bố và chốt thứ hạng theo điểm hiện tại? Phòng sẽ đóng lượt mới.'))break;
+  b.disabled=true;
+  try{
+    const {board}=await api('revealRoom',{id:idRoom},true);
+    if(teacherRoomId!==idRoom)break;
+    clearTimeout(roomBoardTimer);
+    await refreshRoomBoard(idRoom);
+    showRacePodium(board);
+  }finally{b.disabled=false;}
+  break;
+}case'hidepodium':$('#roomPodium').hidden=true;$('[data-act=revealroom]').focus();break;
+case'copyroom':await copy(roomLink(teacherRoomId));break;
 case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'logout':progressRequest++;onlineAttempts=[];token='';store('token','');data=seed();results=[];login();break;case'backteacher':teacher();break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':stars[id]=!stars[id];store('stars',stars);reviewPage(lastResult,starView);break;case'starfilter':starView=!starView;reviewPage(lastResult,starView);break;case'replaywrong':await startGame(lastResult.review.filter(x=>x.wrong.length||!x.solved).map(x=>x.question.id));break;case'vocabexport':csv([['Target','Context','Correct','Vietnamese','Explanation'],...lastResult.review.map(x=>[x.question.prompt,x.question.context,x.question.options.filter(o=>o.correct).map(o=>o.text).join('; '),x.question.vi,x.question.explanation])],'word-hunter-vocabulary.csv');break;case'mistakeexport':csv([['Target','Wrong answer','Trap','Explanation'],...lastResult.review.flatMap(x=>x.wrong.map(o=>[x.question.prompt,o.text,o.trap,o.explanation]))],'word-hunter-mistakes.csv');break;case'refreshresults':if(online)await loadAnalytics();teacher();break;case'exportresults':csv([['Student','Game','Date','Score','Accuracy','First attempt','Attempts','Seconds'],...results.map(r=>[r.name,r.title,r.date,r.score,r.accuracy,r.first,r.attempts,r.seconds])],'word-hunter-results.csv');break;case'deleteresult':{
   const result=results.find(r=>r.id===id);
   if(!result||!confirm('Xóa kết quả lượt làm bài của '+result.name+' trong bài '+result.title+'?')) break;
