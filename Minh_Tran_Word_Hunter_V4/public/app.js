@@ -20,7 +20,7 @@ function mergeHandbook(workspace,h){if(!h||workspace.handbookVersion===h.version
 const seed=()=>({sources:[],bank:clone(demo),games:[{id:'demo-hunt',...defaults,title:'The IELTS Meaning Challenge',count:12,questions:demo.map(q=>({...clone(q),options:q.options.slice(0,4)})),published:true,pinned:true,updated:new Date().toISOString()}]});
 let data=load('data',seed()), online=false, ai=false, token=load('token',''), page='studio', mode='basic', form={...defaults}, draft=[], editing=null, text='', title='', marks=[], selectedSource='all', search='', busy=false, preview=false, playing=null, game=null, anim=0,timer=0,toastTimer, dirtySave=Promise.resolve();
 if(mergeHandbook(data,globalThis.WH_HANDBOOK))store('data',data);
-let results=load('results',[]), stars=load('stars',{}), studentConfig={name:'',motion:matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches?'static':'floating',speed:'Normal',sound:false,mascot:true,practice:'mixed'};
+let results=load('results',[]), stars=load('stars',{}), studentConfig={name:'',motion:matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches?'static':'floating',speed:'Normal',sound:false,mascot:true,practice:'mixed',studyMode:false};
 const app=$('#app'); const route=()=>new URLSearchParams(location.search).get('game');
 const api=async(action,payload={},auth=false)=>{const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...payload})});let v;try{v=await r.json()}catch{throw Error('Server is unavailable.')}if(!r.ok)throw Error(v.error||'Request failed');return v;};
 function notify(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200)}
@@ -146,7 +146,7 @@ function progressPanel() {
 function analytics(){const errors=results.flatMap(r=>r.review||[]).flatMap(q=>q.wrong||[]), counts={};errors.forEach(o=>counts[o.trap||'Unclassified']=(counts[o.trap||'Unclassified']||0)+1);const missed={};results.flatMap(r=>r.review||[]).filter(q=>q.wrong?.length).forEach(q=>missed[q.question.prompt]=(missed[q.question.prompt]||0)+1);return `<div class="grid" style="margin-bottom:16px"><div class="stat"><small>Completed attempts</small><strong>${results.length}</strong></div><div class="stat"><small>First-attempt accuracy</small><strong>${fmt(results.length?results.reduce((s,r)=>s+r.first,0)/results.length:0)}</strong></div><div class="stat"><small>Wrong selections</small><strong>${errors.length}</strong></div></div><div class="cols"><div class="panel"><h2>Common trap types</h2>${Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div style="margin-top:12px"><div class="row"><span class="grow">${esc(k)}</span><strong>${n}</strong></div><div class="progress"><div style="width:${n/errors.length*100}%"></div></div></div>`).join('')||'<p>No attempts yet.</p>'}</div><div class="panel"><h2>Most missed questions</h2>${Object.entries(missed).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>`<p>${esc(k)} · ${n}</p>`).join('')||'<p>No attempts yet.</p>'}</div></div><div class="panel"><div class="sectionhead"><h2>Results</h2><div class="row"><button class="tiny" data-act="refreshresults">Refresh</button><button class="tiny primary" data-act="exportresults">Export CSV</button></div></div><div class="tablewrap"><table><thead><tr><th>Student</th><th>Game</th><th>Date</th><th>Score</th><th>Accuracy</th><th>First attempt</th><th>Attempts</th><th>Time</th><th></th></tr></thead><tbody>${results.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${esc(r.title)}</td><td>${esc(new Date(r.date).toLocaleString())}</td><td>${r.score}</td><td>${fmt(r.accuracy)}</td><td>${fmt(r.first)}</td><td>${r.attempts}</td><td>${duration(r.seconds)}</td><td><button class="tiny" data-act="resultreview" data-id="${i}">Review</button><button class="tiny" data-act="remake" data-id="${i}">Create retry</button></td></tr>`).join('')}</tbody></table></div></div>${online?progressPanel():''}`;}
 function modal(html){const d=document.createElement('div');d.className='modalback';d.innerHTML=`<div class="modal"><div class="sectionhead"><h2>${html.title}</h2><button class="tiny ghost" data-act="closemodal">✕</button></div>${html.body}</div>`;document.body.append(d);return d;}
 function closemodal(){document.querySelector('.modalback')?.remove()}
-function questionEditor(scope,index){let q=(scope==='bank'?data.bank:draft)[index]||makeQ('synonym','','','',[['','',''],['','',''],['','','']],'','');const html=modal({title:index<0?'Add a question':'Edit question',body:`<div class="grid"><label class="field"><span>Type</span><select id="qtype">${['synonym','antonym','paraphrase'].map(t=>`<option ${t===q.type?'selected':''}>${t}</option>`).join('')}</select></label><label class="field"><span>Source</span><input id="qsource" value="${esc(q.source==='Original demo'&&index<0?'Teacher':q.source||'Teacher')}"></label></div><label class="field"><span>Target / original sentence</span><textarea id="qprompt" rows="2">${esc(q.prompt)}</textarea></label><label class="field"><span>Context</span><textarea id="qcontext" rows="2">${esc(q.context)}</textarea></label><div id="qoptions">${q.options.map(optionEditor).join('')}</div><button class="tiny" data-act="addoption">+ Option</button><div class="grid"><label class="field"><span>Explanation</span><textarea id="qexplain">${esc(q.explanation)}</textarea></label><label class="field"><span>Hint</span><textarea id="qhint">${esc(q.hint)}</textarea></label><label class="field"><span>Vietnamese meaning</span><input id="qvi" value="${esc(q.vi)}"></label><label class="field"><span>Additional example</span><input id="qexample" value="${esc(q.example)}"></label></div><button class="primary" id="saveQ">Save question</button>`});html.querySelector('#saveQ').onclick=()=>{const v={...q,type:$('#qtype').value,prompt:$('#qprompt').value.trim(),context:$('#qcontext').value,source:$('#qsource').value,explanation:$('#qexplain').value,hint:$('#qhint').value,vi:$('#qvi').value,example:$('#qexample').value,options:[...document.querySelectorAll('.optedit')].map(e=>({id:e.dataset.oid||uid(),correct:e.querySelector('.oc').checked,text:e.querySelector('.ot').value.trim(),trap:e.querySelector('.otr').value,explanation:e.querySelector('.oe').value})).filter(o=>o.text)};if(!validQ(v))return notify('Enter a target, unique options, at least one correct and one wrong answer.');if(!form.multiple&&v.options.filter(o=>o.correct).length!==1)return notify('Enable multiple correct answers in game settings first.');const a=scope==='bank'?data.bank:draft;if(index<0)a.push(v);else a[index]=v;if(scope==='bank')save();closemodal();teacher();};}
+function questionEditor(scope,index){let q=(scope==='bank'?data.bank:draft)[index]||makeQ('synonym','','','',[['','',''],['','',''],['','','']],'','');const html=modal({title:index<0?'Add a question':'Edit question',body:`<div class="grid"><label class="field"><span>Type</span><select id="qtype">${['synonym','antonym','paraphrase'].map(t=>`<option ${t===q.type?'selected':''}>${t}</option>`).join('')}</select></label><label class="field"><span>Source</span><input id="qsource" value="${esc(q.source==='Original demo'&&index<0?'Teacher':q.source||'Teacher')}"></label></div><label class="field"><span>Target / original sentence</span><textarea id="qprompt" rows="2">${esc(q.prompt)}</textarea></label><label class="field"><span>Context</span><textarea id="qcontext" rows="2">${esc(q.context)}</textarea></label><div id="qoptions">${q.options.map(optionEditor).join('')}</div><button class="tiny" data-act="addoption">+ Option</button><div class="grid"><label class="field"><span>Explanation</span><textarea id="qexplain">${esc(q.explanation)}</textarea></label><label class="field"><span>Hint</span><textarea id="qhint">${esc(q.hint)}</textarea></label><label class="field"><span>Vietnamese meaning</span><input id="qvi" value="${esc(q.vi)}"></label><label class="field"><span>Bản dịch câu cho Chế độ học</span><input id="qtranslation" value="${esc(q.study?.translation||'')}"></label><label class="field"><span>Synonyms · mỗi cặp một dòng</span><textarea id="qstudySyn" rows="2">${esc(studyPairs(q.study?.synonyms).join('\n'))}</textarea></label><label class="field"><span>Antonyms · mỗi cặp một dòng</span><textarea id="qstudyAnt" rows="2">${esc(studyPairs(q.study?.antonyms).join('\n'))}</textarea></label><label class="field"><span>Additional example</span><input id="qexample" value="${esc(q.example)}"></label></div><button class="primary" id="saveQ">Save question</button>`});html.querySelector('#saveQ').onclick=()=>{const v={...q,type:$('#qtype').value,prompt:$('#qprompt').value.trim(),context:$('#qcontext').value,source:$('#qsource').value,explanation:$('#qexplain').value,hint:$('#qhint').value,vi:$('#qvi').value,study:{translation:$('#qtranslation').value.trim(),synonyms:studyPairs($('#qstudySyn').value.split('\n')),antonyms:studyPairs($('#qstudyAnt').value.split('\n'))},example:$('#qexample').value,options:[...document.querySelectorAll('.optedit')].map(e=>({id:e.dataset.oid||uid(),correct:e.querySelector('.oc').checked,text:e.querySelector('.ot').value.trim(),trap:e.querySelector('.otr').value,explanation:e.querySelector('.oe').value})).filter(o=>o.text)};if(!validQ(v))return notify('Enter a target, unique options, at least one correct and one wrong answer.');if(!form.multiple&&v.options.filter(o=>o.correct).length!==1)return notify('Enable multiple correct answers in game settings first.');const a=scope==='bank'?data.bank:draft;if(index<0)a.push(v);else a[index]=v;if(scope==='bank')save();closemodal();teacher();};}
 function optionEditor(o={}){return `<div class="qcard optedit" data-oid="${esc(o.id||'')}"><div class="row"><label class="checkline"><input class="oc" type="checkbox" ${o.correct?'checked':''}> Correct</label><span class="grow"></span><button class="tiny danger" data-act="removeoption">Remove</button></div><label class="field"><span>Answer text</span><input class="ot" value="${esc(o.text)}"></label><div class="grid"><label class="field"><span>Trap type</span><input class="otr" value="${esc(o.trap)}"></label><label class="field"><span>Why correct / wrong</span><input class="oe" value="${esc(o.explanation)}"></label></div></div>`;}
 function syncForm(){document.querySelectorAll('[data-form]').forEach(e=>{form[e.dataset.form]=e.type==='checkbox'?e.checked:e.type==='number'?Number(e.value):e.value});if($('#readingText')){text=$('#readingText').value;title=$('#readingTitle').value}if($('#sourceSel'))selectedSource=$('#sourceSel').value;}
 async function extractFile(f){const ext=f.name.split('.').pop().toLowerCase();if(['txt','csv'].includes(ext))return f.text();if(ext==='pdf'){const pdf=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';const doc=await pdf.getDocument({data:await f.arrayBuffer()}).promise;let out=[];for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),t=await p.getTextContent();out.push(t.items.map(x=>x.str).join(' '))}return out.join('\n\n')}if(ext==='docx'){await script('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js','mammoth');return (await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}if(['xls','xlsx'].includes(ext)){await script('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','XLSX');const w=window.XLSX.read(await f.arrayBuffer());return w.SheetNames.map(n=>n+'\n'+window.XLSX.utils.sheet_to_csv(w.Sheets[n])).join('\n')}throw Error('Unsupported file type')}
@@ -158,8 +158,8 @@ function resetDraft(){mode='basic';form={...defaults};draft=[];editing=null;text
 function loadGame(g){editing=g.id;form={...defaults,...g};delete form.questions;draft=clone(g.questions);page='studio';teacher()}
 function stop(){cancelAnimationFrame(anim);clearInterval(timer);anim=0;timer=0;}
 function gameShell(inner){app.innerHTML=`<main class="gamewrap"><div class="gamehead"><div class="brand"><small>Minh Tran Learning</small>WORD HUNTER.</div>${preview||!route()?'<button class="ghost tiny" data-act="backteacher">← Teacher studio</button>':'<button class="ghost tiny" data-act="lobby">← Lobby</button>'}</div>${inner}</main>`;}
-function lobby(g,isPreview=false){stop();if(game?.id!==g.id){studentConfig.mascot=g.mascot!==false;studentConfig.sound=g.sound===true;studentConfig.practice=isPreview? 'mixed':(new URLSearchParams(location.search).get('practice')||'mixed');}const modes=allowedModes(g);if(!modes.includes(studentConfig.practice))studentConfig.practice=modes[0]||'mixed';game=g;preview=isPreview;playing=null;const best=load('best_'+g.id,0);gameShell(`<div class="lobby"><div class="panel hero">${cat}<div class="eyebrow">Ready to hunt?</div><h2>${esc(g.title)}</h2><p>${esc(g.topic)} · ${esc(g.level)} · ${g.count||g.questions?.length} questions</p><p>Find equivalent or opposite meanings. Watch out for misleading options!</p>${best?`<span class="tag">Personal best: ${best}</span>`:''}</div><div class="panel"><label class="field"><span>Your name</span><input id="studentName" placeholder="Enter your name" maxlength="80" autocomplete="name" aria-describedby="studentNameError" ${preview?'':'required'} value="${esc(studentConfig.name)}"></label><p id="studentNameError" role="alert" hidden style="margin-bottom:12px;color:#9b3832;font-weight:600"></p><h3 style="margin:15px 0 8px">What do you want to practise?</h3><div class="practice-grid">${modes.map(t=>`<button data-act="practice" data-id="${t}" class="mode practice-${t} ${studentConfig.practice===t?'active':''}">${practiceLabels[t]}<p>${modeCount(g,t)} questions</p></button>`).join('')}</div><h3 style="margin:15px 0 8px">Choose your arena</h3><div class="grid"><button data-act="motion" data-id="floating" class="mode ${studentConfig.motion==='floating'?'active':''}">☄ Floating mode<p>Moving answer cards</p></button><button data-act="motion" data-id="static" class="mode ${studentConfig.motion==='static'?'active':''}">▦ Static mode<p>Focus on meaning</p></button></div><div class="grid"><label class="field"><span>Movement speed</span><select id="speed">${['Slow','Normal','Fast'].map(s=>`<option ${s===studentConfig.speed?'selected':''}>${s}</option>`).join('')}</select></label><label class="field"><span>Sound</span><input type="checkbox" id="sound" ${studentConfig.sound?'checked':''}></label><label class="field"><span>Mascot</span><input type="checkbox" id="mascot" ${studentConfig.mascot?'checked':''}></label></div><button class="primary" style="width:100%;margin-top:12px;padding:14px" data-act="start">Start hunting →</button>${preview?'<p style="font-size:12px;margin-top:8px">Teacher preview: results will not be recorded.</p>':''}</div></div>`);}
-function readStudent(){if($('#studentName'))studentConfig.name=$('#studentName').value.trim();if($('#speed'))studentConfig.speed=$('#speed').value;if($('#sound'))studentConfig.sound=$('#sound').checked;if($('#mascot'))studentConfig.mascot=$('#mascot').checked;}
+function lobby(g,isPreview=false){stop();if(game?.id!==g.id){studentConfig.mascot=g.mascot!==false;studentConfig.sound=g.sound===true;studentConfig.practice=isPreview? 'mixed':(new URLSearchParams(location.search).get('practice')||'mixed');}const modes=allowedModes(g);if(!modes.includes(studentConfig.practice))studentConfig.practice=modes[0]||'mixed';game=g;preview=isPreview;playing=null;const best=load('best_'+g.id,0);gameShell(`<div class="lobby"><div class="panel hero">${cat}<div class="eyebrow">Ready to hunt?</div><h2>${esc(g.title)}</h2><p>${esc(g.topic)} · ${esc(g.level)} · ${g.count||g.questions?.length} questions</p><p>Find equivalent or opposite meanings. Watch out for misleading options!</p>${best?`<span class="tag">Personal best: ${best}</span>`:''}</div><div class="panel"><label class="field"><span>Your name</span><input id="studentName" placeholder="Enter your name" maxlength="80" autocomplete="name" aria-describedby="studentNameError" ${preview?'':'required'} value="${esc(studentConfig.name)}"></label><p id="studentNameError" role="alert" hidden style="margin-bottom:12px;color:#9b3832;font-weight:600"></p><h3 style="margin:15px 0 8px">What do you want to practise?</h3><div class="practice-grid">${modes.map(t=>`<button data-act="practice" data-id="${t}" class="mode practice-${t} ${studentConfig.practice===t?'active':''}">${practiceLabels[t]}<p>${modeCount(g,t)} questions</p></button>`).join('')}</div><label class="study-toggle"><input type="checkbox" id="studyMode" ${studentConfig.studyMode?'checked':''}><span><strong>Chế độ học</strong><small>Xem bản dịch và từ vựng sau mỗi câu, rồi tự bấm tiếp tục.</small></span></label><h3 style="margin:15px 0 8px">Choose your arena</h3><div class="grid"><button data-act="motion" data-id="floating" class="mode ${studentConfig.motion==='floating'?'active':''}">☄ Floating mode<p>Moving answer cards</p></button><button data-act="motion" data-id="static" class="mode ${studentConfig.motion==='static'?'active':''}">▦ Static mode<p>Focus on meaning</p></button></div><div class="grid"><label class="field"><span>Movement speed</span><select id="speed">${['Slow','Normal','Fast'].map(s=>`<option ${s===studentConfig.speed?'selected':''}>${s}</option>`).join('')}</select></label><label class="field"><span>Sound</span><input type="checkbox" id="sound" ${studentConfig.sound?'checked':''}></label><label class="field"><span>Mascot</span><input type="checkbox" id="mascot" ${studentConfig.mascot?'checked':''}></label></div><button class="primary" style="width:100%;margin-top:12px;padding:14px" data-act="start">Start hunting →</button>${preview?'<p style="font-size:12px;margin-top:8px">Teacher preview: results will not be recorded.</p>':''}</div></div>`);}
+function readStudent(){if($('#studyMode'))studentConfig.studyMode=$('#studyMode').checked;if($('#studentName'))studentConfig.name=$('#studentName').value.trim();if($('#speed'))studentConfig.speed=$('#speed').value;if($('#sound'))studentConfig.sound=$('#sound').checked;if($('#mascot'))studentConfig.mascot=$('#mascot').checked;}
 function publicQ(q){return {id:q.id,type:q.type,prompt:q.prompt,context:q.context,options:shuffle(q.options.map(o=>({id:o.id,text:o.text})))}}
 async function startGame(only=null){readStudent();if(!studentConfig.name&&!preview){
   const field=$('#studentName'), warning=$('#studentNameError');
@@ -169,9 +169,386 @@ async function startGame(only=null){readStudent();if(!studentConfig.name&&!previ
   warning.textContent='Bạn vui lòng nhập tên để bắt đầu chơi.';
   field.focus();
   return;
-}if(!studentConfig.name)studentConfig.name='Teacher preview';stop();const isCloud=online&&!preview&&!!route();if(isCloud){try{const r=await api('start',{id:game.id,name:studentConfig.name,only,practice:studentConfig.practice,invite:inviteCode()});playing={...r.state,cloud:true,session:r.session,question:r.question};}catch(e){return notify(e.message)}}else{const qs=game.questions.filter(q=>(!only||only.includes(q.id))&&(studentConfig.practice==='mixed'||q.type===studentConfig.practice));if(!qs.length)return notify('No questions available for this mode.');playing={cloud:false,questions:shuffle(qs),question:null,index:0,total:qs.length,score:0,combo:0,longest:0,lives:game.lives||0,wrongCount:0,first:0,solved:0,attempts:0,review:[],wrong:[],correctIds:[],eliminated:[],rewards:{hint:0,freeze:0,eliminate:0,life:0,shield:0},shield:false,started:Date.now(),status:'active'};playing.question=publicQ(playing.questions[0]);}playing.feedback='';playing.badIds=[];playing.freezeUntil=0;renderArena();}
-function currentTime(){return Math.max(0,Math.floor((Date.now()-playing.started)/1000))}
-function renderArena(){stop();const p=playing,q=p.question;if(!q)return finish();const motion=studentConfig.motion==='floating'?'':' static';gameShell(`<div class="panel"><div class="game-stats"><div class="stat"><small>Score</small><strong id="score">${p.score}</strong></div><div class="stat"><small>Lives</small><strong id="lives">${game.lives?p.lives:'∞'}</strong></div><div class="stat"><small>Combo</small><strong id="combo">${p.combo}×</strong></div><div class="stat"><small>${game.minutes?'Time left':'Time'}</small><strong id="clock">00:00</strong></div></div><div class="progress"><div style="width:${p.index/p.total*100}%"></div></div><div class="row" style="margin-bottom:10px"><span class="tag">${esc(kinds[q.type])}</span><span class="grow"></span><span class="muted">${p.index+1} / ${p.total}</span></div><div class="prompt ${q.type}"><div class="eyebrow">${q.type==='synonym'?'Find the closest <mark class="question-type synonym-type">SYNONYM</mark>':q.type==='antonym'?'Find the <mark class="question-type antonym-type">ANTONYM</mark>':'Find the equivalent meaning'}</div><h1>${esc(q.prompt)}</h1>${q.context?`<p>${esc(q.context)}</p>`:''}</div><div id="arena" class="arena${motion}${q.type==='paraphrase'?' sentence':''}">${q.options.map(o=>`<button class="bubble ${(p.badIds||[]).includes(o.id)?'bad':''} ${(p.correctIds||[]).includes(o.id)?'good':''} ${(p.eliminated||[]).includes(o.id)?'eliminated':''}" data-act="answer" data-id="${o.id}" ${(p.badIds||[]).includes(o.id)||(p.correctIds||[]).includes(o.id)||(p.eliminated||[]).includes(o.id)?'disabled':''}><span>${esc(o.text)}</span></button>`).join('')}</div><div id="feedback" role="status" class="feedback ${p.feedbackClass||''}">${esc(p.feedback||'Read for meaning, not just keywords.')}</div>${game.rewards?`<div class="row rewards">${[['hint','⌕ Hint'],['freeze','❄ Freeze'],['eliminate','✂ Eliminate'],['life','♥ Life'],['shield','⬡ Shield']].map(([id,label])=>`<button class="tiny" data-act="reward" data-id="${id}" ${!p.rewards?.[id]?'disabled':''}>${label} (${p.rewards?.[id]||0})</button>`).join('')}</div>`:''}<div class="row" style="margin-top:10px">${studentConfig.mascot?`<div style="width:45px">${cat.replace('class="cat"','style="width:45px"')}</div><small class="muted grow">Context is your best clue.</small>`:'<span class="grow"></span>'}<button class="tiny ghost" data-act="togglemotion">${studentConfig.motion==='floating'?'Switch to static':'Switch to floating'}</button></div></div>`);bindAnswerTaps($('#arena'));if(studentConfig.motion==='floating')motionArena();const tick=()=>{const sec=game.minutes?Math.max(0,game.minutes*60-currentTime()):currentTime();if($('#clock'))$('#clock').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(game.minutes&&sec<=0&&!p.lock&&!p.finishing){p.lock=true;finish(true)}};tick();timer=setInterval(tick,300);}
+}if(!studentConfig.name)studentConfig.name='Teacher preview';stop();const isCloud=online&&!preview&&!!route();if(isCloud){try{const r=await api('start',{id:game.id,name:studentConfig.name,only,practice:studentConfig.practice,studyMode:studentConfig.studyMode,invite:inviteCode()});playing={...r.state,cloud:true,session:r.session,question:r.question};}catch(e){return notify(e.message)}}else{const qs=game.questions.filter(q=>(!only||only.includes(q.id))&&(studentConfig.practice==='mixed'||q.type===studentConfig.practice));if(!qs.length)return notify('No questions available for this mode.');playing={cloud:false,questions:shuffle(qs),question:null,index:0,total:qs.length,score:0,combo:0,longest:0,lives:game.lives||0,wrongCount:0,first:0,solved:0,attempts:0,review:[],wrong:[],correctIds:[],eliminated:[],rewards:{hint:0,freeze:0,eliminate:0,life:0,shield:0},shield:false,started:Date.now(),status:'active'};playing.question=publicQ(playing.questions[0]);}playing.studyMode=studentConfig.studyMode;playing.feedback='';playing.badIds=[];playing.freezeUntil=0;renderArena();}
+const builtInStudy = {
+  "The chart shows a sharp decline in sales.": {
+    "translation": "Biểu đồ cho thấy doanh số giảm mạnh."
+  },
+  "The difference was negligible.": {
+    "translation": "Sự khác biệt không đáng kể.",
+    "synonyms": [
+      "negligible ↔ insignificant"
+    ]
+  },
+  "The measures aim to mitigate flood damage.": {
+    "translation": "Các biện pháp nhằm giảm thiệt hại do lũ lụt.",
+    "synonyms": [
+      "mitigate ↔ lessen"
+    ]
+  },
+  "The delays stem from technical problems.": {
+    "translation": "Sự chậm trễ bắt nguồn từ các vấn đề kỹ thuật."
+  },
+  "Researchers infer a pattern from the results.": {
+    "translation": "Các nhà nghiên cứu suy ra một quy luật từ kết quả."
+  },
+  "Important details may be overlooked.": {
+    "translation": "Những chi tiết quan trọng có thể bị bỏ sót."
+  },
+  "The programme aims to improve basic literacy.": {
+    "translation": "Chương trình nhằm cải thiện kỹ năng đọc viết cơ bản."
+  },
+  "The college provides vocational training.": {
+    "translation": "Trường cung cấp chương trình đào tạo nghề."
+  },
+  "Deforestation threatens local habitats.": {
+    "translation": "Nạn phá rừng đe dọa môi trường sống tại địa phương."
+  },
+  "Excessive consumption may deplete resources.": {
+    "translation": "Tiêu thụ quá mức có thể làm cạn kiệt tài nguyên."
+  },
+  "The earlier settlement appears to precede the fort.": {
+    "translation": "Khu định cư trước đó dường như có từ trước khi pháo đài được xây dựng."
+  },
+  "The story survived through oral tradition.": {
+    "translation": "Câu chuyện được lưu truyền qua truyền thống truyền miệng.",
+    "synonyms": [
+      "oral tradition ↔ tradition passed down by word of mouth"
+    ]
+  },
+  "The production process is labour-intensive.": {
+    "translation": "Quy trình sản xuất cần nhiều lao động."
+  },
+  "Some models may be obsolete.": {
+    "translation": "Một số mẫu có thể đã lỗi thời."
+  },
+  "The museum is adjacent to the station.": {
+    "translation": "Bảo tàng nằm cạnh nhà ga."
+  },
+  "The factory is on the outskirts.": {
+    "translation": "Nhà máy nằm ở vùng ngoại ô."
+  },
+  "Experts advocate stricter standards.": {
+    "translation": "Các chuyên gia ủng hộ việc áp dụng các tiêu chuẩn nghiêm ngặt hơn."
+  },
+  "Some residents may be reluctant to move.": {
+    "translation": "Một số cư dân có thể không muốn chuyển đi."
+  },
+  "Initially, the method was expensive.": {
+    "translation": "Ban đầu, phương pháp này khá tốn kém."
+  },
+  "The event may be postponed.": {
+    "translation": "Sự kiện có thể bị hoãn."
+  },
+  "Damaged parts should be discarded.": {
+    "translation": "Các bộ phận bị hỏng nên được loại bỏ."
+  },
+  "The instruments must be calibrated.": {
+    "translation": "Các thiết bị đo phải được hiệu chuẩn."
+  },
+  "A sedentary lifestyle may affect health.": {
+    "translation": "Lối sống ít vận động có thể ảnh hưởng đến sức khỏe."
+  },
+  "The patient has a chronic condition.": {
+    "translation": "Bệnh nhân mắc một bệnh mạn tính."
+  },
+  "The firm plans to expand its operations.": {
+    "translation": "Công ty dự định mở rộng hoạt động.",
+    "synonyms": [
+      "expand ↔ enlarge"
+    ]
+  },
+  "The vehicle began to accelerate.": {
+    "translation": "Chiếc xe bắt đầu tăng tốc."
+  },
+  "Food was abundant in the area.": {
+    "translation": "Thực phẩm rất dồi dào trong khu vực.",
+    "synonyms": [
+      "abundant ↔ plentiful"
+    ]
+  },
+  "The maximum capacity is 100 people.": {
+    "translation": "Sức chứa tối đa là 100 người."
+  },
+  "The region had a surplus of grain.": {
+    "translation": "Khu vực này có lượng ngũ cốc dư thừa."
+  },
+  "A substantial amount of money was spent.": {
+    "translation": "Một khoản tiền đáng kể đã được chi ra."
+  },
+  "The course is compulsory.": {
+    "translation": "Khóa học này là bắt buộc.",
+    "synonyms": [
+      "compulsory ↔ mandatory"
+    ]
+  },
+  "The rules prohibit smoking.": {
+    "translation": "Nội quy cấm hút thuốc."
+  },
+  "The company will retain the records.": {
+    "translation": "Công ty sẽ lưu giữ hồ sơ."
+  },
+  "The list will include local species.": {
+    "translation": "Danh sách sẽ bao gồm các loài địa phương."
+  },
+  "Many residents support the proposal.": {
+    "translation": "Nhiều cư dân ủng hộ đề xuất."
+  },
+  "The change was beneficial to residents.": {
+    "translation": "Sự thay đổi có lợi cho cư dân."
+  },
+  "The instructions were explicit.": {
+    "translation": "Các hướng dẫn rất rõ ràng và cụ thể."
+  },
+  "The report aims to be objective.": {
+    "translation": "Báo cáo hướng đến sự khách quan."
+  },
+  "The source is reliable.": {
+    "translation": "Nguồn thông tin này đáng tin cậy."
+  },
+  "The evidence was conclusive.": {
+    "translation": "Bằng chứng đủ để đưa ra kết luận dứt khoát."
+  },
+  "The team was optimistic about the outcome.": {
+    "translation": "Nhóm lạc quan về kết quả."
+  },
+  "The selection process was transparent.": {
+    "translation": "Quy trình tuyển chọn minh bạch."
+  },
+  "The bridge is temporary.": {
+    "translation": "Cây cầu này chỉ được sử dụng tạm thời.",
+    "synonyms": [
+      "temporary ↔ short-term"
+    ]
+  },
+  "The prior investigation found no evidence.": {
+    "translation": "Cuộc điều tra trước đó không tìm thấy bằng chứng nào."
+  },
+  "The museum displays ancient objects.": {
+    "translation": "Bảo tàng trưng bày các hiện vật cổ."
+  },
+  "The village is upstream of the dam.": {
+    "translation": "Ngôi làng nằm ở phía thượng lưu của con đập."
+  },
+  "The species is nocturnal.": {
+    "translation": "Loài này hoạt động về đêm."
+  },
+  "The species is extinct.": {
+    "translation": "Loài này đã tuyệt chủng."
+  },
+  "The city expanded rapidly.": {
+    "translation": "Thành phố mở rộng nhanh chóng.",
+    "synonyms": [
+      "expanded rapidly ↔ underwent rapid expansion"
+    ],
+    "antonyms": [
+      "expanded ↔ shrank",
+      "rapidly ↔ gradually"
+    ]
+  },
+  "Scientists discovered the remains.": {
+    "translation": "Các nhà khoa học đã phát hiện những di tích còn sót lại.",
+    "synonyms": [
+      "discovered ↔ found"
+    ]
+  },
+  "Poor drainage caused flooding.": {
+    "translation": "Hệ thống thoát nước kém đã gây ngập lụt.",
+    "synonyms": [
+      "caused ↔ led to",
+      "poor drainage ↔ inadequate drainage"
+    ]
+  },
+  "The northern route is shorter than the southern one.": {
+    "translation": "Tuyến phía bắc ngắn hơn tuyến phía nam.",
+    "antonyms": [
+      "northern ↔ southern",
+      "shorter ↔ longer"
+    ]
+  },
+  "Without regular maintenance, the system fails.": {
+    "translation": "Nếu không được bảo trì thường xuyên, hệ thống sẽ gặp sự cố.",
+    "synonyms": [
+      "regular maintenance ↔ routine upkeep",
+      "fails ↔ breaks down"
+    ]
+  },
+  "The scheme was introduced to reduce waste.": {
+    "translation": "Chương trình được triển khai nhằm giảm lượng chất thải.",
+    "synonyms": [
+      "was introduced ↔ was launched",
+      "aim ↔ purpose"
+    ],
+    "antonyms": [
+      "reduce ↔ increase"
+    ]
+  },
+  "People who live in the area opposed the change.": {
+    "translation": "Những người sống trong khu vực phản đối sự thay đổi.",
+    "synonyms": [
+      "people who live in the area ↔ local residents",
+      "opposed ↔ were against"
+    ],
+    "antonyms": [
+      "opposed ↔ supported"
+    ]
+  },
+  "The town has several historic bridges.": {
+    "translation": "Thị trấn có một số cây cầu mang giá trị lịch sử.",
+    "synonyms": [
+      "several ↔ a number of"
+    ]
+  },
+  "The bridge was built after the railway.": {
+    "translation": "Cây cầu được xây dựng sau tuyến đường sắt.",
+    "synonyms": [
+      "was built ↔ was constructed"
+    ],
+    "antonyms": [
+      "after ↔ before"
+    ]
+  },
+  "The group had twice as many members as before.": {
+    "translation": "Nhóm có số thành viên gấp đôi trước đây.",
+    "synonyms": [
+      "twice as many ↔ double the number",
+      "previously ↔ before"
+    ]
+  },
+  "Population growth slowed.": {
+    "translation": "Tốc độ tăng dân số đã chậm lại.",
+    "synonyms": [
+      "slowed ↔ grew at a slower rate"
+    ],
+    "antonyms": [
+      "slowed ↔ accelerated"
+    ]
+  },
+  "All sites except Site B were surveyed.": {
+    "translation": "Tất cả các địa điểm đều được khảo sát, ngoại trừ địa điểm B.",
+    "synonyms": [
+      "except ↔ apart from",
+      "surveyed ↔ examined in a survey"
+    ]
+  },
+  "The project requires a substantial investment.": {
+    "translation": "Dự án đòi hỏi một khoản đầu tư đáng kể.",
+    "synonyms": [
+      "substantial ↔ significant"
+    ],
+    "antonyms": []
+  },
+  "Fresh water is scarce in the region.": {
+    "translation": "Nước ngọt khan hiếm trong khu vực.",
+    "synonyms": [
+      "scarce ↔ limited",
+      "scarce ↔ in short supply"
+    ],
+    "antonyms": []
+  },
+  "Regular exercise may reduce the risk of developing cardiovascular diseases.": {
+    "translation": "Tập thể dục thường xuyên có thể làm giảm nguy cơ mắc bệnh tim mạch.",
+    "synonyms": [
+      "reduce the risk ↔ lower the likelihood",
+      "cardiovascular diseases ↔ heart-related illnesses"
+    ],
+    "antonyms": []
+  },
+  "Air quality began to deteriorate.": {
+    "translation": "Chất lượng không khí bắt đầu xấu đi.",
+    "synonyms": [
+      "deteriorate ↔ decline"
+    ],
+    "antonyms": []
+  },
+  "Attendance at the workshop is mandatory.": {
+    "translation": "Việc tham dự buổi hội thảo là bắt buộc.",
+    "synonyms": [
+      "mandatory ↔ compulsory",
+      "mandatory ↔ required"
+    ],
+    "antonyms": []
+  },
+  "The new regulations apply only to factories built after 2010.": {
+    "translation": "Các quy định mới chỉ áp dụng cho những nhà máy được xây dựng sau năm 2010.",
+    "synonyms": [
+      "apply to ↔ govern",
+      "built ↔ constructed"
+    ],
+    "antonyms": [
+      "after ↔ before"
+    ]
+  },
+  "The measures aim to mitigate the effects of flooding.": {
+    "translation": "Các biện pháp nhằm giảm nhẹ tác động của lũ lụt.",
+    "synonyms": [
+      "mitigate ↔ lessen"
+    ],
+    "antonyms": []
+  },
+  "The bridge is a temporary solution.": {
+    "translation": "Cây cầu là một giải pháp tạm thời.",
+    "synonyms": [
+      "temporary ↔ short-term",
+      "temporary ↔ provisional"
+    ],
+    "antonyms": []
+  },
+  "A decline in demand resulted in lower production levels.": {
+    "translation": "Nhu cầu giảm dẫn đến sản lượng thấp hơn.",
+    "synonyms": [
+      "decline ↔ decrease",
+      "resulted in ↔ led to"
+    ],
+    "antonyms": []
+  },
+  "The condition is prevalent among older adults.": {
+    "translation": "Tình trạng này phổ biến ở người lớn tuổi.",
+    "synonyms": [
+      "prevalent ↔ common"
+    ],
+    "antonyms": []
+  },
+  "The survey suggests that most respondents prefer working from home.": {
+    "translation": "Khảo sát cho thấy phần lớn người trả lời thích làm việc tại nhà hơn.",
+    "synonyms": [
+      "most respondents ↔ a majority of participants",
+      "prefer ↔ favour"
+    ],
+    "antonyms": []
+  },
+  "The company plans to expand its operations.": {
+    "translation": "Công ty dự định mở rộng hoạt động.",
+    "synonyms": [
+      "expand ↔ enlarge",
+      "expand ↔ extend"
+    ],
+    "antonyms": []
+  }
+};
+function studyPairs(items) {
+  return Array.isArray(items)?items.filter(item=>typeof item==='string'&&item.trim()).map(item=>item.trim()):[];
+}
+function studyCard(q) {
+  const correct=q.options.filter(option=>option.correct);
+  const contrasts=q.options.filter(option=>!option.correct&&/^opposite meaning$/i.test(option.trap||''));
+  const equivalents=q.options.filter(option=>!option.correct&&/^synonym trap$/i.test(option.trap||''));
+  const synonyms=[...studyPairs(q.study?.synonyms),...studyPairs(builtInStudy[q.context||q.prompt]?.synonyms),...(q.type==='synonym'?correct:q.type==='antonym'?equivalents:[]).map(o=>q.prompt+' ↔ '+o.text)];
+  const antonyms=[...studyPairs(q.study?.antonyms),...studyPairs(builtInStudy[q.context||q.prompt]?.antonyms),...(q.type==='antonym'?correct:q.type==='synonym'?contrasts:[]).map(o=>q.prompt+' ↔ '+o.text)];
+  const translation=q.study?.translation||builtInStudy[q.context||q.prompt]?.translation||(q.type==='paraphrase'?q.vi:'');
+  const pairs=(title,items)=>items.length?`<div><h3>${title}</h3><ul>${[...new Set(items)].map(item=>`<li>${esc(item)}</li>`).join('')}</ul></div>`:'';
+  return `<section class="study-card" aria-labelledby="studyTitle" lang="vi">
+    <h2 id="studyTitle" tabindex="-1">Học từ &amp; giải thích</h2>
+    <h3>Nghĩa tiếng Việt</h3><p>${translation?esc(translation):'Câu này chưa có bản dịch.'}</p>
+    ${q.vi&&q.type!=='paraphrase'?`<p><strong>${esc(q.prompt)}:</strong> ${esc(q.vi)}</p>`:''}
+    <h3>Đáp án đúng</h3><p>${correct.map(o=>esc(o.text)+(o.vi?' · '+esc(o.vi):'')).join(' / ')}</p>
+    ${q.explanation?`<p>${esc(q.explanation)}</p>`:''}
+    <div class="grid">${pairs('Synonyms · Đồng nghĩa',synonyms)}${pairs('Antonyms · Trái nghĩa',antonyms)}</div>
+    <button class="primary" data-act="studycontinue">Đã hiểu · Tiếp tục →</button>
+  </section>`;
+}
+function currentTime(){return Math.max(0,Math.floor(((playing.studyStarted||Date.now())-playing.started-(playing.pausedMs||0))/1000))}
+function renderArena(){stop();const p=playing,q=p.question;if(!q)return finish();const motion=studentConfig.motion==='floating'&&!p.studyQuestion?'':' static';gameShell(`<div class="panel"><div class="game-stats"><div class="stat"><small>Score</small><strong id="score">${p.score}</strong></div><div class="stat"><small>Lives</small><strong id="lives">${game.lives?p.lives:'∞'}</strong></div><div class="stat"><small>Combo</small><strong id="combo">${p.combo}×</strong></div><div class="stat"><small>${game.minutes?'Time left':'Time'}</small><strong id="clock">00:00</strong></div></div><div class="progress"><div style="width:${p.index/p.total*100}%"></div></div><div class="row" style="margin-bottom:10px"><span class="tag">${esc(kinds[q.type])}</span><span class="grow"></span><span class="muted">${p.index+1} / ${p.total}</span></div><div class="prompt ${q.type}"><div class="eyebrow">${q.type==='synonym'?'Find the closest <mark class="question-type synonym-type">SYNONYM</mark>':q.type==='antonym'?'Find the <mark class="question-type antonym-type">ANTONYM</mark>':'Find the equivalent meaning'}</div><h1>${esc(q.prompt)}</h1>${q.context?`<p>${esc(q.context)}</p>`:''}</div><div id="arena" class="arena${motion}${q.type==='paraphrase'?' sentence':''}">${q.options.map(o=>`<button class="bubble ${(p.badIds||[]).includes(o.id)?'bad':''} ${(p.correctIds||[]).includes(o.id)?'good':''} ${(p.eliminated||[]).includes(o.id)?'eliminated':''}" data-act="answer" data-id="${o.id}" ${p.studyQuestion||(p.badIds||[]).includes(o.id)||(p.correctIds||[]).includes(o.id)||(p.eliminated||[]).includes(o.id)?'disabled':''}><span>${esc(o.text)}</span></button>`).join('')}</div><div id="feedback" role="status" class="feedback ${p.feedbackClass||''}">${esc(p.feedback||'Read for meaning, not just keywords.')}</div>${p.studyQuestion?studyCard(p.studyQuestion):''}${game.rewards&&!p.studyQuestion?`<div class="row rewards">${[['hint','⌕ Hint'],['freeze','❄ Freeze'],['eliminate','✂ Eliminate'],['life','♥ Life'],['shield','⬡ Shield']].map(([id,label])=>`<button class="tiny" data-act="reward" data-id="${id}" ${!p.rewards?.[id]?'disabled':''}>${label} (${p.rewards?.[id]||0})</button>`).join('')}</div>`:''}<div class="row" style="margin-top:10px">${studentConfig.mascot?`<div style="width:45px">${cat.replace('class="cat"','style="width:45px"')}</div><small class="muted grow">Context is your best clue.</small>`:'<span class="grow"></span>'}<button class="tiny ghost" data-act="togglemotion" ${p.studyQuestion?'hidden':''}>${studentConfig.motion==='floating'?'Switch to static':'Switch to floating'}</button></div></div>`);bindAnswerTaps($('#arena'));if(!motion)motionArena();const tick=()=>{const sec=game.minutes?Math.max(0,game.minutes*60-currentTime()):currentTime();if($('#clock'))$('#clock').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(game.minutes&&sec<=0&&!p.lock&&!p.finishing){p.lock=true;finish(true)}};tick();timer=setInterval(tick,300);}
 function bindAnswerTaps(arena) {
   let tap;
   arena.addEventListener('pointerdown', event => {
@@ -191,7 +568,10 @@ function bindAnswerTaps(arena) {
 function motionArena(){const arena=$('#arena');if(!arena)return;const nodes=[...arena.children];const sentence=arena.classList.contains('sentence');const cols=sentence?2:arena.clientWidth<480?2:3, rows=Math.ceil(nodes.length/cols);nodes.forEach(el=>el.style.maxWidth=Math.max(70,arena.clientWidth/cols-14)+'px');const maxH=Math.max(...nodes.map(el=>el.offsetHeight),40);arena.style.height=Math.max(arena.clientHeight,rows*(maxH+20)+12)+'px';let cells=nodes.map((el,i)=>{const w=el.offsetWidth,h=el.offsetHeight,x=Math.max(4,Math.min(arena.clientWidth-w-4,(i%cols+.5)*arena.clientWidth/cols-w/2)),y=Math.max(4,Math.min(arena.clientHeight-h-4,(Math.floor(i/cols)+.5)*arena.clientHeight/rows-h/2));const c={el,x,y,w,h,vx:Math.cos(i*2.4+.7),vy:Math.sin(i*2.4+.7),pause:false};el.onpointerenter=()=>c.pause=true;el.onpointerleave=()=>c.pause=false;el.onfocus=()=>c.pause=true;el.onblur=()=>c.pause=false;el.onpointerdown=()=>c.pause=true;el.onpointerup=()=>c.pause=false;return c});const speed=({Slow:.35,Normal:.65,Fast:1.1})[studentConfig.speed]*(sentence?.45:1);let last=0;function frame(t){if(!arena.isConnected)return;const dt=last?Math.min(2,(t-last)/16.67):1;last=t;const W=arena.clientWidth,H=arena.clientHeight;for(const c of cells){const {w,h}=c;if(!c.pause&&!playing.lock&&Date.now()>=playing.freezeUntil){let x=c.x+c.vx*speed*dt,y=c.y+c.vy*speed*dt;if(x<4||x+w>W-4){c.vx*=-1;x=Math.max(4,Math.min(W-w-4,x))}if(y<4||y+h>H-4){c.vy*=-1;y=Math.max(4,Math.min(H-h-4,y))}if(cells.some(o=>o!==c&&!o.el.classList.contains('eliminated')&&x<o.x+o.w+3&&x+w+3>o.x&&y<o.y+o.h+3&&y+h+3>o.y)){c.vx*=-1;c.vy*=-1}else{c.x=x;c.y=y}}c.el.style.transform=`translate(${c.x}px,${c.y}px)`}anim=requestAnimationFrame(frame)}anim=requestAnimationFrame(frame);}
 function rewardMilestone(p){if(!game.rewards)return;if(p.solved===3)p.rewards.hint++;if(p.solved===6){p.rewards.eliminate++;p.rewards.freeze++}if(p.solved===9){p.rewards.life++;p.rewards.shield++}}
 function beep(good){if(!studentConfig.sound)return;try{const ac=new(window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),v=ac.createGain();o.connect(v);v.connect(ac.destination);o.frequency.value=good?620:180;v.gain.setValueAtTime(.045,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.15);o.start();o.stop(ac.currentTime+.17);o.onended=()=>ac.close()}catch{}}
-async function answer(id){const p=playing;if(!p||p.lock||p.badIds.includes(id)||p.correctIds.includes(id)||p.eliminated.includes(id))return;p.lock=true;let done=false,good=false,feedback='',reveal=[],advanced; const selected=[...document.querySelectorAll('#arena .bubble')].find(button=>button.dataset.id===id); selected?.classList.add('pending'); const status=$('#feedback'); if(p.cloud&&status){status.textContent='Checking answer…'; selected?.setAttribute('aria-busy','true');}try{if(p.cloud){const r=await api('answer',{session:p.session,option:id,question:p.question.id,advance:true,version:p.version});if(playing!==p)return;advanced=r.next;Object.assign(p,r.state);good=r.good;done=r.done;feedback=r.feedback;reveal=r.reveal||[];p.badIds=r.badIds||[];}else{const q=p.questions[p.index],o=q.options.find(o=>o.id===id);if(!o)throw Error('Unknown answer');p.attempts++;good=o.correct;if(good){p.correctIds.push(id);done=q.options.filter(x=>x.correct).every(x=>p.correctIds.includes(x.id));if(done){p.solved++;p.combo++;p.longest=Math.max(p.longest,p.combo);if(!p.wrong.length)p.first++;if(game.scoring)p.score+=((game.points||0)+(!p.wrong.length?game.bonus||0:0))*(p.combo>=5?3:p.combo>=3?2:1);rewardMilestone(p);feedback='Excellent! Word captured.'}else feedback='Correct! Find the remaining equivalent answer.';}else{p.wrong.push(o);p.badIds.push(id);p.wrongCount++;p.combo=0;if(!p.shield){if(game.scoring)p.score=Math.max(0,p.score-(game.penalty||0));if(game.lives)p.lives--}p.shield=false;done=p.wrong.length>=Math.max(1,game.attempts||4)||q.options.filter(o=>!o.correct).every(o=>p.badIds.includes(o.id)||p.eliminated.includes(o.id))||(game.lives&&p.lives<=0);feedback='Not quite. Try again.';if(done){feedback=q.explanation||'The correct answer is revealed.';reveal=q.options.filter(o=>o.correct).map(o=>o.id)}else if(game.hints&&p.wrong.length>=2){feedback=q.hint||'Check the meaning in context.';if(p.wrong.length>=3){const eliminate=q.options.find(o=>!o.correct&&!p.badIds.includes(o.id)&&!p.eliminated.includes(o.id));if(eliminate)p.eliminated.push(eliminate.id)}}}if(done)p.review.push({question:q,wrong:clone(p.wrong),solved:good,first:good&&!p.wrong.length,chosen:clone(p.correctIds)});}beep(good);p.feedback=feedback;p.feedbackClass=good?'good':'bad';if(reveal.length)p.correctIds=[...new Set([...p.correctIds,...reveal])];renderArena();p.lock=true;if(done){setTimeout(async()=>{if(playing!==p)return;if(p.cloud){try{const r=advanced||await api('next',{session:p.session});if(playing!==p)return;Object.assign(p,r.state);if(r.finished)return finish();p.question=r.question;}catch(e){p.lock=false;if(game.minutes&&currentTime()>=game.minutes*60)return finish(true);return notify(e.message)}}else{p.index++;if(p.index>=p.total||(game.lives&&p.lives<=0))return finish();p.question=publicQ(p.questions[p.index]);p.wrong=[];p.correctIds=[];p.eliminated=[];}p.badIds=[];p.feedback='';p.feedbackClass='';p.lock=false;renderArena()},good?350:1200)}else p.lock=false;}catch(e){p.lock=false;selected?.classList.remove('pending');selected?.removeAttribute('aria-busy');if(status)status.textContent=p.feedback||'Try selecting an answer again.';if(playing===p)notify(e.message)}}
+async function answer(id){const p=playing;if(!p||p.lock||p.badIds.includes(id)||p.correctIds.includes(id)||p.eliminated.includes(id))return;p.lock=true;let done=false,good=false,feedback='',reveal=[],advanced; const selected=[...document.querySelectorAll('#arena .bubble')].find(button=>button.dataset.id===id); selected?.classList.add('pending'); const status=$('#feedback'); if(p.cloud&&status){status.textContent='Checking answer…'; selected?.setAttribute('aria-busy','true');}try{if(p.cloud){const r=await api('answer',{session:p.session,option:id,question:p.question.id,advance:true,version:p.version});if(playing!==p)return;advanced=r.next;p.studyQuestion=r.studyQuestion;Object.assign(p,r.state);good=r.good;done=r.done;feedback=r.feedback;reveal=r.reveal||[];p.badIds=r.badIds||[];}else{const q=p.questions[p.index],o=q.options.find(o=>o.id===id);if(!o)throw Error('Unknown answer');p.attempts++;good=o.correct;if(good){p.correctIds.push(id);done=q.options.filter(x=>x.correct).every(x=>p.correctIds.includes(x.id));if(done){p.solved++;p.combo++;p.longest=Math.max(p.longest,p.combo);if(!p.wrong.length)p.first++;if(game.scoring)p.score+=((game.points||0)+(!p.wrong.length?game.bonus||0:0))*(p.combo>=5?3:p.combo>=3?2:1);rewardMilestone(p);feedback='Excellent! Word captured.'}else feedback='Correct! Find the remaining equivalent answer.';}else{p.wrong.push(o);p.badIds.push(id);p.wrongCount++;p.combo=0;if(!p.shield){if(game.scoring)p.score=Math.max(0,p.score-(game.penalty||0));if(game.lives)p.lives--}p.shield=false;done=p.wrong.length>=Math.max(1,game.attempts||4)||q.options.filter(o=>!o.correct).every(o=>p.badIds.includes(o.id)||p.eliminated.includes(o.id))||(game.lives&&p.lives<=0);feedback='Not quite. Try again.';if(done){feedback=q.explanation||'The correct answer is revealed.';reveal=q.options.filter(o=>o.correct).map(o=>o.id)}else if(game.hints&&p.wrong.length>=2){feedback=q.hint||'Check the meaning in context.';if(p.wrong.length>=3){const eliminate=q.options.find(o=>!o.correct&&!p.badIds.includes(o.id)&&!p.eliminated.includes(o.id));if(eliminate)p.eliminated.push(eliminate.id)}}}if(done)p.review.push({question:q,wrong:clone(p.wrong),solved:good,first:good&&!p.wrong.length,chosen:clone(p.correctIds)});if(done&&p.studyMode){p.studyQuestion=q;p.studyStarted=Date.now();}}beep(good);p.feedback=feedback;p.feedbackClass=good?'good':'bad';if(reveal.length)p.correctIds=[...new Set([...p.correctIds,...reveal])];renderArena();p.lock=true;if(done&&p.studyQuestion){
+  $('#studyTitle').focus();
+}else if(done){setTimeout(()=>nextQuestion(p,advanced),good?350:1200)}else p.lock=false;}catch(e){p.lock=false;selected?.classList.remove('pending');selected?.removeAttribute('aria-busy');if(status)status.textContent=p.feedback||'Try selecting an answer again.';if(playing===p)notify(e.message)}}
+async function nextQuestion(p,advanced){if(playing!==p)return;if(p.cloud){try{const r=advanced||await api('next',{session:p.session});if(playing!==p)return;Object.assign(p,r.state);if(r.finished)return finish();p.question=r.question;}catch(e){p.nextPending=false;if(p.studyQuestion){const button=$('[data-act=studycontinue]');if(button)button.disabled=false;}else p.lock=false;if(game.minutes&&currentTime()>=game.minutes*60)return finish(true);return notify(e.message)}}else{if(p.studyStarted){p.pausedMs=(p.pausedMs||0)+Date.now()-p.studyStarted;p.studyStarted=0;}p.index++;if(p.index>=p.total||(game.lives&&p.lives<=0))return finish();p.question=publicQ(p.questions[p.index]);p.wrong=[];p.correctIds=[];p.eliminated=[];}p.studyQuestion=null;p.nextPending=false;p.badIds=[];p.feedback='';p.feedbackClass='';p.lock=false;renderArena();}
 async function useReward(id){const p=playing;if(!p||p.lock||!p.rewards[id])return;try{if(p.cloud){const r=await api('reward',{session:p.session,reward:id});if(playing!==p)return;Object.assign(p,r.state);p.feedback=r.feedback||'';}else{const q=p.questions[p.index];p.rewards[id]--;if(id==='hint')p.feedback=q.hint||'Check context and meaning.';if(id==='eliminate'){const o=q.options.find(o=>!o.correct&&!p.badIds.includes(o.id)&&!p.eliminated.includes(o.id));if(o)p.eliminated.push(o.id);else p.rewards[id]++}if(id==='life')p.lives++;if(id==='shield')p.shield=true;}if(id==='freeze')p.freezeUntil=Date.now()+10000;renderArena()}catch(e){notify(e.message)}}
 let lastResult=null;
 async function finish(timeout=false){stop();const p=playing;if(!p||p.finishing)return;p.finishing=true;let r;try{if(p.cloud){r=(await api('finish',{session:p.session,timeout})).result}else{r={id:uid(),gameId:game.id,title:game.title,name:studentConfig.name,date:new Date().toISOString(),score:p.score,accuracy:p.solved/p.total*100,first:p.first/p.total*100,attempts:p.attempts,seconds:currentTime(),longest:p.longest,review:p.review,total:p.total,solved:p.solved};if(!preview){results.push(r);store('results',results)}}if(!preview)store('best_'+game.id,Math.max(load('best_'+game.id,0),r.score));lastResult=r;playing=null;reviewPage(r)}catch(e){p.finishing=false;notify('Could not save result: '+e.message);renderArena()}}
@@ -213,7 +593,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     notify('Đã xóa lượt làm bài.');
   } finally { b.disabled = false; }
   break;
-}case'progressreview':{const r=await api('progressReview',{id},true);modal({title:esc(r.name+' · '+r.title),body:questionActivity(r.review)});break}case'mode':mode=id;teacher();break;case'setup':setupDialog();break;case'importai':importAI();break;case'practice':readStudent();studentConfig.practice=id;lobby(game,preview);break;case'new':resetDraft();break;case'generate':await generate();break;case'extract':await generate(id);break;case'mark':{const el=$('#readingText'),s=el.value.slice(el.selectionStart,el.selectionEnd).trim();if(!s)return notify('Select words in the passage first.');if(!marks.includes(s))marks.push(s);teacher();break}case'unmark':marks=marks.filter(m=>m!==id);teacher();break;case'manual':questionEditor(scope,-1);break;case'editq':questionEditor(scope,+id);break;case'delq':{const arr=scope==='bank'?data.bank:draft;arr.splice(+id,1);if(scope==='bank')save();teacher();break}case'addoption':$('#qoptions').insertAdjacentHTML('beforeend',optionEditor());break;case'removeoption':b.closest('.optedit').remove();break;case'closemodal':closemodal();break;case'selectall':case'deselect':draft.forEach(q=>q.include=a==='selectall');teacher();break;case'addsource':addSource($('#sourceName').value,$('#sourceText').value,$('#sourceTopic').value,$('#sourceLevel').value);teacher();break;case'editsource':{const s=data.sources.find(x=>x.id===id);modal({title:'Edit source',body:`<label class="field"><span>Title</span><input id="editSourceName" value="${esc(s.name)}"></label><label class="field"><span>Topic</span><input id="editSourceTopic" value="${esc(s.topic)}"></label><label class="field"><span>Level</span><input id="editSourceLevel" value="${esc(s.level)}"></label><textarea id="editSourceText" rows="12">${esc(s.text)}</textarea><button class="primary" id="saveSource">Save</button>`});$('#saveSource').onclick=()=>{s.name=$('#editSourceName').value;s.topic=$('#editSourceTopic').value;s.level=$('#editSourceLevel').value;s.text=$('#editSourceText').value;save();closemodal();teacher()};break}case'delsource':if(confirm('Delete this source? Existing questions remain.')){data.sources=data.sources.filter(x=>x.id!==id);save();teacher()}break;case'savegame':case'publish':case'publishshare':{const x=currentGame(a!=='savegame');data.games=data.games.filter(y=>y.id!==x.id);data.games.unshift(x);await save();editing=x.id;page='library';teacher();notify(a==='savegame'?'Draft saved.':'Game published.');if(a==='publishshare')await shareGame(x);break}case'preview':lobby(currentGame(),true);break;case'demo':lobby(seed().games[0],true);break;case'playgame':lobby(g,true);break;case'editgame':loadGame(g);break;case'duplicate':data.games.unshift({...clone(g),id:uid(),title:g.title+' (copy)',published:false,pinned:false});await save();teacher();break;case'pin':g.pinned=!g.pinned;await save();teacher();break;case'rename':{const n=prompt('Game name',g.title);if(n===null)break;const f=prompt('Folder',g.folder||'');g.title=n.trim()||g.title;if(f!==null)g.folder=f;await save();teacher();break}case'togglepub':g.published=!g.published;await save();teacher();break;case'deletegame':if(confirm('Delete this game?')){data.games=data.games.filter(x=>x.id!==id);await save();teacher()}break;case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'logout':progressRequest++;onlineAttempts=[];token='';store('token','');data=seed();results=[];login();break;case'backteacher':teacher();break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':stars[id]=!stars[id];store('stars',stars);reviewPage(lastResult,starView);break;case'starfilter':starView=!starView;reviewPage(lastResult,starView);break;case'replaywrong':await startGame(lastResult.review.filter(x=>x.wrong.length||!x.solved).map(x=>x.question.id));break;case'vocabexport':csv([['Target','Context','Correct','Vietnamese','Explanation'],...lastResult.review.map(x=>[x.question.prompt,x.question.context,x.question.options.filter(o=>o.correct).map(o=>o.text).join('; '),x.question.vi,x.question.explanation])],'word-hunter-vocabulary.csv');break;case'mistakeexport':csv([['Target','Wrong answer','Trap','Explanation'],...lastResult.review.flatMap(x=>x.wrong.map(o=>[x.question.prompt,o.text,o.trap,o.explanation]))],'word-hunter-mistakes.csv');break;case'refreshresults':if(online)await loadAnalytics();teacher();break;case'exportresults':csv([['Student','Game','Date','Score','Accuracy','First attempt','Attempts','Seconds'],...results.map(r=>[r.name,r.title,r.date,r.score,r.accuracy,r.first,r.attempts,r.seconds])],'word-hunter-results.csv');break;case'resultreview':{const r=results[+id];modal({title:esc(r.name+' · '+r.title),body:questionActivity(r.review)});break}case'remake':{const r=results[+id];draft=r.review.filter(x=>x.wrong.length||!x.solved).map(x=>clone(x.question));editing=null;form={...defaults,title:r.name+' – Mistake review'};page='studio';teacher();break}}}catch(err){notify(err.message)}});
+}case'progressreview':{const r=await api('progressReview',{id},true);modal({title:esc(r.name+' · '+r.title),body:questionActivity(r.review)});break}case'mode':mode=id;teacher();break;case'setup':setupDialog();break;case'importai':importAI();break;case'practice':readStudent();studentConfig.practice=id;lobby(game,preview);break;case'new':resetDraft();break;case'generate':await generate();break;case'extract':await generate(id);break;case'mark':{const el=$('#readingText'),s=el.value.slice(el.selectionStart,el.selectionEnd).trim();if(!s)return notify('Select words in the passage first.');if(!marks.includes(s))marks.push(s);teacher();break}case'unmark':marks=marks.filter(m=>m!==id);teacher();break;case'manual':questionEditor(scope,-1);break;case'editq':questionEditor(scope,+id);break;case'delq':{const arr=scope==='bank'?data.bank:draft;arr.splice(+id,1);if(scope==='bank')save();teacher();break}case'addoption':$('#qoptions').insertAdjacentHTML('beforeend',optionEditor());break;case'removeoption':b.closest('.optedit').remove();break;case'closemodal':closemodal();break;case'selectall':case'deselect':draft.forEach(q=>q.include=a==='selectall');teacher();break;case'addsource':addSource($('#sourceName').value,$('#sourceText').value,$('#sourceTopic').value,$('#sourceLevel').value);teacher();break;case'editsource':{const s=data.sources.find(x=>x.id===id);modal({title:'Edit source',body:`<label class="field"><span>Title</span><input id="editSourceName" value="${esc(s.name)}"></label><label class="field"><span>Topic</span><input id="editSourceTopic" value="${esc(s.topic)}"></label><label class="field"><span>Level</span><input id="editSourceLevel" value="${esc(s.level)}"></label><textarea id="editSourceText" rows="12">${esc(s.text)}</textarea><button class="primary" id="saveSource">Save</button>`});$('#saveSource').onclick=()=>{s.name=$('#editSourceName').value;s.topic=$('#editSourceTopic').value;s.level=$('#editSourceLevel').value;s.text=$('#editSourceText').value;save();closemodal();teacher()};break}case'delsource':if(confirm('Delete this source? Existing questions remain.')){data.sources=data.sources.filter(x=>x.id!==id);save();teacher()}break;case'savegame':case'publish':case'publishshare':{const x=currentGame(a!=='savegame');data.games=data.games.filter(y=>y.id!==x.id);data.games.unshift(x);await save();editing=x.id;page='library';teacher();notify(a==='savegame'?'Draft saved.':'Game published.');if(a==='publishshare')await shareGame(x);break}case'preview':lobby(currentGame(),true);break;case'demo':lobby(seed().games[0],true);break;case'playgame':lobby(g,true);break;case'editgame':loadGame(g);break;case'duplicate':data.games.unshift({...clone(g),id:uid(),title:g.title+' (copy)',published:false,pinned:false});await save();teacher();break;case'pin':g.pinned=!g.pinned;await save();teacher();break;case'rename':{const n=prompt('Game name',g.title);if(n===null)break;const f=prompt('Folder',g.folder||'');g.title=n.trim()||g.title;if(f!==null)g.folder=f;await save();teacher();break}case'togglepub':g.published=!g.published;await save();teacher();break;case'deletegame':if(confirm('Delete this game?')){data.games=data.games.filter(x=>x.id!==id);await save();teacher()}break;case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'logout':progressRequest++;onlineAttempts=[];token='';store('token','');data=seed();results=[];login();break;case'backteacher':teacher();break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':stars[id]=!stars[id];store('stars',stars);reviewPage(lastResult,starView);break;case'starfilter':starView=!starView;reviewPage(lastResult,starView);break;case'replaywrong':await startGame(lastResult.review.filter(x=>x.wrong.length||!x.solved).map(x=>x.question.id));break;case'vocabexport':csv([['Target','Context','Correct','Vietnamese','Explanation'],...lastResult.review.map(x=>[x.question.prompt,x.question.context,x.question.options.filter(o=>o.correct).map(o=>o.text).join('; '),x.question.vi,x.question.explanation])],'word-hunter-vocabulary.csv');break;case'mistakeexport':csv([['Target','Wrong answer','Trap','Explanation'],...lastResult.review.flatMap(x=>x.wrong.map(o=>[x.question.prompt,o.text,o.trap,o.explanation]))],'word-hunter-mistakes.csv');break;case'refreshresults':if(online)await loadAnalytics();teacher();break;case'exportresults':csv([['Student','Game','Date','Score','Accuracy','First attempt','Attempts','Seconds'],...results.map(r=>[r.name,r.title,r.date,r.score,r.accuracy,r.first,r.attempts,r.seconds])],'word-hunter-results.csv');break;case'resultreview':{const r=results[+id];modal({title:esc(r.name+' · '+r.title),body:questionActivity(r.review)});break}case'remake':{const r=results[+id];draft=r.review.filter(x=>x.wrong.length||!x.solved).map(x=>clone(x.question));editing=null;form={...defaults,title:r.name+' – Mistake review'};page='studio';teacher();break}}}catch(err){notify(err.message)}});
 let starView=false;
 const inviteCode=()=>new URLSearchParams(location.search).get('invite');
 function login(){app.innerHTML=`<main class="login"><div class="panel hero" style="display:block">${cat}<div class="eyebrow">Private teacher access</div><h1>Word Hunter.</h1><p>Sign in with your teacher key.</p></div><div class="panel"><form id="loginForm"><label class="field"><span>Teacher key</span><input type="password" id="teacherKey" required autocomplete="current-password"></label><label class="checkline"><input type="checkbox" id="remember" checked> Remember this device</label><button class="primary" style="width:100%;margin-top:12px">Sign in</button></form></div></main>`;$('#loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('login',{key:$('#teacherKey').value});token=r.token;if($('#remember').checked)store('token',token);await loadCloud();teacher()}catch(err){notify(err.message)}};}
