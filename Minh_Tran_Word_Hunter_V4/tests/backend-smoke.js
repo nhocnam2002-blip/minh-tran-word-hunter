@@ -18,7 +18,21 @@ const {handler}=require('../netlify/functions/api');let token;async function cal
   assert.equal(graded.state.attempts,2);
   assert.equal(graded.state.status,'answered');
   assert.equal(graded.next.finished,true);
-  const completed=await call('finish',{session:run.session});
+  
+  const study=await call('start',{id:'g',name:'Study learner',studyMode:true});
+  assert.ok(study.question.options.every(o=>o.correct===undefined));
+  const wrongStudy=await call('answer',{session:study.session,question:'q',option:'b',advance:true,version:study.state.version});
+  assert.equal(wrongStudy.studyQuestion,undefined);
+  const submitStudy={session:study.session,question:'q',option:'a',advance:true,version:wrongStudy.state.version};
+  const reviewed=await call('answer',submitStudy);
+  assert.equal(reviewed.state.status,'answered');
+  assert.ok(reviewed.state.studyStarted>0);
+  assert.equal(reviewed.studyQuestion.explanation,question.explanation);
+  assert.equal(reviewed.next,undefined);
+  assert.deepEqual(await call('answer',submitStudy),reviewed);
+  await call('finish',{session:study.session},false,409);
+  assert.equal((await call('next',{session:study.session})).finished,true);
+const completed=await call('finish',{session:run.session});
   assert.deepEqual(completed.result.review[0].chosen,['a']);
   assert.ok(!(await call('progress',{},true)).progress.some(item=>item.id===run.session));
   await call('deleteAttempt',{id:run.session},false,401);
