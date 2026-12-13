@@ -10,7 +10,7 @@
 
 ## Link thật và AI trực tiếp (sau khi cấu hình)
 - Xem hướng dẫn triển khai ở dưới. Dùng repository chứa `public/`, `netlify/functions/`, `netlify.toml`, `package.json`, không deploy chỉ file HTML. Sau khi có Supabase và Netlify, đăng nhập Teacher key; nút Online & AI setup hiện trạng thái và cho test AI (1 câu, có thể phát sinh chi phí API).
-- Set OPENAI_API_KEY và OPENAI_MODEL bằng Environment Variables của Netlify Functions. Chọn model API hỗ trợ Chat Completions và JSON object; không đưa API key vào frontend. ChatGPT Plus không bao gồm phí API.
+- Set OPENAI_API_KEY trong Environment Variables của Netlify Functions; model mặc định là GPT-6.2 Sol. Có thể đặt OPENAI_MODEL để đổi model. Không đưa API key vào frontend. ChatGPT Plus không bao gồm phí API.
 - Customized → Generate with AI → câu hỏi được tạo từ bài đọc; kiểm tra đáp án, nguồn, bẫy và sửa trước khi xuất bản. AI không bảo đảm đúng ngữ nghĩa tuyệt đối.
 - Create student link → lưu, publish, kiểm tra game tồn tại trên backend, chọn chế độ mở sảnh, Copy student link. Link có thể mở từ thiết bị khác sau khi deploy đúng.
 - Game chứa nhiều dạng: bật Let students choose practice type để học sinh chọn từng loại ở lobby; chỉ hiện các dạng có câu hỏi. Link chọn sẵn dạng nhưng học sinh có thể đổi. Muốn giao bắt buộc chỉ synonyms hoặc paraphrase, chọn Question type tương ứng trước khi publish; câu hỏi ngoài loại đã chọn không được xuất bản. Tắt Let students choose practice type để buộc chơi đủ các dạng trong game mixed.
@@ -64,7 +64,7 @@ Tạo repository mới (nên đặt private), upload các file/thư mục bên t
 | TEACHER_KEY | Mật khẩu dài, riêng của giáo viên |
 | SESSION_SECRET | Chuỗi ngẫu nhiên bí mật khác với teacher key, ít nhất 32 ký tự |
 | OPENAI_API_KEY | API key OpenAI, tùy chọn |
-| OPENAI_MODEL | ID model hỗ trợ Chat Completions JSON mode, tùy chọn |
+| OPENAI_MODEL | ID model muốn dùng; mặc định `gpt-6.2-sol` |
 
 Tạo secret bằng password manager, hoặc nếu đã cài Node.js chạy `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Không dùng chung mật khẩu cho teacher key và session secret.
 
@@ -76,8 +76,8 @@ Tạo secret bằng password manager, hoặc nếu đã cài Node.js chạy `nod
 ### Bước 4 — Cấu hình AI
 
 1. Tạo API key tại https://platform.openai.com/api-keys; tài khoản API có thể cần thiết lập thanh toán, độc lập với thuê bao ChatGPT.
-2. Điền OPENAI_API_KEY và OPENAI_MODEL vào biến môi trường Netlify; chọn ID model thực sự có quyền sử dụng và hỗ trợ JSON mode ở Chat Completions. Deploy lại.
-3. Khi thanh bên hiển thị AI connected, vào Teacher Studio → Customized → dán bài đọc → Analyze text. AI tạo câu hỏi từ văn bản; giáo viên kiểm tra lại tất cả trước khi publish. Có thể dùng AI extract trong Knowledge Bank để đưa câu hỏi mới vào kho.
+2. Điền OPENAI_API_KEY vào biến môi trường Netlify; model mặc định là `gpt-6.2-sol`. Chỉ cần đặt OPENAI_MODEL nếu muốn ghi đè model mặc định. Deploy lại.
+3. Khi thanh bên hiển thị AI connected, vào Teacher Studio → Customized → dán bài đọc → Analyze text. AI tạo câu hỏi từ văn bản; giáo viên kiểm tra lại tất cả trước khi publish. Có thể dùng AI extract trong Knowledge Bank để đưa câu hỏi mới vào kho. Mỗi lượt gọi ghi model và số token vào Netlify Function logs; OpenAI Platform → Analytics → Spend hiển thị chi phí API.
 4. Nếu AI trả về ít hơn số câu yêu cầu, đó có thể là do nội dung thiếu hoặc bộ lọc phát hiện câu không có trong nguồn. Thử ít câu, đoạn ngắn hơn, hoặc tạo thủ công. Giới hạn tổng văn bản mỗi request là 90.000 ký tự; nên chia tài liệu dài thành đoạn nhỏ để giảm chi phí và thời gian chạy Functions.
 
 ## 3. Hướng dẫn giáo viên
