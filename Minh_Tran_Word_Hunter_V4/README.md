@@ -1,6 +1,32 @@
 # V4 – AI Reading & Practice Links
 
-**Bản này chưa được deploy lên Netlify thật.** Để thử ngay, mở `Word_Hunter_V4_Demo.html` (bản giáo viên, không gửi cho học sinh). V3 Blue Arcade, Lexend và 72 câu có sẵn vẫn được giữ nguyên.
+**Hướng dẫn hiện tại: Cloudflare Pages.** Để thử ngay, mở `Word_Hunter_V4_Demo.html` (bản giáo viên, không gửi cho học sinh). V3 Blue Arcade, Lexend và 72 câu có sẵn vẫn được giữ nguyên.
+
+## Triển khai bản online lên Cloudflare Pages
+
+Repository này giữ Supabase làm database và OpenAI làm AI. Cloudflare Pages phục vụ giao diện tĩnh; `functions/api.js` chuyển API sang Cloudflare Pages Functions. Backend dùng chung ở `shared/api.cjs`, nên dữ liệu trong Supabase không cần chuyển.
+
+1. Trong Cloudflare, tạo project Pages từ Git và kết nối repository `nhocnam2002-blip/minh-tran-word-hunter`.
+2. Đặt **Build command** để trống và **Build output directory** là `public`. Giữ `functions/` ở thư mục gốc repository để Pages tự nhận API route `/api`.
+3. Sau khi tạo project, vào **Settings → Variables and Secrets** và thêm các biến bí mật sau cho Production (thêm cho Preview nếu muốn thử trên bản preview):
+
+| Biến | Giá trị |
+|---|---|
+| `SUPABASE_URL` | Project URL hiện có trong Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service-role key của project Supabase, chỉ lưu dạng secret |
+| `TEACHER_KEY` | Mật khẩu đăng nhập của giáo viên |
+| `SESSION_SECRET` | Chuỗi ngẫu nhiên bí mật ít nhất 32 ký tự |
+| `OPENAI_API_KEY` | Secret API key từ OpenAI Platform |
+| `OPENAI_MODEL` | Tùy chọn; mặc định `gpt-6.2-sol` |
+
+4. Lưu secrets rồi deploy project. Mở địa chỉ `*.pages.dev` để xác nhận màn hình **Private teacher access** xuất hiện. Dữ liệu game, lượt chơi và kết quả tiếp tục dùng chung Supabase hiện tại.
+5. Sau khi kiểm tra, gửi học sinh link mới trên `pages.dev`; link mới tự dùng hostname Cloudflare. Link `netlify.app` cũ vẫn thuộc site Netlify cũ.
+
+Không đưa secrets vào `public/`, frontend, Git hoặc file `.dev.vars.example`. Khi chạy local bằng Wrangler, copy file mẫu thành `.dev.vars` và chỉ lưu thật trên máy cá nhân. Nếu đổi `TEACHER_KEY` hoặc `SESSION_SECRET`, tài khoản/phiên đăng nhập cũ cần đăng nhập lại.
+
+**Lưu ý:** Cloudflare Workers Free có hạn mức Functions riêng; các lời gọi API của game như tiến độ và phòng chơi cũng dùng lượt đó. Lượt gọi OpenAI vẫn bị tính phí riêng theo token.
+
+> Hướng dẫn Netlify bên dưới chỉ dành cho site Netlify cũ hoặc quay lui; bản chuyển đổi mới dùng Cloudflare Pages.
 
 ## Dùng ngay trên máy (không có API)
 1. Teacher Studio → Customized → paste bài đọc và đặt Reading title.
@@ -9,8 +35,8 @@
 4. Kiểm tra nội dung; Preview hoặc Save draft. Bản offline không có link công khai.
 
 ## Link thật và AI trực tiếp (sau khi cấu hình)
-- Xem hướng dẫn triển khai ở dưới. Dùng repository chứa `public/`, `netlify/functions/`, `netlify.toml`, `package.json`, không deploy chỉ file HTML. Sau khi có Supabase và Netlify, đăng nhập Teacher key; nút Online & AI setup hiện trạng thái và cho test AI (1 câu, có thể phát sinh chi phí API).
-- Set OPENAI_API_KEY trong Environment Variables của Netlify Functions; model mặc định là GPT-6.2 Sol. Có thể đặt OPENAI_MODEL để đổi model. Không đưa API key vào frontend. ChatGPT Plus không bao gồm phí API.
+- Dùng repository chứa `public/`, `functions/`, `shared/`, `wrangler.toml` và `package.json`, không deploy chỉ file HTML. Sau khi có Supabase và Cloudflare Pages, đăng nhập Teacher key; nút Online & AI setup hiện trạng thái và cho test AI (1 câu, có thể phát sinh chi phí API).
+- Đặt `OPENAI_API_KEY` dưới dạng secret trong Cloudflare Pages → Settings → Variables and Secrets; model mặc định là GPT-6.2 Sol. Có thể đặt `OPENAI_MODEL` để đổi model. Không đưa API key vào frontend. ChatGPT Plus không bao gồm phí API.
 - Customized → Generate with AI → câu hỏi được tạo từ bài đọc; kiểm tra đáp án, nguồn, bẫy và sửa trước khi xuất bản. AI không bảo đảm đúng ngữ nghĩa tuyệt đối.
 - Create student link → lưu, publish, kiểm tra game tồn tại trên backend, chọn chế độ mở sảnh, Copy student link. Link có thể mở từ thiết bị khác sau khi deploy đúng.
 - Game chứa nhiều dạng: bật Let students choose practice type để học sinh chọn từng loại ở lobby; chỉ hiện các dạng có câu hỏi. Link chọn sẵn dạng nhưng học sinh có thể đổi. Muốn giao bắt buộc chỉ synonyms hoặc paraphrase, chọn Question type tương ứng trước khi publish; câu hỏi ngoài loại đã chọn không được xuất bản. Tắt Let students choose practice type để buộc chơi đủ các dạng trong game mixed.
@@ -77,7 +103,7 @@ Tạo secret bằng password manager, hoặc nếu đã cài Node.js chạy `nod
 
 1. Tạo API key tại https://platform.openai.com/api-keys; tài khoản API có thể cần thiết lập thanh toán, độc lập với thuê bao ChatGPT.
 2. Điền OPENAI_API_KEY vào biến môi trường Netlify; model mặc định là `gpt-6.2-sol`. Chỉ cần đặt OPENAI_MODEL nếu muốn ghi đè model mặc định. Deploy lại.
-3. Khi thanh bên hiển thị AI connected, vào Teacher Studio → Customized → dán bài đọc → Analyze text. AI tạo câu hỏi từ văn bản; giáo viên kiểm tra lại tất cả trước khi publish. Có thể dùng AI extract trong Knowledge Bank để đưa câu hỏi mới vào kho. Mỗi lượt gọi ghi model và số token vào Netlify Function logs; OpenAI Platform → Analytics → Spend hiển thị chi phí API.
+3. Khi thanh bên hiển thị AI connected, vào Teacher Studio → Customized → dán bài đọc → Analyze text. AI tạo câu hỏi từ văn bản; giáo viên kiểm tra lại tất cả trước khi publish. Có thể dùng AI extract trong Knowledge Bank để đưa câu hỏi mới vào kho. Mỗi lượt gọi ghi model và số token vào function logs của hosting; OpenAI Platform → Analytics → Spend hiển thị chi phí API.
 4. Nếu AI trả về ít hơn số câu yêu cầu, đó có thể là do nội dung thiếu hoặc bộ lọc phát hiện câu không có trong nguồn. Thử ít câu, đoạn ngắn hơn, hoặc tạo thủ công. Giới hạn tổng văn bản mỗi request là 90.000 ký tự; nên chia tài liệu dài thành đoạn nhỏ để giảm chi phí và thời gian chạy Functions.
 
 ## 3. Hướng dẫn giáo viên
@@ -96,7 +122,7 @@ Mở link game → nhập tên → Floating hoặc Static → chọn tốc độ
 
 ## 5. Cập nhật website
 
-Sửa source code trong GitHub hoặc tải repo về, thay file cần sửa và commit/push. Netlify tự deploy lại nếu đã bật continuous deployment. Không cần tạo project Supabase mới mỗi lần update. Trước khi thay đổi schema, sao lưu dữ liệu. Không xóa bảng nếu muốn giữ game và kết quả.
+Sửa source code trong GitHub hoặc tải repo về, thay file cần sửa và commit/push. Cloudflare Pages tự deploy lại nếu đã bật continuous deployment. Không cần tạo project Supabase mới mỗi lần update. Trước khi thay đổi schema, sao lưu dữ liệu. Không xóa bảng nếu muốn giữ game và kết quả.
 
 ## 6. Kiểm thử và giới hạn
 
@@ -113,6 +139,6 @@ Sửa source code trong GitHub hoặc tải repo về, thay file cần sửa và
 - Màu chủ đạo xanh dương; Lexend được dùng cho toàn bộ giao diện và tải từ Google Fonts khi có mạng (nếu không sẽ dùng font hệ thống). Màu xanh lá và đỏ chỉ dùng để phân biệt đúng/sai.
 - Handbook mặc định: trích toàn bộ văn bản và 44 bảng của tài liệu người dùng cung cấp; lưu dưới dạng text 40.403 ký tự. Bao gồm 280 cặp tương đương theo ngữ cảnh, 75 bẫy, 60 cặp tương phản, 20 structural rewrites cùng phần Listening và bài tập. Handbook là tài liệu tổng hợp tự biên soạn, không phải bản trích toàn bộ Cambridge 10–21.
 - 60 câu chơi ngay sử dụng đáp án lấy từ handbook, ngữ cảnh và distractors mới soạn. Cần giáo viên kiểm duyệt trước khi publish. Các mục còn lại có trong nguồn để AI khai thác sau khi cấu hình. Không phải tất cả 415 mục đã được chuyển thành câu hỏi.
-- Bản online chỉ cấp handbook cho giáo viên đã đăng nhập qua API; nguồn mặc định nằm trong `netlify/functions/handbook.json`, không đặt trong thư mục `public`. Tự nạp một lần khi đăng nhập vào workspace mới hoặc cũ chưa có phiên bản handbook-v1, không ghi đè game hay nguồn cũ. Bản HTML demo chứa kho và đáp án để chạy offline nên chỉ gửi cho giáo viên.
-- Create student link tự lưu và publish game trước khi hiển thị hộp thoại chia sẻ. Chế độ local chỉ cho preview, không tạo link giả. Online cần Netlify và Supabase. Nếu đã deploy V1, chỉ cần cập nhật source code và deploy lại, không cần thay schema.
+- Bản online chỉ cấp handbook cho giáo viên đã đăng nhập qua API; nguồn mặc định nằm trong `shared/handbook.json`, không đặt trong thư mục `public`. Tự nạp một lần khi đăng nhập vào workspace mới hoặc cũ chưa có phiên bản handbook-v1, không ghi đè game hay nguồn cũ. Bản HTML demo chứa kho và đáp án để chạy offline nên chỉ gửi cho giáo viên.
+- Create student link tự lưu và publish game trước khi hiển thị hộp thoại chia sẻ. Chế độ local chỉ cho preview, không tạo link giả. Online cần Cloudflare Pages Functions và Supabase. Nếu đã deploy V1, chỉ cần cập nhật source code và deploy lại, không cần thay schema.
 - V2 đã kiểm thử cú pháp, API với DB giả lập, nạp nguồn một lần, tạo game từ handbook, publish local, preview và chơi/review. Không kiểm thử được truy cập domain thực tế do môi trường chặn điều hướng URL. Font tải từ mạng và luồng online thực tế cần kiểm tra sau deploy.
