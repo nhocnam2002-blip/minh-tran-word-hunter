@@ -1,14 +1,14 @@
 # V4 – AI Reading & Practice Links
 
-**Hướng dẫn hiện tại: Cloudflare Pages.** Để thử ngay, mở `Word_Hunter_V4_Demo.html` (bản giáo viên, không gửi cho học sinh). V3 Blue Arcade, Lexend và 72 câu có sẵn vẫn được giữ nguyên.
+**Hướng dẫn hiện tại: Cloudflare Workers.** Để thử ngay, mở `Word_Hunter_V4_Demo.html` (bản giáo viên, không gửi cho học sinh). V3 Blue Arcade, Lexend và 72 câu có sẵn vẫn được giữ nguyên.
 
-## Triển khai bản online lên Cloudflare Pages
+## Triển khai bản online lên Cloudflare Workers
 
-Repository này giữ Supabase làm database và OpenAI làm AI. Cloudflare Pages phục vụ giao diện tĩnh; `functions/api.js` chuyển API sang Cloudflare Pages Functions. Backend dùng chung ở `shared/api.cjs`, nên dữ liệu trong Supabase không cần chuyển.
+Repository này giữ Supabase làm database và OpenAI làm AI. Worker phục vụ giao diện tĩnh từ `public/` và chuyển API `/api` tới backend trong `shared/api.cjs`; dữ liệu trong Supabase không cần chuyển.
 
-1. Trong Cloudflare, tạo project Pages từ Git và kết nối repository `nhocnam2002-blip/minh-tran-word-hunter`.
-2. Đặt **Build command** để trống và **Build output directory** là `public`. Giữ `functions/` ở thư mục gốc repository để Pages tự nhận API route `/api`.
-3. Sau khi tạo project, vào **Settings → Variables and Secrets** và thêm các biến bí mật sau cho Production (thêm cho Preview nếu muốn thử trên bản preview):
+1. Trong Cloudflare, tạo ứng dụng từ GitHub và chọn repository `nhocnam2002-blip/minh-tran-word-hunter`.
+2. Đặt **Path** là `Minh_Tran_Word_Hunter_V4`, để **Build command** trống và dùng **Deploy command** `npx wrangler deploy`. Wrangler đọc `wrangler.toml`, Worker `worker.js` và Static Assets trong `public/`.
+3. Sau khi deploy, vào **Worker → Settings → Variables and Secrets** và thêm các biến bí mật cho Production (thêm cho Preview nếu muốn thử trên bản preview):
 
 | Biến | Giá trị |
 |---|---|
@@ -19,14 +19,14 @@ Repository này giữ Supabase làm database và OpenAI làm AI. Cloudflare Page
 | `OPENAI_API_KEY` | Secret API key từ OpenAI Platform |
 | `OPENAI_MODEL` | Tùy chọn; mặc định `gpt-6.2-sol` |
 
-4. Lưu secrets rồi deploy project. Mở địa chỉ `*.pages.dev` để xác nhận màn hình **Private teacher access** xuất hiện. Dữ liệu game, lượt chơi và kết quả tiếp tục dùng chung Supabase hiện tại.
-5. Sau khi kiểm tra, gửi học sinh link mới trên `pages.dev`; link mới tự dùng hostname Cloudflare. Link `netlify.app` cũ vẫn thuộc site Netlify cũ.
+4. Lưu secrets rồi deploy lại. Mở địa chỉ `*.workers.dev` để xác nhận màn hình **Private teacher access** xuất hiện. Dữ liệu game, lượt chơi và kết quả tiếp tục dùng chung Supabase hiện tại.
+5. Sau khi kiểm tra, gửi học sinh link mới trên `workers.dev`; link mới tự dùng hostname Cloudflare. Link `netlify.app` cũ vẫn thuộc site Netlify cũ.
 
 Không đưa secrets vào `public/`, frontend, Git hoặc file `.dev.vars.example`. Khi chạy local bằng Wrangler, copy file mẫu thành `.dev.vars` và chỉ lưu thật trên máy cá nhân. Nếu đổi `TEACHER_KEY` hoặc `SESSION_SECRET`, tài khoản/phiên đăng nhập cũ cần đăng nhập lại.
 
 **Lưu ý:** Cloudflare Workers Free có hạn mức Functions riêng; các lời gọi API của game như tiến độ và phòng chơi cũng dùng lượt đó. Lượt gọi OpenAI vẫn bị tính phí riêng theo token.
 
-> Hướng dẫn Netlify bên dưới chỉ dành cho site Netlify cũ hoặc quay lui; bản chuyển đổi mới dùng Cloudflare Pages.
+> Hướng dẫn Netlify bên dưới chỉ dành cho site Netlify cũ hoặc quay lui; bản chuyển đổi mới dùng Cloudflare Workers.
 
 ## Dùng ngay trên máy (không có API)
 1. Teacher Studio → Customized → paste bài đọc và đặt Reading title.
@@ -35,8 +35,8 @@ Không đưa secrets vào `public/`, frontend, Git hoặc file `.dev.vars.exampl
 4. Kiểm tra nội dung; Preview hoặc Save draft. Bản offline không có link công khai.
 
 ## Link thật và AI trực tiếp (sau khi cấu hình)
-- Dùng repository chứa `public/`, `functions/`, `shared/`, `wrangler.toml` và `package.json`, không deploy chỉ file HTML. Sau khi có Supabase và Cloudflare Pages, đăng nhập Teacher key; nút Online & AI setup hiện trạng thái và cho test AI (1 câu, có thể phát sinh chi phí API).
-- Đặt `OPENAI_API_KEY` dưới dạng secret trong Cloudflare Pages → Settings → Variables and Secrets; model mặc định là GPT-6.2 Sol. Có thể đặt `OPENAI_MODEL` để đổi model. Không đưa API key vào frontend. ChatGPT Plus không bao gồm phí API.
+- Dùng repository chứa `public/`, `worker.js`, `shared/`, `wrangler.toml` và `package.json`, không deploy chỉ file HTML. Sau khi có Supabase và Cloudflare Workers, đăng nhập Teacher key; nút Online & AI setup hiện trạng thái và cho test AI (1 câu, có thể phát sinh chi phí API).
+- Đặt `OPENAI_API_KEY` dưới dạng secret trong Cloudflare Workers → Settings → Variables and Secrets; model mặc định là GPT-6.2 Sol. Có thể đặt `OPENAI_MODEL` để đổi model. Không đưa API key vào frontend. ChatGPT Plus không bao gồm phí API.
 - Customized → Generate with AI → câu hỏi được tạo từ bài đọc; kiểm tra đáp án, nguồn, bẫy và sửa trước khi xuất bản. AI không bảo đảm đúng ngữ nghĩa tuyệt đối.
 - Create student link → lưu, publish, kiểm tra game tồn tại trên backend, chọn chế độ mở sảnh, Copy student link. Link có thể mở từ thiết bị khác sau khi deploy đúng.
 - Game chứa nhiều dạng: bật Let students choose practice type để học sinh chọn từng loại ở lobby; chỉ hiện các dạng có câu hỏi. Link chọn sẵn dạng nhưng học sinh có thể đổi. Muốn giao bắt buộc chỉ synonyms hoặc paraphrase, chọn Question type tương ứng trước khi publish; câu hỏi ngoài loại đã chọn không được xuất bản. Tắt Let students choose practice type để buộc chơi đủ các dạng trong game mixed.
