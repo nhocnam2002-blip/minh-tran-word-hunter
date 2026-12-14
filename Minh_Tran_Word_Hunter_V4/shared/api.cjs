@@ -75,7 +75,7 @@ async function generate(b){
     console.error('AI error',response.status,apiError.code||apiError.type||'');
     if(response.status===401||response.status===403)fail('OpenAI rejected the API key or its permissions. Check that the key is active and belongs to the intended project.',502);
     if(response.status===429)fail('OpenAI quota or rate limit reached. Check API billing and project limits.',502);
-    if(response.status===400)fail('OpenAI rejected the model or request settings. Check the model name and API configuration.',502);
+    if(response.status===400){const details=[apiError.code,apiError.param,apiError.type].filter(Boolean).join(' / ');fail('OpenAI rejected the model/request ('+(details||'invalid_request')+'). Check the model and request settings.',502);}
     fail('OpenAI is temporarily unavailable. Try again shortly.',502);
   }
   let obj;
