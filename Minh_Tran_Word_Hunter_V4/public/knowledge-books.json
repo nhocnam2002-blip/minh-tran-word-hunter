@@ -6,6 +6,41 @@
       "description": "Synonyms, antonyms, paraphrase, bẫy từ vựng và bài luyện IELTS.",
       "level": "Band 6.5–9.0",
       "file": "knowledge-library.json"
+    },
+    {
+      "id": "boost-cam10",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 10",
+      "description": "4 test · 12 Reading passage",
+      "level": "IELTS Academic",
+      "file": "cam10.json"
+    },
+    {
+      "id": "boost-cam11",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 11",
+      "description": "4 test · 12 Reading passage",
+      "level": "IELTS Academic",
+      "file": "cam11.json"
+    },
+    {
+      "id": "boost-cam12",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 12",
+      "description": "4 test · 12 Reading passage",
+      "level": "IELTS Academic",
+      "file": "cam12.json"
+    },
+    {
+      "id": "boost-cam14",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 14",
+      "description": "4 test · 12 Reading passage",
+      "level": "IELTS Academic",
+      "file": "cam14.json"
+    },
+    {
+      "id": "boost-cam16",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 16",
+      "description": "4 test · 12 Reading passage",
+      "level": "IELTS Academic",
+      "file": "cam16.json"
     }
   ]
 }
