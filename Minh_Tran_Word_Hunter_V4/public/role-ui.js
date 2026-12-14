@@ -81,7 +81,7 @@ window.WhRoleUI = (() => {
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
         <div id="content">${page === 'knowledge' ? knowledgeHtml : `<div class="grid">${games.map(game => `<article class="panel"><span class="tag">Published</span>
           <h2 style="margin:13px 0 7px">${game.title}</h2><p>${game.type} · ${game.count || 0} questions · ${game.level || ''}</p>
-          <button class="primary" data-act="takeactivity" data-id="${game.id}">Open activity</button></article>`).join('') || '<div class="empty">No published activities are available yet.</div>'}</div>`}</div>
+          <button class="primary" data-act="takeactivity" data-id="${game.id}">Open activity</button></article>`).join('') || '<div class="empty">No activities have been assigned by your teacher yet.</div>'}</div>`}</div>
       </main>
     </div>`;
   }
