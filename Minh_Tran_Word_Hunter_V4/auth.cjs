@@ -129,6 +129,19 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     const user = result.user || {};
     const role = user.app_metadata?.role || 'student';
     if (!user.id || !['teacher', 'student', 'admin'].includes(role)) fail('This account has no valid role.', 403);
+    if (body.adminKey) {
+      if (role !== 'teacher' && role !== 'admin') fail('Only an existing teacher account can be upgraded to Admin.', 403);
+      if (!env.ADMIN_SETUP_CODE || !safeEqual(String(body.adminKey), env.ADMIN_SETUP_CODE)) {
+        fail('Admin setup code is incorrect.', 403);
+      }
+      if (role === 'teacher') {
+        const updated = await supabase(`admin/users/${encodeURIComponent(user.id)}`, 'PUT', { app_metadata: { role: 'admin' } }, true);
+        if (updated.id !== user.id || updated.app_metadata?.role !== 'admin') {
+          fail('Could not verify Admin access. Sign in again before retrying.', 502);
+        }
+        return issueSession(updated, 'admin');
+      }
+    }
     return issueSession(user, role);
   }
 

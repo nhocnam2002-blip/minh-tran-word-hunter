@@ -21,7 +21,7 @@ window.WhRoleUI = (() => {
           ${signup ? `<label class="field"><span>Confirm password</span><input type="password" id="confirmPassword" autocomplete="new-password" minlength="12" maxlength="128" required></label>
             <label class="field"><span>Account role</span><select id="signupRole"><option value="student">Student</option><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label>
             <label class="field" id="teacherCodeField" hidden><span>Teacher setup code</span><input type="password" id="teacherCode" autocomplete="off"></label>
-            <label class="field" id="adminCodeField" hidden><span>Admin setup code</span><input type="password" id="adminCode" autocomplete="off"></label>` : ''}
+            <label class="field" id="adminCodeField" hidden><span>Admin setup code</span><input type="password" id="adminCode" autocomplete="off"></label>` : `<details style="margin-top:10px"><summary>Upgrade a Teacher account to Admin</summary><label class="field"><span>Admin setup code</span><input type="password" id="upgradeAdminCode" autocomplete="off"></label></details>`}
           <label class="checkline"><input type="checkbox" id="remember" checked> Remember this device</label>
           <button class="primary" style="width:100%;margin-top:12px">${signup ? 'Create account' : 'Sign in'}</button>
         </form>
@@ -47,7 +47,7 @@ window.WhRoleUI = (() => {
       const payload = {
         email: document.querySelector('#accountEmail').value.trim(),
         password,
-        ...(signup ? { role: role.value, teacherKey: document.querySelector('#teacherCode')?.value || '', adminKey: document.querySelector('#adminCode')?.value || '' } : {}),
+        ...(signup ? { role: role.value, teacherKey: document.querySelector('#teacherCode')?.value || '', adminKey: document.querySelector('#adminCode')?.value || '' } : { adminKey: document.querySelector('#upgradeAdminCode')?.value || '' }),
       };
       const button = event.submitter;
       button.disabled = true;
