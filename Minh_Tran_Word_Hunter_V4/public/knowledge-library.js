@@ -68,11 +68,15 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   function itemTable(lesson) {
-    const headings = lesson.kind === 'synonyms'
+    const headings = lesson.kind === 'vocabulary'
+      ? ['Từ / cụm từ', 'Nghĩa hoặc từ tương đương', 'Từ đối lập', 'Trang PDF']
+      : lesson.kind === 'synonyms'
       ? ['Expression A', 'Expression B (≈ context)', 'Nghĩa tiếng Việt']
       : lesson.kind === 'traps' ? ['Cặp từ dễ nhầm', 'Vì sao không tương đương']
         : ['Expression', 'Antonym / contrast', 'Tiếng Việt'];
-    const cells = item => lesson.kind === 'synonyms'
+    const cells = item => lesson.kind === 'vocabulary'
+      ? [item.expression, item.definition, item.contrast || '—', item.page]
+      : lesson.kind === 'synonyms'
       ? [item.expression, item.paraphrase, item.vietnamese]
       : lesson.kind === 'traps' ? [item.expression, item.warning]
         : [item.expression, item.contrast, item.vietnamese];
@@ -80,7 +84,7 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   function lessonBody(lesson) {
-    if (['synonyms', 'traps', 'contrasts'].includes(lesson.kind)) return itemTable(lesson);
+    if (['synonyms', 'traps', 'contrasts', 'vocabulary'].includes(lesson.kind)) return itemTable(lesson);
     if (lesson.kind === 'structure') return lesson.items.map(item => `<section class="knowledge-example"><div><small>Source sentence</small><p>${esc(item.source)}</p></div><div><small>Reworded sentence</small><p>${esc(item.rewrite)}</p></div><aside><strong>Trap check</strong><p>${esc(item.trap)}</p></aside></section>`).join('');
     if (lesson.kind === 'listening') return lesson.items.map(item => `<section class="knowledge-example listening-example"><div><small>Audio-style utterance</small><p>${esc(item.utterance)}</p></div><div><small>Relevant answer</small><p>${esc(item.answer)}</p></div><aside><strong>Why</strong><p>${esc(item.why)}</p></aside></section>`).join('');
     if (lesson.kind === 'notes') return lesson.items.map(item => `<section class="knowledge-note"><h3>${esc(item.title)}</h3><p>${esc(item.text)}</p></section>`).join('');
