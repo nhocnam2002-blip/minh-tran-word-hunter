@@ -4,7 +4,7 @@
 create table if not exists public.wh_auth_sessions (
   id uuid primary key,
   user_id uuid null references auth.users(id) on delete cascade,
-  role text not null check (role in ('teacher', 'student')),
+  role text not null check (role in ('teacher', 'student', 'admin')),
   email text null,
   expires_at timestamptz not null,
   revoked_at timestamptz null,

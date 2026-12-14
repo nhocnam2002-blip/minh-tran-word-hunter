@@ -19,12 +19,13 @@ window.WhRoleUI = (() => {
           <label class="field"><span>Email</span><input type="email" id="accountEmail" autocomplete="email" maxlength="254" required></label>
           <label class="field"><span>Password</span><input type="password" id="accountPassword" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" ${signup ? 'placeholder="At least 12 characters"' : ''} required></label>
           ${signup ? `<label class="field"><span>Confirm password</span><input type="password" id="confirmPassword" autocomplete="new-password" minlength="12" maxlength="128" required></label>
-            <label class="field"><span>Account role</span><select id="signupRole"><option value="student">Student</option><option value="teacher">Teacher</option></select></label>
-            <label class="field" id="teacherCodeField" hidden><span>Teacher setup code</span><input type="password" id="teacherCode" autocomplete="off"></label>` : ''}
+            <label class="field"><span>Account role</span><select id="signupRole"><option value="student">Student</option><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label>
+            <label class="field" id="teacherCodeField" hidden><span>Teacher setup code</span><input type="password" id="teacherCode" autocomplete="off"></label>
+            <label class="field" id="adminCodeField" hidden><span>Admin setup code</span><input type="password" id="adminCode" autocomplete="off"></label>` : ''}
           <label class="checkline"><input type="checkbox" id="remember" checked> Remember this device</label>
           <button class="primary" style="width:100%;margin-top:12px">${signup ? 'Create account' : 'Sign in'}</button>
         </form>
-        <p class="muted" style="margin-top:12px">Teacher sign-up requires the private setup code. Never share it with students.</p>
+        <p class="muted" style="margin-top:12px">Teacher and Admin accounts require their private setup codes. Never share them with students.</p>
       </div>
     </main>`;
 
@@ -33,8 +34,11 @@ window.WhRoleUI = (() => {
     const role = document.querySelector('#signupRole');
     if (role) role.onchange = () => {
       const teacher = role.value === 'teacher';
+      const admin = role.value === 'admin';
       document.querySelector('#teacherCodeField').hidden = !teacher;
       document.querySelector('#teacherCode').required = teacher;
+      document.querySelector('#adminCodeField').hidden = !admin;
+      document.querySelector('#adminCode').required = admin;
     };
     document.querySelector('#accountForm').onsubmit = async event => {
       event.preventDefault();
@@ -43,7 +47,7 @@ window.WhRoleUI = (() => {
       const payload = {
         email: document.querySelector('#accountEmail').value.trim(),
         password,
-        ...(signup ? { role: role.value, teacherKey: document.querySelector('#teacherCode')?.value || '' } : {}),
+        ...(signup ? { role: role.value, teacherKey: document.querySelector('#teacherCode')?.value || '', adminKey: document.querySelector('#adminCode')?.value || '' } : {}),
       };
       const button = event.submitter;
       button.disabled = true;

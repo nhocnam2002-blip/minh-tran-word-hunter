@@ -201,3 +201,5 @@ aside{background:linear-gradient(165deg,#16366e 0%,#254da4 64%,#423d99 100%)}
 @keyframes podium-reveal { from { opacity:0; transform:translateY(35px) scale(.94); } to { opacity:1; transform:none; } }
 @keyframes podium-sparks { from { opacity:0; transform:scale(.76); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) { .podium-place,.race-sparks { animation:none; } }
+
+.admin-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px}.admin-stats .stat{min-height:105px}.admin-growth-chart{width:100%;height:auto;min-height:180px;display:block}.admin-chart-legend{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 12px;color:#526581}.admin-chart-legend span{display:inline-flex;align-items:center;gap:7px}.admin-chart-legend i{display:inline-block;width:11px;height:11px;border-radius:3px}.account-name{padding:12px 14px;border:1px solid #cbdaf2;border-radius:12px;background:#f5f8ff}
