@@ -68,20 +68,20 @@ window.WhRoleUI = (() => {
     };
   }
 
-  function student({ app, cat, email, games, notice = '' }) {
+  function student({ app, cat, email, games, notice = '', page = 'exams', knowledgeHtml = '' }) {
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div>
-        <div class="nav"><button class="active" data-act="studentlibrary">▦ Exam Library</button></div>
+        <div class="nav"><button class="${page === 'exams' ? 'active' : ''}" data-act="studentlibrary">▦ Exam Library</button><button class="${page === 'knowledge' ? 'active' : ''}" data-act="studentknowledge">▤ Knowledge Library</button></div>
         <div class="asidefoot">Signed in as Student<br>${email || 'Student'}<br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
         </div>
       </aside>
-      <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>Exam Library</h1></div>
-        <button class="ghost" data-act="studentlibrary">Refresh</button></div>
+      <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${page === 'knowledge' ? 'Knowledge Library' : 'Exam Library'}</h1></div>
+        ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
-        <div id="content"><div class="grid">${games.map(game => `<article class="panel"><span class="tag">Published</span>
+        <div id="content">${page === 'knowledge' ? knowledgeHtml : `<div class="grid">${games.map(game => `<article class="panel"><span class="tag">Published</span>
           <h2 style="margin:13px 0 7px">${game.title}</h2><p>${game.type} · ${game.count || 0} questions · ${game.level || ''}</p>
-          <button class="primary" data-act="takeactivity" data-id="${game.id}">Open activity</button></article>`).join('') || '<div class="empty">No published activities are available yet.</div>'}</div></div>
+          <button class="primary" data-act="takeactivity" data-id="${game.id}">Open activity</button></article>`).join('') || '<div class="empty">No published activities are available yet.</div>'}</div>`}</div>
       </main>
     </div>`;
   }

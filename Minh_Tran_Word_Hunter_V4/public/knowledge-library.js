@@ -1,0 +1,96 @@
+'use strict';
+
+window.WhKnowledgeLibrary = (() => {
+  let book = null;
+  let chapterId = '';
+  let lessonId = '';
+  let query = '';
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+
+  async function load() {
+    if (book) return book;
+    const response = await fetch('/knowledge-library.json', { cache: 'force-cache' });
+    if (!response.ok) throw new Error('Could not load the Knowledge Library. Please try again.');
+    book = await response.json();
+    chapterId ||= book.chapters[0]?.id || '';
+    lessonId ||= book.chapters[0]?.lessons[0]?.id || '';
+    return book;
+  }
+
+  function setChapter(id) {
+    const chapter = book?.chapters.find(item => item.id === id);
+    if (!chapter) return;
+    chapterId = chapter.id;
+    lessonId = chapter.lessons[0]?.id || '';
+  }
+
+  function setLesson(id) {
+    if (book?.chapters.some(chapter => chapter.lessons.some(lesson => lesson.id === id))) lessonId = id;
+  }
+
+  function setQuery(value) {
+    query = String(value || '').trim().toLowerCase();
+  }
+
+  function lessonText(lesson) {
+    return `${lesson.title} ${lesson.description} ${lesson.items.map(item => Object.values(item).map(value => typeof value === 'object' ? JSON.stringify(value) : value).join(' ')).join(' ')}`.toLowerCase();
+  }
+
+  function filteredChapters() {
+    if (!query) return book.chapters;
+    return book.chapters.map(chapter => ({
+      ...chapter,
+      lessons: chapter.lessons.filter(lesson => `${chapter.title} ${lessonText(lesson)}`.includes(query)),
+    })).filter(chapter => chapter.lessons.length);
+  }
+
+  function itemTable(lesson) {
+    const headings = lesson.kind === 'synonyms'
+      ? ['Expression A', 'Expression B (≈ context)', 'Nghĩa tiếng Việt']
+      : lesson.kind === 'traps' ? ['Cặp từ dễ nhầm', 'Vì sao không tương đương']
+        : ['Expression', 'Antonym / contrast', 'Tiếng Việt'];
+    const cells = item => lesson.kind === 'synonyms'
+      ? [item.expression, item.paraphrase, item.vietnamese]
+      : lesson.kind === 'traps' ? [item.expression, item.warning]
+        : [item.expression, item.contrast, item.vietnamese];
+    return `<div class="knowledge-table-wrap"><table class="knowledge-table"><thead><tr>${headings.map(title => `<th>${title}</th>`).join('')}</tr></thead><tbody>${lesson.items.map(item => `<tr>${cells(item).map(cell => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
+  function lessonBody(lesson) {
+    if (['synonyms', 'traps', 'contrasts'].includes(lesson.kind)) return itemTable(lesson);
+    if (lesson.kind === 'structure') return lesson.items.map(item => `<section class="knowledge-example"><div><small>Source sentence</small><p>${esc(item.source)}</p></div><div><small>Reworded sentence</small><p>${esc(item.rewrite)}</p></div><aside><strong>Trap check</strong><p>${esc(item.trap)}</p></aside></section>`).join('');
+    if (lesson.kind === 'listening') return lesson.items.map(item => `<section class="knowledge-example listening-example"><div><small>Audio-style utterance</small><p>${esc(item.utterance)}</p></div><div><small>Relevant answer</small><p>${esc(item.answer)}</p></div><aside><strong>Why</strong><p>${esc(item.why)}</p></aside></section>`).join('');
+    if (lesson.kind === 'notes') return lesson.items.map(item => `<section class="knowledge-note"><h3>${esc(item.title)}</h3><p>${esc(item.text)}</p></section>`).join('');
+    if (lesson.kind === 'drills') return `<div class="knowledge-drills">${lesson.items.map(item => {
+      return `<details class="knowledge-drill"><summary>${String(item.id).padStart(2, '0')} · Decide TRUE, FALSE, or NOT GIVEN</summary><p><strong>Source:</strong> ${esc(item.source)}</p><p><strong>Claim:</strong> ${esc(item.claim)}</p><div class="knowledge-answer"><strong>Answer: ${esc(item.answer?.key || '')}</strong><p>${esc(item.answer?.reason || '')}</p></div></details>`;
+    }).join('')}</div>`;
+    return '<p>This lesson is not available.</p>';
+  }
+
+  function render() {
+    if (!book) return '<section class="panel"><p>Loading Knowledge Library…</p></section>';
+    const chapters = filteredChapters();
+    let activeChapter = chapters.find(chapter => chapter.id === chapterId) || chapters[0];
+    if (activeChapter && activeChapter.id !== chapterId) {
+      chapterId = activeChapter.id;
+      lessonId = activeChapter.lessons[0]?.id || '';
+    }
+    const activeLesson = activeChapter?.lessons.find(lesson => lesson.id === lessonId) || activeChapter?.lessons[0];
+    if (activeLesson) lessonId = activeLesson.id;
+    const totalLessons = book.chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
+    return `<section class="knowledge-library">
+      <header class="knowledge-hero"><div><span class="eyebrow">Knowledge Library · Lý thuyết</span><h2>${esc(book.title)}</h2><p>${esc(book.overview)}</p><div class="knowledge-stats"><span>${book.chapters.length} phần</span><span>${totalLessons} bài học nhỏ</span><span>${esc(book.level)} learners</span></div></div></header>
+      <div class="knowledge-notice"><strong>Ghi chú nguồn:</strong> ${esc(book.sourceNote)}</div>
+      <div class="knowledge-toolbar"><label class="field"><span>Tìm trong thư viện</span><input id="knowledgeSearch" value="${esc(query)}" placeholder="Tìm chương, từ vựng hoặc chủ điểm"></label><button class="primary" data-act="knowledge-search">Tìm</button><button class="ghost" data-act="knowledge-clear-search">Xóa tìm kiếm</button></div>
+      <div class="knowledge-layout">
+        <aside class="knowledge-outline" aria-label="Chương và bài học">${chapters.map(chapter => `<section class="knowledge-chapter ${chapter.id === activeChapter?.id ? 'selected' : ''}"><button class="knowledge-chapter-button" data-act="knowledge-chapter" data-id="${chapter.id}">${esc(chapter.title)}<small>${chapter.lessons.length} bài</small></button>${chapter.id === activeChapter?.id ? `<div class="knowledge-lessons">${chapter.lessons.map(lesson => `<button class="knowledge-lesson ${lesson.id === activeLesson?.id ? 'active' : ''}" data-act="knowledge-lesson" data-id="${lesson.id}">${esc(lesson.title)}</button>`).join('')}</div>` : ''}</section>`).join('') || '<p class="empty">Không tìm thấy nội dung phù hợp.</p>'}</aside>
+        <article class="knowledge-content">${activeLesson ? `<div class="knowledge-content-head"><div><span class="tag">${esc(activeChapter.title)}</span><h2>${esc(activeLesson.title)}</h2>${activeChapter.description ? `<p>${esc(activeChapter.description)}</p>` : ''}${activeLesson.description ? `<p>${esc(activeLesson.description)}</p>` : ''}</div><span class="knowledge-count">${activeLesson.items.length} mục</span></div>${lessonBody(activeLesson)}` : '<div class="empty">Chọn một bài học để bắt đầu.</div>'}</article>
+      </div>
+      <details class="knowledge-guide"><summary>Cách học hiệu quả</summary><div class="knowledge-guide-grid">${book.guide.map((item, index) => `<article><span>${index + 1}</span><div><strong>${esc(item.title)}</strong><p>${esc(item.text)}</p></div></article>`).join('')}</div></details>
+    </section>`;
+  }
+
+  return { load, render, setChapter, setLesson, setQuery };
+})();
