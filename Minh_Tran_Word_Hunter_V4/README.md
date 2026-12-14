@@ -8,18 +8,19 @@ Repository này giữ Supabase làm database và OpenAI làm AI. Worker phục v
 
 1. Trong Cloudflare, tạo ứng dụng từ GitHub và chọn repository `nhocnam2002-blip/minh-tran-word-hunter`.
 2. Đặt **Path** là `Minh_Tran_Word_Hunter_V4`, để **Build command** trống và dùng **Deploy command** `npx wrangler deploy`. Wrangler đọc `wrangler.toml`, Worker `worker.js` và Static Assets trong `public/`.
-3. Với project đang chạy, chạy thêm `auth_migration.sql` trong Supabase SQL Editor để tạo bảng session mới. `schema.sql` cũng bao gồm bảng này cho project mới. Sau khi deploy, vào **Worker → Settings → Variables and Secrets** và thêm các biến bí mật cho Production (thêm cho Preview nếu muốn thử trên bản preview):
+3. Với project đang chạy, chạy thêm `auth_migration.sql` trong Supabase SQL Editor; để bật role admin trên bảng session, chạy thêm `admin_migration.sql`. `schema.sql` bao gồm role admin cho project mới. Sau khi deploy, vào **Worker → Settings → Variables and Secrets** và thêm các biến bí mật cho Production (thêm cho Preview nếu muốn thử trên bản preview):
 
 | Biến | Giá trị |
 |---|---|
 | `SUPABASE_URL` | Project URL hiện có trong Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service-role key của project Supabase, chỉ lưu dạng secret |
 | `TEACHER_KEY` | Mã riêng để đăng ký tài khoản teacher; không gửi cho học sinh |
+| `ADMIN_SETUP_CODE` | Mã riêng để đăng ký tài khoản admin; chỉ người quản trị biết |
 | `SESSION_SECRET` | Chuỗi ngẫu nhiên bí mật ít nhất 32 ký tự |
 | `OPENAI_API_KEY` | Secret API key từ OpenAI Platform |
 | `OPENAI_MODEL` | Tùy chọn; mặc định `gpt-6.2-sol` |
 
-4. Lưu secrets rồi deploy lại. Mở địa chỉ `*.workers.dev`, chọn **Create account** để tạo tài khoản teacher bằng `TEACHER_KEY`. Học sinh tự tạo tài khoản Student bằng email và mật khẩu. Dữ liệu game, lượt chơi và kết quả tiếp tục dùng chung Supabase hiện tại.
+4. Lưu secrets rồi deploy lại. Mở địa chỉ `*.workers.dev`, chọn **Create account** để tạo tài khoản teacher bằng `TEACHER_KEY`. Học sinh tự tạo tài khoản Student bằng email và mật khẩu. Admin đăng ký bằng `ADMIN_SETUP_CODE`; dashboard hiển thị số tài khoản theo role, email đăng ký và biểu đồ tăng trưởng 12 tháng. Dữ liệu game, lượt chơi và kết quả tiếp tục dùng chung Supabase hiện tại.
    Nếu Supabase Auth yêu cầu xác minh email, người dùng cần mở email xác minh trước khi đăng nhập. Mật khẩu được Supabase Auth quản lý; ứng dụng không lưu mật khẩu.
 5. Sau khi kiểm tra, gửi học sinh link mới trên `workers.dev`; học sinh đăng nhập tài khoản Student để mở thư viện hoạt động đã xuất bản và link bài. Link `netlify.app` cũ vẫn thuộc site Netlify cũ.
 
@@ -141,5 +142,5 @@ Sửa source code trong GitHub hoặc tải repo về, thay file cần sửa và
 - Handbook mặc định: trích toàn bộ văn bản và 44 bảng của tài liệu người dùng cung cấp; lưu dưới dạng text 40.403 ký tự. Bao gồm 280 cặp tương đương theo ngữ cảnh, 75 bẫy, 60 cặp tương phản, 20 structural rewrites cùng phần Listening và bài tập. Handbook là tài liệu tổng hợp tự biên soạn, không phải bản trích toàn bộ Cambridge 10–21.
 - 60 câu chơi ngay sử dụng đáp án lấy từ handbook, ngữ cảnh và distractors mới soạn. Cần giáo viên kiểm duyệt trước khi publish. Các mục còn lại có trong nguồn để AI khai thác sau khi cấu hình. Không phải tất cả 415 mục đã được chuyển thành câu hỏi.
 - Bản online chỉ cấp handbook cho giáo viên đã đăng nhập qua API; nguồn mặc định nằm trong `shared/handbook.json`, không đặt trong thư mục `public`. Tự nạp một lần khi đăng nhập vào workspace mới hoặc cũ chưa có phiên bản handbook-v1, không ghi đè game hay nguồn cũ. Bản HTML demo chứa kho và đáp án để chạy offline nên chỉ gửi cho giáo viên.
-- Create student link tự lưu và publish game trước khi hiển thị hộp thoại chia sẻ. Chế độ local chỉ cho preview, không tạo link giả. Học sinh cần tài khoản Student; API chỉ liệt kê hoạt động đã xuất bản và chặn các API teacher. Role được ghi vào Supabase Auth `app_metadata` ở server; không tin role do client tự gửi. Project hiện có cần chạy bổ sung `auth_migration.sql` trước khi deploy.
+- Create student link tự lưu và publish game trước khi hiển thị hộp thoại chia sẻ. Chế độ local chỉ cho preview, không tạo link giả. Học sinh đăng nhập bằng tài khoản Student để dùng Exam Library; Live Room có thể tham gia bằng link phòng mà không cần tài khoản. API chặn truy cập teacher/admin theo role. Role được ghi vào Supabase Auth `app_metadata` ở server; không tin role do client tự gửi. Project hiện có cần chạy `auth_migration.sql` và `admin_migration.sql` trước khi tạo tài khoản admin.
 - V2 đã kiểm thử cú pháp, API với DB giả lập, nạp nguồn một lần, tạo game từ handbook, publish local, preview và chơi/review. Không kiểm thử được truy cập domain thực tế do môi trường chặn điều hướng URL. Font tải từ mạng và luồng online thực tế cần kiểm tra sau deploy.
