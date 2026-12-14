@@ -10,7 +10,12 @@ const createAuth=require('./auth.cjs');
 const auth=createAuth({env:E,fail,safeEqual:eq,sign,db});
 const teacher=event=>auth.requireUser(event,['teacher','admin']);
 const studentOrTeacher=event=>auth.requireUser(event,['teacher','student','admin']);
-const stableJson=value=>JSON.stringify(value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.keys(value).sort().map(key=>[key,JSON.parse(stableJson(value[key]))])):Array.isArray(value)?value.map(item=>JSON.parse(stableJson(item))):value);
+function stableValue(value){
+  if(Array.isArray(value))return value.map(stableValue);
+  if(!value||typeof value!=='object')return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key=>[key,stableValue(value[key])]));
+}
+const stableJson=value=>JSON.stringify(stableValue(value));
 async function optionalRoomUser(event,state){
   const authorization=event.headers.authorization||event.headers.Authorization;
   if(!authorization){if(state.userId)fail('Please sign in again.',401);return null;}
@@ -20,7 +25,30 @@ async function optionalRoomUser(event,state){
   return user;
 }
 async function db(table,query='',method='GET',body){const r=await fetch(`${E.SUPABASE_URL.replace(/\/$/,'')}/rest/v1/${table}${query?'?'+query:''}`,{method,headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/json',Prefer:method==='POST'?'resolution=merge-duplicates,return=representation':'return=representation'},...(body!==undefined?{body:JSON.stringify(body)}:{})});if(!r.ok){console.error('Database error',r.status,await r.text());fail('Database operation failed. Check schema and credentials.',502)}return r.status===204?[]:await r.json()}
-async function workspace(){return (await db('wh_workspace','id=eq.main&select=data'))[0]?.data||null}
+function knowledgeGames(){
+  return require('./knowledge-catalog.cjs').gamesById;
+}
+async function workspace(){
+  const data=(await db('wh_workspace','id=eq.main&select=data'))[0]?.data||null;
+  if(!data?.games?.some(game=>game.knowledgeQuestionsRef))return data;
+  const templates=knowledgeGames();
+  data.games=data.games.map(({knowledgeQuestionsRef,...game})=>knowledgeQuestionsRef
+    ? {...game,questions:templates.get(knowledgeQuestionsRef)?.questions||[]}
+    : game);
+  return data;
+}
+function compactKnowledgeGames(data){
+  if(!data.games.some(game=>game.knowledgeLessonId||game.knowledgeQuestionsRef))return data;
+  const templates=knowledgeGames();
+  const games=data.games.map(({knowledgeQuestionsRef,questions,...game})=>{
+    const original=templates.get(game.knowledgeLessonId);
+    if(original&&(JSON.stringify(questions)===JSON.stringify(original.questions)||stableJson(questions)===stableJson(original.questions))){
+      return {...game,knowledgeQuestionsRef:original.id};
+    }
+    return {...game,questions};
+  });
+  return {...data,games};
+}
 const safeGame=g=>{const {questions,...meta}=g;return {...meta,count:questions.length,typeCounts:Object.fromEntries(['synonym','antonym','paraphrase'].map(t=>[t,questions.filter(q=>q.type===t).length]))}};
 async function published(gid){if(typeof gid!=='string'||gid.length>128)fail('Invalid game ID.');const g=(await workspace())?.games?.find(g=>g.id===gid&&g.published);if(!g)fail('Game unavailable or unpublished.',404);return g;}
 function publicQ(q){return {id:q.id,type:q.type,prompt:q.prompt,context:q.context,options:shuffle(q.options.map(o=>({id:o.id,text:o.text})))}}
@@ -200,8 +228,9 @@ if(['load','save','results','progress','onlineProgress','progressReview','delete
       b.data.games=b.data.games.map(game=>({...game,adminOwned:protectedIds.has(game.id)}));
     }
     if(b.data.games.some(game=>!Array.isArray(game.questions)||!game.questions.length||game.questions.some(q=>!valid(q,game.multiple))))fail('Invalid game questions.');
-    if(JSON.stringify(b.data).length>3500000)fail('Workspace is too large. Remove unused documents or games.');
-    await db('wh_workspace','','POST',{id:'main',data:b.data});
+    const saved=compactKnowledgeGames(b.data);
+    if(JSON.stringify(saved).length>3500000)fail('Workspace is too large. Remove unused documents or games.');
+    await db('wh_workspace','','POST',{id:'main',data:saved});
     return {saved:true}
   }if(a==='deleteAttempt'){
     const row = await session(b.id);
