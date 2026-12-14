@@ -8,19 +8,20 @@ Repository này giữ Supabase làm database và OpenAI làm AI. Worker phục v
 
 1. Trong Cloudflare, tạo ứng dụng từ GitHub và chọn repository `nhocnam2002-blip/minh-tran-word-hunter`.
 2. Đặt **Path** là `Minh_Tran_Word_Hunter_V4`, để **Build command** trống và dùng **Deploy command** `npx wrangler deploy`. Wrangler đọc `wrangler.toml`, Worker `worker.js` và Static Assets trong `public/`.
-3. Sau khi deploy, vào **Worker → Settings → Variables and Secrets** và thêm các biến bí mật cho Production (thêm cho Preview nếu muốn thử trên bản preview):
+3. Với project đang chạy, chạy thêm `auth_migration.sql` trong Supabase SQL Editor để tạo bảng session mới. `schema.sql` cũng bao gồm bảng này cho project mới. Sau khi deploy, vào **Worker → Settings → Variables and Secrets** và thêm các biến bí mật cho Production (thêm cho Preview nếu muốn thử trên bản preview):
 
 | Biến | Giá trị |
 |---|---|
 | `SUPABASE_URL` | Project URL hiện có trong Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service-role key của project Supabase, chỉ lưu dạng secret |
-| `TEACHER_KEY` | Mật khẩu đăng nhập của giáo viên |
+| `TEACHER_KEY` | Mã riêng để đăng ký tài khoản teacher; không gửi cho học sinh |
 | `SESSION_SECRET` | Chuỗi ngẫu nhiên bí mật ít nhất 32 ký tự |
 | `OPENAI_API_KEY` | Secret API key từ OpenAI Platform |
 | `OPENAI_MODEL` | Tùy chọn; mặc định `gpt-6.2-sol` |
 
-4. Lưu secrets rồi deploy lại. Mở địa chỉ `*.workers.dev` để xác nhận màn hình **Private teacher access** xuất hiện. Dữ liệu game, lượt chơi và kết quả tiếp tục dùng chung Supabase hiện tại.
-5. Sau khi kiểm tra, gửi học sinh link mới trên `workers.dev`; link mới tự dùng hostname Cloudflare. Link `netlify.app` cũ vẫn thuộc site Netlify cũ.
+4. Lưu secrets rồi deploy lại. Mở địa chỉ `*.workers.dev`, chọn **Create account** để tạo tài khoản teacher bằng `TEACHER_KEY`. Học sinh tự tạo tài khoản Student bằng email và mật khẩu. Dữ liệu game, lượt chơi và kết quả tiếp tục dùng chung Supabase hiện tại.
+   Nếu Supabase Auth yêu cầu xác minh email, người dùng cần mở email xác minh trước khi đăng nhập. Mật khẩu được Supabase Auth quản lý; ứng dụng không lưu mật khẩu.
+5. Sau khi kiểm tra, gửi học sinh link mới trên `workers.dev`; học sinh đăng nhập tài khoản Student để mở thư viện hoạt động đã xuất bản và link bài. Link `netlify.app` cũ vẫn thuộc site Netlify cũ.
 
 Không đưa secrets vào `public/`, frontend, Git hoặc file `.dev.vars.example`. Khi chạy local bằng Wrangler, copy file mẫu thành `.dev.vars` và chỉ lưu thật trên máy cá nhân. Nếu đổi `TEACHER_KEY` hoặc `SESSION_SECRET`, tài khoản/phiên đăng nhập cũ cần đăng nhập lại.
 
@@ -35,7 +36,7 @@ Không đưa secrets vào `public/`, frontend, Git hoặc file `.dev.vars.exampl
 4. Kiểm tra nội dung; Preview hoặc Save draft. Bản offline không có link công khai.
 
 ## Link thật và AI trực tiếp (sau khi cấu hình)
-- Dùng repository chứa `public/`, `worker.js`, `shared/`, `wrangler.toml` và `package.json`, không deploy chỉ file HTML. Sau khi có Supabase và Cloudflare Workers, đăng nhập Teacher key; nút Online & AI setup hiện trạng thái và cho test AI (1 câu, có thể phát sinh chi phí API).
+- Dùng repository chứa `public/`, `worker.js`, `shared/`, `wrangler.toml` và `package.json`, không deploy chỉ file HTML. Sau khi có Supabase và Cloudflare Workers, đăng nhập bằng tài khoản email; teacher sign-up yêu cầu mã riêng `TEACHER_KEY`.
 - Đặt `OPENAI_API_KEY` dưới dạng secret trong Cloudflare Workers → Settings → Variables and Secrets; model mặc định là GPT-6.2 Sol. Có thể đặt `OPENAI_MODEL` để đổi model. Không đưa API key vào frontend. ChatGPT Plus không bao gồm phí API.
 - Customized → Generate with AI → câu hỏi được tạo từ bài đọc; kiểm tra đáp án, nguồn, bẫy và sửa trước khi xuất bản. AI không bảo đảm đúng ngữ nghĩa tuyệt đối.
 - Create student link → lưu, publish, kiểm tra game tồn tại trên backend, chọn chế độ mở sảnh, Copy student link. Link có thể mở từ thiết bị khác sau khi deploy đúng.
@@ -87,14 +88,14 @@ Tạo repository mới (nên đặt private), upload các file/thư mục bên t
 |---|---|
 | SUPABASE_URL | URL project Supabase |
 | SUPABASE_SERVICE_ROLE_KEY | Server-only service-role key |
-| TEACHER_KEY | Mật khẩu dài, riêng của giáo viên |
+| TEACHER_KEY | Mã riêng để đăng ký tài khoản teacher; không gửi cho học sinh |
 | SESSION_SECRET | Chuỗi ngẫu nhiên bí mật khác với teacher key, ít nhất 32 ký tự |
 | OPENAI_API_KEY | API key OpenAI, tùy chọn |
 | OPENAI_MODEL | ID model muốn dùng; mặc định `gpt-6.2-sol` |
 
 Tạo secret bằng password manager, hoặc nếu đã cài Node.js chạy `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Không dùng chung mật khẩu cho teacher key và session secret.
 
-5. Deploy lại site sau khi lưu biến môi trường. Mở domain Netlify của site. Nếu đầy đủ 4 biến đầu tiên, app hiển thị màn hình **Private teacher access**, không phải Local demo. Đăng nhập bằng TEACHER_KEY. Remember this device lưu token có hạn 30 ngày (không lưu mật khẩu). Đăng xuất ở thanh bên.
+5. Deploy lại site sau khi lưu biến môi trường. Chạy `auth_migration.sql` trong Supabase SQL Editor cho project hiện có. Mở domain và chọn **Create account** để lập tài khoản teacher bằng `TEACHER_KEY`; học sinh tạo tài khoản Student. Session hết hạn sau 30 ngày; **Remember this device** lưu token, không lưu mật khẩu. Đăng xuất ở thanh bên.
 6. Chọn Teacher Studio → Create student link hoặc Game Library → Student link / Publish & create link. Sau khi xuất bản thành công, hộp thoại hiển thị URL và nút Copy student link. Mở link trong cửa sổ ẩn danh hoặc máy khác để kiểm tra. Giáo viên có thể chọn Personal link, nhập tên hiển thị, gửi link có mã riêng thay cho tên trong URL. Link cá nhân là bearer link; chỉ chia sẻ cho người nhận.
 
 **Lưu ý:** Không chỉ kéo thả thư mục `public` lên Netlify Drop nếu muốn chạy backend. Cần triển khai cả Functions bằng Git hoặc Netlify CLI. Nếu chỉ deploy frontend, app chạy local demo, không đồng bộ online.
@@ -140,5 +141,5 @@ Sửa source code trong GitHub hoặc tải repo về, thay file cần sửa và
 - Handbook mặc định: trích toàn bộ văn bản và 44 bảng của tài liệu người dùng cung cấp; lưu dưới dạng text 40.403 ký tự. Bao gồm 280 cặp tương đương theo ngữ cảnh, 75 bẫy, 60 cặp tương phản, 20 structural rewrites cùng phần Listening và bài tập. Handbook là tài liệu tổng hợp tự biên soạn, không phải bản trích toàn bộ Cambridge 10–21.
 - 60 câu chơi ngay sử dụng đáp án lấy từ handbook, ngữ cảnh và distractors mới soạn. Cần giáo viên kiểm duyệt trước khi publish. Các mục còn lại có trong nguồn để AI khai thác sau khi cấu hình. Không phải tất cả 415 mục đã được chuyển thành câu hỏi.
 - Bản online chỉ cấp handbook cho giáo viên đã đăng nhập qua API; nguồn mặc định nằm trong `shared/handbook.json`, không đặt trong thư mục `public`. Tự nạp một lần khi đăng nhập vào workspace mới hoặc cũ chưa có phiên bản handbook-v1, không ghi đè game hay nguồn cũ. Bản HTML demo chứa kho và đáp án để chạy offline nên chỉ gửi cho giáo viên.
-- Create student link tự lưu và publish game trước khi hiển thị hộp thoại chia sẻ. Chế độ local chỉ cho preview, không tạo link giả. Online cần Cloudflare Pages Functions và Supabase. Nếu đã deploy V1, chỉ cần cập nhật source code và deploy lại, không cần thay schema.
+- Create student link tự lưu và publish game trước khi hiển thị hộp thoại chia sẻ. Chế độ local chỉ cho preview, không tạo link giả. Học sinh cần tài khoản Student; API chỉ liệt kê hoạt động đã xuất bản và chặn các API teacher. Role được ghi vào Supabase Auth `app_metadata` ở server; không tin role do client tự gửi. Project hiện có cần chạy bổ sung `auth_migration.sql` trước khi deploy.
 - V2 đã kiểm thử cú pháp, API với DB giả lập, nạp nguồn một lần, tạo game từ handbook, publish local, preview và chơi/review. Không kiểm thử được truy cập domain thực tế do môi trường chặn điều hướng URL. Font tải từ mạng và luồng online thực tế cần kiểm tra sau deploy.
