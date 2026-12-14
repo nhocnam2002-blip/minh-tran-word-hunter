@@ -8,8 +8,17 @@ const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status
 const sign=s=>crypto.createHmac('sha256',E.SESSION_SECRET).update(s).digest('base64url');
 const createAuth=require('./auth.cjs');
 const auth=createAuth({env:E,fail,safeEqual:eq,sign,db});
-const teacher=event=>auth.requireUser(event,['teacher']);
-const studentOrTeacher=event=>auth.requireUser(event,['teacher','student']);
+const teacher=event=>auth.requireUser(event,['teacher','admin']);
+const studentOrTeacher=event=>auth.requireUser(event,['teacher','student','admin']);
+const stableJson=value=>JSON.stringify(value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.keys(value).sort().map(key=>[key,JSON.parse(stableJson(value[key]))])):Array.isArray(value)?value.map(item=>JSON.parse(stableJson(item))):value);
+async function optionalRoomUser(event,state){
+  const authorization=event.headers.authorization||event.headers.Authorization;
+  if(!authorization){if(state.userId)fail('Please sign in again.',401);return null;}
+  const user=await studentOrTeacher(event);
+  if(user.role==='student'&&state.userId!==user.sub)fail('This play session belongs to another account.',403);
+  if(!state.userId&&user.role==='student')fail('This anonymous room session cannot be attached to a signed-in account.',403);
+  return user;
+}
 async function db(table,query='',method='GET',body){const r=await fetch(`${E.SUPABASE_URL.replace(/\/$/,'')}/rest/v1/${table}${query?'?'+query:''}`,{method,headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/json',Prefer:method==='POST'?'resolution=merge-duplicates,return=representation':'return=representation'},...(body!==undefined?{body:JSON.stringify(body)}:{})});if(!r.ok){console.error('Database error',r.status,await r.text());fail('Database operation failed. Check schema and credentials.',502)}return r.status===204?[]:await r.json()}
 async function workspace(){return (await db('wh_workspace','id=eq.main&select=data'))[0]?.data||null}
 const safeGame=g=>{const {questions,...meta}=g;return {...meta,count:questions.length,typeCounts:Object.fromEntries(['synonym','antonym','paraphrase'].map(t=>[t,questions.filter(q=>q.type===t).length]))}};
@@ -94,12 +103,44 @@ async function generate(b){
   return {questions:qs};
 }
 async function invited(code,gid){if(!code)return null;if(typeof code!=='string'||!/^[0-9a-f-]{36}$/.test(code))fail('Invalid invitation.');const r=(await db('wh_invites','id=eq.'+code+'&select=game_id,name'))[0];if(!r||r.game_id!==gid)fail('Invitation not found.',404);return r.name;}
-async function handle(b,event){const a=b.action;if(a==='config')return {online:online(),ai:ai()};if(!online())fail('Cloud not configured.',503);if(a==='signup')return auth.signup(b);if(a==='login')return b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);if(a==='me')return {user:await auth.requireUser(event)};if(a==='logout')return auth.logout(event);if(a==='studentLibrary'){const user=await studentOrTeacher(event);const games=(await workspace())?.games||[];return {games:games.filter(g=>g.published&&g.studentLibrary===true).map(safeGame),role:user.role}}if(a==='studentResult'){const user=await auth.requireUser(event,['student']);const gameId=String(b.gameId||'');if(!gameId||gameId.length>128)fail('Invalid activity ID.');const row=(await db('wh_results',`result->>gameId=eq.${encodeURIComponent(gameId)}&result->>userId=eq.${encodeURIComponent(user.sub)}&select=result&order=created_at.desc&limit=1`))[0];if(!row)fail('No submitted result was found for this activity.',404);return {result:row.result}}if(a==='roomInfo'){await studentOrTeacher(event);return {room:publicRoom(await liveRoom(b.id))}}
+async function handle(b,event){
+  const a=b.action;
+  if(a==='config')return {online:online(),ai:ai()};
+  if(!online())fail('Cloud not configured.',503);
+  if(a==='signup')return auth.signup(b);
+  if(a==='login')return b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);
+  if(a==='me')return {user:await auth.requireUser(event)};
+  if(a==='logout')return auth.logout(event);
+  if(a==='adminDashboard'){
+    await auth.requireUser(event,['admin']);
+    const users=await auth.listUsers();
+    const counts={admin:0,teacher:0,student:0};
+    const monthly={};
+    for(const user of users){
+      counts[user.role]=(counts[user.role]||0)+1;
+      const date=user.createdAt&&new Date(user.createdAt);
+      if(!date||Number.isNaN(date.getTime()))continue;
+      const month=`${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}`;
+      monthly[month]||={month,admin:0,teacher:0,student:0};
+      monthly[month][user.role]++;
+    }
+    const growth=[];
+    const now=new Date();
+    for(let offset=11;offset>=0;offset--){
+      const date=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-offset,1));
+      const key=`${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}`;
+      growth.push(monthly[key]||{month:key,admin:0,teacher:0,student:0});
+    }
+    return {counts,total:users.length,growth,users:users.sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))};
+  }
+  if(a==='studentLibrary'){const user=await studentOrTeacher(event);const games=(await workspace())?.games||[];return {games:games.filter(g=>g.published&&g.studentLibrary===true).map(safeGame),role:user.role}}
+  if(a==='studentResult'){const user=await auth.requireUser(event,['student']);const gameId=String(b.gameId||'');if(!gameId||gameId.length>128)fail('Invalid activity ID.');const row=(await db('wh_results',`result->>gameId=eq.${encodeURIComponent(gameId)}&result->>userId=eq.${encodeURIComponent(user.sub)}&select=result&order=created_at.desc&limit=1`))[0];if(!row)fail('No submitted result was found for this activity.',404);return {result:row.result}}
+  if(a==='roomInfo')return {room:publicRoom(await liveRoom(b.id))}
 if(a==='roomPlacement'){
-  const user=await studentOrTeacher(event);
   const room=await liveRoom(b.id);
   const row=await session(b.session);
-  if(row.state.roomId!==room.id||row.state.deletedAt||(user.role==='student'&&row.state.userId!==user.sub))fail('Không tìm thấy lượt chơi của bạn.',404);
+  await optionalRoomUser(event,row.state);
+  if(row.state.roomId!==room.id||row.state.deletedAt)fail('Không tìm thấy lượt chơi của bạn.',404);
   if(!room.reveal)return {waiting:true};
   const place=room.reveal.board.findIndex(r=>r.id===row.id);
   const entry=room.reveal.board[place];
@@ -138,7 +179,31 @@ if(['createRoom','startRoom','roomBoard','revealRoom'].includes(a)){
   }
   return {room:publicRoom(await liveRoom(room.id))};
 }
-if(['load','save','results','progress','onlineProgress','progressReview','deleteAttempt','generate','invite'].includes(a)){await teacher(event);if(a==='invite'){const g=await published(b.id),name=String(b.name||'').trim().slice(0,80);if(!name)fail('Enter student display name.');const code=id();await db('wh_invites','','POST',{id:code,game_id:g.id,name});return {invite:code}}if(a==='load'){const data=await workspace();return {data,...(data?.handbookVersion==='handbook-v1'?{}:{handbook:require('./handbook.json')})}};if(a==='save'){if(!b.data||!Array.isArray(b.data.games)||!Array.isArray(b.data.bank)||!Array.isArray(b.data.sources))fail('Invalid workspace.');if(b.data.games.some(g=>!Array.isArray(g.questions)||!g.questions.length||g.questions.some(q=>!valid(q,g.multiple))))fail('Invalid game questions.');if(JSON.stringify(b.data).length>3500000)fail('Workspace is too large. Remove unused documents or games.');await db('wh_workspace','','POST',{id:'main',data:b.data});return {saved:true}}if(a==='deleteAttempt'){
+if(['load','save','results','progress','onlineProgress','progressReview','deleteAttempt','generate','invite'].includes(a)){const actor=await teacher(event);if(a==='invite'){const g=await published(b.id),name=String(b.name||'').trim().slice(0,80);if(!name)fail('Enter student display name.');const code=id();await db('wh_invites','','POST',{id:code,game_id:g.id,name});return {invite:code}}if(a==='load'){
+    const data=await workspace();
+    const catalog=require('./knowledge-catalog.cjs');
+    return {
+      data,
+      ...(data?.handbookVersion==='handbook-v1'?{}:{handbook:require('./handbook.json')}),
+      ...(data?.knowledgeCatalogVersion===catalog.version?{}:{knowledgeCatalog:catalog}),
+    };
+  };if(a==='save'){
+    if(!b.data||!Array.isArray(b.data.games)||!Array.isArray(b.data.bank)||!Array.isArray(b.data.sources))fail('Invalid workspace.');
+    if(actor.role==='teacher'){
+      const previous=await workspace()||{games:[]};
+      const protectedGames=previous.games.filter(game=>game.adminOwned===true);
+      for(const protectedGame of protectedGames){
+        const incoming=b.data.games.find(game=>game.id===protectedGame.id);
+        if(!incoming||stableJson(incoming)!==stableJson(protectedGame))fail('This game is managed by Admin. Duplicate it to make your own editable copy.',403);
+      }
+      const protectedIds=new Set(protectedGames.map(game=>game.id));
+      b.data.games=b.data.games.map(game=>({...game,adminOwned:protectedIds.has(game.id)}));
+    }
+    if(b.data.games.some(game=>!Array.isArray(game.questions)||!game.questions.length||game.questions.some(q=>!valid(q,game.multiple))))fail('Invalid game questions.');
+    if(JSON.stringify(b.data).length>3500000)fail('Workspace is too large. Remove unused documents or games.');
+    await db('wh_workspace','','POST',{id:'main',data:b.data});
+    return {saved:true}
+  }if(a==='deleteAttempt'){
     const row = await session(b.id);
     if (!row.state.deletedAt) {
       row.state.deletedAt = new Date().toISOString();
@@ -172,15 +237,20 @@ if(['load','save','results','progress','onlineProgress','progressReview','delete
     }
     const visible=rows.map(r=>r.result).filter(r=>!removedIds.has(r.id));
     return {results:visible}}return generate(b)}if(a==='game'){await studentOrTeacher(event);const g=safeGame(await published(b.id));const name=await invited(b.invite,b.id);return {game:{...g,...(name?{invitedName:name}:{})}}};if(a==='start'||a==='joinRoom'){
-  const user=await studentOrTeacher(event);
   const joining=a==='joinRoom';
   if(joining&&!b.roomId)fail('Phòng không hợp lệ.');
   const room=b.roomId?await liveRoom(b.roomId):null;
+  if(joining&&!room)fail('Phòng không hợp lệ.',404);
+  let user=null;
+  const authorization=event.headers.authorization||event.headers.Authorization;
+  if(authorization)user=await studentOrTeacher(event);
+  if(!joining&&!room&&!user)user=await studentOrTeacher(event);
   if(room&&!room.started&&!joining)fail('Giáo viên chưa bắt đầu cuộc đua.',409);
   if(room?.reveal)fail('Phòng đã công bố kết quả và đã đóng lượt mới.',409);
   if(room&&b.session){
     const row=await session(b.session), current=row.state;
-    if(current.roomId!==room.id||current.deletedAt||(user.role==='student'&&current.userId!==user.sub))fail('Không tìm thấy lượt vào phòng.',404);
+    if(current.roomId!==room.id||current.deletedAt)fail('Không tìm thấy lượt vào phòng.',404);
+    await optionalRoomUser(event,current);
     if(joining)return {session:row.id};
     if(current.status==='waiting'){
       current.started=Date.now();
@@ -190,7 +260,29 @@ if(['load','save','results','progress','onlineProgress','progressReview','delete
     }else if(current.status!=='active'||current.index!==0||current.attempts)fail('Lượt chơi đã bắt đầu.',409);
     return {session:row.id,state:{...state(current),version:row.version},question:publicQ(current.questions[0]),game:current.game,settings:room.settings};
   }
-  const g=room?room.game:await published(b.id), name=(room?null:await invited(b.invite,b.id))||String(b.name||'').trim().slice(0,80);if(!name)fail('Enter your name.');let qs=g.questions;const practice=room?'mixed':b.practice||'mixed';if(!['mixed','synonym','antonym','paraphrase'].includes(practice))fail('Invalid practice type.');if(practice!=='mixed'){if(g.studentChoice===false&&new Set(qs.map(q=>q.type)).size>1)fail('This assignment requires all questions.');qs=qs.filter(q=>q.type===practice)}if(!room&&Array.isArray(b.only)&&b.only.length){const wanted=new Set(b.only);qs=qs.filter(q=>wanted.has(q.id))}if(!qs.length)fail('No questions available.');const s={game:safeGame(g),questions:shuffle(qs),name,userId:user.sub,...(room?{roomId:room.id,questionStarted:Date.now()}:{}),studyMode:!room&&b.studyMode===true,index:0,total:qs.length,score:0,combo:0,longest:0,lives:g.lives||0,wrongCount:0,first:0,solved:0,attempts:0,review:[],wrong:[],badIds:[],correctIds:[],eliminated:[],rewards:{hint:0,freeze:0,eliminate:0,life:0,shield:0},shield:false,started:joining?0:Date.now(),status:joining?'waiting':'active'};const sid=id();await db('wh_sessions','','POST',{id:sid,state:s,version:0});rememberSession({id:sid,state:s,version:0});if(joining)return {session:sid};return {session:sid,state:{...state(s),version:0},question:publicQ(s.questions[0]),...(room?{game:safeGame(g),settings:room.settings}:{})}}if(!['answer','reward','next','finish'].includes(a))fail('Unknown action.',404);const user=await studentOrTeacher(event);const r=await session(b.session,a==='answer'?b.version:undefined),s=r.state,g=s.game,q=s.questions[s.index];if(user.role==='student'&&s.userId!==user.sub)fail('This play session belongs to another account.',403);if(s.status==='waiting')fail('Lượt chơi chưa bắt đầu.',409);if(a==='answer'&&b.advance===true&&s.lastAnswer&&s.lastAnswer.version===b.version&&s.lastAnswer.option===b.option&&s.lastAnswer.question===b.question)return s.lastAnswer.response;if(a==='finish'){if(s.result)return {result:s.result};if(s.status!=='finished'&&!timeExpired(s))fail('Complete the game before requesting results.',409);const result={id:r.id,gameId:g.id,...(s.userId?{userId:s.userId}:{}),...(s.roomId?{roomId:s.roomId}:{}),title:g.title,name:s.name,date:new Date().toISOString(),score:s.score,accuracy:s.solved/s.total*100,first:s.first/s.total*100,attempts:s.attempts,seconds:Math.max(0,Math.floor(((s.studyStarted||Date.now())-s.started-(s.pausedMs||0))/1000)),longest:s.longest,review:currentReview(s),total:s.total,solved:s.solved};s.status='finished';s.result=result;await db('wh_results','','POST',{id:r.id,result});await update(r);return {result}}if(s.status==='finished')fail('Session already completed.',409);if(timeExpired(s))fail('Time is up. Finish the game.',409);if(a==='next'){if(s.status!=='answered')fail('Answer the current question first.',409);const advanced=advance(s);await update(r);advanced.state.version=r.version;return advanced}if(s.status!=='active')fail('Question already answered.',409);if(a==='reward'){const k=b.reward;if(!Object.hasOwn(s.rewards,k)||s.rewards[k]<=0)fail('Reward unavailable.');let feedback='';s.rewards[k]--;if(k==='hint')feedback=q.hint||'Check the context.';if(k==='eliminate'){const o=q.options.find(o=>!o.correct&&!s.badIds.includes(o.id)&&!s.eliminated.includes(o.id));if(o)s.eliminated.push(o.id);else s.rewards[k]++}if(k==='life')s.lives++;if(k==='shield')s.shield=true;await update(r);return {state:{...state(s),version:r.version},feedback}}if(b.question&&b.question!==q.id)fail('This question has already advanced.',409);const o=q.options.find(o=>o.id===b.option);if(!o||s.badIds.includes(o.id)||s.correctIds.includes(o.id)||s.eliminated.includes(o.id))fail('Invalid selection.');s.attempts++;const good=o.correct;let done=false,feedback='',reveal=[];if(good){s.correctIds.push(o.id);done=q.options.filter(o=>o.correct).every(o=>s.correctIds.includes(o.id));if(done){s.solved++;s.combo++;s.longest=Math.max(s.longest,s.combo);if(!s.wrong.length)s.first++;if(s.roomId){
+  if(room&&!joining&&!b.session)fail('Join the room before starting.',409);
+  const g=room?room.game:await published(b.id);
+  const inviteName=room?null:await invited(b.invite,b.id);
+  const accountName=user?.role==='student'?String(user.email||'').split('@')[0].trim().slice(0,80):'';
+  const name=room?(accountName||String(b.name||'').trim().slice(0,80)):(inviteName||accountName||String(b.name||'').trim().slice(0,80));
+  if(!name)fail('Enter your name.');
+  let qs=g.questions;
+  const practice=room?'mixed':b.practice||'mixed';
+  if(!['mixed','synonym','antonym','paraphrase'].includes(practice))fail('Invalid practice type.');
+  if(practice!=='mixed'){
+    if(g.studentChoice===false&&new Set(qs.map(q=>q.type)).size>1)fail('This assignment requires all questions.');
+    qs=qs.filter(q=>q.type===practice);
+  }
+  if(!room&&Array.isArray(b.only)&&b.only.length){const wanted=new Set(b.only);qs=qs.filter(q=>wanted.has(q.id));}
+  if(!qs.length)fail('No questions available.');
+  const s={game:safeGame(g),questions:shuffle(qs),name,userId:user?.sub||null,...(room?{roomId:room.id,questionStarted:Date.now()}:{}),studyMode:!room&&b.studyMode===true,index:0,total:qs.length,score:0,combo:0,longest:0,lives:g.lives||0,wrongCount:0,first:0,solved:0,attempts:0,review:[],wrong:[],badIds:[],correctIds:[],eliminated:[],rewards:{hint:0,freeze:0,eliminate:0,life:0,shield:0},shield:false,started:joining?0:Date.now(),status:joining?'waiting':'active'};
+  const sid=id();
+  await db('wh_sessions','','POST',{id:sid,state:s,version:0});
+  rememberSession({id:sid,state:s,version:0});
+  if(joining)return {session:sid};
+  return {session:sid,state:{...state(s),version:0},question:publicQ(s.questions[0]),...(room?{game:safeGame(g),settings:room.settings}:{})};
+}
+if(!['answer','reward','next','finish'].includes(a))fail('Unknown action.',404);const r=await session(b.session,a==='answer'?b.version:undefined),s=r.state,g=s.game,q=s.questions[s.index];const user=s.roomId?await optionalRoomUser(event,s):await studentOrTeacher(event);if(user?.role==='student'&&s.userId!==user.sub)fail('This play session belongs to another account.',403);if(s.status==='waiting')fail('Lượt chơi chưa bắt đầu.',409);if(a==='answer'&&b.advance===true&&s.lastAnswer&&s.lastAnswer.version===b.version&&s.lastAnswer.option===b.option&&s.lastAnswer.question===b.question)return s.lastAnswer.response;if(a==='finish'){if(s.result)return {result:s.result};if(s.status!=='finished'&&!timeExpired(s))fail('Complete the game before requesting results.',409);const result={id:r.id,gameId:g.id,...(s.userId?{userId:s.userId}:{}),...(s.roomId?{roomId:s.roomId}:{}),title:g.title,name:s.name,date:new Date().toISOString(),score:s.score,accuracy:s.solved/s.total*100,first:s.first/s.total*100,attempts:s.attempts,seconds:Math.max(0,Math.floor(((s.studyStarted||Date.now())-s.started-(s.pausedMs||0))/1000)),longest:s.longest,review:currentReview(s),total:s.total,solved:s.solved};s.status='finished';s.result=result;await db('wh_results','','POST',{id:r.id,result});await update(r);return {result}}if(s.status==='finished')fail('Session already completed.',409);if(timeExpired(s))fail('Time is up. Finish the game.',409);if(a==='next'){if(s.status!=='answered')fail('Answer the current question first.',409);const advanced=advance(s);await update(r);advanced.state.version=r.version;return advanced}if(s.status!=='active')fail('Question already answered.',409);if(a==='reward'){const k=b.reward;if(!Object.hasOwn(s.rewards,k)||s.rewards[k]<=0)fail('Reward unavailable.');let feedback='';s.rewards[k]--;if(k==='hint')feedback=q.hint||'Check the context.';if(k==='eliminate'){const o=q.options.find(o=>!o.correct&&!s.badIds.includes(o.id)&&!s.eliminated.includes(o.id));if(o)s.eliminated.push(o.id);else s.rewards[k]++}if(k==='life')s.lives++;if(k==='shield')s.shield=true;await update(r);return {state:{...state(s),version:r.version},feedback}}if(b.question&&b.question!==q.id)fail('This question has already advanced.',409);const o=q.options.find(o=>o.id===b.option);if(!o||s.badIds.includes(o.id)||s.correctIds.includes(o.id)||s.eliminated.includes(o.id))fail('Invalid selection.');s.attempts++;const good=o.correct;let done=false,feedback='',reveal=[];if(good){s.correctIds.push(o.id);done=q.options.filter(o=>o.correct).every(o=>s.correctIds.includes(o.id));if(done){s.solved++;s.combo++;s.longest=Math.max(s.longest,s.combo);if(!s.wrong.length)s.first++;if(s.roomId){
   const base=Math.max(1,Number(g.points)||100);
   const elapsed=Math.max(0,Date.now()-(s.questionStarted||s.started));
   const speedBonus=s.wrong.length?0:Math.round(base*Math.max(0,1-elapsed/10000));
