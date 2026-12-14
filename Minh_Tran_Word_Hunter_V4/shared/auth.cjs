@@ -26,8 +26,13 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     try { data = await response.json(); } catch {}
     if (!response.ok) {
       const message = String(data.msg || data.message || data.error_description || data.error || '').toLowerCase();
-      if (response.status === 422 || /already registered|already been registered|already exists/.test(message)) {
-        fail('An account with this email already exists.', 409);
+      const code = String(data.code || data.error_code || '').toLowerCase();
+      const authError = `${message} ${code}`;
+      if ([409, 422].includes(response.status) || /already registered|already been registered|already exists|email_exists|user_already_exists/.test(authError)) {
+        fail('This email already has an account. Sign in, or use another email to create a separate Student account.', 409);
+      }
+      if (response.status === 429 || /rate.?limit|too many requests/.test(authError)) {
+        fail('Too many account attempts. Wait a few minutes, then sign in if this email already has an account.', 429);
       }
       if (response.status === 400 || response.status === 401) fail('Email or password is incorrect, or the account needs email confirmation.', 401);
       console.error('Supabase Auth error', response.status);
@@ -63,7 +68,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     } else if (claims.role !== 'teacher' || !claims.legacy) {
       fail('Please sign in again.', 401);
     }
-    if (!['teacher', 'student'].includes(claims.role)) fail('This account has no valid role.', 403);
+    if (!['teacher', 'student', 'admin'].includes(claims.role)) fail('This account has no valid role.', 403);
     if (roles && !roles.includes(claims.role)) fail('You do not have permission to access this feature.', 403);
     return { role: claims.role, email: claims.email || null, sub: claims.sub || null, exp: claims.exp, sid: claims.sid || null };
   }
@@ -97,11 +102,14 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     const requestedRole = body.role || 'student';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fail('Enter a valid email address.');
     if (password.length < 12 || password.length > 128) fail('Use a password between 12 and 128 characters.');
-    if (!['teacher', 'student'].includes(requestedRole)) fail('Choose a valid account role.');
+    if (!['teacher', 'student', 'admin'].includes(requestedRole)) fail('Choose a valid account role.');
     if (requestedRole === 'teacher' && (!env.TEACHER_KEY || !safeEqual(String(body.teacherKey || ''), env.TEACHER_KEY))) {
       fail('Teacher setup code is incorrect.', 403);
     }
-    const role = requestedRole === 'teacher' ? 'teacher' : 'student';
+    if (requestedRole === 'admin' && (!env.ADMIN_SETUP_CODE || !safeEqual(String(body.adminKey || ''), env.ADMIN_SETUP_CODE))) {
+      fail('Admin setup code is incorrect.', 403);
+    }
+    const role = requestedRole;
     const created = await supabase('signup', 'POST', { email, password });
     const user = created.user || created;
     if (!user.id) fail('Account was created but could not be initialized. Contact the administrator.', 502);
@@ -120,8 +128,38 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     const result = await supabase('token?grant_type=password', 'POST', { email, password });
     const user = result.user || {};
     const role = user.app_metadata?.role || 'student';
-    if (!user.id || !['teacher', 'student'].includes(role)) fail('This account has no valid role.', 403);
+    if (!user.id || !['teacher', 'student', 'admin'].includes(role)) fail('This account has no valid role.', 403);
+    if (body.adminKey) {
+      if (role !== 'teacher' && role !== 'admin') fail('Only an existing teacher account can be upgraded to Admin.', 403);
+      if (!env.ADMIN_SETUP_CODE || !safeEqual(String(body.adminKey), env.ADMIN_SETUP_CODE)) {
+        fail('Admin setup code is incorrect.', 403);
+      }
+      if (role === 'teacher') {
+        const updated = await supabase(`admin/users/${encodeURIComponent(user.id)}`, 'PUT', { app_metadata: { role: 'admin' } }, true);
+        if (updated.id !== user.id || updated.app_metadata?.role !== 'admin') {
+          fail('Could not verify Admin access. Sign in again before retrying.', 502);
+        }
+        return issueSession(updated, 'admin');
+      }
+    }
     return issueSession(user, role);
+  }
+
+  async function listUsers() {
+    const users = [];
+    for (let page = 1; page <= 100; page++) {
+      const response = await supabase(`admin/users?page=${page}&per_page=1000`, 'GET', undefined, true);
+      const rows = Array.isArray(response.users) ? response.users : [];
+      users.push(...rows.map(user => ({
+        id: String(user.id || ''),
+        email: String(user.email || ''),
+        role: ['teacher', 'student', 'admin'].includes(user.app_metadata?.role) ? user.app_metadata.role : 'student',
+        createdAt: user.created_at || null,
+        lastSignInAt: user.last_sign_in_at || null,
+      })));
+      if (rows.length < 1000) break;
+    }
+    return users;
   }
 
   async function legacyLogin(key) {
@@ -145,5 +183,5 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     return { loggedOut: true };
   }
 
-  return { requireUser, signup, login, legacyLogin, logout };
+  return { requireUser, signup, login, legacyLogin, logout, listUsers };
 };
