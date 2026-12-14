@@ -139,6 +139,15 @@ async function handle(b,event){
   if(a==='login')return b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);
   if(a==='me')return {user:await auth.requireUser(event)};
   if(a==='logout')return auth.logout(event);
+  if(a==='setGameProtection'){
+    await auth.requireUser(event,['admin']);
+    if(typeof b.id!=='string'||!b.id||b.id.length>128||typeof b.protected!=='boolean'){
+      fail('Invalid game protection request.');
+    }
+    const updated=await db('rpc/wh_set_game_protection','','POST',{p_game_id:b.id,p_protected:b.protected});
+    if(updated!==true)fail('Game not found.',404);
+    return {protected:b.protected};
+  }
   if(a==='adminDashboard'){
     await auth.requireUser(event,['admin']);
     const users=await auth.listUsers();
