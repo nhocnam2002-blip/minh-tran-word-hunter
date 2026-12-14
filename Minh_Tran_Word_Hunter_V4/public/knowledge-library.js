@@ -1,7 +1,9 @@
 'use strict';
 
 window.WhKnowledgeLibrary = (() => {
+  let books = null;
   let book = null;
+  let latestSelection = 0;
   let chapterId = '';
   let lessonId = '';
   let query = '';
@@ -9,14 +11,33 @@ window.WhKnowledgeLibrary = (() => {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[char]);
 
+  async function readJson(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error('Không tải được nội dung. Bạn thử lại nhé.');
+    return response.json();
+  }
+
   async function load() {
-    if (book) return book;
-    const response = await fetch('/knowledge-library.json', { cache: 'force-cache' });
-    if (!response.ok) throw new Error('Could not load the Knowledge Library. Please try again.');
-    book = await response.json();
-    chapterId ||= book.chapters[0]?.id || '';
-    lessonId ||= book.chapters[0]?.lessons[0]?.id || '';
-    return book;
+    if (!books) ({ books } = await readJson('/knowledge-books.json'));
+    return books;
+  }
+
+  async function openBook(id) {
+    const selected = books?.find(item => item.id === id);
+    if (!selected) return;
+    const selection = ++latestSelection;
+    const content = await readJson('/' + selected.file);
+    if (selection !== latestSelection) return;
+    book = content;
+    chapterId = book.chapters[0]?.id || '';
+    lessonId = book.chapters[0]?.lessons[0]?.id || '';
+    query = '';
+  }
+
+  function closeBook() {
+    latestSelection++;
+    book = null;
+    chapterId = lessonId = query = '';
   }
 
   function setChapter(id) {
@@ -70,7 +91,8 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   function render() {
-    if (!book) return '<section class="panel"><p>Loading Knowledge Library…</p></section>';
+    if (!books) return '<section class="panel"><p>Đang tải thư viện…</p></section>';
+    if (!book) return `<section class="knowledge-library"><div class="grid">${books.map(item => `<article class="panel"><span class="tag">${esc(item.level)}</span><h2>${esc(item.title)}</h2><p>${esc(item.description)}</p><button class="primary" data-act="knowledge-book" data-id="${esc(item.id)}">Mở bộ sách →</button></article>`).join('') || '<p class="empty">Chưa có bộ sách.</p>'}</div></section>`;
     const chapters = filteredChapters();
     let activeChapter = chapters.find(chapter => chapter.id === chapterId) || chapters[0];
     if (activeChapter && activeChapter.id !== chapterId) {
@@ -81,6 +103,7 @@ window.WhKnowledgeLibrary = (() => {
     if (activeLesson) lessonId = activeLesson.id;
     const totalLessons = book.chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
     return `<section class="knowledge-library">
+      <button class="ghost" data-act="knowledge-books">← Tất cả bộ sách</button>
       <header class="knowledge-hero"><div><span class="eyebrow">Knowledge Library · Lý thuyết</span><h2>${esc(book.title)}</h2><p>${esc(book.overview)}</p><div class="knowledge-stats"><span>${book.chapters.length} phần</span><span>${totalLessons} bài học nhỏ</span><span>${esc(book.level)} learners</span></div></div></header>
       <div class="knowledge-notice"><strong>Ghi chú nguồn:</strong> ${esc(book.sourceNote)}</div>
       <div class="knowledge-toolbar"><label class="field"><span>Tìm trong thư viện</span><input id="knowledgeSearch" value="${esc(query)}" placeholder="Tìm chương, từ vựng hoặc chủ điểm"></label><button class="primary" data-act="knowledge-search">Tìm</button><button class="ghost" data-act="knowledge-clear-search">Xóa tìm kiếm</button></div>
@@ -92,5 +115,5 @@ window.WhKnowledgeLibrary = (() => {
     </section>`;
   }
 
-  return { load, render, setChapter, setLesson, setQuery };
+  return { load, render, openBook, closeBook, setChapter, setLesson, setQuery };
 })();

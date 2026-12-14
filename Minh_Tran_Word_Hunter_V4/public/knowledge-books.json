@@ -1,0 +1,11 @@
+{
+  "books": [
+    {
+      "id": "paraphrase-lexical-trap-bank",
+      "title": "The Paraphrase & Lexical Trap Bank",
+      "description": "Synonyms, antonyms, paraphrase, bẫy từ vựng và bài luyện IELTS.",
+      "level": "Band 6.5–9.0",
+      "file": "knowledge-library.json"
+    }
+  ]
+}
