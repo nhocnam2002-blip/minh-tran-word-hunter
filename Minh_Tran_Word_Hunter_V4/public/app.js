@@ -41,7 +41,7 @@ const app=$('#app'); let currentUser=null, studentGames=[], authNotice=''; const
 const roomRoute=()=>new URLSearchParams(location.search).get('room');
 const accountDisplayName=()=>String(currentUser?.email||'').split('@')[0].trim().slice(0,80)||'Student';
 const apiPath=location.hostname.endsWith('.netlify.app')?'/.netlify/functions/api':'/api';
-const api=async(action,payload={},auth=false)=>{const r=await fetch(apiPath,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...payload})});let v;try{v=await r.json()}catch{throw Error('Server is unavailable.')}if(!r.ok){if(auth&&r.status===401&&currentUser){sessionStorage.setItem('wh_return_to',location.pathname+location.search);token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');history.replaceState({},'','/login'+location.search);login()}throw Object.assign(Error(v.error||'Request failed'),{status:r.status})}return v;};
+const api=async(action,payload={},auth=false)=>{const r=await fetch(apiPath,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...payload})});let v;try{v=await r.json()}catch{throw Object.assign(Error('Server is unavailable.'),{status:r.status})}if(!r.ok){if(auth&&r.status===401&&currentUser){sessionStorage.setItem('wh_return_to',location.pathname+location.search);token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');history.replaceState({},'','/login'+location.search);login()}throw Object.assign(Error(v.error||'Request failed'),{status:r.status})}return v;};
 function notify(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200)}
 function save(){if(!online)store('data',data);if(online){const snapshot=clone(data);dirtySave=dirtySave.catch(()=>{}).then(()=>api('save',{data:snapshot},true)).catch(e=>{notify('Cloud save failed: '+e.message);throw e});dirtySave.catch(()=>{});}return dirtySave;}
 function validQ(q){return q&&['synonym','antonym','paraphrase'].includes(q.type)&&typeof q.prompt==='string'&&q.prompt.trim()&&Array.isArray(q.options)&&q.options.length>=2&&q.options.every(o=>typeof o.text==='string'&&o.text.trim())&&new Set(q.options.map(o=>o.text.trim().toLowerCase())).size===q.options.length&&q.options.some(o=>o.correct)&&q.options.some(o=>!o.correct)}
@@ -327,7 +327,7 @@ async function refreshPlacement(){
     if(session!==studentPlacementSession||!$('#studentPlacement'))return;
     if(!placement.waiting){studentPlacement=placement;$('#studentPlacement').innerHTML=placementText(placement);return;}
   }catch(error){if(session!==studentPlacementSession||!$('#studentPlacement'))return;}
-  studentPlacementTimer=setTimeout(()=>void refreshPlacement(),2000);
+  studentPlacementTimer=setTimeout(()=>void refreshPlacement(),5500+Math.random()*1500);
 }
 document.addEventListener('fullscreenchange',()=>{
   const button=$('[data-act=fullscreenroom]');
@@ -343,8 +343,54 @@ function roomLobby(room) {
   </form></div></div>`);
   $('#roomJoinForm').onsubmit=event=>{event.preventDefault();const input=$('#roomStudentName');studentConfig.name=signedStudent?accountDisplayName():(input?.value||'').trim();if(!studentConfig.name){$('#roomWaitStatus').textContent='Bạn vui lòng nhập tên.';input?.focus();return;}if(input)input.readOnly=true;$('#roomJoinForm button').disabled=true;void registerLivePlayer(room.id);};
 }
-async function registerLivePlayer(id){const status=$('#roomWaitStatus');if(!status)return;status.textContent='Đang đăng ký vào phòng…';try{if(!roomJoinSession){const joined=await api('joinRoom',{roomId:id,name:studentConfig.name},Boolean(token));roomJoinSession=joined.session;}await joinLiveRoom(id);}catch(error){status.textContent=error.message;const input=$('#roomStudentName');if(input)input.readOnly=false;$('#roomJoinForm button').disabled=false;}}
-async function joinLiveRoom(id){const status=$('#roomWaitStatus');if(!status)return;try{const {room}=await api('roomInfo',{id},Boolean(token));if(room.revealed){status.textContent='Phòng đã công bố kết quả và đã đóng lượt mới.';return;}if(!room.started){status.textContent='Đã sẵn sàng. Đang chờ giáo viên bắt đầu…';roomWaitTimer=setTimeout(()=>void joinLiveRoom(id),3000);return;}status.textContent='Đang vào cuộc đua…';const r=await api('start',{roomId:id,session:roomJoinSession},Boolean(token));game=r.game;Object.assign(studentConfig,r.settings,{studyMode:false});playing={...r.state,cloud:true,session:r.session,question:r.question,feedback:'',badIds:[],freezeUntil:0,liveRoom:true};renderArena();}catch(error){status.textContent=error.message;const input=$('#roomStudentName');if(input)input.readOnly=false;$('#roomJoinForm button').disabled=false;}}
+function showRoomJoinError(status,error){
+  status.textContent=error.message;
+  const input=$('#roomStudentName');
+  if(input)input.readOnly=false;
+  const button=$('#roomJoinForm button');
+  if(button)button.disabled=false;
+}
+async function registerLivePlayer(id){
+  const status=$('#roomWaitStatus');
+  if(!status)return;
+  status.textContent='Đang đăng ký vào phòng…';
+  try{
+    let room;
+    if(!roomJoinSession){
+      const joined=await api('joinRoom',{roomId:id,name:studentConfig.name},Boolean(token));
+      roomJoinSession=joined.session;
+      room=joined.room;
+    }
+    await joinLiveRoom(id,room);
+  }catch(error){showRoomJoinError(status,error);}
+}
+async function joinLiveRoom(id,knownRoom,retries=0){
+  const status=$('#roomWaitStatus');
+  if(!status)return;
+  try{
+    const room=knownRoom||(await api('roomInfo',{id})).room;
+    if(room.revealed){status.textContent='Phòng đã công bố kết quả và đã đóng lượt mới.';return;}
+    if(!room.started){
+      status.textContent='Đã sẵn sàng. Đang chờ giáo viên bắt đầu…';
+      roomWaitTimer=setTimeout(()=>void joinLiveRoom(id),4500+Math.random()*2000);
+      return;
+    }
+    status.textContent='Đang vào cuộc đua…';
+    const result=await api('start',{roomId:id,session:roomJoinSession},Boolean(token));
+    game=result.game;
+    Object.assign(studentConfig,result.settings,{studyMode:false});
+    playing={...result.state,cloud:true,session:result.session,question:result.question,feedback:'',badIds:[],freezeUntil:0,liveRoom:true};
+    renderArena();
+  }catch(error){
+    const temporary=error instanceof TypeError||error.status===429||error.status>=500;
+    if(temporary&&retries<3){
+      status.textContent='Kết nối đang bận. Word Hunter sẽ tự thử lại…';
+      roomWaitTimer=setTimeout(()=>void joinLiveRoom(id,null,retries+1),2000*2**retries+Math.random()*1200);
+      return;
+    }
+    showRoomJoinError(status,error);
+  }
+}
 
 function gameShell(inner){app.innerHTML=`<main class="gamewrap"><div class="gamehead"><div class="brand"><small>Minh Tran Learning</small>WORD HUNTER.</div>${roomRoute()?'':studentResultView||currentUser?.role==='student'&&!game?'<button class="ghost tiny" data-act="studentlibrary">← Exam Library</button>':preview||!route()?'<button class="ghost tiny" data-act="backteacher">← Teacher studio</button>':'<button class="ghost tiny" data-act="lobby">← Lobby</button>'}</div>${inner}</main>`;}
 function lobby(g,isPreview=false){stop();if(game?.id!==g.id){studentConfig.mascot=g.mascot!==false;studentConfig.sound=g.sound===true;studentConfig.practice=isPreview? 'mixed':(new URLSearchParams(location.search).get('practice')||'mixed');}const signedStudent=currentUser?.role==='student';if(signedStudent)studentConfig.name=accountDisplayName();const modes=allowedModes(g);if(!modes.includes(studentConfig.practice))studentConfig.practice=modes[0]||'mixed';game=g;preview=isPreview;playing=null;const best=load('best_'+g.id,0);gameShell(`<div class="lobby"><div class="panel hero">${cat}<div class="eyebrow">Ready to hunt?</div><h2>${esc(g.title)}</h2><p>${esc(g.topic)} · ${esc(g.level)} · ${g.count||g.questions?.length} questions</p><p>Find equivalent or opposite meanings. Watch out for misleading options!</p>${best?`<span class="tag">Personal best: ${best}</span>`:''}</div><div class="panel">${signedStudent?`<p class="account-name">Playing as <strong>${esc(studentConfig.name)}</strong></p>`:`<label class="field"><span>Your name</span><input id="studentName" placeholder="Enter your name" maxlength="80" autocomplete="name" aria-describedby="studentNameError" ${preview?'':'required'} value="${esc(studentConfig.name)}"></label><p id="studentNameError" role="alert" hidden style="margin-bottom:12px;color:#9b3832;font-weight:600"></p>`}<h3 style="margin:15px 0 8px">What do you want to practise?</h3><div class="practice-grid">${modes.map(t=>`<button data-act="practice" data-id="${t}" class="mode practice-${t} ${studentConfig.practice===t?'active':''}">${practiceLabels[t]}<p>${modeCount(g,t)} questions</p></button>`).join('')}</div><label class="study-toggle"><input type="checkbox" id="studyMode" ${studentConfig.studyMode?'checked':''}><span><strong>Chế độ học</strong><small>Xem bản dịch và từ vựng sau mỗi câu, rồi tự bấm tiếp tục.</small></span></label><h3 style="margin:15px 0 8px">Choose your arena</h3><div class="grid"><button data-act="motion" data-id="floating" class="mode ${studentConfig.motion==='floating'?'active':''}">☄ Floating mode<p>Moving answer cards</p></button><button data-act="motion" data-id="static" class="mode ${studentConfig.motion==='static'?'active':''}">▦ Static mode<p>Focus on meaning</p></button></div><div class="grid"><label class="field"><span>Movement speed</span><select id="speed">${['Slow','Normal','Fast'].map(s=>`<option ${s===studentConfig.speed?'selected':''}>${s}</option>`).join('')}</select></label><label class="field"><span>Sound</span><input type="checkbox" id="sound" ${studentConfig.sound?'checked':''}></label><label class="field"><span>Mascot</span><input type="checkbox" id="mascot" ${studentConfig.mascot?'checked':''}></label></div><button class="primary" style="width:100%;margin-top:12px;padding:14px" data-act="start">Start hunting →</button>${preview?'<p style="font-size:12px;margin-top:8px">Teacher preview: results will not be recorded.</p>':''}</div></div>`);}
