@@ -36,6 +36,7 @@ async function workspace(){
   const boostId=id=>typeof id==='string'&&id.startsWith('kl-boost-cam');
   const clean=item=>{
     const original=JSON.stringify(item);
+    if(!original.includes('nhóm')&&!original.includes('Nhóm')&&!original.includes('NHÓM'))return item;
     const updated=original.replace(footer,'');
     return updated===original?item:JSON.parse(updated);
   };
@@ -151,6 +152,17 @@ async function handle(b,event){
   if(a==='login')return b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);
   if(a==='me')return {user:await auth.requireUser(event)};
   if(a==='logout')return auth.logout(event);
+  if(a==='setStudentAssignment'){
+    const actor=await teacher(event);
+    if(typeof b.id!=='string'||!b.id||b.id.length>128||typeof b.assigned!=='boolean'){
+      fail('Invalid student assignment request.');
+    }
+    const updated=await db('rpc/wh_set_student_assignment','','POST',{
+      p_game_id:b.id,p_assigned:b.assigned,p_allow_protected:actor.role==='admin',
+    });
+    if(updated!==true)fail('Game not found or managed by Admin.',403);
+    return {assigned:b.assigned};
+  }
   if(a==='setGameProtection'){
     await auth.requireUser(event,['admin']);
     if(typeof b.id!=='string'||!b.id||b.id.length>128||typeof b.protected!=='boolean'){
