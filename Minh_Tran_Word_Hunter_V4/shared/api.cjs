@@ -30,7 +30,19 @@ function knowledgeGames(){
 }
 async function workspace(){
   const data=(await db('wh_workspace','id=eq.main&select=data'))[0]?.data||null;
-  if(!data?.games?.some(game=>game.knowledgeQuestionsRef))return data;
+  if(!data)return data;
+  // Clean existing Cambridge imports while preserving teachers' edits and assignments.
+  const footer=/(?:\s+(?:(?:IELTS|LTS|ETS|TS|S)\s+)?(?:[a-z]*mily)\s*[-–—]\s*)?(?:\s*C[áa]c\s+)?\s*nh[oó]m\s+t[ựu]\s+h[ọo]c\s+IELTS\b/giu;
+  const boostId=id=>typeof id==='string'&&id.startsWith('kl-boost-cam');
+  const clean=item=>{
+    const original=JSON.stringify(item);
+    const updated=original.replace(footer,'');
+    return updated===original?item:JSON.parse(updated);
+  };
+  if(data.sources)data.sources=data.sources.map(source=>boostId(source.id)?clean(source):source);
+  if(data.bank)data.bank=data.bank.map(question=>boostId(question.sourceId)?clean(question):question);
+  if(data.games)data.games=data.games.map(game=>boostId(game.knowledgeLessonId)&&game.questions?clean(game):game);
+  if(!data.games?.some(game=>game.knowledgeQuestionsRef))return data;
   const templates=knowledgeGames();
   data.games=data.games.map(({knowledgeQuestionsRef,...game})=>knowledgeQuestionsRef
     ? {...game,questions:templates.get(knowledgeQuestionsRef)?.questions||[]}
