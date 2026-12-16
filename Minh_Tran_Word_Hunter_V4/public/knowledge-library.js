@@ -56,7 +56,7 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   function lessonText(lesson) {
-    return `${lesson.title} ${lesson.description} ${lesson.items.map(item => Object.values(item).map(value => typeof value === 'object' ? JSON.stringify(value) : value).join(' ')).join(' ')}`.toLowerCase();
+    return `${lesson.title} ${lesson.description||''} ${(lesson.notes||[]).join(' ')} ${lesson.items.map(item => Object.values(item).map(value => typeof value === 'object' ? JSON.stringify(value) : value).join(' ')).join(' ')}`.toLowerCase();
   }
 
   function filteredChapters() {
@@ -85,6 +85,9 @@ window.WhKnowledgeLibrary = (() => {
 
   function lessonBody(lesson) {
     if (['synonyms', 'traps', 'contrasts', 'vocabulary'].includes(lesson.kind)) return itemTable(lesson);
+    if (lesson.kind === 'handbook-pairs') return lesson.notes.map(note => `<section class="knowledge-note"><p>${esc(note)}</p></section>`).join('') +
+      `<div class="knowledge-table-wrap"><table class="knowledge-table"><thead><tr><th>#</th><th>Passage-style wording</th><th>Question-style wording</th></tr></thead><tbody>${lesson.items.map(item =>
+        `<tr><td>${esc(item.id)}</td><td>${esc(item.source)}</td><td>${esc(item.rewrite)}</td></tr>`).join('')}</tbody></table></div>`;
     if (lesson.kind === 'structure') return lesson.items.map(item => `<section class="knowledge-example"><div><small>Source sentence</small><p>${esc(item.source)}</p></div><div><small>Reworded sentence</small><p>${esc(item.rewrite)}</p></div><aside><strong>Trap check</strong><p>${esc(item.trap)}</p></aside></section>`).join('');
     if (lesson.kind === 'listening') return lesson.items.map(item => `<section class="knowledge-example listening-example"><div><small>Audio-style utterance</small><p>${esc(item.utterance)}</p></div><div><small>Relevant answer</small><p>${esc(item.answer)}</p></div><aside><strong>Why</strong><p>${esc(item.why)}</p></aside></section>`).join('');
     if (lesson.kind === 'notes') return lesson.items.map(item => `<section class="knowledge-note"><h3>${esc(item.title)}</h3><p>${esc(item.text)}</p></section>`).join('');

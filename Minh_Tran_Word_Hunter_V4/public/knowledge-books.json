@@ -8,6 +8,13 @@
       "file": "knowledge-library.json"
     },
     {
+      "id": "ielts-reading-paraphrasing",
+      "title": "IELTS Reading Paraphrasing Handbook",
+      "description": "22 chương · 440 cặp ví dụ",
+      "level": "IELTS Academic",
+      "file": "ielts-reading-paraphrasing.json"
+    },
+    {
       "id": "boost-cam10",
       "title": "Boost Your Vocabulary · Cambridge IELTS 10",
       "description": "4 test · 12 Reading passage",
