@@ -307,7 +307,24 @@ async function handle(b,event){
     await db('wh_workspace','','POST',{id:bookmarkId,data:item});
     return {saved:true,item};
   }
-  if(a==='studentResult'){const user=await auth.requireUser(event,['student']);const gameId=String(b.gameId||'');if(!gameId||gameId.length>128)fail('Invalid activity ID.');const row=(await db('wh_results',`result->>gameId=eq.${encodeURIComponent(gameId)}&result->>userId=eq.${encodeURIComponent(user.sub)}&select=result&order=created_at.desc&limit=1`))[0];if(!row)fail('No submitted result was found for this activity.',404);return {result:row.result}}
+  if(a==='studentHistory'||a==='studentResult'){
+    const user=await auth.requireUser(event,['student']);
+    const owner='result->>userId=eq.'+encodeURIComponent(user.sub);
+    if(a==='studentHistory'){
+      const offset=Number(b.offset??0);
+      if(!Number.isInteger(offset)||offset<0)fail('Invalid history page.');
+      const fields='id,gameId:result->>gameId,title:result->>title,date:result->>date,score:result->score,accuracy:result->accuracy,solved:result->solved,total:result->total';
+      const rows=await db('wh_results',owner+'&select='+fields+'&order=created_at.desc,id.desc&limit=26&offset='+offset);
+      return {attempts:rows.slice(0,25),hasMore:rows.length>25};
+    }
+    const gameId=String(b.gameId||'');
+    if(!gameId||gameId.length>128)fail('Invalid activity ID.');
+    if(b.resultId!=null&&(typeof b.resultId!=='string'||!/^[0-9a-f-]{36}$/i.test(b.resultId)))fail('Invalid result ID.');
+    const match=b.resultId?'&id=eq.'+b.resultId:'';
+    const rows=await db('wh_results',owner+'&result->>gameId=eq.'+encodeURIComponent(gameId)+match+'&select=result&order=created_at.desc&limit=1');
+    if(!rows[0]?.result)fail('No submitted result was found for this activity.',404);
+    return {result:rows[0].result};
+  }
   if(a==='roomInfo')return {room:await liveRoomStatus(b.id)}
 if(a==='roomPlacement'){
   const status=await liveRoomStatus(b.id);
