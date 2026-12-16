@@ -101,17 +101,24 @@ function bank(){
 const pendingGameProtection=new Set();
 const pendingAssignments=new Set();
 let libraryCategory=load('libraryCategory','vocabulary');
-function library(){
-  const paraphrasing=libraryCategory==='paraphrase';
-  const isAdmin=currentUser?.role==='admin';
-  const games=data.games.filter(g=>{
-    const types=g.questions.map(q=>q.type);
-    return paraphrasing?types.includes('paraphrase'):!types.length||types.some(type=>type!=='paraphrase');
-  }).filter(g=>(g.title+' '+g.topic+' '+g.folder).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>Number(b.pinned)-Number(a.pinned));
-  return `<div class="panel"><div class="row" role="group" aria-label="Game type" style="margin-bottom:12px">
+let examLibraryCategory=load('examLibraryCategory','vocabulary');
+function gameMatchesCategory(game, category){
+  const counts=game.typeCounts;
+  if(counts) return category==='paraphrase'?counts.paraphrase>0:!game.count||counts.paraphrase<game.count;
+  const types=game.questions?.map(question=>question.type)??[game.type];
+  return category==='paraphrase'?types.includes('paraphrase'):!types.length||types.some(type=>type!=='paraphrase');
+}
+function libraryCategoryButtons(category){
+  const paraphrasing=category==='paraphrase';
+  return `<div class="row" role="group" aria-label="Game type" style="margin-bottom:12px">
     <button class="${paraphrasing?'ghost':'primary'}" aria-pressed="${!paraphrasing}" data-act="librarycategory" data-id="vocabulary">Synonyms–Antonyms</button>
     <button class="${paraphrasing?'primary':'ghost'}" aria-pressed="${paraphrasing}" data-act="librarycategory" data-id="paraphrase">Paraphrasing</button>
-  </div><div class="row"><input id="searchGames" style="flex:1" placeholder="Search title, topic or folder" value="${esc(search)}"><button class="primary" data-act="new">+ New game</button>${online&&load('lastLiveRoom',null)?'<button class="ghost" data-act="openlastroom">Mở lại Live Room gần nhất</button>':''}</div></div><div class="grid">${games.map(g=>{
+  </div>`;
+}
+function library(){
+  const isAdmin=currentUser?.role==='admin';
+  const games=data.games.filter(g=>gameMatchesCategory(g,libraryCategory)).filter(g=>(g.title+' '+g.topic+' '+g.folder).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>Number(b.pinned)-Number(a.pinned));
+  return `<div class="panel">${libraryCategoryButtons(libraryCategory)}<div class="row"><input id="searchGames" style="flex:1" placeholder="Search title, topic or folder" value="${esc(search)}"><button class="primary" data-act="new">+ New game</button>${online&&load('lastLiveRoom',null)?'<button class="ghost" data-act="openlastroom">Mở lại Live Room gần nhất</button>':''}</div></div><div class="grid">${games.map(g=>{
     const locked=g.adminOwned===true&&!isAdmin;
     return `<article class="panel"><div class="row"><span class="tag ${g.published?'':'warn'}">${g.published?'Published':'Draft'}</span><span class="tag ${g.studentLibrary?'purple':'warn'}">${g.studentLibrary?'Assigned to students':'Teacher only'}</span>${g.adminOwned?'<span class="tag purple">Admin managed</span>':''}<span class="grow"></span>${g.adminOwned&&!isAdmin?'':`<button class="tiny ghost" data-act="pin" data-id="${g.id}" ${g.adminOwned&&!isAdmin?'disabled':''}>${g.pinned?'★':'☆'}</button>`}</div><h2 style="margin:13px 0 7px">${esc(g.title)}</h2><p>${esc(kinds[g.type])} · ${g.questions.length} questions · ${esc(g.level)}${g.folder?' · '+esc(g.folder):''}</p>${locked?'<div class="notice">Admin-managed game. Duplicate it to make an editable copy.</div>':''}<div class="row" style="margin-top:14px"><button class="tiny primary" data-act="playgame" data-id="${g.id}">Preview</button>${!locked?`<button class="tiny" data-act="editgame" data-id="${g.id}">Edit</button>`:''}<button class="tiny" data-act="duplicate" data-id="${g.id}">Duplicate</button>${!locked?`<button class="tiny" data-act="rename" data-id="${g.id}">Rename / folder</button><button class="tiny" data-act="togglepub" data-id="${g.id}">${g.published?'Unpublish':'Publish'}</button><button class="tiny ${g.studentLibrary?'danger':'primary'}" data-act="assignlibrary" data-id="${g.id}" ${pendingAssignments.has(g.id)?'disabled aria-busy="true"':''}>${g.studentLibrary?'Remove from student library':'Assign to student library'}</button>`:''}${isAdmin?`<button class="tiny ${g.adminOwned?'danger':'ghost'}" data-act="toggleadminowned" data-id="${g.id}" ${pendingGameProtection.has(g.id)?'disabled aria-busy="true"':''}>${g.adminOwned?'Remove admin protection':'Protect for teachers'}</button>`:''}${!locked||g.published?`<button class="tiny primary share-action" data-act="sharegame" data-id="${g.id}">🔗 ${g.published?'Student link':'Publish & create link'}</button>`: ''}${g.published?`${online?`<button class="tiny primary" data-act="designroom" data-id="${g.id}">Live Room</button><button class="tiny ghost" data-act="invite" data-id="${g.id}">Personal link</button>`:''}${online?`<button class="tiny ghost" data-act="qr" data-id="${g.id}">QR code</button>`:''}`:''}${!locked?`<button class="tiny danger" data-act="deletegame" data-id="${g.id}">Delete</button>`:''}</div></article>`;
   }).join('')||'<div class="empty">No games found.</div>'}</div>`;
@@ -4400,7 +4407,18 @@ function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.f
 async function copy(t){try{await navigator.clipboard.writeText(t);notify('Link copied.')}catch{prompt('Copy this link:',t)}}
 app.addEventListener('input',e=>{if(e.target.id==='searchGames'){search=e.target.value;const pos=e.target.selectionStart;$('#content').innerHTML=library();$('#searchGames').focus();$('#searchGames').setSelectionRange(pos,pos)}else syncForm()});
 app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!==undefined){draft[+el.dataset.include].include=el.checked;teacher()}if(el.dataset.form==='difficulty'){form.difficulty=el.value;form.distractors=el.value==='Easy'?3:el.value==='Medium'?5:7;teacher()}if(el.id==='bankFiles'||el.id==='customFile'){const fs=[...el.files];for(const f of fs){try{notify('Extracting '+f.name);const t=await extractFile(f);if(el.id==='bankFiles')addSource(f.name,t,$('#sourceTopic')?.value,$('#sourceLevel')?.value);else{text=t;title=f.name}}catch(err){notify(f.name+': '+err.message)}}teacher()} });
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Exam and Knowledge Libraries and take activities.';student();break}page=id;if(id==='knowledge'){history.replaceState({},'','/knowledge-library');await window.WhKnowledgeLibrary.load()}else history.replaceState({},'','/');if(id==='admin'){if(currentUser?.role!=='admin')throw Error('Admin access required.');await refreshAdminDashboard()}if(id==='analytics'&&online)await loadAnalytics();teacher();if(id==='progress'&&online)await refreshOnlineProgress();break;case'librarycategory':libraryCategory=id;store('libraryCategory',id);teacher();break;case'studenthistory':{studentPage='history';history.replaceState({},'','/history');await showStudentHistory();break;}case'morehistory':await showStudentHistory(true);break;case'studentstars':{studentPage='starred';history.replaceState({},'','/starred-questions');student();await loadStudentStars();if(studentPage==='starred'&&currentUser?.role==='student')student();break;}case'unstarstudent':{const item=studentStars.find(item=>item.key===id);if(item){for(const el of document.querySelectorAll('[data-star-key]')){if(el.open)starredExpanded.add(el.dataset.starKey);else starredExpanded.delete(el.dataset.starKey);}b.disabled=true;try{await changeStudentStar(item,item.question,true);}finally{if(studentPage==='starred'&&currentUser?.role==='student')student();}}break;}case'studentknowledge':studentPage='knowledge';history.replaceState({},'','/knowledge-library');await window.WhKnowledgeLibrary.load();student();break;case'knowledge-book':await window.WhKnowledgeLibrary.openBook(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-books':window.WhKnowledgeLibrary.closeBook();if(currentUser?.role==='student')student();else teacher();break;case'knowledge-chapter':window.WhKnowledgeLibrary.setChapter(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-lesson':window.WhKnowledgeLibrary.setLesson(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-search':window.WhKnowledgeLibrary.setQuery($('#knowledgeSearch')?.value||'');if(currentUser?.role==='student')student();else teacher();break;case'knowledge-clear-search':window.WhKnowledgeLibrary.setQuery('');if(currentUser?.role==='student')student();else teacher();break;case'refreshprogress':await refreshOnlineProgress();break;case'refreshadmin':await refreshAdminDashboard();teacher();break;case'toggleadminowned':{
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Exam and Knowledge Libraries and take activities.';student();break}page=id;if(id==='knowledge'){history.replaceState({},'','/knowledge-library');await window.WhKnowledgeLibrary.load()}else history.replaceState({},'','/');if(id==='admin'){if(currentUser?.role!=='admin')throw Error('Admin access required.');await refreshAdminDashboard()}if(id==='analytics'&&online)await loadAnalytics();teacher();if(id==='progress'&&online)await refreshOnlineProgress();break;case'librarycategory':
+  if(id!=='vocabulary'&&id!=='paraphrase')break;
+  if(currentUser?.role==='student'){
+    examLibraryCategory=id;
+    store('examLibraryCategory',id);
+    student();
+  }else{
+    libraryCategory=id;
+    store('libraryCategory',id);
+    teacher();
+  }
+  break;case'studenthistory':{studentPage='history';history.replaceState({},'','/history');await showStudentHistory();break;}case'morehistory':await showStudentHistory(true);break;case'studentstars':{studentPage='starred';history.replaceState({},'','/starred-questions');student();await loadStudentStars();if(studentPage==='starred'&&currentUser?.role==='student')student();break;}case'unstarstudent':{const item=studentStars.find(item=>item.key===id);if(item){for(const el of document.querySelectorAll('[data-star-key]')){if(el.open)starredExpanded.add(el.dataset.starKey);else starredExpanded.delete(el.dataset.starKey);}b.disabled=true;try{await changeStudentStar(item,item.question,true);}finally{if(studentPage==='starred'&&currentUser?.role==='student')student();}}break;}case'studentknowledge':studentPage='knowledge';history.replaceState({},'','/knowledge-library');await window.WhKnowledgeLibrary.load();student();break;case'knowledge-book':await window.WhKnowledgeLibrary.openBook(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-books':window.WhKnowledgeLibrary.closeBook();if(currentUser?.role==='student')student();else teacher();break;case'knowledge-chapter':window.WhKnowledgeLibrary.setChapter(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-lesson':window.WhKnowledgeLibrary.setLesson(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-search':window.WhKnowledgeLibrary.setQuery($('#knowledgeSearch')?.value||'');if(currentUser?.role==='student')student();else teacher();break;case'knowledge-clear-search':window.WhKnowledgeLibrary.setQuery('');if(currentUser?.role==='student')student();else teacher();break;case'refreshprogress':await refreshOnlineProgress();break;case'refreshadmin':await refreshAdminDashboard();teacher();break;case'toggleadminowned':{
   if(currentUser?.role!=='admin')throw Error('Admin access required.');
   if(!g||pendingGameProtection.has(id))break;
   const previous=g.adminOwned===true;
@@ -4580,7 +4598,26 @@ function historyPage(){
     ${historyHasMore?`<button class="ghost" data-act="morehistory" ${historyLoading?'disabled':''}>Xem thêm</button>`:''}
   </section>`;
 }
-function student(){clearProgressRefresh();stop();preview=false;playing=null;window.WhRoleUI.student({app,cat,email:esc(currentUser?.email||''),games:studentGames.map(g=>({...g,title:esc(g.title),type:esc(kinds[g.type]||'Learning activity'),level:esc(g.level||'')})),notice:esc(authNotice),page:studentPage,knowledgeHtml:studentPage==='knowledge'?knowledgePage():'',starredHtml:studentPage==='starred'?starredPage():'',historyHtml:studentPage==='history'?historyPage():''})}
+function student(){
+  clearProgressRefresh();
+  stop();
+  preview=false;
+  playing=null;
+  window.WhRoleUI.student({
+    app,
+    email:esc(currentUser?.email||''),
+    games:studentGames.filter(game=>gameMatchesCategory(game,examLibraryCategory)).map(game=>({
+      ...game, title:esc(game.title), type:esc(kinds[game.type]||'Learning activity'), level:esc(game.level||'')
+    })),
+    categoryHtml:libraryCategoryButtons(examLibraryCategory),
+    emptyMessage:studentGames.length?'No assigned activities in this category.':'No activities have been assigned by your teacher yet.',
+    notice:esc(authNotice),
+    page:studentPage,
+    knowledgeHtml:studentPage==='knowledge'?knowledgePage():'',
+    starredHtml:studentPage==='starred'?starredPage():'',
+    historyHtml:studentPage==='history'?historyPage():''
+  });
+}
 async function loadStudentLibrary(){const result=await api('studentLibrary',{},true);studentGames=result.games||[];student()}
 let studentResultView=false;
 async function loadCloud(){const r=await api('load',{},true);data=r.data||seed();const imported=mergeHandbook(data,r.handbook);const catalogAdded=mergeKnowledgeCatalog(data,r.knowledgeCatalog);if(!r.data||imported||catalogAdded)void save().catch(()=>{});}
