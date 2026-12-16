@@ -1240,12 +1240,12 @@ function optionMeaning(question, option) {
 }
 function studyExampleList(items) {
   return items.some(item=>item.sentence) ? `<ol>${items.filter(item=>item.sentence).map(item=>
-    `<li lang="en"><strong>${esc(item.term)}</strong> · ${esc(item.sentence)}</li>`).join('')}</ol>` : '';
+    `<li lang="en">${item.term?`<strong>${esc(item.term)}</strong> · `:''}${esc(item.sentence)}</li>`).join('')}</ol>` : '';
 }
 function studyCard(q) {
   const study=window.WhStudyContent;
   const vocabulary=q.type!=='paraphrase';
-  const details=vocabulary?study.vocabulary(q):null;
+  const details=study.details(q);
   const translation=vocabulary?q.vi:q.study?.translation||builtInStudy[q.prompt]?.translation||q.vi;
   const pairs=(title, items)=>items.length?`<div><h3>${title}</h3><ul lang="en">${[...new Set(items)].map(item=>`<li>${esc(item)}</li>`).join('')}</ul></div>`:'';
   const builtIn=builtInStudy[q.context||q.prompt];
@@ -1253,7 +1253,7 @@ function studyCard(q) {
   const synonyms=[...(details?.synonyms||[]).map(word=>details.term+' = '+word),...study.strings(q.study?.synonyms),...study.strings(builtIn?.synonyms)].map(formatPair);
   const antonyms=[...(details?.antonyms||[]).map(word=>details.term+' ↔ '+word),...study.strings(q.study?.antonyms),...study.strings(builtIn?.antonyms)];
   const examples=details?.examples||[];
-  const loading=ai&&playing.cloud&&examples.some(item=>!item.sentence);
+  const loading=ai&&(playing.cloud||preview&&online)&&examples.some(item=>!item.sentence);
   return `<section class="study-card" aria-labelledby="studyTitle" lang="vi">
     <h2 id="studyTitle" tabindex="-1">Học từ &amp; giải thích</h2>
     <h3>Nghĩa tiếng Việt</h3>
@@ -1267,17 +1267,17 @@ function studyCard(q) {
 async function loadStudyExamples(p) {
   const question=p.studyQuestion;
   if(!ai||question.type==='paraphrase')return;
-  let examples=window.WhStudyContent.vocabulary(question).examples;
+  let examples=window.WhStudyContent.details(question).examples;
   if(examples.every(item=>item.sentence))return;
-  const active=()=>playing===p&&p.studyQuestion===question&&!p.nextPending;
+  const active=()=>playing===p&&p.studyQuestion===question;
   try {
-    for (let attempt=0; attempt<4&&active(); attempt++) {
-      const result=await api('studyExamples',{session:p.session,question:question.id},true);
+    for (let attempt=0; attempt<6&&active()&&!p.nextPending; attempt++) {
+      const result=await api('studyExamples',{...(p.cloud?{session:p.session}:{gameId:game.id}),question:question.id},true);
+      if(Array.isArray(result.examples))examples=result.examples;
       if(!result.pending) {
-        examples=result.examples;
         break;
       }
-      await new Promise(resolve=>setTimeout(resolve,2400));
+      await new Promise(resolve=>setTimeout(resolve,4000));
     }
   } catch {}
   const panel=$('#studyExamples');
@@ -1308,7 +1308,7 @@ function rewardMilestone(p){if(!game.rewards)return;if(p.solved===3)p.rewards.hi
 function beep(good){if(!studentConfig.sound)return;try{const ac=new(window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),v=ac.createGain();o.connect(v);v.connect(ac.destination);o.frequency.value=good?620:180;v.gain.setValueAtTime(.045,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.15);o.start();o.stop(ac.currentTime+.17);o.onended=()=>ac.close()}catch{}}
 async function answer(id){const p=playing;if(!p||p.lock||p.badIds.includes(id)||p.correctIds.includes(id)||p.eliminated.includes(id))return;p.lock=true;let done=false,good=false,feedback='',reveal=[],advanced; const selected=[...document.querySelectorAll('#arena .bubble')].find(button=>button.dataset.id===id); selected?.classList.add('pending'); const status=$('#feedback'); if(p.cloud&&status){status.textContent='Checking answer…'; selected?.setAttribute('aria-busy','true');}try{if(p.cloud){const r=await api('answer',{session:p.session,option:id,question:p.question.id,advance:true,version:p.version},p.liveRoom?Boolean(token):true);if(playing!==p)return;advanced=r.next;p.studyQuestion=r.studyQuestion;Object.assign(p,r.state);good=r.good;done=r.done;feedback=r.feedback;reveal=r.reveal||[];p.badIds=r.badIds||[];}else{const q=p.questions[p.index],o=q.options.find(o=>o.id===id);if(!o)throw Error('Unknown answer');p.attempts++;good=o.correct;if(good){p.correctIds.push(id);done=q.options.filter(x=>x.correct).every(x=>p.correctIds.includes(x.id));if(done){p.solved++;p.combo++;p.longest=Math.max(p.longest,p.combo);if(!p.wrong.length)p.first++;if(game.scoring)p.score+=((game.points||0)+(!p.wrong.length?game.bonus||0:0))*(p.combo>=5?3:p.combo>=3?2:1);rewardMilestone(p);feedback='Excellent! Word captured.'}else feedback='Correct! Find the remaining equivalent answer.';}else{p.wrong.push(o);p.badIds.push(id);p.wrongCount++;p.combo=0;if(!p.shield){if(game.scoring)p.score=Math.max(0,p.score-(game.penalty||0));if(game.lives)p.lives--}p.shield=false;done=p.wrong.length>=Math.max(1,game.attempts||4)||q.options.filter(o=>!o.correct).every(o=>p.badIds.includes(o.id)||p.eliminated.includes(o.id))||(game.lives&&p.lives<=0);feedback='Not quite. Try again.';if(done){feedback=q.explanation||'The correct answer is revealed.';reveal=q.options.filter(o=>o.correct).map(o=>o.id)}else if(game.hints&&p.wrong.length>=2){feedback=q.hint||'Check the meaning in context.';if(p.wrong.length>=3){const eliminate=q.options.find(o=>!o.correct&&!p.badIds.includes(o.id)&&!p.eliminated.includes(o.id));if(eliminate)p.eliminated.push(eliminate.id)}}}if(done)p.review.push({question:q,wrong:clone(p.wrong),solved:good,first:good&&!p.wrong.length,chosen:clone(p.correctIds)});if(done&&p.studyMode){p.studyQuestion=q;p.studyStarted=Date.now();}}beep(good);p.feedback=feedback;p.feedbackClass=good?'good':'bad';if(reveal.length)p.correctIds=[...new Set([...p.correctIds,...reveal])];renderArena();p.lock=true;if(done&&p.studyQuestion){
   $('#studyTitle').focus();
-  if(p.cloud)void loadStudyExamples(p);
+  if(p.cloud||preview&&online)void loadStudyExamples(p);
 }else if(done){setTimeout(()=>nextQuestion(p,advanced),p.liveRoom?150:good?350:1200)}else p.lock=false;}catch(e){p.lock=false;selected?.classList.remove('pending');selected?.removeAttribute('aria-busy');if(status)status.textContent=p.feedback||'Try selecting an answer again.';if(playing===p)notify(e.message)}}
 async function nextQuestion(p,advanced){if(playing!==p)return;if(p.cloud){try{const r=advanced||await api('next',{session:p.session},p.liveRoom?Boolean(token):true);if(playing!==p)return;Object.assign(p,r.state);if(r.finished)return finish();p.question=r.question;}catch(e){p.nextPending=false;if(p.studyQuestion){const button=$('[data-act=studycontinue]');if(button)button.disabled=false;}else p.lock=false;if(game.minutes&&currentTime()>=game.minutes*60)return finish(true);return notify(e.message)}}else{if(p.studyStarted){p.pausedMs=(p.pausedMs||0)+Date.now()-p.studyStarted;p.studyStarted=0;}p.index++;if(p.index>=p.total||(game.lives&&p.lives<=0))return finish();p.question=publicQ(p.questions[p.index]);p.wrong=[];p.correctIds=[];p.eliminated=[];}p.studyQuestion=null;p.nextPending=false;p.badIds=[];p.feedback='';p.feedbackClass='';p.lock=false;renderArena();}
 async function useReward(id){const p=playing;if(!p||p.lock||!p.rewards[id])return;try{if(p.cloud){const r=await api('reward',{session:p.session,reward:id},p.liveRoom?Boolean(token):true);if(playing!==p)return;Object.assign(p,r.state);p.feedback=r.feedback||'';}else{const q=p.questions[p.index];p.rewards[id]--;if(id==='hint')p.feedback=q.hint||'Check context and meaning.';if(id==='eliminate'){const o=q.options.find(o=>!o.correct&&!p.badIds.includes(o.id)&&!p.eliminated.includes(o.id));if(o)p.eliminated.push(o.id);else p.rewards[id]++}if(id==='life')p.lives++;if(id==='shield')p.shield=true;}if(id==='freeze')p.freezeUntil=Date.now()+10000;renderArena()}catch(e){notify(e.message)}}
