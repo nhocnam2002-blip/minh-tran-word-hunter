@@ -43,6 +43,8 @@ const accountDisplayName=()=>String(currentUser?.email||'').split('@')[0].trim()
 const apiPath=location.hostname.endsWith('.netlify.app')?'/.netlify/functions/api':'/api';
 const api=async(action,payload={},auth=false)=>{const r=await fetch(apiPath,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...payload})});let v;try{v=await r.json()}catch{throw Object.assign(Error('Server is unavailable.'),{status:r.status})}if(!r.ok){if(auth&&r.status===401&&currentUser){sessionStorage.setItem('wh_return_to',location.pathname+location.search);token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');history.replaceState({},'','/login'+location.search);login()}throw Object.assign(Error(v.error||'Request failed'),{status:r.status})}return v;};
 function notify(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200)}
+const pendingGameDeletes=new Map();
+let gameDeleteBatch=null;
 function save(){if(!online)store('data',data);if(online){const snapshot=clone(data);dirtySave=dirtySave.catch(()=>{}).then(()=>api('save',{data:snapshot},true)).catch(e=>{notify('Cloud save failed: '+e.message);throw e});dirtySave.catch(()=>{});}return dirtySave;}
 function validQ(q){return q&&['synonym','antonym','paraphrase'].includes(q.type)&&typeof q.prompt==='string'&&q.prompt.trim()&&Array.isArray(q.options)&&q.options.length>=2&&q.options.every(o=>typeof o.text==='string'&&o.text.trim())&&new Set(q.options.map(o=>o.text.trim().toLowerCase())).size===q.options.length&&q.options.some(o=>o.correct)&&q.options.some(o=>!o.correct)}
 function normalize(q,source,generated=true){return {id:uid(),type:q.type,prompt:String(q.prompt||''),context:String(q.context||''),options:(q.options||[]).map(o=>({id:uid(),text:String(o.text||''),correct:o.correct===true,trap:String(o.trap||''),explanation:String(o.explanation||''),vi:String(o.vi||''),example:String(o.example||'')})),study:q.study,explanation:String(q.explanation||''),hint:String(q.hint||''),vi:String(q.vi||''),example:String(q.example||''),source,generated};}
@@ -1377,12 +1379,32 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   break;
 }case'deletegame':{
   if(!g||g.adminOwned&&currentUser?.role!=='admin')break;
-  const index=data.games.indexOf(g);
-  data.games.splice(index,1);
+  data.games=data.games.filter(game=>game.id!==id);
   teacher();
-  try{await save()}catch{
-    if(!data.games.some(game=>game.id===id))data.games.splice(index,0,g);
-    if(page==='library'&&$('.layout'))teacher();
+  if(!online){await save();break;}
+  pendingGameDeletes.set(id,g);
+  if(!gameDeleteBatch){
+    // Group rapid clicks into one small request, ordered with existing workspace writes.
+    gameDeleteBatch=setTimeout(()=>{
+      gameDeleteBatch=null;
+      const batch=new Map(pendingGameDeletes);
+      pendingGameDeletes.clear();
+      if(!batch.size)return;
+      dirtySave=dirtySave.catch(()=>{}).then(async()=>{
+        try{
+          const ids=[...batch.keys()];
+          for(let i=0;i<ids.length;i+=200){
+            const {deleted}=await api('deleteGames',{ids:ids.slice(i,i+200)},true);
+            for(const id of deleted)batch.delete(id);
+          }
+          if(batch.size)notify('Some games are protected and were kept.');
+        }catch(error){notify('Could not confirm game deletion: '+error.message);}
+        finally{
+          for(const [id,game] of batch)if(!data.games.some(item=>item.id===id))data.games.push(game);
+          if(page==='library'&&$('.layout')&&currentUser)teacher();
+        }
+      });
+    },220);
   }
   break;
 }case'designroom':liveRoomDesign(g);break;
