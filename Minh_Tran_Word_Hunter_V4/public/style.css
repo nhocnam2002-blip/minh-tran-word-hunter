@@ -227,3 +227,11 @@ body {
 .exam-card button[data-act="takeactivity"],.library-card button[data-act="knowledge-book"]{margin-top:auto}
 .exam-card p,.library-card p{padding-bottom:10px}
 .exam-card h2,.library-card h2{overflow-wrap:anywhere}
+
+.study-card{font-size:1.12rem;line-height:1.6;font-weight:550;gap:12px}
+.study-card h2{font-size:1.5rem;font-weight:800}
+.study-card h3{font-size:1.18rem;font-weight:750}
+.study-card p{color:#243e5f;font-weight:550}
+.study-examples{margin:8px 0;padding-inline-start:1.5em}
+.study-examples li+li{margin-top:.6em}
+.study-examples .study-example-vi{margin-top:.15em;font-weight:600}
