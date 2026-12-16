@@ -96,7 +96,7 @@ window.WhKnowledgeLibrary = (() => {
 
   function render() {
     if (!books) return '<section class="panel"><p>Đang tải thư viện…</p></section>';
-    if (!book) return `<section class="knowledge-library"><div class="grid">${books.map(item => `<article class="panel library-card"><span class="tag">${esc(item.level)}</span><h2>${esc(item.title)}</h2><p>${esc(item.description)}</p><button class="primary" data-act="knowledge-book" data-id="${esc(item.id)}">Open</button></article>`).join('') || '<p class="empty">Chưa có bộ sách.</p>'}</div></section>`;
+    if (!book) return `<section class="knowledge-library"><div class="grid">${books.map(item => `<article class="panel library-card"><span class="tag">${esc(item.level)}</span><h2>${esc(item.title.replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(item.description)}</p><button class="primary" data-act="knowledge-book" data-id="${esc(item.id)}">Open</button></article>`).join('') || '<p class="empty">Chưa có bộ sách.</p>'}</div></section>`;
     const chapters = filteredChapters();
     let activeChapter = chapters.find(chapter => chapter.id === chapterId) || chapters[0];
     if (activeChapter && activeChapter.id !== chapterId) {
@@ -108,7 +108,7 @@ window.WhKnowledgeLibrary = (() => {
     const totalLessons = book.chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
     return `<section class="knowledge-library">
       <button class="ghost" data-act="knowledge-books">← Tất cả bộ sách</button>
-      <header class="knowledge-hero"><div><span class="eyebrow">Knowledge Library · Lý thuyết</span><h2>${esc(book.title)}</h2><p>${esc(book.overview)}</p><div class="knowledge-stats"><span>${book.chapters.length} phần</span><span>${totalLessons} bài học nhỏ</span><span>${esc(book.level)} learners</span></div></div></header>
+      <header class="knowledge-hero"><div><span class="eyebrow">Knowledge Library · Lý thuyết</span><h2>${esc(book.title.replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(book.overview)}</p><div class="knowledge-stats"><span>${book.chapters.length} phần</span><span>${totalLessons} bài học nhỏ</span><span>${esc(book.level)} learners</span></div></div></header>
       <div class="knowledge-notice"><strong>Ghi chú nguồn:</strong> ${esc(book.sourceNote)}</div>
       <div class="knowledge-toolbar"><label class="field"><span>Tìm trong thư viện</span><input id="knowledgeSearch" value="${esc(query)}" placeholder="Tìm chương, từ vựng hoặc chủ điểm"></label><button class="primary" data-act="knowledge-search">Tìm</button><button class="ghost" data-act="knowledge-clear-search">Xóa tìm kiếm</button></div>
       <div class="knowledge-layout">
