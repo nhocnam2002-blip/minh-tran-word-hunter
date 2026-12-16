@@ -222,3 +222,8 @@ body {
   line-height: 1.4;
   text-align: right;
 }
+
+.exam-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.exam-card button[data-act="takeactivity"]{margin-top:auto}
+.exam-card p{padding-bottom:10px}
+.exam-card h2{overflow-wrap:anywhere}

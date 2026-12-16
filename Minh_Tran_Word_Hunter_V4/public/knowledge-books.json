@@ -29,6 +29,13 @@
       "file": "cam12.json"
     },
     {
+      "id": "boost-cam13",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 13",
+      "description": "4 test · 12 bài đọc",
+      "level": "IELTS Academic",
+      "file": "cam13.json"
+    },
+    {
       "id": "boost-cam14",
       "title": "Boost Your Vocabulary · Cambridge IELTS 14",
       "description": "4 test · 12 Reading passage",
@@ -36,11 +43,32 @@
       "file": "cam14.json"
     },
     {
+      "id": "boost-cam15",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 15",
+      "description": "4 test · 12 bài đọc",
+      "level": "IELTS Academic",
+      "file": "cam15.json"
+    },
+    {
       "id": "boost-cam16",
       "title": "Boost Your Vocabulary · Cambridge IELTS 16",
       "description": "4 test · 12 Reading passage",
       "level": "IELTS Academic",
       "file": "cam16.json"
+    },
+    {
+      "id": "boost-cam17",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 17",
+      "description": "4 test · 12 bài đọc",
+      "level": "IELTS Academic",
+      "file": "cam17.json"
+    },
+    {
+      "id": "boost-cam18",
+      "title": "Boost Your Vocabulary · Cambridge IELTS 18",
+      "description": "Test 1 · 3 bài đọc",
+      "level": "IELTS Academic",
+      "file": "cam18.json"
     }
   ]
 }
