@@ -26,7 +26,7 @@ window.WhKnowledgeLibrary = (() => {
     const selected = books?.find(item => item.id === id);
     if (!selected) return;
     const selection = ++latestSelection;
-    const content = await readJson('/' + selected.file);
+    const content = await readJson('/' + selected.file + (selected.file === 'ielts-reading-paraphrasing.json' ? '?v=2' : ''));
     if (selection !== latestSelection) return;
     book = content;
     chapterId = book.chapters[0]?.id || '';
@@ -87,7 +87,7 @@ window.WhKnowledgeLibrary = (() => {
     if (['synonyms', 'traps', 'contrasts', 'vocabulary'].includes(lesson.kind)) return itemTable(lesson);
     if (lesson.kind === 'handbook-pairs') return lesson.notes.map(note => `<section class="knowledge-note"><p>${esc(note)}</p></section>`).join('') +
       `<div class="knowledge-table-wrap"><table class="knowledge-table"><thead><tr><th>#</th><th>Passage-style wording</th><th>Question-style wording</th></tr></thead><tbody>${lesson.items.map(item =>
-        `<tr><td>${esc(item.id)}</td><td>${esc(item.source)}</td><td>${esc(item.rewrite)}</td></tr>`).join('')}</tbody></table></div>`;
+        `<tr><td>${esc(item.id)}</td><td>${emphasize(item.source, item.sourceBold)}</td><td>${emphasize(item.rewrite, item.rewriteBold)}</td></tr>`).join('')}</tbody></table></div>`;
     if (lesson.kind === 'structure') return lesson.items.map(item => `<section class="knowledge-example"><div><small>Source sentence</small><p>${esc(item.source)}</p></div><div><small>Reworded sentence</small><p>${esc(item.rewrite)}</p></div><aside><strong>Trap check</strong><p>${esc(item.trap)}</p></aside></section>`).join('');
     if (lesson.kind === 'listening') return lesson.items.map(item => `<section class="knowledge-example listening-example"><div><small>Audio-style utterance</small><p>${esc(item.utterance)}</p></div><div><small>Relevant answer</small><p>${esc(item.answer)}</p></div><aside><strong>Why</strong><p>${esc(item.why)}</p></aside></section>`).join('');
     if (lesson.kind === 'notes') return lesson.items.map(item => `<section class="knowledge-note"><h3>${esc(item.title)}</h3><p>${esc(item.text)}</p></section>`).join('');
@@ -95,6 +95,16 @@ window.WhKnowledgeLibrary = (() => {
       return `<details class="knowledge-drill"><summary>${String(item.id).padStart(2, '0')} · Decide TRUE, FALSE, or NOT GIVEN</summary><p><strong>Source:</strong> ${esc(item.source)}</p><p><strong>Claim:</strong> ${esc(item.claim)}</p><div class="knowledge-answer"><strong>Answer: ${esc(item.answer?.key || '')}</strong><p>${esc(item.answer?.reason || '')}</p></div></details>`;
     }).join('')}</div>`;
     return '<p>This lesson is not available.</p>';
+  }
+
+  function emphasize(text, ranges = []) {
+    let end = 0;
+    let html = '';
+    for (const [start, length] of ranges) {
+      html += esc(text.slice(end, start)) + `<strong>${esc(text.slice(start, start + length))}</strong>`;
+      end = start + length;
+    }
+    return html + esc(text.slice(end));
   }
 
   function render() {

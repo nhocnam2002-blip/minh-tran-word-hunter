@@ -81,7 +81,7 @@ window.WhRoleUI = (() => {
   function icon(path) {
     return `<svg width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="vertical-align:-.2em;margin-inline-end:.35em">${path}</svg>`;
   }
-  function student({ app, cat, email, games, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '' }) {
+  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '' }) {
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div>
         <div class="nav"><button class="${page === 'exams' ? 'active' : ''}" data-act="studentlibrary">${libraryIcons.exams}Exam Library</button><button class="${page === 'knowledge' ? 'active' : ''}" data-act="studentknowledge">${libraryIcons.knowledge}Knowledge Library</button><button class="${page === 'starred' ? 'active' : ''}" data-act="studentstars">★ Starred Questions</button><button class="${page === 'history' ? 'active' : ''}" data-act="studenthistory">${libraryIcons.history}History</button></div>
@@ -92,9 +92,9 @@ window.WhRoleUI = (() => {
       <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${page === 'knowledge' ? 'Knowledge Library' : page === 'starred' ? 'Starred Questions' : page === 'history' ? 'History' : 'Exam Library'}</h1></div>
         ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
-        <div id="content">${page === 'knowledge' ? knowledgeHtml : page === 'starred' ? starredHtml : page === 'history' ? historyHtml : `<div class="grid">${games.map(game => `<article class="panel exam-card"><span class="tag">Published</span>
+        <div id="content">${page === 'knowledge' ? knowledgeHtml : page === 'starred' ? starredHtml : page === 'history' ? historyHtml : `${categoryHtml}<div class="grid">${games.map(game => `<article class="panel exam-card"><span class="tag">Published</span>
           <h2 style="margin:13px 0 7px">${game.title.replace(/^Boost Your Vocabulary\s*·\s*/i, '')}</h2><p>${game.type} · ${game.count || 0} questions · ${game.level || ''}</p>
-          <button class="primary" data-act="takeactivity" data-id="${game.id}">${libraryIcons.play}Play</button></article>`).join('') || '<div class="empty">No activities have been assigned by your teacher yet.</div>'}</div>`}</div>
+          <button class="primary" data-act="takeactivity" data-id="${game.id}">${libraryIcons.play}Play</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div>`}</div>
       </main>
     </div>`;
   }
