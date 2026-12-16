@@ -228,6 +228,14 @@ async function handle(b,event){
   if(a==='me')return {user:await auth.requireUser(event)};
   if(a==='logout')return auth.logout(event);
   if(a==='studyExamples')return studyExamples(b,event);
+  if(a==='deleteGames'){
+    const actor=await teacher(event);
+    if(!Array.isArray(b.ids)||!b.ids.length||b.ids.length>200||
+      b.ids.some(id=>typeof id!=='string'||!id||id.length>128))fail('Invalid game selection.');
+    const ids=[...new Set(b.ids)];
+    const deleted=await db('rpc/wh_delete_games','','POST',{p_ids:ids,p_allow_protected:actor.role==='admin'});
+    return {deleted:Array.isArray(deleted)?deleted:[]};
+  }
   if(a==='setStudentAssignment'){
     const actor=await teacher(event);
     if(typeof b.id!=='string'||!b.id||b.id.length>128||typeof b.assigned!=='boolean'){
