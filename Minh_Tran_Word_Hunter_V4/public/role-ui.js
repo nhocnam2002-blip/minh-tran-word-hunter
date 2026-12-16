@@ -91,7 +91,7 @@ window.WhRoleUI = (() => {
       <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${page === 'knowledge' ? 'Knowledge Library' : 'Exam Library'}</h1></div>
         ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
-        <div id="content">${page === 'knowledge' ? knowledgeHtml : `<div class="grid">${games.map(game => `<article class="panel"><span class="tag">Published</span>
+        <div id="content">${page === 'knowledge' ? knowledgeHtml : `<div class="grid">${games.map(game => `<article class="panel exam-card"><span class="tag">Published</span>
           <h2 style="margin:13px 0 7px">${game.title}</h2><p>${game.type} · ${game.count || 0} questions · ${game.level || ''}</p>
           <button class="primary" data-act="takeactivity" data-id="${game.id}">${libraryIcons.play}Play</button></article>`).join('') || '<div class="empty">No activities have been assigned by your teacher yet.</div>'}</div>`}</div>
       </main>

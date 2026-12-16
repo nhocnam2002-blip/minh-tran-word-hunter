@@ -69,13 +69,13 @@ window.WhKnowledgeLibrary = (() => {
 
   function itemTable(lesson) {
     const headings = lesson.kind === 'vocabulary'
-      ? ['Từ / cụm từ', 'Nghĩa hoặc từ tương đương', 'Từ đối lập', 'Trang PDF']
+      ? ['Từ / cụm từ', 'Nghĩa hoặc từ tương đương', 'Từ đối lập']
       : lesson.kind === 'synonyms'
       ? ['Expression A', 'Expression B (≈ context)', 'Nghĩa tiếng Việt']
       : lesson.kind === 'traps' ? ['Cặp từ dễ nhầm', 'Vì sao không tương đương']
         : ['Expression', 'Antonym / contrast', 'Tiếng Việt'];
     const cells = item => lesson.kind === 'vocabulary'
-      ? [item.expression, item.definition, item.contrast || '—', item.page]
+      ? [item.expression, item.definition, item.contrast || '—']
       : lesson.kind === 'synonyms'
       ? [item.expression, item.paraphrase, item.vietnamese]
       : lesson.kind === 'traps' ? [item.expression, item.warning]
@@ -113,7 +113,7 @@ window.WhKnowledgeLibrary = (() => {
       <div class="knowledge-toolbar"><label class="field"><span>Tìm trong thư viện</span><input id="knowledgeSearch" value="${esc(query)}" placeholder="Tìm chương, từ vựng hoặc chủ điểm"></label><button class="primary" data-act="knowledge-search">Tìm</button><button class="ghost" data-act="knowledge-clear-search">Xóa tìm kiếm</button></div>
       <div class="knowledge-layout">
         <aside class="knowledge-outline" aria-label="Chương và bài học">${chapters.map(chapter => `<section class="knowledge-chapter ${chapter.id === activeChapter?.id ? 'selected' : ''}"><button class="knowledge-chapter-button" data-act="knowledge-chapter" data-id="${chapter.id}">${esc(chapter.title)}<small>${chapter.lessons.length} bài</small></button>${chapter.id === activeChapter?.id ? `<div class="knowledge-lessons">${chapter.lessons.map(lesson => `<button class="knowledge-lesson ${lesson.id === activeLesson?.id ? 'active' : ''}" data-act="knowledge-lesson" data-id="${lesson.id}">${esc(lesson.title)}</button>`).join('')}</div>` : ''}</section>`).join('') || '<p class="empty">Không tìm thấy nội dung phù hợp.</p>'}</aside>
-        <article class="knowledge-content">${activeLesson ? `<div class="knowledge-content-head"><div><span class="tag">${esc(activeChapter.title)}</span><h2>${esc(activeLesson.title)}</h2>${activeChapter.description ? `<p>${esc(activeChapter.description)}</p>` : ''}${activeLesson.description ? `<p>${esc(activeLesson.description)}</p>` : ''}</div><span class="knowledge-count">${activeLesson.items.length} mục</span></div>${lessonBody(activeLesson)}` : '<div class="empty">Chọn một bài học để bắt đầu.</div>'}</article>
+        <article class="knowledge-content">${activeLesson ? `<div class="knowledge-content-head"><div><span class="tag">${esc(activeChapter.title)}</span><h2>${esc(activeLesson.title)}</h2>${activeChapter.description ? `<p>${esc(activeChapter.description)}</p>` : ''}${activeLesson.description && !(activeLesson.kind === 'vocabulary' && /^Trang PDF\b/i.test(activeLesson.description)) ? `<p>${esc(activeLesson.description)}</p>` : ''}</div><span class="knowledge-count">${activeLesson.items.length} mục</span></div>${lessonBody(activeLesson)}` : '<div class="empty">Chọn một bài học để bắt đầu.</div>'}</article>
       </div>
       <details class="knowledge-guide"><summary>Cách học hiệu quả</summary><div class="knowledge-guide-grid">${book.guide.map((item, index) => `<article><span>${index + 1}</span><div><strong>${esc(item.title)}</strong><p>${esc(item.text)}</p></div></article>`).join('')}</div></details>
     </section>`;
