@@ -6,8 +6,12 @@ const books = {
   'boost-cam10': require('../public/cam10.json'),
   'boost-cam11': require('../public/cam11.json'),
   'boost-cam12': require('../public/cam12.json'),
+  'boost-cam13': require('../public/cam13.json'),
   'boost-cam14': require('../public/cam14.json'),
+  'boost-cam15': require('../public/cam15.json'),
   'boost-cam16': require('../public/cam16.json'),
+  'boost-cam17': require('../public/cam17.json'),
+  'boost-cam18': require('../public/cam18.json'),
 };
 
 function questionSpec(lesson, item) {
@@ -28,7 +32,7 @@ function questionSpec(lesson, item) {
 }
 
 function createCatalog() {
-  const catalog = { version: 'knowledge-books-v2', sources: [], bank: [], games: [] };
+  const catalog = { version: 'knowledge-books-v3', sources: [], bank: [], games: [] };
   for (const entry of manifest.books) {
     const book = books[entry.id];
     if (!book) throw new Error('Missing book content: ' + entry.id);
