@@ -4561,7 +4561,7 @@ function historyPage(){
     <td>${esc(item.score??'—')}</td>
     <td>${Number.isFinite(item.accuracy)?Math.round(item.accuracy)+'%':'—'}</td>
     <td>${esc(item.solved??'—')} / ${esc(item.total??'—')}</td>
-    <td><a href="/exams/${encodeURIComponent(item.gameId)}/result?attempt=${encodeURIComponent(item.id)}">Xem kết quả</a></td>
+    <td><a href="/exams/${encodeURIComponent(item.gameId)}/result?attempt=${encodeURIComponent(item.id)}">View Results</a></td>
   </tr>`).join('');
   return `<section class="panel"><div class="sectionhead"><h2>Lượt đã làm</h2><button class="tiny ghost" data-act="studenthistory" ${historyLoading?'disabled':''}>Làm mới</button></div>
     ${rows?`<div class="tablewrap"><table><thead><tr><th>Bài</th><th>Ngày làm</th><th>Điểm</th><th>Chính xác</th><th>Đã giải</th><th>Kết quả</th></tr></thead><tbody>${rows}</tbody></table></div>`:historyLoading?'':'<p>Chưa có lượt làm bài đã lưu.</p>'}
