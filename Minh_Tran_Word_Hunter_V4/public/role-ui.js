@@ -75,6 +75,7 @@ window.WhRoleUI = (() => {
   const libraryIcons = {
     exams: icon('<path d="M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 12l2 2 4-4"/><rect x="9" y="3" width="6" height="4" rx="1"/>'),
     knowledge: icon('<path d="M12 6v14m0-14c-3-2-6-3-10-2v14c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2z"/>'),
+    history: icon('<path d="M3 3v5h5M3.8 8A9 9 0 1 1 3 14M12 7v5l3 2"/>'),
     play: icon('<path d="m8 5 12 7-12 7z" fill="currentColor" stroke="none"/>')
   };
   function icon(path) {
@@ -83,7 +84,7 @@ window.WhRoleUI = (() => {
   function student({ app, cat, email, games, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '' }) {
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div>
-        <div class="nav"><button class="${page === 'exams' ? 'active' : ''}" data-act="studentlibrary">${libraryIcons.exams}Exam Library</button><button class="${page === 'knowledge' ? 'active' : ''}" data-act="studentknowledge">${libraryIcons.knowledge}Knowledge Library</button><button class="${page === 'starred' ? 'active' : ''}" data-act="studentstars">★ Starred Questions</button><button class="${page === 'history' ? 'active' : ''}" data-act="studenthistory">History</button></div>
+        <div class="nav"><button class="${page === 'exams' ? 'active' : ''}" data-act="studentlibrary">${libraryIcons.exams}Exam Library</button><button class="${page === 'knowledge' ? 'active' : ''}" data-act="studentknowledge">${libraryIcons.knowledge}Knowledge Library</button><button class="${page === 'starred' ? 'active' : ''}" data-act="studentstars">★ Starred Questions</button><button class="${page === 'history' ? 'active' : ''}" data-act="studenthistory">${libraryIcons.history}History</button></div>
         <div class="asidefoot">Signed in as Student<br>${email || 'Student'}<br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
         </div>
