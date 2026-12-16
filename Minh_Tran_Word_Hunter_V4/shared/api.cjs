@@ -279,6 +279,34 @@ async function handle(b,event){
     return {counts,total:users.length,growth,users:users.sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))};
   }
   if(a==='studentLibrary'){const user=await studentOrTeacher(event);const games=(await workspace())?.games||[];return {games:games.filter(g=>g.published&&g.studentLibrary===true).map(safeGame),role:user.role}}
+  if(['studentStars','setStudentStar','removeStudentStar'].includes(a)){
+    const user=await auth.requireUser(event,['student']);
+    const prefix='star-'+hash(user.sub).toString('hex')+'-';
+    if(a==='studentStars'){
+      const items=[];
+      for(let offset=0;;offset+=200){
+        const rows=await db('wh_workspace','id=like.'+prefix+'*&select=data&order=id&limit=200&offset='+offset);
+        items.push(...rows.map(row=>row.data));
+        if(rows.length<200)return {items};
+      }
+    }
+    if(typeof b.question!=='string'||!b.question||b.question.length>200||
+      typeof b.gameId!=='string'||!b.gameId||b.gameId.length>128)fail('Invalid question.');
+    const key=hash(JSON.stringify([b.gameId,b.question])).toString('hex');
+    const bookmarkId=prefix+key;
+    if(a==='removeStudentStar'){
+      await db('wh_workspace','id=eq.'+bookmarkId,'DELETE');
+      return {saved:false};
+    }
+    if(typeof b.resultId!=='string'||!/^[0-9a-f-]{36}$/i.test(b.resultId))fail('Invalid result.');
+    const rows=await db('wh_results','id=eq.'+b.resultId+'&result->>userId=eq.'+encodeURIComponent(user.sub)+'&select=result');
+    const result=rows[0]?.result;
+    const entry=result?.gameId===b.gameId&&result.review?.find(entry=>entry.question?.id===b.question);
+    if(!entry)fail('Question not found in your results.',404);
+    const item={key,gameId:result.gameId,title:result.title,question:entry.question,date:new Date().toISOString()};
+    await db('wh_workspace','','POST',{id:bookmarkId,data:item});
+    return {saved:true,item};
+  }
   if(a==='studentResult'){const user=await auth.requireUser(event,['student']);const gameId=String(b.gameId||'');if(!gameId||gameId.length>128)fail('Invalid activity ID.');const row=(await db('wh_results',`result->>gameId=eq.${encodeURIComponent(gameId)}&result->>userId=eq.${encodeURIComponent(user.sub)}&select=result&order=created_at.desc&limit=1`))[0];if(!row)fail('No submitted result was found for this activity.',404);return {result:row.result}}
   if(a==='roomInfo')return {room:await liveRoomStatus(b.id)}
 if(a==='roomPlacement'){
