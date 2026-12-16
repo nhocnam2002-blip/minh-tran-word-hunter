@@ -96,7 +96,7 @@ window.WhKnowledgeLibrary = (() => {
 
   function render() {
     if (!books) return '<section class="panel"><p>Đang tải thư viện…</p></section>';
-    if (!book) return `<section class="knowledge-library"><div class="grid">${books.map(item => `<article class="panel"><span class="tag">${esc(item.level)}</span><h2>${esc(item.title)}</h2><p>${esc(item.description)}</p><button class="primary" data-act="knowledge-book" data-id="${esc(item.id)}">Mở bộ sách →</button></article>`).join('') || '<p class="empty">Chưa có bộ sách.</p>'}</div></section>`;
+    if (!book) return `<section class="knowledge-library"><div class="grid">${books.map(item => `<article class="panel library-card"><span class="tag">${esc(item.level)}</span><h2>${esc(item.title)}</h2><p>${esc(item.description)}</p><button class="primary" data-act="knowledge-book" data-id="${esc(item.id)}">Open</button></article>`).join('') || '<p class="empty">Chưa có bộ sách.</p>'}</div></section>`;
     const chapters = filteredChapters();
     let activeChapter = chapters.find(chapter => chapter.id === chapterId) || chapters[0];
     if (activeChapter && activeChapter.id !== chapterId) {
