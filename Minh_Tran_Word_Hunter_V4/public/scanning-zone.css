@@ -51,6 +51,8 @@
 .scan-color-0{--scan-color:#ffe58c}.scan-color-1{--scan-color:#a3eddf}.scan-color-2{--scan-color:#d9c3ff}.scan-color-3{--scan-color:#ffc5a1}
 .scan-color-4{--scan-color:#a7d5ff}.scan-color-5{--scan-color:#fbbadd}.scan-color-6{--scan-color:#c8eb9a}.scan-color-7{--scan-color:#ffb7b4}
 .scan-color-8{--scan-color:#a9c4f5}.scan-color-9{--scan-color:#c1edd6}.scan-color-10{--scan-color:#f0d7aa}.scan-color-11{--scan-color:#fabcf5}
+.scan-color-12{--scan-color:#daeb9c}.scan-color-13{--scan-color:#b7deea}.scan-color-14{--scan-color:#f9d0dc}.scan-color-15{--scan-color:#e1c8ae}
+.scan-color-16{--scan-color:#c2e1ac}.scan-color-17{--scan-color:#e5d6fb}.scan-color-18{--scan-color:#ffdab7}.scan-color-19{--scan-color:#c6ccee}
 .scan-retry,.scan-correct{padding:7px 0;font-weight:650}
 .scan-retry{color:#a03238}.scan-correct{color:#116554}
 [data-scan-status]:empty{display:none}
