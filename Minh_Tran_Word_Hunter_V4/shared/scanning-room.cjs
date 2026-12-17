@@ -1,4 +1,5 @@
 'use strict';
+const {sentenceHintLimit,sentenceRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const roomPrefix='scan-room-';
@@ -12,8 +13,8 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     if(!row?.data)fail('Không tìm thấy phòng.',404);
     return row.data;
   }
-  const status=room=>Date.now()>=room.expiresAt?'finished':room.status;
-  const summary=room=>({title:room.title,count:room.count,status:status(room)});
+  const status=room=>Date.now()>=room.expiresAt||timedOut(room.deadline)?'finished':room.status;
+  const summary=room=>({title:room.title,count:room.count,status:status(room),deadline:room.deadline||0,serverNow:Date.now()});
   const tokenFor=(roomId,playerId)=>playerId+'.'+sign('scan-player:'+roomId+':'+playerId);
   async function participant(roomId,token){
     if(typeof token!=='string'||token.length>100)fail('Vui lòng tham gia phòng trước.',401);
@@ -49,7 +50,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       const level=await rowById(b.id,false);
       const roomId=id();
       const data={owner:user.sub,levelId:b.id,levelRevision:level.playRevision||level.revision,title:level.title,
-        count:level.count,status:'waiting',startedAt:0,expiresAt:Date.now()+roomDuration};
+        count:level.count,status:'waiting',startedAt:0,timeLimitMin:level.timeLimitMin||0,expiresAt:Date.now()+roomDuration};
       await db('wh_workspace','','POST',{id:roomPrefix+roomId,data},true);
       return {id:roomId};
     }
@@ -63,8 +64,9 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
         return {room:summary(room),board:list.map(({id,...entry})=>entry)};
       }
       if(status(room)==='finished')fail('Phòng đã kết thúc.',409);
+      const startedAt=Date.now();
       const next=action==='scanRoomStart'
-        ?{...room,status:'active',startedAt:Date.now()}
+        ?{...room,status:'active',startedAt,deadline:room.timeLimitMin?startedAt+room.timeLimitMin*60_000:0}
         :{...room,status:'finished'};
       if(action==='scanRoomStart'){
         if(room.status!=='waiting')fail('Phòng đã bắt đầu.',409);
@@ -92,11 +94,14 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       const hintLimit=level.hintLimit??defaultHintLimit;
       const [row]=await db('wh_workspace','id=eq.scan-hints-'+playerId+'&select=data');
       const used=row?.data.used??[];
+      const sentences=row?.data.sentences??[];
       return {
         room:summary(room),
         level:{title,book,test,passage,pdfPage,text,hintLimit,targets:targets.map(({kind,clue})=>({kind,clue}))},
-        completed:player.correct,remaining:hintLimit-used.length,
+        completed:player.correct,remaining:hintLimit-used.length,wrong:player.wrong,
         hint:used.includes(player.index)?hintRange(text,targets[player.index]):null,
+        sentenceRemaining:sentenceHintLimit-sentences.length,
+        sentenceHint:sentences.includes(player.index)?sentenceRange(text,targets[player.index]):null,
       };
     }
     if(action==='scanRoomRank'){
@@ -110,8 +115,9 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     if(action==='scanRoomAnswer'&&typeof b.request==='string'&&b.request===player.lastRequest)return player.lastResponse;
     if(!target||b.index!==player.index)fail('Câu hỏi đã thay đổi. Hãy mở lại lượt chơi.',409);
     if(action==='scanRoomHint'){
-      const remaining=await useHint(playerId,player.index,level.hintLimit??defaultHintLimit);
-      return {range:hintRange(level.text,target),remaining};
+      const kind=b.kind==='sentence'?'sentence':'paragraph';
+      const remaining=await useHint(playerId,player.index,kind==='sentence'?sentenceHintLimit:level.hintLimit??defaultHintLimit,kind);
+      return {range:(kind==='sentence'?sentenceRange:hintRange)(level.text,target),remaining};
     }
     if(action==='scanRoomAnswer'){
       if(typeof b.request!=='string'||!uuid.test(b.request))fail('Lượt trả lời không hợp lệ.');
@@ -119,7 +125,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>level.text.length)fail('Chọn một vùng hợp lệ trong bài đọc.');
       const correct=start===target.start&&end===target.end;
       const now=Date.now();
-      const response={correct,index:player.index,...(correct?{start,end}:{})};
+      const response={correct,index:player.index,wrong:player.wrong+Number(!correct),...(correct?revealedTarget(target,player.index):{})};
       const next={...player,revision:id(),lastRequest:b.request,lastResponse:response,
         seconds:Math.max(0,Math.floor((now-room.startedAt)/1000))};
       if(correct){
@@ -127,7 +133,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
         const bonus=player.wrongAtStep?0:Math.max(0,60-Math.floor(delay/250));
         next.score+=100+bonus;
         next.index++;
-        next.correct=[...player.correct,{index:player.index,start,end}];
+        next.correct=[...player.correct,revealedTarget(target,player.index)];
         next.wrongAtStep=0;
         next.lastCorrectAt=now;
       }else{

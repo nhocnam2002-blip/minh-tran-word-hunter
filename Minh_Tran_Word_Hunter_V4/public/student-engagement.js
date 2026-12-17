@@ -35,7 +35,7 @@ window.WhEngagement=(()=>{
   function feedbackForm(){
     return `<section class="panel feedback-panel">
       <h2>Báo cáo lỗi</h2>
-      <p>Gặp lỗi khi dùng Word Hunter? Bạn có thể mô tả lỗi, đính kèm ảnh chụp màn hình, hoặc gửi cả hai cho admin.</p>
+      <p>Gặp lỗi khi dùng Reasy? Bạn có thể mô tả lỗi, đính kèm ảnh chụp màn hình, hoặc gửi cả hai cho admin.</p>
       <form id="studentFeedbackForm">
         <fieldset class="feedback-fields">
           <label class="field"><span>Mô tả lỗi</span><textarea name="message" maxlength="2000" rows="5" placeholder="Bạn đang ở trang nào và gặp lỗi gì?"></textarea></label>
