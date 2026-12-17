@@ -257,6 +257,13 @@ body {
 .achievement-image{display:block;width:min(100%,168px);height:auto;margin:0 auto 12px;border-radius:15px}
 .achievement-card[data-earned=false] .achievement-image{filter:saturate(.38)}
 .achievement-card progress{width:100%;height:.65rem;accent-color:var(--badge-color)}
+reasy-music{display:block;margin:0 0 14px}
+.game-music-controls,.game-music-controls label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.game-music-controls label{font-size:.85rem;font-weight:600}
+.game-music-controls input[type=range]{width:112px;margin:0;accent-color:#5145d7}
+.game-music-controls [data-volume]{min-width:3ch;font-variant-numeric:tabular-nums}
+.game-music-credit{display:block;margin-top:4px;color:#405676}
+reasy-music [role=status]:not([hidden]){display:block;margin-top:4px}
 .feedback-panel{max-width:760px}
 .feedback-fields{border:0;padding:0;margin:12px 0 0;min-width:0}
 .feedback-drop{display:grid;gap:5px;padding:15px;margin-bottom:12px;border:2px dashed #a8badc;border-radius:14px;background:#f2f6ff;cursor:pointer}

@@ -207,6 +207,7 @@ window.WhScanningZone=(()=>{
         <div><span class="tag">${state.preview?'Teacher Preview':'Scanning Zone'}</span><h2>${escape(level.title)}</h2><p>${escape(source(level))}</p></div>
         ${roomId?'<a class="button ghost" href="/scanning-zone">← Thoát phòng</a>':button('← Danh sách','list')}
       </section>
+      ${target?'<reasy-music phase="play"></reasy-music>':''}
       <div class="scan-play-grid">
         <div class="panel scan-clue-panel">
           <div class="row scan-stats"><span class="tag">Số lần sai: ${state.wrong||0}</span>${state.deadline&&target?'<span class="tag">Còn lại <strong data-scan-timer></strong></span>':''}</div>
@@ -287,6 +288,7 @@ window.WhScanningZone=(()=>{
         </div>
         <input value="${escape(link)}" readonly aria-label="Link vào phòng">
       </section>
+      ${room.status==='finished'?'':`<reasy-music phase="${room.status==='waiting'?'lobby':'play'}"></reasy-music>`}
       <section class="panel">
         <h2>Bảng xếp hạng</h2>
         ${board.length?`<div class="tablewrap"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Tiến độ</th><th>Chính xác</th><th>Thời gian</th></tr></thead>
@@ -349,12 +351,12 @@ window.WhScanningZone=(()=>{
       const {room}=await roomRequest('scanRoomInfo');
       if(!visible())return;
       if(roomToken){
-        show(`<section class="panel"><h1>${escape(room.title)}</h1><p role="status">Đang chờ giáo viên bắt đầu…</p></section>`);
+        show(`<section class="panel"><h1>${escape(room.title)}</h1><p role="status">Đang chờ giáo viên bắt đầu…</p>${room.status==='waiting'?'<reasy-music phase="lobby"></reasy-music>':''}</section>`);
         roomTimer=setInterval(updateRoom,2000);
         await updateRoom();
       }else{
         show(`<section class="panel"><span class="tag">Live Room</span><h1>${escape(room.title)}</h1>
-          ${room.status==='waiting'?`<form data-scan-join>${field('name','Tên của bạn','',60,'required')}<button class="primary" type="submit">Vào phòng</button><p data-scan-error role="alert"></p></form>`:'<p>Phòng đã bắt đầu hoặc kết thúc.</p>'}
+          ${room.status==='waiting'?`<reasy-music phase="lobby"></reasy-music><form data-scan-join>${field('name','Tên của bạn','',60,'required')}<button class="primary" type="submit">Vào phòng</button><p data-scan-error role="alert"></p></form>`:'<p>Phòng đã bắt đầu hoặc kết thúc.</p>'}
           </section>`);
       }
     }
