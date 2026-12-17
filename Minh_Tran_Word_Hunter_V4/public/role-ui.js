@@ -76,23 +76,34 @@ window.WhRoleUI = (() => {
     exams: icon('<path d="M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 12l2 2 4-4"/><rect x="9" y="3" width="6" height="4" rx="1"/>'),
     knowledge: icon('<path d="M12 6v14m0-14c-3-2-6-3-10-2v14c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2z"/>'),
     history: icon('<path d="M3 3v5h5M3.8 8A9 9 0 1 1 3 14M12 7v5l3 2"/>'),
+    progress: icon('<path d="M12 22a7 7 0 0 0 7-7c0-5-4-7-6-12-1 4-5 6-5 10-1-1-1-2-1-3-1 1-2 3-2 5a7 7 0 0 0 7 7zM12 22a3 3 0 0 0 3-3c0-2-2-3-3-5-1 2-3 3-3 5a3 3 0 0 0 3 3z"/>'),
+    feedback: icon('<path d="M21 5H3v13h4v4l5-4h9zM8 10h8m-8 4h5"/>'),
     play: icon('<path d="m8 5 12 7-12 7z" fill="currentColor" stroke="none"/>')
   };
   function icon(path) {
     return `<svg width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="vertical-align:-.2em;margin-inline-end:.35em">${path}</svg>`;
   }
-  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '' }) {
+  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
+    const pages=[
+      ['exams','studentlibrary',libraryIcons.exams,'Exam Library'],
+      ['knowledge','studentknowledge',libraryIcons.knowledge,'Knowledge Library'],
+      ['starred','studentstars','★ ','Starred Questions'],
+      ['history','studenthistory',libraryIcons.history,'History'],
+      ['milestones','studentmilestones',libraryIcons.progress,'Streak & Achievements'],
+      ['feedback','studentfeedback',libraryIcons.feedback,'Feedback'],
+    ];
+    const content={knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml};
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div>
-        <div class="nav"><button class="${page === 'exams' ? 'active' : ''}" data-act="studentlibrary">${libraryIcons.exams}Exam Library</button><button class="${page === 'knowledge' ? 'active' : ''}" data-act="studentknowledge">${libraryIcons.knowledge}Knowledge Library</button><button class="${page === 'starred' ? 'active' : ''}" data-act="studentstars">★ Starred Questions</button><button class="${page === 'history' ? 'active' : ''}" data-act="studenthistory">${libraryIcons.history}History</button></div>
+        <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
         <div class="asidefoot">Signed in as Student<br>${email || 'Student'}<br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
         </div>
       </aside>
-      <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${page === 'knowledge' ? 'Knowledge Library' : page === 'starred' ? 'Starred Questions' : page === 'history' ? 'History' : 'Exam Library'}</h1></div>
+      <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${pages.find(([key])=>key===page)?.[3]||'Exam Library'}</h1></div>
         ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
-        <div id="content">${page === 'knowledge' ? knowledgeHtml : page === 'starred' ? starredHtml : page === 'history' ? historyHtml : `${categoryHtml}<div class="grid">${games.map(game => `<article class="panel exam-card"><span class="tag">Published</span>
+        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<div class="grid">${games.map(game => `<article class="panel exam-card"><span class="tag">Published</span>
           <h2 style="margin:13px 0 7px">${game.title.replace(/^Boost Your Vocabulary\s*·\s*/i, '')}</h2><p>${game.type} · ${game.count || 0} questions · ${game.level || ''}</p>
           <button class="primary" data-act="takeactivity" data-id="${game.id}">${libraryIcons.play}Play</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div>`}</div>
       </main>
