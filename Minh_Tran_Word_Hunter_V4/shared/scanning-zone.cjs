@@ -4,17 +4,40 @@ const prefix='scan-level-';
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const zoneColumns='id,title:data->>title,book:data->book,test:data->test,passage:data->passage,count:data->count,published:data->published';
 const published='&data->>published=eq.true';
+const defaultHintLimit=5;
+
+function hintRange(text,target){
+  let start=0,end=text.length;
+  for(const separator of text.matchAll(/\n(?:[ \t]*\n)+/g)){
+    const after=separator.index+separator[0].length;
+    if(after<=target.start)start=after;
+    else if(separator.index>=target.end){
+      end=separator.index;
+      break;
+    }
+  }
+  if(start===0&&end===text.length&&text.length>550){
+    const sentences=[...new Intl.Segmenter('en',{granularity:'sentence'}).segment(text)];
+    const first=sentences.findLastIndex(sentence=>sentence.index<=target.start);
+    const last=sentences.findLastIndex(sentence=>sentence.index<target.end);
+    start=sentences[Math.max(0,first-1)]?.index??0;
+    end=sentences[last+2]?.index??text.length;
+  }
+  return {start,end};
+}
 
 module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
   function validText(input,max){
     return typeof input==='string'&&input.length<=max?input.trim():'';
   }
 
-  function normalize(level){
+  function normalize(level,previousHintLimit=defaultHintLimit){
     const title=validText(level.title,120);
     const text=validText(level.text,25_000).replace(/\r\n?/g,'\n');
     const {book,test,passage}=level;
     const pdfPage=level.pdfPage??null;
+    const hintLimit=level.hintLimit??previousHintLimit;
+    if(!Number.isInteger(hintLimit)||hintLimit<0||hintLimit>12)fail('Số lượt khoanh vùng phải từ 0 đến 12.');
     if(!title||!text)fail('Nhập tiêu đề và nội dung bài đọc.');
     if(!Number.isInteger(book)||book<10||book>18||!Number.isInteger(test)||test<1||test>(book===18?1:4)||
       !Number.isInteger(passage)||passage<1||passage>3||
@@ -35,7 +58,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     });
     const sorted=[...targets].sort((a,b)=>a.start-b.start);
     if(sorted.some((item,index)=>index>0&&sorted[index-1].end>item.start))fail('Các vùng đáp án đang chồng lên nhau. Chọn vùng riêng cho từng mục.');
-    return {title,book,test,passage,pdfPage,text,targets,count:targets.length};
+    return {title,book,test,passage,pdfPage,text,targets,count:targets.length,hintLimit};
   }
 
   function withVersion(level,published){
@@ -58,8 +81,8 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     return next;
   }
 
-  function cursor(user,levelId,level,index){
-    const payload=Buffer.from(JSON.stringify({levelId,revision:level.revision,user:user.sub,index,until:Date.now()+7_200_000})).toString('base64url');
+  function cursor(user,levelId,level,index,run=id()){
+    const payload=Buffer.from(JSON.stringify({levelId,revision:level.revision,user:user.sub,index,run,until:Date.now()+7_200_000})).toString('base64url');
     return payload+'.'+sign('scan:'+payload);
   }
 
@@ -69,7 +92,26 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     if(!payload||!signature||extra!==undefined||!eq(signature,sign('scan:'+payload)))fail('Lượt chơi đã hết hạn. Mở lại bài để chơi tiếp.',409);
     const state=JSON.parse(Buffer.from(payload,'base64url').toString());
     if(state.user!==user.sub||state.levelId!==levelId||state.revision!==level.revision||state.until<=Date.now())fail('Bài đã thay đổi hoặc lượt chơi đã hết hạn. Mở lại bài để thử lại.',409);
-    return state.index;
+    return state;
+  }
+
+  async function useHint(run,index,limit){
+    if(!limit)fail('Bài này đã tắt tính năng khoanh vùng.',403);
+    if(typeof run!=='string'||!uuid.test(run))fail('Mở lại bài để dùng tính năng khoanh vùng.',409);
+    const key='scan-hints-'+run;
+    const filter='id=eq.'+key;
+    for(let retry=0;retry<5;retry++){
+      const [row]=await db('wh_workspace',filter+'&select=data');
+      const used=row?.data.used??[];
+      if(used.includes(index))return limit-used.length;
+      if(used.length>=limit)fail('Bạn đã dùng hết lượt khoanh vùng.',409);
+      const data={used:[...used,index],revision:id()};
+      const updated=row
+        ?await db('wh_workspace',filter+'&data->>revision=eq.'+row.data.revision,'PATCH',{data})
+        :await db('wh_workspace','','POST',{id:key,data},true);
+      if(updated.length)return limit-data.used.length;
+    }
+    fail('Đang xử lý lượt khoanh vùng. Bạn thử lại nhé.',409);
   }
 
   return async function scanningZone(action,b,event){
@@ -95,31 +137,36 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       return {id:levelId,level};
     }
     const level=await rowById(b.id,teacher);
+    const hintLimit=level.hintLimit??defaultHintLimit;
     if(action==='scanOpen'){
-      if(teacher)return {level};
+      if(teacher)return {level:{...level,hintLimit},previewHints:level.targets.map(target=>hintRange(level.text,target))};
       const {title,book,test,passage,pdfPage,text,targets}=level;
       return {
-        level:{title,book,test,passage,pdfPage,text,targets:targets.map(({kind,clue})=>({kind,clue}))},
+        level:{title,book,test,passage,pdfPage,text,hintLimit,targets:targets.map(({kind,clue})=>({kind,clue}))},
         cursor:cursor(user,b.id,level,0),
       };
     }
     if(action==='scanSave'){
-      const normalized=normalize(b);
+      const normalized=normalize(b,hintLimit);
       return {level:await replace(b.id,level,b.revision,{...normalized,published:level.published})};
     }
     if(action==='scanPublish'){
       if(typeof b.published!=='boolean')fail('Trạng thái xuất bản không hợp lệ.');
-      return {level:await replace(b.id,level,b.revision,{...level,published:b.published})};
+      return {level:await replace(b.id,level,b.revision,{...level,hintLimit,published:b.published})};
     }
-    if(action==='scanAnswer'){
+    if(action==='scanAnswer'||action==='scanHint'){
       if(teacher)fail('Dùng chế độ Preview để chơi thử.',403);
-      const index=step(b.cursor,user,b.id,level);
+      const {index,run}=step(b.cursor,user,b.id,level);
       const target=level.targets[index];
       if(!target)fail('Bài này đã hoàn thành.',409);
+      if(action==='scanHint'){
+        const remaining=await useHint(run,index,hintLimit);
+        return {range:hintRange(level.text,target),remaining};
+      }
       const {start,end}=b;
       if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>level.text.length)fail('Chọn một vùng hợp lệ trong bài đọc.');
       if(start!==target.start||end!==target.end)return {correct:false};
-      return {correct:true,start,end,index,cursor:cursor(user,b.id,level,index+1)};
+      return {correct:true,start,end,index,cursor:cursor(user,b.id,level,index+1,run)};
     }
     fail('Unknown action.',404);
   };
