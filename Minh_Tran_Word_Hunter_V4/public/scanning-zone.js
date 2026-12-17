@@ -6,6 +6,8 @@ window.WhScanningZone=(()=>{
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const source=level=>'Cambridge IELTS '+level.book+' · Test '+level.test+' · Passage '+level.passage+(level.pdfPage?' · PDF '+level.pdfPage:'');
   const newTarget=()=>({kind:'synonym',clue:'',quote:'',occurrence:1});
+  const sentenceLimit=3;
+  const searchable=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   const button=(label,action,className='ghost',id='')=>`<button type="button" class="${className}" data-scan="${action}" data-scan-id="${escape(id)}">${label}</button>`;
   const notice=(message)=>`<p class="notice" role="status">${escape(message)}</p>`;
   const changePath=(id,invite)=>history.replaceState({},'',base+(id?'/'+encodeURIComponent(id):'')+(invite?'?invite='+encodeURIComponent(invite):''));
@@ -13,8 +15,8 @@ window.WhScanningZone=(()=>{
   function mount(root,{api,teacher,isAdmin,levelId,roomId,host,copy,modal,script}){
     dispose();
     const lifetime=new AbortController();
-    let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, roomRefresh=false, lastBoard='';
-    dispose=()=>{lifetime.abort();clearInterval(roomTimer);};
+    let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, playTimer, roomRefresh=false, lastBoard='', search='', importRelease=false;
+    dispose=()=>{lifetime.abort();clearInterval(roomTimer);clearInterval(playTimer);};
     const {signal}=lifetime;
     const call=(action,body={})=>api(action,body,true);
     const visible=()=>!signal.aborted&&root.isConnected;
@@ -32,6 +34,7 @@ window.WhScanningZone=(()=>{
     const locked=level=>level.adminOwned&&!isAdmin;
 
     async function showList(message=''){
+      clearInterval(playTimer);
       playing=null;
       editing=null;
       changePath();
@@ -40,15 +43,28 @@ window.WhScanningZone=(()=>{
       if(!visible())return;
       show(`<section class="panel scan-intro">
         <p>Tìm từ hoặc câu trong bài đọc có nghĩa tương đương với gợi ý.</p>
-        ${teacher?`<div class="row">${button('+ Tạo bài','new','primary')}${button('Nhập bộ bài','import')}<input type="file" accept=".json,application/json" data-scan-import hidden></div>`:''}
+        ${teacher?`<div class="row">${button('+ Tạo bài','new','primary')}${button('Nhập bộ bài','import')}${isAdmin?button('Nhập, bảo vệ và giao bài','releaseImport'):''}<input type="file" accept=".json,application/json" data-scan-import hidden></div>`:''}
       </section>
       ${message?notice(message):''}
-      <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card">
+      <label class="field scan-search"><span>Tìm bài Scanning Zone</span><input type="search" data-scan-search value="${escape(search)}" placeholder="Tên bài, bộ Cambridge, test hoặc thư mục"></label>
+      <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card" data-scan-search-text="${escape(searchable(`${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
         ${teacher?`<div class="row"><span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>${level.published?`<span class="tag">${level.studentLibrary!==false?'In Student Library':'Link only'}</span>`:''}${level.adminOwned?'<span class="tag purple">Admin managed</span>':''}</div>`:''}
         <h3>${escape(level.title)}</h3><p>${escape(source(level))}</p><p>${escape(level.count)} mục tiêu</p>
         ${level.folder?`<p class="scan-folder">${escape(level.folder)}</p>`:''}
         <div class="row scan-card-actions">${teacher?actions(level):button('Play','play','primary',level.id)}</div>
-      </article>`).join('')||'<div class="empty">Chưa có bài luyện được xuất bản.</div>'}</div>`);
+      </article>`).join('')||'<div class="empty">Chưa có bài luyện được xuất bản.</div>'}</div>
+      <p class="empty" data-scan-no-match hidden role="status">Không tìm thấy bài phù hợp.</p>`);
+      filterLevels();
+    }
+
+    function filterLevels(){
+      const words=searchable(search).trim().split(/\s+/);
+      let visibleCount=0;
+      for(const card of root.querySelectorAll('[data-scan-search-text]')){
+        card.hidden=!words.every(word=>card.dataset.scanSearchText.includes(word));
+        visibleCount+=Number(!card.hidden);
+      }
+      root.querySelector('[data-scan-no-match]').hidden=!levels.length||Boolean(visibleCount);
     }
 
     function actions(level){
@@ -63,7 +79,7 @@ window.WhScanningZone=(()=>{
     }
 
     function newLevel(){
-      return {title:'',book:10,test:1,passage:1,pdfPage:null,text:'',targets:[newTarget()],hintLimit:5,published:false};
+      return {title:'',book:10,test:1,passage:1,pdfPage:null,text:'',targets:[newTarget()],hintLimit:5,timeLimitMin:0,published:false};
     }
 
     function renderEditor(message=''){
@@ -88,6 +104,10 @@ window.WhScanningZone=(()=>{
             ${field('hintLimit','Lượt khoanh vùng mỗi ván',level.hintLimit??5,2,'type="number" min="0" max="12" step="1" required aria-describedby="scanHintHelp"')}
             <p id="scanHintHelp">Nhập 0 để tắt. Mỗi mục tiêu có thể dùng một lượt.</p>
           </div>
+          <div class="scan-time-limit">
+            ${choice('timed','Thời gian làm bài',level.timeLimitMin?'limited':'unlimited',['unlimited','limited'],value=>value==='limited'?'Có giới hạn':'Không giới hạn')}
+            <div data-scan-time-field ${level.timeLimitMin?'':'hidden'}>${field('timeLimitMin','Số phút',level.timeLimitMin||10,3,`type="number" min="1" max="120" step="1" ${level.timeLimitMin?'required':'disabled'}`)}</div>
+          </div>
           <h3>Mục tiêu theo thứ tự hiển thị</h3>
           <p>Nhập gợi ý, rồi dán nguyên văn cụm từ hoặc câu đáp án từ đoạn đọc. Nếu đáp án lặp lại, nhập số lần xuất hiện cần chấp nhận.</p>
           ${level.targets.map((item,index)=>`<fieldset class="scan-target-editor" data-scan-target>
@@ -95,6 +115,7 @@ window.WhScanningZone=(()=>{
             ${choice('kind','Loại gợi ý',item.kind,['synonym','paraphrase'],kind=>kind==='synonym'?'Synonym':'Paraphrase')}
             ${textField('clue','Gợi ý hiện cho học sinh',item.clue,400,2)}
             ${textField('quote','Đáp án nguyên văn',item.quote,800,2)}
+            ${field('meaningVi','Nghĩa tiếng Việt sau khi trả lời đúng',item.meaningVi||'',450)}
             <div class="row scan-editor-tools">
               ${field('occurrence','Lần xuất hiện',item.occurrence,3,'type="number" min="1" max="100" required')}
               <div class="row">
@@ -120,19 +141,20 @@ window.WhScanningZone=(()=>{
         kind:item.querySelector('[name=kind]').value,
         clue:item.querySelector('[name=clue]').value,
         quote:item.querySelector('[name=quote]').value,
+        meaningVi:item.querySelector('[name=meaningVi]').value,
         occurrence:Number(item.querySelector('[name=occurrence]').value),
       }));
       return {title:input.get('title'),text:input.get('text'),book:Number(input.get('book')),test:Number(input.get('test')),
         passage:Number(input.get('passage')),pdfPage:input.get('pdfPage')?Number(input.get('pdfPage')):null,
-        hintLimit:Number(input.get('hintLimit')),targets};
+        hintLimit:Number(input.get('hintLimit')),timeLimitMin:input.get('timed')==='limited'?Number(input.get('timeLimitMin')):0,targets};
     }
 
     function hasChanges(form){
       const level=editing.saved;
       const values=editorValues(form);
       return Object.entries(values).some(([key,value])=>key==='targets'
-        ? JSON.stringify(value)!==JSON.stringify(level.targets.map(({kind,clue,quote,occurrence})=>({kind,clue,quote,occurrence})))
-        : value!==(level[key]??null));
+        ? JSON.stringify(value)!==JSON.stringify(level.targets.map(({kind,clue,quote,meaningVi,occurrence})=>({kind,clue,quote,meaningVi:meaningVi||'',occurrence})))
+        : value!==(level[key]??(key==='timeLimitMin'?0:null)));
     }
 
     function errorAtForm(message){
@@ -141,21 +163,38 @@ window.WhScanningZone=(()=>{
       show(`<section class="panel">${notice(message)}${button('← Danh sách','list')}</section>`);
     }
 
-    function readingMarkup(level,completed,hint){
-      const sorted=[...completed].sort((a,b)=>a.start-b.start);
-      function renderRange(start,end){
-        let position=start,html='';
-        for(const item of sorted){
-          const from=Math.max(start,item.start),to=Math.min(end,item.end);
-          if(from>=to)continue;
-          html+=escape(level.text.slice(position,from))+`<mark class="scan-color-${item.index}">${escape(level.text.slice(from,to))}</mark>`;
-          position=to;
-        }
-        return html+escape(level.text.slice(position,end));
-      }
-      return hint
-        ?renderRange(0,hint.start)+`<span class="scan-hint-region" data-scan-hint-region>${renderRange(hint.start,hint.end)}</span>`+renderRange(hint.end,level.text.length)
-        :renderRange(0,level.text.length);
+    function readingMarkup(level,completed,hint,sentenceHint){
+      const boundaries=[...new Set([0,level.text.length,...[...completed,hint,sentenceHint].filter(Boolean).flatMap(item=>[item.start,item.end])])].sort((a,b)=>a-b);
+      const covers=(range,start)=>range&&range.start<=start&&start<range.end;
+      return boundaries.slice(0,-1).map((start,index)=>{
+        const segment=escape(level.text.slice(start,boundaries[index+1]));
+        const done=completed.find(item=>covers(item,start));
+        const content=done?`<mark class="scan-color-${done.index}">${segment}</mark>`:segment;
+        const paragraph=covers(hint,start),sentence=covers(sentenceHint,start);
+        return paragraph||sentence
+          ?`<span class="scan-hint-region ${sentence?'scan-hint-sentence':''}" ${paragraph?'data-scan-hint-region':''} ${sentence?'data-scan-hint-sentence':''}>${content}</span>`
+          :content;
+      }).join('');
+    }
+
+    const localDeadline=(deadline,serverNow)=>deadline?Date.now()+Math.max(0,deadline-serverNow):0;
+    function renderTick(){
+      const state=playing;
+      if(!state?.deadline||!visible()||state.closed||state.completed.length===state.level.targets.length)return;
+      const seconds=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));
+      const timer=root.querySelector('[data-scan-timer]');
+      if(timer)timer.textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+      if(seconds||busy)return;
+      state.closed=true;
+      state.expired=true;
+      clearInterval(playTimer);
+      clearInterval(roomTimer);
+      renderPlay();
+      if(roomId)void showRank().catch(()=>{});
+    }
+    function startPlayTimer(){
+      clearInterval(playTimer);
+      if(playing?.deadline)playTimer=setInterval(renderTick,300);
     }
 
     function renderPlay(message='',tone=''){
@@ -170,6 +209,7 @@ window.WhScanningZone=(()=>{
       </section>
       <div class="scan-play-grid">
         <div class="panel scan-clue-panel">
+          <div class="row scan-stats"><span class="tag">Số lần sai: ${state.wrong||0}</span>${state.deadline&&target?'<span class="tag">Còn lại <strong data-scan-timer></strong></span>':''}</div>
           ${target?`<section class="scan-clue scan-color-${index}">
             <div class="row"><strong>Mục ${index+1} / ${level.targets.length}</strong><small>${target.kind==='synonym'?'Synonym':'Paraphrase'}</small></div>
             <h3>${escape(target.clue)}</h3>
@@ -177,29 +217,35 @@ window.WhScanningZone=(()=>{
             <div class="row">
               <button type="button" class="tiny ghost" data-scan="confirm" disabled>Xác nhận vùng chọn</button>
               ${level.hintLimit?`<button type="button" class="tiny ghost scan-hint-control" data-scan="hint" ${state.hint||!state.remainingHints?'disabled':''}>${state.hint?'Đã khoanh vùng':'Khoanh vùng'} (${state.remainingHints})</button>`:''}
+              <button type="button" class="tiny ghost scan-hint-control" data-scan="sentence" ${state.sentenceHint||!state.sentenceRemaining?'disabled':''}>${state.sentenceHint?'Đã khoanh câu':'Khoanh câu'} (${state.sentenceRemaining})</button>
             </div>
-          </section>`:`<section class="scan-finished"><h3>${state.closed?'Phòng đã kết thúc':'Đã scan xong!'}</h3><p>Bạn đã tìm đúng ${completed.length} / ${level.targets.length} mục.</p>${roomId?`<p data-scan-rank role="status">Đang tải thứ hạng…</p>${button('Cập nhật hạng','rank','tiny ghost')}`:button('Chơi lại','replay','ghost',state.id)}</section>`}
+          </section>`:`<section class="scan-finished"><h3>${state.expired?'Hết thời gian':state.closed?'Phòng đã kết thúc':'Đã scan xong!'}</h3><p>Bạn đã tìm đúng ${completed.length} / ${level.targets.length} mục.</p>${roomId?`<p data-scan-rank role="status">Đang tải thứ hạng…</p>${button('Cập nhật hạng','rank','tiny ghost')}`:button('Chơi lại','replay','ghost',state.id)}</section>`}
           <p data-scan-status role="status" class="${tone}">${escape(message)}</p>
-          ${completed.length?`<h3 class="scan-complete-title">Đã scan xong</h3><ol class="scan-completed">${completed.map(({index})=>`<li class="scan-color-${index}"><span aria-hidden="true">✓</span> ${escape(level.targets[index].clue)}</li>`).join('')}</ol>`:''}
+          ${completed.length?`<h3 class="scan-complete-title">Đã scan xong</h3><ol class="scan-completed">${completed.map(({index,start,end,meaningVi})=>`<li class="scan-color-${index}"><span aria-hidden="true">✓</span> <strong>${escape(level.text.slice(start,end))}</strong>${meaningVi?`<span class="scan-meaning"> · ${escape(meaningVi)}</span>`:''}</li>`).join('')}</ol>`:''}
         </div>
-        <article class="panel scan-reading"><h3>Bài đọc</h3><div class="scan-passage scan-color-${index}" tabindex="0" data-scan-passage>${readingMarkup(level,completed,state.hint)}</div></article>
+        <article class="panel scan-reading"><h3>Bài đọc</h3><div class="scan-passage scan-color-${index}" tabindex="0" data-scan-passage>${readingMarkup(level,completed,state.hint,state.sentenceHint)}</div></article>
       </div>`);
+      renderTick();
     }
 
     async function open(id,mode){
+      clearInterval(playTimer);
       playing=null;
       editing=null;
       const invite=teacher?null:new URLSearchParams(location.search).get('invite');
       changePath(id,invite);
       show(notice('Đang tải bài luyện…'));
-      const {level,cursor,previewHints}=await call('scanOpen',{id,invite});
+      const {level,cursor,previewHints,deadline,serverNow}=await call('scanOpen',{id,invite});
       if(!visible())return;
       if(teacher&&mode!=='preview'&&!locked(level)){
         editing={id,level,saved:level};
         renderEditor();
       }else{
-        playing={id,level,cursor,preview:teacher,completed:[],previewHints,remainingHints:level.hintLimit,hint:null};
+        playing={id,level,cursor,preview:teacher,completed:[],previewHints,remainingHints:level.hintLimit,hint:null,
+          sentenceRemaining:sentenceLimit,sentenceHint:null,wrong:0,
+          deadline:teacher&&level.timeLimitMin?Date.now()+level.timeLimitMin*60_000:localDeadline(deadline,serverNow)};
         renderPlay();
+        startPlayTimer();
       }
     }
 
@@ -226,7 +272,7 @@ window.WhScanningZone=(()=>{
     const playerRequest=(action,params={})=>roomRequest(action,{token:roomToken,...params},false);
 
     function renderBoard({room,board}){
-      const snapshot=JSON.stringify({room,board});
+      const snapshot=JSON.stringify([room.status,board]);
       if(snapshot===lastBoard)return;
       lastBoard=snapshot;
       const link=raceUrl(roomId,false);
@@ -277,11 +323,13 @@ window.WhScanningZone=(()=>{
           const result=await playerRequest('scanRoomState');
           if(!visible())return;
           if(result.level){
-            const {level,completed,remaining,hint}=result;
-            playing={id:roomId,level,completed,remainingHints:remaining,hint,preview:false};
+            const {level,completed,remaining,hint,sentenceRemaining,sentenceHint,wrong}=result;
+            playing={id:roomId,level,completed,remainingHints:remaining,hint,sentenceRemaining,sentenceHint,wrong,preview:false,
+              deadline:localDeadline(result.room.deadline,result.room.serverNow)};
             clearInterval(roomTimer);
             roomTimer=setInterval(updateRoom,4000);
             renderPlay();
+            startPlayTimer();
           }else if(result.room.status!=='waiting'){
             clearInterval(roomTimer);
             await showRank();
@@ -337,7 +385,7 @@ window.WhScanningZone=(()=>{
 
     async function answer(area){
       const state=playing;
-      if(!area||!state||busy)return;
+      if(!area||!state||state.closed||busy)return;
       const index=state.completed.length;
       const target=state.level.targets[index];
       if(!target)return;
@@ -347,29 +395,33 @@ window.WhScanningZone=(()=>{
       confirm.disabled=true;
       try{
         let response;
-        if(state.preview)response={correct:area.start===target.start&&area.end===target.end,start:target.start,end:target.end,index};
-        else if(roomId){
+        if(state.preview){
+          const correct=area.start===target.start&&area.end===target.end;
+          response={correct,start:target.start,end:target.end,index,meaningVi:target.meaningVi,wrong:state.wrong+Number(!correct)};
+        }else{
           if(state.pending?.start!==area.start||state.pending?.end!==area.end)state.pending={...area,request:crypto.randomUUID()};
-          response=await playerRequest('scanRoomAnswer',{index,...state.pending});
+          response=roomId?await playerRequest('scanRoomAnswer',{index,...state.pending})
+            :await call('scanAnswer',{id:state.id,cursor:state.cursor,...state.pending});
           state.pending=null;
-        }else response=await call('scanAnswer',{id:state.id,cursor:state.cursor,...area});
+        }
         if(!visible()||state!==playing)return;
         window.getSelection()?.removeAllRanges();
         selection=null;
+        state.wrong=response.wrong;
         if(!response.correct){
-          status.className='scan-retry';
-          status.textContent='Chưa khớp. Thử bôi đúng từ hoặc cụm từ tương đương.';
+          renderPlay('Chưa khớp. Thử bôi đúng từ hoặc cụm từ tương đương.','scan-retry');
           return;
         }
-        state.completed.push({start:response.start,end:response.end,index:response.index});
+        state.completed.push({start:response.start,end:response.end,index:response.index,meaningVi:response.meaningVi});
         state.cursor=response.cursor;
         state.hint=null;
+        state.sentenceHint=null;
         const restoreFocus=document.activeElement===confirm;
         renderPlay('Đúng rồi! Vùng vừa tìm được đã lưu màu.','scan-correct');
         if(restoreFocus)root.querySelector('[data-scan-passage]').focus({preventScroll:true});
-        if(roomId&&state.completed.length===state.level.targets.length){
-          clearInterval(roomTimer);
-          await showRank();
+        if(state.completed.length===state.level.targets.length){
+          clearInterval(playTimer);
+          if(roomId){clearInterval(roomTimer);await showRank();}
         }
       }catch(error){
         if(!visible())return;
@@ -384,23 +436,26 @@ window.WhScanningZone=(()=>{
       }finally{busy=false;}
     }
 
-    async function showHint(control){
+    async function showHint(control,kind='paragraph'){
       const state=playing;
-      if(!state||state.hint||!state.remainingHints)return;
+      const sentence=kind==='sentence';
+      const regionKey=sentence?'sentenceHint':'hint';
+      const counterKey=sentence?'sentenceRemaining':'remainingHints';
+      if(!state||state.closed||state[regionKey]||!state[counterKey])return;
       busy=true;
       control.disabled=true;
       const status=root.querySelector('[data-scan-status]');
       try{
         const response=state.preview
-          ? {range:state.previewHints[state.completed.length],remaining:state.remainingHints-1}
-          : roomId?await playerRequest('scanRoomHint',{index:state.completed.length})
-            : await call('scanHint',{id:state.id,cursor:state.cursor});
+          ? {range:state.previewHints[state.completed.length][kind],remaining:state[counterKey]-1}
+          : roomId?await playerRequest('scanRoomHint',{index:state.completed.length,kind})
+            : await call('scanHint',{id:state.id,cursor:state.cursor,kind});
         if(!visible()||state!==playing)return;
-        state.hint=response.range;
-        state.remainingHints=response.remaining;
+        state[regionKey]=response.range;
+        state[counterKey]=response.remaining;
         window.getSelection()?.removeAllRanges();
-        renderPlay('Tìm đáp án trong đoạn đang được khoanh.','scan-hint-status');
-        root.querySelector('[data-scan-hint-region]').scrollIntoView({block:'center'});
+        renderPlay(sentence?'Tìm đáp án trong câu đang được khoanh.':'Tìm đáp án trong đoạn đang được khoanh.','scan-hint-status');
+        root.querySelector(sentence?'[data-scan-hint-sentence]':'[data-scan-hint-region]')?.scrollIntoView({block:'center'});
       }catch(error){
         if(!visible())return;
         status.className='scan-retry';
@@ -422,6 +477,11 @@ window.WhScanningZone=(()=>{
       const area=readSelection();
       if(area)void answer(area);
     },{signal});
+    root.addEventListener('input',event=>{
+      if(!event.target.matches('[data-scan-search]'))return;
+      search=event.target.value;
+      filterLevels();
+    },{signal});
     root.addEventListener('change',event=>{
       if(event.target.matches('[data-scan-import]')&&teacher){
         const file=event.target.files[0];
@@ -431,13 +491,20 @@ window.WhScanningZone=(()=>{
             try{
               if(file.size>1_000_000)throw Error('Tệp JSON vượt quá 1 MB.');
               const levels=JSON.parse(await file.text());
-              const result=await call('scanImport',{levels});
-              if(visible())await showList(`Đã nhập ${result.imported} bài Draft. ${result.existing} bài đã có.`);
+              const result=await call('scanImport',{levels,release:importRelease});
+              if(visible())await showList(importRelease?`Đã nhập, bảo vệ và giao ${result.imported} bài. ${result.existing} bài đã có.`:`Đã nhập ${result.imported} bài Draft. ${result.existing} bài đã có.`);
             }catch(error){if(visible())errorAtForm(error instanceof SyntaxError?'Tệp JSON không hợp lệ.':error.message);}
             finally{busy=false;event.target.value='';}
           })();
         }
         return;
+      }
+      if(event.target.name==='timed'){
+        const limited=event.target.value==='limited';
+        const field=event.target.form.querySelector('[data-scan-time-field]');
+        field.hidden=!limited;
+        field.querySelector('input').disabled=!limited;
+        field.querySelector('input').required=limited;
       }
       if(event.target.name!=='book'||!editing)return;
       const test=event.target.form.elements.test;
@@ -490,12 +557,15 @@ window.WhScanningZone=(()=>{
       const id=control.dataset.scanId;
       const selected=levels.find(level=>level.id===id);
       if(action==='confirm'){await answer(selection||readSelection());return;}
-      if(action==='hint'){await showHint(control);return;}
+      if(action==='hint'||action==='sentence'){await showHint(control,action==='sentence'?'sentence':'paragraph');return;}
       busy=true;
       try{
         switch(action){
           case 'list': await showList(); break;
-          case 'import': root.querySelector('[data-scan-import]').click(); break;
+          case 'import': case 'releaseImport':
+            importRelease=action==='releaseImport';
+            root.querySelector('[data-scan-import]').click();
+            break;
           case 'new': editing={id:null,level:newLevel()}; renderEditor(); break;
           case 'edit': case 'play': case 'preview': case 'replay':
             if(editing?.id&&hasChanges(control.form)){errorAtForm('Lưu thay đổi trước khi chơi thử.');break;}

@@ -6,7 +6,7 @@ window.WhRoleUI = (() => {
   function login({ app, cat, api, notify, onAuthenticated, notice = '' }) {
     const signup = authView === 'signup';
     app.innerHTML = `<main class="login">
-      <div class="panel hero" style="display:block">${cat}<div class="eyebrow">Word Hunter accounts</div>
+      <div class="panel hero" style="display:block">${cat}<div class="eyebrow">Reasy accounts</div>
         <h1>Welcome.</h1><p>Students can join the Exam Library. Teachers have full access.</p>
       </div>
       <div class="panel">
@@ -84,6 +84,8 @@ window.WhRoleUI = (() => {
   function icon(path) {
     return `<svg width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="vertical-align:-.2em;margin-inline-end:.35em">${path}</svg>`;
   }
+  let examQuery='';
+  const searchText=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
     const pages=[
       ['exams','studentlibrary',libraryIcons.exams,'Exam Library'],
@@ -96,7 +98,7 @@ window.WhRoleUI = (() => {
     ];
     const content={knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>'};
     app.innerHTML = `<div class="layout">
-      <aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div>
+      <aside><div class="brand"><small>Minh Tran Learning</small>Reasy</div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
         <div class="asidefoot">Signed in as Student<br>${email || 'Student'}<br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
@@ -105,11 +107,29 @@ window.WhRoleUI = (() => {
       <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${pages.find(([key])=>key===page)?.[3]||'Exam Library'}</h1></div>
         ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
-        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<div class="grid">${games.map(game => `<article class="panel exam-card"><span class="tag">Published</span>
+        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>Tìm bài trong Exam Library</span><input type="search" id="examSearch" placeholder="Tên bài, chủ đề hoặc thư mục"></label><div class="grid">${games.map(game => `<article class="panel exam-card"><span class="tag">Published</span>
           <h2 style="margin:13px 0 7px">${game.title.replace(/^Boost Your Vocabulary\s*·\s*/i, '')}</h2><p>${game.type} · ${game.count || 0} questions · ${game.level || ''}</p>
-          <button class="primary" data-act="takeactivity" data-id="${game.id}">${libraryIcons.play}Play</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div>`}</div>
+          <button class="primary" data-act="takeactivity" data-id="${game.id}">${libraryIcons.play}Play</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div><p class="empty" data-exam-no-match hidden role="status">Không tìm thấy bài phù hợp.</p>`}</div>
       </main>
     </div>`;
+    if(page==='exams'){
+      const input=app.querySelector('#examSearch');
+      const cards=[...app.querySelectorAll('.exam-card')];
+      const entries=cards.map((card,index)=>({card,text:searchText([card.querySelector('h2').textContent,games[index].topic,games[index].folder,games[index].type].join(' '))}));
+      const filter=()=>{
+        examQuery=input.value;
+        const words=searchText(examQuery).trim().split(/\s+/);
+        let shown=0;
+        for(const {card,text} of entries){
+          card.hidden=!words.every(word=>text.includes(word));
+          if(!card.hidden)shown++;
+        }
+        app.querySelector('[data-exam-no-match]').hidden=!cards.length||Boolean(shown);
+      };
+      input.value=examQuery;
+      input.addEventListener('input',filter);
+      filter();
+    }
   }
 
   return { login, student, libraryIcons, get view() { return authView; } };
