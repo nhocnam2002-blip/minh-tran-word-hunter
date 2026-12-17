@@ -1,0 +1,144 @@
+'use strict';
+
+const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const roomPrefix='scan-room-';
+const playerPrefix=roomId=>'scan-player-'+roomId+'-';
+const roomDuration=6*3_600_000;
+
+module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit}){
+  async function getRoom(roomId){
+    if(typeof roomId!=='string'||!uuid.test(roomId))fail('Không tìm thấy phòng.',404);
+    const [row]=await db('wh_workspace','id=eq.'+roomPrefix+roomId+'&select=data');
+    if(!row?.data)fail('Không tìm thấy phòng.',404);
+    return row.data;
+  }
+  const status=room=>Date.now()>=room.expiresAt?'finished':room.status;
+  const summary=room=>({title:room.title,count:room.count,status:status(room)});
+  const tokenFor=(roomId,playerId)=>playerId+'.'+sign('scan-player:'+roomId+':'+playerId);
+  async function participant(roomId,token){
+    if(typeof token!=='string'||token.length>100)fail('Vui lòng tham gia phòng trước.',401);
+    const [playerId,signature,extra]=token.split('.');
+    if(!uuid.test(playerId)||!signature||extra!==undefined||!eq(signature,sign('scan-player:'+roomId+':'+playerId)))fail('Lượt chơi không hợp lệ.',403);
+    const key=playerPrefix(roomId)+playerId;
+    const [row]=await db('wh_workspace','id=eq.'+key+'&select=data');
+    if(!row?.data)fail('Không tìm thấy lượt chơi.',404);
+    return {key,playerId,player:row.data};
+  }
+  async function levelFor(room){
+    const level=await rowById(room.levelId,false);
+    if((level.playRevision||level.revision)!==room.levelRevision)fail('Bài đã thay đổi. Giáo viên cần mở phòng mới.',409);
+    return level;
+  }
+  const scores=player=>({name:player.name,done:player.index,wrong:player.wrong,
+    accuracy:player.index+player.wrong?Math.round(100*player.index/(player.index+player.wrong)):0,
+    score:player.score,seconds:player.seconds});
+  async function board(roomId){
+    const results=[];
+    const columns='id,name:data->>name,index:data->index,wrong:data->wrong,score:data->score,seconds:data->seconds';
+    for(let offset=0;;offset+=200){
+      const rows=await db('wh_workspace','id=like.'+playerPrefix(roomId)+'*&select='+columns+'&order=id&limit=200&offset='+offset);
+      results.push(...rows.map(row=>({id:row.id,...scores(row)})));
+      if(rows.length<200)break;
+    }
+    return results.sort((a,b)=>b.score-a.score||b.done-a.done||b.accuracy-a.accuracy||a.seconds-b.seconds||a.id.localeCompare(b.id));
+  }
+
+  return async function handleRoom(action,b,event){
+    if(action==='scanRoomCreate'){
+      const user=await auth.requireUser(event,['teacher','admin']);
+      const level=await rowById(b.id,false);
+      const roomId=id();
+      const data={owner:user.sub,levelId:b.id,levelRevision:level.playRevision||level.revision,title:level.title,
+        count:level.count,status:'waiting',startedAt:0,expiresAt:Date.now()+roomDuration};
+      await db('wh_workspace','','POST',{id:roomPrefix+roomId,data},true);
+      return {id:roomId};
+    }
+    const room=await getRoom(b.room);
+    if(action==='scanRoomInfo')return {room:summary(room)};
+    if(['scanRoomBoard','scanRoomStart','scanRoomEnd'].includes(action)){
+      const host=await auth.requireUser(event,['teacher','admin']);
+      if(room.owner!==host.sub&&host.role!=='admin')fail('Bạn không quản lý phòng này.',403);
+      if(action==='scanRoomBoard'){
+        const list=await board(b.room);
+        return {room:summary(room),board:list.map(({id,...entry})=>entry)};
+      }
+      if(status(room)==='finished')fail('Phòng đã kết thúc.',409);
+      const next=action==='scanRoomStart'
+        ?{...room,status:'active',startedAt:Date.now()}
+        :{...room,status:'finished'};
+      if(action==='scanRoomStart'){
+        if(room.status!=='waiting')fail('Phòng đã bắt đầu.',409);
+        await levelFor(room);
+      }
+      const rows=await db('wh_workspace','id=eq.'+roomPrefix+b.room+'&data->>status=eq.'+room.status,'PATCH',{data:next});
+      if(!rows.length)fail('Trạng thái phòng đã thay đổi.',409);
+      return {room:summary(next)};
+    }
+    if(action==='scanRoomJoin'){
+      const name=typeof b.name==='string'?b.name.trim().slice(0,60):'';
+      if(!name)fail('Vui lòng nhập tên để vào phòng.');
+      if(status(room)!=='waiting')fail('Phòng đã bắt đầu hoặc kết thúc.',409);
+      await levelFor(room);
+      const playerId=id();
+      const data={name,revision:id(),index:0,correct:[],wrong:0,wrongAtStep:0,score:0,seconds:0,lastCorrectAt:0};
+      await db('wh_workspace','','POST',{id:playerPrefix(b.room)+playerId,data},true);
+      return {token:tokenFor(b.room,playerId)};
+    }
+    const {key,playerId,player}=await participant(b.room,b.token);
+    if(action==='scanRoomState'){
+      if(status(room)!=='active'||player.index>=room.count)return {room:summary(room)};
+      const level=await levelFor(room);
+      const {title,book,test,passage,pdfPage,text,targets}=level;
+      const hintLimit=level.hintLimit??defaultHintLimit;
+      const [row]=await db('wh_workspace','id=eq.scan-hints-'+playerId+'&select=data');
+      const used=row?.data.used??[];
+      return {
+        room:summary(room),
+        level:{title,book,test,passage,pdfPage,text,hintLimit,targets:targets.map(({kind,clue})=>({kind,clue}))},
+        completed:player.correct,remaining:hintLimit-used.length,
+        hint:used.includes(player.index)?hintRange(text,targets[player.index]):null,
+      };
+    }
+    if(action==='scanRoomRank'){
+      const list=await board(b.room);
+      const rank=list.findIndex(item=>item.id===key);
+      return {room:summary(room),...scores(player),rank:rank<0?null:rank+1,total:list.length};
+    }
+    if(status(room)!=='active')fail('Phòng đang chờ hoặc đã kết thúc.',409);
+    const level=await levelFor(room);
+    const target=level.targets[player.index];
+    if(action==='scanRoomAnswer'&&typeof b.request==='string'&&b.request===player.lastRequest)return player.lastResponse;
+    if(!target||b.index!==player.index)fail('Câu hỏi đã thay đổi. Hãy mở lại lượt chơi.',409);
+    if(action==='scanRoomHint'){
+      const remaining=await useHint(playerId,player.index,level.hintLimit??defaultHintLimit);
+      return {range:hintRange(level.text,target),remaining};
+    }
+    if(action==='scanRoomAnswer'){
+      if(typeof b.request!=='string'||!uuid.test(b.request))fail('Lượt trả lời không hợp lệ.');
+      const {start,end}=b;
+      if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>level.text.length)fail('Chọn một vùng hợp lệ trong bài đọc.');
+      const correct=start===target.start&&end===target.end;
+      const now=Date.now();
+      const response={correct,index:player.index,...(correct?{start,end}:{})};
+      const next={...player,revision:id(),lastRequest:b.request,lastResponse:response,
+        seconds:Math.max(0,Math.floor((now-room.startedAt)/1000))};
+      if(correct){
+        const delay=now-(player.lastCorrectAt||room.startedAt);
+        const bonus=player.wrongAtStep?0:Math.max(0,60-Math.floor(delay/250));
+        next.score+=100+bonus;
+        next.index++;
+        next.correct=[...player.correct,{index:player.index,start,end}];
+        next.wrongAtStep=0;
+        next.lastCorrectAt=now;
+      }else{
+        next.wrong++;
+        next.wrongAtStep++;
+      }
+      const updated=await db('wh_workspace','id=eq.'+key+'&data->>revision=eq.'+player.revision,'PATCH',{data:next});
+      if(!updated.length)fail('Đang xử lý câu trả lời. Bạn thử lại nhé.',409);
+      return response;
+    }
+    fail('Unknown action.',404);
+  };
+};
+
