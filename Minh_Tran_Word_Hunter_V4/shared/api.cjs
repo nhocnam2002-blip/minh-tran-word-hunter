@@ -11,6 +11,7 @@ const createAuth=require('./auth.cjs');
 const auth=createAuth({env:E,fail,safeEqual:eq,sign,db});
 const teacher=event=>auth.requireUser(event,['teacher','admin']);
 const studentOrTeacher=event=>auth.requireUser(event,['teacher','student','admin']);
+const scanningZone=require('./scanning-zone.cjs')({db,auth,fail,id,sign,eq});
 function stableValue(value){
   if(Array.isArray(value))return value.map(stableValue);
   if(!value||typeof value!=='object')return value;
@@ -273,6 +274,7 @@ async function handle(b,event){
   const a=b.action;
   if(a==='config')return {online:online(),ai:ai()};
   if(!online())fail('Cloud not configured.',503);
+  if(['scanAvailable','scanList','scanOpen','scanSave','scanPublish','scanAnswer'].includes(a))return scanningZone(a,b,event);
   if(a==='signup')return auth.signup(b);
   if(a==='login')return b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);
   if(a==='me')return {user:await auth.requireUser(event)};
