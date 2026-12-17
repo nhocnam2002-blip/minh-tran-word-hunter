@@ -47,7 +47,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     if(!Number.isInteger(book)||book<10||book>18||!Number.isInteger(test)||test<1||test>(book===18?1:4)||
       !Number.isInteger(passage)||passage<1||passage>3||
       (pdfPage!==null&&(!Number.isInteger(pdfPage)||pdfPage<1||pdfPage>1000)))fail('Chọn nguồn Cambridge, test và passage hợp lệ.');
-    if(!Array.isArray(level.targets)||level.targets.length<1||level.targets.length>12)fail('Thêm từ 1 đến 12 mục tiêu cho mỗi bài.');
+    if(!Array.isArray(level.targets)||level.targets.length<1||level.targets.length>20)fail('Thêm từ 1 đến 20 mục tiêu cho mỗi bài.');
     const targets=level.targets.map((target,index)=>{
       const clue=validText(target?.clue,400);
       const quote=validText(target?.quote,800).replace(/\r\n?/g,'\n');
