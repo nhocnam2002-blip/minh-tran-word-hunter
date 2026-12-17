@@ -2,9 +2,9 @@
 
 window.WhEngagement=(()=>{
   const milestones=[
-    {count:10,title:'Curious Explorer',icon:'✦',color:'bronze'},
-    {count:50,title:'Scholarly Strategist',icon:'◆',color:'violet'},
-    {count:100,title:'Grand Scholar',icon:'✶',color:'gold'},
+    {count:10,title:'Curious Explorer',image:'/badge-curious-explorer.webp',color:'bronze'},
+    {count:50,title:'Scholarly Strategist',image:'/badge-scholarly-strategist.webp',color:'violet'},
+    {count:100,title:'Grand Scholar',image:'/badge-grand-scholar.webp',color:'gold'},
   ];
   const shortDay=new Intl.DateTimeFormat('vi-VN',{weekday:'short',timeZone:'UTC'});
   const fullDay=new Intl.DateTimeFormat('vi-VN',{dateStyle:'full',timeZone:'UTC'});
@@ -23,8 +23,8 @@ window.WhEngagement=(()=>{
     <section class="panel achievement-panel">
       <div class="sectionhead"><h2>Danh hiệu</h2><span class="tag">${data.games} game đã hoàn thành</span></div>
       <p>Mỗi game được tính một lần vào danh hiệu. Chơi lại vẫn có thể giữ chuỗi ngày học.</p>
-      <div class="achievement-grid">${milestones.map(({count,title,icon,color})=>`<article class="achievement-card ${color}" data-earned="${data.games>=count}">
-        <span class="achievement-icon" aria-hidden="true">${icon}</span>
+      <div class="achievement-grid">${milestones.map(({count,title,image,color})=>`<article class="achievement-card ${color}" data-earned="${data.games>=count}">
+        <img class="achievement-image" src="${image}" alt="" width="384" height="384" loading="lazy" decoding="async">
         <h3>${title}</h3>
         <p>${data.games>=count?'Đã đạt · '+count+' game':data.games+' / '+count+' game'}</p>
         <progress value="${Math.min(data.games,count)}" max="${count}" aria-label="${title}"></progress>
