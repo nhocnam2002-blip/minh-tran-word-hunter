@@ -274,7 +274,7 @@ async function handle(b,event){
   const a=b.action;
   if(a==='config')return {online:online(),ai:ai()};
   if(!online())fail('Cloud not configured.',503);
-  if(['scanAvailable','scanList','scanOpen','scanSave','scanPublish','scanAnswer','scanHint'].includes(a))return scanningZone(a,b,event);
+  if(typeof a==='string'&&a.startsWith('scan'))return scanningZone(a,b,event);
   if(a==='signup')return auth.signup(b);
   if(a==='login')return b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);
   if(a==='me')return {user:await auth.requireUser(event)};

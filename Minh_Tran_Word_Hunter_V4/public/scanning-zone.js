@@ -8,13 +8,13 @@ window.WhScanningZone=(()=>{
   const newTarget=()=>({kind:'synonym',clue:'',quote:'',occurrence:1});
   const button=(label,action,className='ghost',id='')=>`<button type="button" class="${className}" data-scan="${action}" data-scan-id="${escape(id)}">${label}</button>`;
   const notice=(message)=>`<p class="notice" role="status">${escape(message)}</p>`;
-  const changePath=id=>history.replaceState({},'',base+(id?'/'+encodeURIComponent(id):''));
+  const changePath=(id,invite)=>history.replaceState({},'',base+(id?'/'+encodeURIComponent(id):'')+(invite?'?invite='+encodeURIComponent(invite):''));
 
-  function mount(root,{api,teacher,levelId,onEmpty}){
+  function mount(root,{api,teacher,isAdmin,levelId,roomId,host,copy,modal,script}){
     dispose();
     const lifetime=new AbortController();
-    let playing=null, editing=null, selection=null, busy=false;
-    dispose=()=>lifetime.abort();
+    let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, roomRefresh=false, lastBoard='';
+    dispose=()=>{lifetime.abort();clearInterval(roomTimer);};
     const {signal}=lifetime;
     const call=(action,body={})=>api(action,body,true);
     const visible=()=>!signal.aborted&&root.isConnected;
@@ -27,25 +27,39 @@ window.WhScanningZone=(()=>{
       if(visible())root.innerHTML=html;
     }
 
-    async function showList(){
+    const studentUrl=(id,invite)=>location.origin+base+'/'+encodeURIComponent(id)+(invite?'?invite='+encodeURIComponent(invite):'');
+    const raceUrl=(id,host)=>location.origin+base+'/room/'+encodeURIComponent(id)+(host?'?host=1':'');
+    const locked=level=>level.adminOwned&&!isAdmin;
+
+    async function showList(message=''){
       playing=null;
       editing=null;
       changePath();
       show(notice('Đang tải bài luyện…'));
-      const {levels}=await call('scanList');
+      ({levels}=await call('scanList'));
       if(!visible())return;
-      if(!teacher&&!levels.length&&onEmpty){onEmpty();return;}
       show(`<section class="panel scan-intro">
         <p>Tìm từ hoặc câu trong bài đọc có nghĩa tương đương với gợi ý.</p>
-        ${teacher?button('+ Tạo bài','new','primary'):''}
+        ${teacher?`<div class="row">${button('+ Tạo bài','new','primary')}${button('Nhập bộ bài','import')}<input type="file" accept=".json,application/json" data-scan-import hidden></div>`:''}
       </section>
-      <div class="grid">${levels.map(level=>`<article class="panel scan-level-card">
-        ${teacher?`<span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>`:''}
+      ${message?notice(message):''}
+      <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card">
+        ${teacher?`<div class="row"><span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>${level.published?`<span class="tag">${level.studentLibrary!==false?'In Student Library':'Link only'}</span>`:''}${level.adminOwned?'<span class="tag purple">Admin managed</span>':''}</div>`:''}
         <h3>${escape(level.title)}</h3><p>${escape(source(level))}</p><p>${escape(level.count)} mục tiêu</p>
-        <div class="row">
-          ${teacher?button('Preview','preview','primary',level.id)+button('Chỉnh sửa','edit','ghost',level.id):button('Play','play','primary',level.id)}
-        </div>
+        ${level.folder?`<p class="scan-folder">${escape(level.folder)}</p>`:''}
+        <div class="row scan-card-actions">${teacher?actions(level):button('Play','play','primary',level.id)}</div>
       </article>`).join('')||'<div class="empty">Chưa có bài luyện được xuất bản.</div>'}</div>`);
+    }
+
+    function actions(level){
+      const b=(name,action,cls='tiny ghost')=>button(name,action,cls,level.id);
+      return b('Preview','preview','tiny primary')+
+        (!locked(level)?b('Edit','edit'):'')+b('Duplicate','duplicate')+
+        (!locked(level)?b('Rename / folder','rename')+b(publishLabel(level),'publish')+
+          (level.published?b(level.studentLibrary===false?'Assign to student library':'Remove from student library','assign'):''):'')+
+        (isAdmin?b(level.adminOwned?'Remove admin protection':'Protect for teachers','protect'):'')+
+        (level.published?b('Student link','share')+b('Live Room','createRoom')+b('Personal link','invite')+b('QR code','qr'):'')+
+        (!locked(level)?b('Delete','delete','tiny danger'):'');
     }
 
     function newLevel(){
@@ -149,10 +163,10 @@ window.WhScanningZone=(()=>{
       const state=playing;
       const {level,completed}=state;
       const index=completed.length;
-      const target=level.targets[index];
+      const target=state.closed?null:level.targets[index];
       show(`<section class="panel scan-play-head">
         <div><span class="tag">${state.preview?'Teacher Preview':'Scanning Zone'}</span><h2>${escape(level.title)}</h2><p>${escape(source(level))}</p></div>
-        ${button('← Danh sách','list')}
+        ${roomId?'<a class="button ghost" href="/scanning-zone">← Thoát phòng</a>':button('← Danh sách','list')}
       </section>
       <div class="scan-play-grid">
         <div class="panel scan-clue-panel">
@@ -164,7 +178,7 @@ window.WhScanningZone=(()=>{
               <button type="button" class="tiny ghost" data-scan="confirm" disabled>Xác nhận vùng chọn</button>
               ${level.hintLimit?`<button type="button" class="tiny ghost scan-hint-control" data-scan="hint" ${state.hint||!state.remainingHints?'disabled':''}>${state.hint?'Đã khoanh vùng':'Khoanh vùng'} (${state.remainingHints})</button>`:''}
             </div>
-          </section>`:`<section class="scan-finished"><h3>Đã scan xong!</h3><p>Bạn đã tìm đúng ${completed.length} / ${level.targets.length} mục.</p>${button('Chơi lại','replay','ghost',state.id)}</section>`}
+          </section>`:`<section class="scan-finished"><h3>${state.closed?'Phòng đã kết thúc':'Đã scan xong!'}</h3><p>Bạn đã tìm đúng ${completed.length} / ${level.targets.length} mục.</p>${roomId?`<p data-scan-rank role="status">Đang tải thứ hạng…</p>${button('Cập nhật hạng','rank','tiny ghost')}`:button('Chơi lại','replay','ghost',state.id)}</section>`}
           <p data-scan-status role="status" class="${tone}">${escape(message)}</p>
           ${completed.length?`<h3 class="scan-complete-title">Đã scan xong</h3><ol class="scan-completed">${completed.map(({index})=>`<li class="scan-color-${index}"><span aria-hidden="true">✓</span> ${escape(level.targets[index].clue)}</li>`).join('')}</ol>`:''}
         </div>
@@ -175,11 +189,12 @@ window.WhScanningZone=(()=>{
     async function open(id,mode){
       playing=null;
       editing=null;
-      changePath(id);
+      const invite=teacher?null:new URLSearchParams(location.search).get('invite');
+      changePath(id,invite);
       show(notice('Đang tải bài luyện…'));
-      const {level,cursor,previewHints}=await call('scanOpen',{id});
+      const {level,cursor,previewHints}=await call('scanOpen',{id,invite});
       if(!visible())return;
-      if(teacher&&mode!=='preview'){
+      if(teacher&&mode!=='preview'&&!locked(level)){
         editing={id,level,saved:level};
         renderEditor();
       }else{
@@ -188,10 +203,118 @@ window.WhScanningZone=(()=>{
       }
     }
 
+    function renderLink(url,heading='Student link'){
+      const dialog=modal({title:heading,body:`<label class="field"><span>Link</span><input readonly value="${escape(url)}"></label><button class="primary" type="button">Sao chép link</button>`});
+      dialog.querySelector('.primary').onclick=()=>void copy(url);
+      return dialog;
+    }
+
+    function manageDialog(title,body,submit){
+      const dialog=modal({title,body:`<form>${body}<p role="alert"></p><button class="primary" type="submit">Lưu</button></form>`});
+      const form=dialog.querySelector('form');
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();
+        const submitter=event.submitter;
+        submitter.disabled=true;
+        try{await submit(new FormData(form));dialog.remove();}
+        catch(error){form.querySelector('[role=alert]').textContent=error.message;}
+        finally{submitter.disabled=false;}
+      });
+    }
+
+    const roomRequest=(action,params={},authenticated=host)=>api(action,{room:roomId,...params},authenticated);
+    const playerRequest=(action,params={})=>roomRequest(action,{token:roomToken,...params},false);
+
+    function renderBoard({room,board}){
+      const snapshot=JSON.stringify({room,board});
+      if(snapshot===lastBoard)return;
+      lastBoard=snapshot;
+      const link=raceUrl(roomId,false);
+      show(`<section class="panel scan-room-head">
+        <div><span class="tag">Live Room</span><h1>${escape(room.title)}</h1>
+        <p>${{waiting:'Đang chờ học sinh',active:'Đang diễn ra',finished:'Đã kết thúc'}[room.status]} · ${board.length} người</p></div>
+        <a href="/scanning-zone">← Scanning Zone</a>
+        <div class="row">
+          ${button('Sao chép link vào phòng','roomShare','primary')}
+          ${room.status==='waiting'?button('Bắt đầu cuộc đua','roomStart','primary'):''}
+          ${room.status==='active'?button('Kết thúc cuộc đua','roomEnd'):''}
+        </div>
+        <input value="${escape(link)}" readonly aria-label="Link vào phòng">
+      </section>
+      <section class="panel">
+        <h2>Bảng xếp hạng</h2>
+        ${board.length?`<div class="tablewrap"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Tiến độ</th><th>Chính xác</th><th>Thời gian</th></tr></thead>
+          <tbody>${board.map((entry,index)=>`<tr><td>${index+1}</td><td>${escape(entry.name)}</td><td>${entry.score}</td><td>${entry.done}/${room.count}</td><td>${entry.accuracy}%</td><td>${entry.seconds}s</td></tr>`).join('')}</tbody></table></div>`:'<p>Chưa có ai vào phòng.</p>'}
+      </section>`);
+    }
+
+    async function showRank(){
+      const result=await playerRequest('scanRoomRank');
+      if(!visible())return;
+      const caption=result.rank?`Hạng #${result.rank} / ${result.total} · ${result.score} điểm`:`${result.score} điểm`;
+      const target=root.querySelector('[data-scan-rank]');
+      if(target){target.textContent=caption;return;}
+      show(`<section class="panel"><span class="tag">Live Room</span><h1>${escape(result.room.title)}</h1><h2>${escape(caption)}</h2><a href="/scanning-zone">← Scanning Zone</a></section>`);
+    }
+
+    async function updateRoom(){
+      if(!visible()||roomRefresh||busy)return;
+      roomRefresh=true;
+      try{
+        if(host){
+          const result=await roomRequest('scanRoomBoard');
+          if(visible())renderBoard(result);
+          if(result.room.status==='finished')clearInterval(roomTimer);
+        }else if(playing){
+          const {room}=await roomRequest('scanRoomInfo');
+          if(room.status==='finished'&&visible()){
+            clearInterval(roomTimer);
+            playing.closed=true;
+            renderPlay();
+            await showRank();
+          }
+        }else if(roomToken){
+          const result=await playerRequest('scanRoomState');
+          if(!visible())return;
+          if(result.level){
+            const {level,completed,remaining,hint}=result;
+            playing={id:roomId,level,completed,remainingHints:remaining,hint,preview:false};
+            clearInterval(roomTimer);
+            roomTimer=setInterval(updateRoom,4000);
+            renderPlay();
+          }else if(result.room.status!=='waiting'){
+            clearInterval(roomTimer);
+            await showRank();
+          }
+        }
+      }catch(error){if(visible()){clearInterval(roomTimer);errorAtForm(error.message);}}
+      finally{roomRefresh=false;}
+    }
+
+    async function setupRoom(){
+      if(host){
+        roomTimer=setInterval(updateRoom,2000);
+        await updateRoom();
+        return;
+      }
+      roomToken=sessionStorage.getItem('wh-scan-room-'+roomId)||'';
+      const {room}=await roomRequest('scanRoomInfo');
+      if(!visible())return;
+      if(roomToken){
+        show(`<section class="panel"><h1>${escape(room.title)}</h1><p role="status">Đang chờ giáo viên bắt đầu…</p></section>`);
+        roomTimer=setInterval(updateRoom,2000);
+        await updateRoom();
+      }else{
+        show(`<section class="panel"><span class="tag">Live Room</span><h1>${escape(room.title)}</h1>
+          ${room.status==='waiting'?`<form data-scan-join>${field('name','Tên của bạn','',60,'required')}<button class="primary" type="submit">Vào phòng</button><p data-scan-error role="alert"></p></form>`:'<p>Phòng đã bắt đầu hoặc kết thúc.</p>'}
+          </section>`);
+      }
+    }
+
     function readSelection(){
       const passage=root.querySelector('[data-scan-passage]');
       const selected=window.getSelection();
-      if(!passage||!selected?.rangeCount||selected.isCollapsed||!playing?.level.targets[playing.completed.length])return null;
+      if(!passage||!selected?.rangeCount||selected.isCollapsed||playing?.closed||!playing?.level.targets[playing.completed.length])return null;
       const range=selected.getRangeAt(0);
       if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return null;
       const before=range.cloneRange();
@@ -223,9 +346,13 @@ window.WhScanningZone=(()=>{
       busy=true;
       confirm.disabled=true;
       try{
-        const response=state.preview
-          ? {correct:area.start===target.start&&area.end===target.end,start:target.start,end:target.end,index}
-          : await call('scanAnswer',{id:state.id,cursor:state.cursor,...area});
+        let response;
+        if(state.preview)response={correct:area.start===target.start&&area.end===target.end,start:target.start,end:target.end,index};
+        else if(roomId){
+          if(state.pending?.start!==area.start||state.pending?.end!==area.end)state.pending={...area,request:crypto.randomUUID()};
+          response=await playerRequest('scanRoomAnswer',{index,...state.pending});
+          state.pending=null;
+        }else response=await call('scanAnswer',{id:state.id,cursor:state.cursor,...area});
         if(!visible()||state!==playing)return;
         window.getSelection()?.removeAllRanges();
         selection=null;
@@ -240,6 +367,10 @@ window.WhScanningZone=(()=>{
         const restoreFocus=document.activeElement===confirm;
         renderPlay('Đúng rồi! Vùng vừa tìm được đã lưu màu.','scan-correct');
         if(restoreFocus)root.querySelector('[data-scan-passage]').focus({preventScroll:true});
+        if(roomId&&state.completed.length===state.level.targets.length){
+          clearInterval(roomTimer);
+          await showRank();
+        }
       }catch(error){
         if(!visible())return;
         status.className='scan-retry';
@@ -247,7 +378,7 @@ window.WhScanningZone=(()=>{
         if(error.status===404||error.status===409){
           const playAgain=document.createElement('button');
           playAgain.type='button';playAgain.className='tiny ghost';
-          playAgain.dataset.scan='list';playAgain.textContent='Về danh sách';
+          playAgain.dataset.scan=roomId?'rank':'list';playAgain.textContent=roomId?'Xem thứ hạng':'Về danh sách';
           status.after(playAgain);
         }else confirm.disabled=!selection;
       }finally{busy=false;}
@@ -262,7 +393,8 @@ window.WhScanningZone=(()=>{
       try{
         const response=state.preview
           ? {range:state.previewHints[state.completed.length],remaining:state.remainingHints-1}
-          : await call('scanHint',{id:state.id,cursor:state.cursor});
+          : roomId?await playerRequest('scanRoomHint',{index:state.completed.length})
+            : await call('scanHint',{id:state.id,cursor:state.cursor});
         if(!visible()||state!==playing)return;
         state.hint=response.range;
         state.remainingHints=response.remaining;
@@ -291,6 +423,22 @@ window.WhScanningZone=(()=>{
       if(area)void answer(area);
     },{signal});
     root.addEventListener('change',event=>{
+      if(event.target.matches('[data-scan-import]')&&teacher){
+        const file=event.target.files[0];
+        if(file&&!busy){
+          busy=true;
+          void (async()=>{
+            try{
+              if(file.size>1_000_000)throw Error('Tệp JSON vượt quá 1 MB.');
+              const levels=JSON.parse(await file.text());
+              const result=await call('scanImport',{levels});
+              if(visible())await showList(`Đã nhập ${result.imported} bài Draft. ${result.existing} bài đã có.`);
+            }catch(error){if(visible())errorAtForm(error instanceof SyntaxError?'Tệp JSON không hợp lệ.':error.message);}
+            finally{busy=false;event.target.value='';}
+          })();
+        }
+        return;
+      }
       if(event.target.name!=='book'||!editing)return;
       const test=event.target.form.elements.test;
       const value=Number(test.value);
@@ -308,6 +456,20 @@ window.WhScanningZone=(()=>{
     }
 
     root.addEventListener('submit',async event=>{
+      if(event.target.matches('[data-scan-join]')){
+        event.preventDefault();
+        if(busy)return;
+        busy=true;
+        event.submitter.disabled=true;
+        try{
+          const response=await roomRequest('scanRoomJoin',{name:new FormData(event.target).get('name')},false);
+          roomToken=response.token;
+          sessionStorage.setItem('wh-scan-room-'+roomId,roomToken);
+          await setupRoom();
+        }catch(error){if(visible())errorAtForm(error.message);}
+        finally{busy=false;event.submitter.disabled=false;}
+        return;
+      }
       if(!event.target.matches('[data-scan-form]'))return;
       event.preventDefault();
       if(!editing||busy)return;
@@ -326,26 +488,87 @@ window.WhScanningZone=(()=>{
       if(!control||busy)return;
       const action=control.dataset.scan;
       const id=control.dataset.scanId;
+      const selected=levels.find(level=>level.id===id);
       if(action==='confirm'){await answer(selection||readSelection());return;}
       if(action==='hint'){await showHint(control);return;}
       busy=true;
       try{
         switch(action){
           case 'list': await showList(); break;
+          case 'import': root.querySelector('[data-scan-import]').click(); break;
           case 'new': editing={id:null,level:newLevel()}; renderEditor(); break;
           case 'edit': case 'play': case 'preview': case 'replay':
             if(editing?.id&&hasChanges(control.form)){errorAtForm('Lưu thay đổi trước khi chơi thử.');break;}
             await open(id,action==='replay'&&teacher?'preview':action);
             break;
           case 'publish': {
-            if(hasChanges(control.form)){errorAtForm('Lưu thay đổi trước khi chuyển trạng thái.');break;}
-            const {level}=await call('scanPublish',{id,revision:editing.level.revision,published:!editing.level.published});
+            if(editing?.id&&hasChanges(control.form)){errorAtForm('Lưu thay đổi trước khi chuyển trạng thái.');break;}
+            const previous=editing?.level||selected;
+            const {level}=await call('scanPublish',{id,revision:previous.revision,published:!previous.published});
             if(!visible())return;
-            editing.level=level;
-            editing.saved=level;
-            renderEditor(level.published?'Đã publish. Học sinh có thể chơi bài này.':'Đã chuyển về Draft.');
+            const message=level.published?'Đã publish bài.':'Đã chuyển về Draft.';
+            if(editing){
+              editing.level=level;
+              editing.saved=level;
+              renderEditor(message);
+            }else await showList(message);
             break;
           }
+          case 'duplicate': {
+            const {id:newId}=await call('scanDuplicate',{id});
+            if(visible())await open(newId,'edit');
+            break;
+          }
+          case 'rename': {
+            manageDialog('Rename / folder',field('title','Tên bài',selected.title,120,'required')+
+              field('folder','Thư mục',selected.folder,120),async form=>{
+              await call('scanRename',{id,revision:selected.revision,title:form.get('title'),folder:form.get('folder')});
+              if(visible())await showList('Đã đổi tên hoặc thư mục.');
+            });
+            break;
+          }
+          case 'assign':
+            await call('scanAssign',{id,revision:selected.revision,assigned:selected.studentLibrary===false});
+            if(visible())await showList(selected.studentLibrary===false?'Đã đưa bài vào thư viện học sinh.':'Đã gỡ bài khỏi thư viện học sinh.');
+            break;
+          case 'protect':
+            await call('scanProtect',{id,revision:selected.revision,protected:!selected.adminOwned});
+            if(visible())await showList('Đã cập nhật trạng thái bảo vệ.');
+            break;
+          case 'delete':
+            await call('scanDelete',{id,revision:selected.revision});
+            if(visible())await showList('Đã xóa bài.');
+            break;
+          case 'share': renderLink(studentUrl(id)); break;
+          case 'invite':
+            manageDialog('Personal link',field('email','Email tài khoản học sinh','',254,'type="email" required'),async form=>{
+              const {invite}=await call('scanInvite',{id,email:form.get('email')});
+              if(visible())renderLink(studentUrl(id,invite),'Personal link');
+            });
+            break;
+          case 'qr': {
+            const url=studentUrl(id);
+            const dialog=renderLink(url,'QR code');
+            const target=document.createElement('div');
+            target.className='scan-qr';
+            dialog.querySelector('label').before(target);
+            try{
+              await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');
+              if(dialog.isConnected)new window.QRCode(target,{text:url,width:210,height:210});
+            }catch{target.textContent='Không tải được mã QR. Bạn vẫn có thể sao chép link bên dưới.';}
+            break;
+          }
+          case 'createRoom': {
+            const room=await call('scanRoomCreate',{id});
+            if(visible())location.assign(raceUrl(room.id,true));
+            break;
+          }
+          case 'roomShare': await copy(raceUrl(roomId,false)); break;
+          case 'roomStart': case 'roomEnd':
+            await roomRequest(action==='roomStart'?'scanRoomStart':'scanRoomEnd');
+            renderBoard(await roomRequest('scanRoomBoard'));
+            break;
+          case 'rank': await showRank(); break;
           case 'add': case 'remove': case 'up': case 'down': {
             const values=editorValues(control.form);
             const items=values.targets;
@@ -365,7 +588,7 @@ window.WhScanningZone=(()=>{
       finally{busy=false;}
     },{signal});
 
-    void (levelId?open(levelId):showList()).catch(error=>{if(visible())errorAtForm(error.message);});
+    void (roomId?setupRoom():levelId?open(levelId):showList()).catch(error=>{if(visible())errorAtForm(error.message);});
   }
 
   return {mount,unmount:()=>dispose()};

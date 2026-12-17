@@ -84,7 +84,7 @@ window.WhRoleUI = (() => {
   function icon(path) {
     return `<svg width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="vertical-align:-.2em;margin-inline-end:.35em">${path}</svg>`;
   }
-  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '', scanningAvailable = false }) {
+  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
     const pages=[
       ['exams','studentlibrary',libraryIcons.exams,'Exam Library'],
       ['scanning','studentscanning',libraryIcons.scan,'Scanning Zone'],
@@ -97,7 +97,7 @@ window.WhRoleUI = (() => {
     const content={knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>'};
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div>
-        <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}" ${key==='scanning'&&!scanningAvailable?'hidden':''}>${iconHtml}${label}</button>`).join('')}</div>
+        <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
         <div class="asidefoot">Signed in as Student<br>${email || 'Student'}<br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
         </div>
