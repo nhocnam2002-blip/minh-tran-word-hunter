@@ -78,24 +78,26 @@ window.WhRoleUI = (() => {
     history: icon('<path d="M3 3v5h5M3.8 8A9 9 0 1 1 3 14M12 7v5l3 2"/>'),
     progress: icon('<path d="M12 22a7 7 0 0 0 7-7c0-5-4-7-6-12-1 4-5 6-5 10-1-1-1-2-1-3-1 1-2 3-2 5a7 7 0 0 0 7 7zM12 22a3 3 0 0 0 3-3c0-2-2-3-3-5-1 2-3 3-3 5a3 3 0 0 0 3 3z"/>'),
     feedback: icon('<path d="M21 5H3v13h4v4l5-4h9zM8 10h8m-8 4h5"/>'),
+    scan: icon('<path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4m4-8h10M7 12h10M7 16h7"/>'),
     play: icon('<path d="m8 5 12 7-12 7z" fill="currentColor" stroke="none"/>')
   };
   function icon(path) {
     return `<svg width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="vertical-align:-.2em;margin-inline-end:.35em">${path}</svg>`;
   }
-  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
+  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '', scanningAvailable = false }) {
     const pages=[
       ['exams','studentlibrary',libraryIcons.exams,'Exam Library'],
+      ['scanning','studentscanning',libraryIcons.scan,'Scanning Zone'],
       ['knowledge','studentknowledge',libraryIcons.knowledge,'Knowledge Library'],
       ['starred','studentstars','★ ','Starred Questions'],
       ['history','studenthistory',libraryIcons.history,'History'],
       ['milestones','studentmilestones',libraryIcons.progress,'Streak & Achievements'],
       ['feedback','studentfeedback',libraryIcons.feedback,'Feedback'],
     ];
-    const content={knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml};
+    const content={knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>'};
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small>WORD<br>HUNTER.</div>
-        <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
+        <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}" ${key==='scanning'&&!scanningAvailable?'hidden':''}>${iconHtml}${label}</button>`).join('')}</div>
         <div class="asidefoot">Signed in as Student<br>${email || 'Student'}<br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
         </div>

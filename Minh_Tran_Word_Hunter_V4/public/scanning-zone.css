@@ -1,0 +1,43 @@
+.scan-intro,.scan-play-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.scan-intro h2,.scan-play-head h2{margin:4px 0}
+.scan-intro p,.scan-play-head p{margin:0}
+.scan-level-card{display:flex;align-items:flex-start;flex-direction:column;gap:6px;min-width:0}
+.scan-level-card h3,.scan-level-card p{margin:0}
+.scan-level-card .row{margin-top:auto;padding-top:8px}
+.scan-editor{max-width:940px}
+.scan-source-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.scan-editor-state{margin:0 0 12px}
+.scan-editor textarea{width:100%;resize:vertical}
+.scan-target-editor{min-width:0;margin:14px 0;padding:12px 15px;border:1px solid #cfdbf2;border-radius:12px}
+.scan-target-editor legend{font-weight:750;padding-inline:6px}
+.scan-editor-tools{align-items:flex-end}
+.scan-editor-tools .field{width:136px;margin:0}
+[data-scan-error]:not(:empty){color:#a03238;margin-block:12px}
+.scan-play-grid{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,2fr);gap:16px;align-items:start}
+.scan-clue-panel{position:sticky;top:14px;padding:16px;max-height:calc(100vh - 28px);overflow:auto}
+.scan-clue,.scan-finished{padding:14px;border-radius:12px;background:var(--scan-color,#ebf5f3);color:#173250}
+.scan-clue small{font-weight:700}
+.scan-clue h3,.scan-finished h3{margin:8px 0 6px}
+.scan-clue p,.scan-finished p{margin:4px 0 10px;font-size:.9rem}
+.scan-complete-title{font-size:.92rem;margin:12px 0 4px}
+.scan-completed{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:5px}
+.scan-completed li{font-size:.78rem;padding:5px 8px;border-radius:8px;background:var(--scan-color);color:#173250;overflow-wrap:anywhere}
+.scan-completed li span{font-weight:800}
+.scan-reading{padding:clamp(16px,3vw,32px)}
+.scan-reading h3{margin:0 0 12px}
+.scan-passage{--selection-color:var(--scan-color,#dbeafe);white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(1rem,1.45vw,1.15rem);line-height:1.85;user-select:text;-webkit-user-select:text}
+.scan-passage::selection,.scan-passage *::selection{background:var(--selection-color,var(--scan-color,#dbeafe));color:#10293f}
+.scan-passage mark{background:var(--scan-color);color:inherit;text-decoration:underline;text-decoration-color:#354c69aa;text-underline-offset:.14em}
+.scan-color-0{--scan-color:#ffe58c}.scan-color-1{--scan-color:#a3eddf}.scan-color-2{--scan-color:#d9c3ff}.scan-color-3{--scan-color:#ffc5a1}
+.scan-color-4{--scan-color:#a7d5ff}.scan-color-5{--scan-color:#fbbadd}.scan-color-6{--scan-color:#c8eb9a}.scan-color-7{--scan-color:#ffb7b4}
+.scan-color-8{--scan-color:#a9c4f5}.scan-color-9{--scan-color:#c1edd6}.scan-color-10{--scan-color:#f0d7aa}.scan-color-11{--scan-color:#fabcf5}
+.scan-retry,.scan-correct{padding:7px 0;font-weight:650}
+.scan-retry{color:#a03238}.scan-correct{color:#116554}
+[data-scan-status]:empty{display:none}
+@media(max-width:850px){
+  .scan-play-grid{grid-template-columns:minmax(0,1fr)}
+  .scan-clue-panel{z-index:2;top:0;max-height:46vh}
+  .scan-clue h3{font-size:1.02rem}
+  .scan-completed{max-height:3.6em;overflow:auto}
+}
+
