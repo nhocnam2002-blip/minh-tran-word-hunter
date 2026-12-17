@@ -128,7 +128,7 @@ window.WhScanningZone=(()=>{
           <p data-scan-error role="alert"></p>
           <div class="row">
             <button class="primary" type="submit">${level.published?'Lưu và cập nhật bài đã publish':'Lưu Draft'}</button>
-            ${level.targets.length<12?button('+ Thêm mục tiêu','add'):''}
+            ${level.targets.length<20?button('+ Thêm mục tiêu','add'):''}
             ${editing.id?button('Preview','preview','ghost',editing.id)+button(publishLabel(level),'publish','ghost',editing.id):''}
           </div>
         </form>
