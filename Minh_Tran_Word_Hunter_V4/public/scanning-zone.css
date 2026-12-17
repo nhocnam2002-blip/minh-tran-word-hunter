@@ -4,6 +4,15 @@
 .scan-level-card{display:flex;align-items:flex-start;flex-direction:column;gap:6px;min-width:0}
 .scan-level-card h3,.scan-level-card p{margin:0}
 .scan-level-card .row{margin-top:auto;padding-top:8px}
+.scan-level-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}
+.scan-level-card .scan-card-actions{gap:7px}
+.scan-folder{font-size:.85rem;color:#405676;overflow-wrap:anywhere}
+[data-scan-import][hidden]{display:none}
+.scan-qr{display:grid;place-items:center;padding:15px}
+.scan-room-shell{max-width:1260px;margin:auto;padding:clamp(14px,4vw,36px)}
+.scan-room-head{margin-bottom:16px;background:linear-gradient(130deg,#edf4ff,#f0e8ff)}
+.scan-room-head h1{margin:.25em 0}
+.scan-room-head input{margin-top:12px;max-width:740px}
 .scan-editor{max-width:940px}
 .scan-source-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
 .scan-editor-state{margin:0 0 12px}

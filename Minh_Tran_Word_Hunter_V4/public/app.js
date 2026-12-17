@@ -4688,42 +4688,28 @@ function student(){
     starredHtml:studentPage==='starred'?starredPage():'',
     historyHtml:studentPage==='history'?historyPage():'',
     milestonesHtml:studentPage==='milestones'?window.WhEngagement.progress(milestonesData,milestonesError,esc):'',
-    feedbackHtml:studentPage==='feedback'?window.WhEngagement.feedbackForm():'',
-    scanningAvailable:scanningAvailability?.user===currentUser&&scanningAvailability.available
+    feedbackHtml:studentPage==='feedback'?window.WhEngagement.feedbackForm():''
   });
   if(studentPage==='feedback')window.WhEngagement.bindFeedback($('#studentFeedbackForm'),api);
-  updateScanningLink();
-
 }
-async function loadStudentLibrary(){scanningAvailability=null;const result=await api('studentLibrary',{},true);studentGames=result.games||[];student()}
-let scanningAvailability=null, scanningRequest=null;
+async function loadStudentLibrary(){const result=await api('studentLibrary',{},true);studentGames=result.games||[];student()}
 const scanningRoute=()=>location.pathname.match(/^\/scanning-zone(?:\/([0-9a-f-]{36}))?\/?$/);
-function updateScanningLink(){
-  const user=currentUser;
-  if(!online||user?.role!=='student'||scanningAvailability?.user===user||scanningRequest?.user===user)return;
-  const request={user};
-  scanningRequest=request;
-  void api('scanAvailable',{},true).then(({available})=>{
-    if(currentUser!==user)return;
-    scanningAvailability={user,available};
-    const link=$('[data-act=studentscanning]');
-    if(link)link.hidden=!available;
-  }).catch(()=>{}).finally(()=>{if(scanningRequest===request)scanningRequest=null;});
+const scanningRoomRoute=()=>location.pathname.match(/^\/scanning-zone\/room\/([0-9a-f-]{36})\/?$/)?.[1];
+function showScanningRoom(roomId){
+  window.WhScanningZone.unmount();
+  clearProgressRefresh();
+  stop();
+  const host=new URLSearchParams(location.search).get('host')==='1';
+  app.innerHTML='<main class="scan-room-shell"><div id="scanningRoom"></div></main>';
+  window.WhScanningZone.mount($('#scanningRoom'),{api,roomId,host,copy});
 }
 function showScanningZone(levelId){
   if(!['teacher','admin','student'].includes(currentUser?.role))return;
   const isTeacher=currentUser.role!=='student';
-  history.replaceState({},'','/scanning-zone'+(levelId?'/'+levelId:''));
   if(isTeacher){page='scanning';teacher();}
   else{studentPage='scanning';student();}
   window.WhScanningZone.mount($('#scanningZone'),{
-    api,teacher:isTeacher,levelId,
-    onEmpty(){
-      studentPage='exams';
-      history.replaceState({},'','/exams');
-      authNotice='Chưa có bài Scanning Zone được xuất bản.';
-      void loadStudentLibrary().catch(error=>{authNotice=error.message;student();});
-    },
+    api,teacher:isTeacher,isAdmin:currentUser.role==='admin',levelId,copy,modal,script,
   });
 }
 let studentResultView=false;
@@ -4732,7 +4718,7 @@ function workspaceUnavailable(error){
   gameShell(`<section class="panel"><h2>Không tải được dữ liệu Word Hunter</h2><p>${esc(error.message)}</p><button id="retryWorkspace" class="primary">Thử lại</button></section>`);
   $('#retryWorkspace').onclick=()=>void init();
 }
-async function init(){if(location.protocol!=='file:'){try{const r=await api('config');online=r.online;ai=r.ai}catch{}}if(online){if(token){try{currentUser=(await api('me',{},true)).user}catch(error){if(error.status!==401){workspaceUnavailable(error);return}token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session')}}const path=location.pathname.replace(/\/$/,'')||'/';if(!currentUser&&!roomRoute()){if(path!=='/login'){sessionStorage.setItem('wh_return_to',location.pathname+location.search);history.replaceState({},'','/login'+location.search)}login();return}if(currentUser?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');authNotice='Students only have permission to access the Exam and Knowledge Libraries and take activities.'}if(currentUser?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(currentUser?.role==='student'&&path==='/starred-questions')studentPage='starred';if(currentUser?.role==='student'&&path==='/history')studentPage='history';if(currentUser?.role==='student'&&path==='/learning-progress')studentPage='milestones';if(currentUser?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
+async function init(){if(location.protocol!=='file:'){try{const r=await api('config');online=r.online;ai=r.ai}catch{}}if(online){if(token){try{currentUser=(await api('me',{},true)).user}catch(error){if(error.status!==401){workspaceUnavailable(error);return}token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session')}}const path=location.pathname.replace(/\/$/,'')||'/';if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}if(!currentUser&&!roomRoute()){if(path!=='/login'){sessionStorage.setItem('wh_return_to',location.pathname+location.search);history.replaceState({},'','/login'+location.search)}login();return}if(currentUser?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');authNotice='Students only have permission to access the Exam and Knowledge Libraries and take activities.'}if(currentUser?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(currentUser?.role==='student'&&path==='/starred-questions')studentPage='starred';if(currentUser?.role==='student'&&path==='/history')studentPage='history';if(currentUser?.role==='student'&&path==='/learning-progress')studentPage='milestones';if(currentUser?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
   try{if(!online)throw Error('Live Room cần kết nối online.');const {room}=await api('roomInfo',{id:roomRoute()},Boolean(token));roomLobby(room);}
   catch(error){gameShell(`<div class="panel"><h2>Không vào được phòng</h2><p>${esc(error.message)}</p></div>`);}
   return;
