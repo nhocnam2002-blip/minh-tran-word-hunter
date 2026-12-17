@@ -49,7 +49,7 @@ window.WhScanningZone=(()=>{
     }
 
     function newLevel(){
-      return {title:'',book:10,test:1,passage:1,pdfPage:null,text:'',targets:[newTarget()],published:false};
+      return {title:'',book:10,test:1,passage:1,pdfPage:null,text:'',targets:[newTarget()],hintLimit:5,published:false};
     }
 
     function renderEditor(message=''){
@@ -70,6 +70,10 @@ window.WhScanningZone=(()=>{
             ${field('pdfPage','Trang PDF (tùy chọn)',level.pdfPage,4,'type="number" min="1" max="1000"')}
           </div>
           ${textField('text','Nội dung đoạn đọc',level.text,25000,8)}
+          <div class="scan-hint-setting">
+            ${field('hintLimit','Lượt khoanh vùng mỗi ván',level.hintLimit??5,2,'type="number" min="0" max="12" step="1" required aria-describedby="scanHintHelp"')}
+            <p id="scanHintHelp">Nhập 0 để tắt. Mỗi mục tiêu có thể dùng một lượt.</p>
+          </div>
           <h3>Mục tiêu theo thứ tự hiển thị</h3>
           <p>Nhập gợi ý, rồi dán nguyên văn cụm từ hoặc câu đáp án từ đoạn đọc. Nếu đáp án lặp lại, nhập số lần xuất hiện cần chấp nhận.</p>
           ${level.targets.map((item,index)=>`<fieldset class="scan-target-editor" data-scan-target>
@@ -105,7 +109,8 @@ window.WhScanningZone=(()=>{
         occurrence:Number(item.querySelector('[name=occurrence]').value),
       }));
       return {title:input.get('title'),text:input.get('text'),book:Number(input.get('book')),test:Number(input.get('test')),
-        passage:Number(input.get('passage')),pdfPage:input.get('pdfPage')?Number(input.get('pdfPage')):null,targets};
+        passage:Number(input.get('passage')),pdfPage:input.get('pdfPage')?Number(input.get('pdfPage')):null,
+        hintLimit:Number(input.get('hintLimit')),targets};
     }
 
     function hasChanges(form){
@@ -122,14 +127,21 @@ window.WhScanningZone=(()=>{
       show(`<section class="panel">${notice(message)}${button('← Danh sách','list')}</section>`);
     }
 
-    function readingMarkup(level,completed){
-      let end=0;
-      let html='';
-      for(const item of [...completed].sort((a,b)=>a.start-b.start)){
-        html+=escape(level.text.slice(end,item.start))+`<mark class="scan-color-${item.index}">${escape(level.text.slice(item.start,item.end))}</mark>`;
-        end=item.end;
+    function readingMarkup(level,completed,hint){
+      const sorted=[...completed].sort((a,b)=>a.start-b.start);
+      function renderRange(start,end){
+        let position=start,html='';
+        for(const item of sorted){
+          const from=Math.max(start,item.start),to=Math.min(end,item.end);
+          if(from>=to)continue;
+          html+=escape(level.text.slice(position,from))+`<mark class="scan-color-${item.index}">${escape(level.text.slice(from,to))}</mark>`;
+          position=to;
+        }
+        return html+escape(level.text.slice(position,end));
       }
-      return html+escape(level.text.slice(end));
+      return hint
+        ?renderRange(0,hint.start)+`<span class="scan-hint-region" data-scan-hint-region>${renderRange(hint.start,hint.end)}</span>`+renderRange(hint.end,level.text.length)
+        :renderRange(0,level.text.length);
     }
 
     function renderPlay(message='',tone=''){
@@ -148,12 +160,15 @@ window.WhScanningZone=(()=>{
             <div class="row"><strong>Mục ${index+1} / ${level.targets.length}</strong><small>${target.kind==='synonym'?'Synonym':'Paraphrase'}</small></div>
             <h3>${escape(target.clue)}</h3>
             <p>Bôi đen đáp án trong bài. Trên màn hình cảm ứng, bấm xác nhận sau khi chọn.</p>
-            <button type="button" class="tiny ghost" data-scan="confirm" disabled>Xác nhận vùng chọn</button>
+            <div class="row">
+              <button type="button" class="tiny ghost" data-scan="confirm" disabled>Xác nhận vùng chọn</button>
+              ${level.hintLimit?`<button type="button" class="tiny ghost scan-hint-control" data-scan="hint" ${state.hint||!state.remainingHints?'disabled':''}>${state.hint?'Đã khoanh vùng':'Khoanh vùng'} (${state.remainingHints})</button>`:''}
+            </div>
           </section>`:`<section class="scan-finished"><h3>Đã scan xong!</h3><p>Bạn đã tìm đúng ${completed.length} / ${level.targets.length} mục.</p>${button('Chơi lại','replay','ghost',state.id)}</section>`}
           <p data-scan-status role="status" class="${tone}">${escape(message)}</p>
           ${completed.length?`<h3 class="scan-complete-title">Đã scan xong</h3><ol class="scan-completed">${completed.map(({index})=>`<li class="scan-color-${index}"><span aria-hidden="true">✓</span> ${escape(level.targets[index].clue)}</li>`).join('')}</ol>`:''}
         </div>
-        <article class="panel scan-reading"><h3>Bài đọc</h3><div class="scan-passage scan-color-${index}" tabindex="0" data-scan-passage>${readingMarkup(level,completed)}</div></article>
+        <article class="panel scan-reading"><h3>Bài đọc</h3><div class="scan-passage scan-color-${index}" tabindex="0" data-scan-passage>${readingMarkup(level,completed,state.hint)}</div></article>
       </div>`);
     }
 
@@ -162,13 +177,13 @@ window.WhScanningZone=(()=>{
       editing=null;
       changePath(id);
       show(notice('Đang tải bài luyện…'));
-      const {level,cursor}=await call('scanOpen',{id});
+      const {level,cursor,previewHints}=await call('scanOpen',{id});
       if(!visible())return;
       if(teacher&&mode!=='preview'){
         editing={id,level,saved:level};
         renderEditor();
       }else{
-        playing={id,level,cursor,preview:teacher,completed:[]};
+        playing={id,level,cursor,preview:teacher,completed:[],previewHints,remainingHints:level.hintLimit,hint:null};
         renderPlay();
       }
     }
@@ -221,6 +236,7 @@ window.WhScanningZone=(()=>{
         }
         state.completed.push({start:response.start,end:response.end,index:response.index});
         state.cursor=response.cursor;
+        state.hint=null;
         const restoreFocus=document.activeElement===confirm;
         renderPlay('Đúng rồi! Vùng vừa tìm được đã lưu màu.','scan-correct');
         if(restoreFocus)root.querySelector('[data-scan-passage]').focus({preventScroll:true});
@@ -234,6 +250,30 @@ window.WhScanningZone=(()=>{
           playAgain.dataset.scan='list';playAgain.textContent='Về danh sách';
           status.after(playAgain);
         }else confirm.disabled=!selection;
+      }finally{busy=false;}
+    }
+
+    async function showHint(control){
+      const state=playing;
+      if(!state||state.hint||!state.remainingHints)return;
+      busy=true;
+      control.disabled=true;
+      const status=root.querySelector('[data-scan-status]');
+      try{
+        const response=state.preview
+          ? {range:state.previewHints[state.completed.length],remaining:state.remainingHints-1}
+          : await call('scanHint',{id:state.id,cursor:state.cursor});
+        if(!visible()||state!==playing)return;
+        state.hint=response.range;
+        state.remainingHints=response.remaining;
+        window.getSelection()?.removeAllRanges();
+        renderPlay('Tìm đáp án trong đoạn đang được khoanh.','scan-hint-status');
+        root.querySelector('[data-scan-hint-region]').scrollIntoView({block:'center'});
+      }catch(error){
+        if(!visible())return;
+        status.className='scan-retry';
+        status.textContent=error.message;
+        control.disabled=false;
       }finally{busy=false;}
     }
 
@@ -287,6 +327,7 @@ window.WhScanningZone=(()=>{
       const action=control.dataset.scan;
       const id=control.dataset.scanId;
       if(action==='confirm'){await answer(selection||readSelection());return;}
+      if(action==='hint'){await showHint(control);return;}
       busy=true;
       try{
         switch(action){
