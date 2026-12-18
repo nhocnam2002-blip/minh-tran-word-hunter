@@ -64,13 +64,13 @@ function importAI(){syncForm();if(!text.trim())return notify('Paste a reading pa
 function csv(rows,name){const text=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function downloadJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='word-hunter-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function teacher(){
-  window.WhScanningZone.unmount();
+  window.WhScanningZone.unmount();window.WhReading?.unmount();
   if(currentUser&&!['teacher','admin'].includes(currentUser.role)){authNotice='Students can only access the Exam and Knowledge Libraries and take activities.';student();return}
   clearProgressRefresh();stop();preview=false;playing=null;
   const isAdmin=currentUser?.role==='admin';
-  const nav=[...(isAdmin?[['admin','▦  Admin dashboard'],['feedback',window.WhRoleUI.libraryIcons.feedback+'Student Feedback']]:[]),['studio','✦  Teacher Studio'],['bank','▤  Knowledge Bank'],['library','▦  Game Library'],...(online?[['scanning',window.WhRoleUI.libraryIcons.scan+'Scanning Zone']]:[]),['knowledge',window.WhRoleUI.libraryIcons.knowledge+'Knowledge Library'],['analytics','◫  Analytics'],...(online?[['progress','☷  Student progress']]:[])];
-  const titles={scanning:'Scanning Zone',admin:'Admin dashboard',feedback:'Student Feedback',studio:'Create a new hunt',bank:'Knowledge Bank',library:'Game Library',knowledge:'Knowledge Library',analytics:'Student analytics',progress:'Student progress'};
-  app.innerHTML=`<div class="layout"><aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div><div class="nav">${nav.map(([id,n])=>`<button data-act="nav" data-id="${id}" class="${page===id?'active':''}">${n}</button>`).join('')}</div><div class="asidefoot">${online?'● Cloud workspace':'● Local demo workspace'}<br>${ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">${isAdmin?'Admin workspace':'Teacher workspace'} <span class="tag">${isAdmin?'Admin':'Teacher'}</span></div><h1>${titles[page]||titles.studio}</h1></div>${['knowledge','admin','feedback','scanning'].includes(page)?'':'<button class="ghost" data-act="demo">▶ Play demo</button>'}</div>${!online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Cloudflare Pages configuration.</div>':''}<div id="content">${page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='scanning'?'<div id="scanningZone"></div>':page==='knowledge'?knowledgePage():page==='admin'?adminDashboard():page==='feedback'?window.WhEngagement.inbox(feedbackInbox,esc):page==='progress'?onlineProgressPage():analytics()}</div></main></div>`;
+  const nav=[...(isAdmin?[['admin','▦  Admin dashboard'],['feedback',window.WhRoleUI.libraryIcons.feedback+'Student Feedback']]:[]),['studio','✦  Teacher Studio'],['bank','▤  Knowledge Bank'],['library','▦  Game Library'],...(online?[['scanning',window.WhRoleUI.libraryIcons.scan+'Scanning Zone'],['readingStudio',window.WhRoleUI.libraryIcons.knowledge+'Reading Studio'],['readingEscape',window.WhRoleUI.libraryIcons.play+'Reading Escape Room']]:[]),['knowledge',window.WhRoleUI.libraryIcons.knowledge+'Knowledge Library'],['analytics','◫  Analytics'],...(online?[['progress','☷  Student progress']]:[])];
+  const titles={scanning:'Scanning Zone',readingStudio:'Reading Studio',readingEscape:'Reading Escape Room',admin:'Admin dashboard',feedback:'Student Feedback',studio:'Create a new hunt',bank:'Knowledge Bank',library:'Game Library',knowledge:'Knowledge Library',analytics:'Student analytics',progress:'Student progress'};
+  app.innerHTML=`<div class="layout"><aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div><div class="nav">${nav.map(([id,n])=>`<button data-act="nav" data-id="${id}" class="${page===id?'active':''}">${n}</button>`).join('')}</div><div class="asidefoot">${online?'● Cloud workspace':'● Local demo workspace'}<br>${ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">${isAdmin?'Admin workspace':'Teacher workspace'} <span class="tag">${isAdmin?'Admin':'Teacher'}</span></div><h1>${titles[page]||titles.studio}</h1></div>${['knowledge','admin','feedback','scanning','readingStudio','readingEscape'].includes(page)?'':'<button class="ghost" data-act="demo">▶ Play demo</button>'}</div>${!online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Cloudflare Pages configuration.</div>':''}<div id="content">${page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='scanning'?'<div id="scanningZone"></div>':['readingStudio','readingEscape'].includes(page)?'<div id="readingApp"></div>':page==='knowledge'?knowledgePage():page==='admin'?adminDashboard():page==='feedback'?window.WhEngagement.inbox(feedbackInbox,esc):page==='progress'?onlineProgressPage():analytics()}</div></main></div>`;
 }
 
 function knowledgePage(){return window.WhKnowledgeLibrary.render()}
@@ -4446,7 +4446,7 @@ function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.f
 async function copy(t){try{await navigator.clipboard.writeText(t);notify('Link copied.')}catch{prompt('Copy this link:',t)}}
 app.addEventListener('input',e=>{if(e.target.id==='searchGames'){search=e.target.value;const pos=e.target.selectionStart;$('#content').innerHTML=library();$('#searchGames').focus();$('#searchGames').setSelectionRange(pos,pos)}else syncForm()});
 app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!==undefined){draft[+el.dataset.include].include=el.checked;teacher()}if(el.dataset.form==='difficulty'){form.difficulty=el.value;form.distractors=el.value==='Easy'?3:el.value==='Medium'?5:7;teacher()}if(el.id==='bankFiles'||el.id==='customFile'){const fs=[...el.files];for(const f of fs){try{notify('Extracting '+f.name);const t=await extractFile(f);if(el.id==='bankFiles')addSource(f.name,t,$('#sourceTopic')?.value,$('#sourceLevel')?.value);else{text=t;title=f.name}}catch(err){notify(f.name+': '+err.message)}}teacher()} });
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Exam and Knowledge Libraries and take activities.';student();break}if(id==='scanning'){
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Exam and Knowledge Libraries and take activities.';student();break}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');break;}if(id==='scanning'){
   showScanningZone();
   break;
 }if(id==='feedback'){
@@ -4466,7 +4466,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     store('libraryCategory',id);
     teacher();
   }
-  break;case'studentscanning':{
+  break;case'studentreadingstudio':case'studentreadingescape':{showReading(a==='studentreadingstudio'?'studio':'escape');break;}case'studentscanning':{
   if(currentUser?.role==='student')showScanningZone();
   break;
 }case'studentmilestones':{
@@ -4620,7 +4620,7 @@ case'confirmreveal':{
   break;
 }case'hidepodium':$('#roomPodium').hidden=true;$('[data-act=revealroom]').focus();break;
 case'copyroom':await copy(roomLink(teacherRoomId));break;
-case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'studentlibrary':studentPage='exams';history.replaceState({},'','/exams');await loadStudentLibrary();break;case'takeactivity':location.href='/exams/'+encodeURIComponent(id)+'/take';break;case'logout':{feedbackInbox={items:[],hasMore:false,loading:false,error:''};milestonesData=null;milestonesError='';historyAttempts=[];historyHasMore=false;historyError='';studentStars=[];studentStarsLoaded=false;starredExpanded.clear();try{if(token)await api('logout',{},true)}catch{}progressRequest++;onlineAttempts=[];token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');data=seed();results=[];history.replaceState({},'','/login');authNotice='';login();break}case'backteacher':if(['teacher','admin'].includes(currentUser?.role))teacher();else{authNotice='Students can only access the Exam and Knowledge Libraries and take activities.';student()}break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':{
+case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'studentlibrary':studentPage='exams';history.replaceState({},'','/exams');await loadStudentLibrary();break;case'takeactivity':location.href='/exams/'+encodeURIComponent(id)+'/take';break;case'logout':{feedbackInbox={items:[],hasMore:false,loading:false,error:''};milestonesData=null;milestonesError='';historyAttempts=[];readingHistoryAttempts=[];historyHasMore=false;historyError='';studentStars=[];studentStarsLoaded=false;starredExpanded.clear();try{if(token)await api('logout',{},true)}catch{}progressRequest++;onlineAttempts=[];token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');data=seed();results=[];history.replaceState({},'','/login');authNotice='';login();break}case'backteacher':if(['teacher','admin'].includes(currentUser?.role))teacher();else{authNotice='Students can only access the Exam and Knowledge Libraries and take activities.';student()}break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':{
    const result=lastResult,q=result?.review?.find(entry=>entry.question.id===id)?.question;
    if(!q)break;
    if(currentUser?.role==='student'&&result.userId){
@@ -4644,8 +4644,8 @@ case'sharegame':if(!g.published){g.published=true;await save();teacher()}await s
 }case'resultreview':{const r=results[+id];modal({title:esc(r.name+' · '+r.title),body:questionActivity(r.review)});break}case'remake':{const r=results[+id];draft=r.review.filter(x=>x.wrong.length||!x.solved).map(x=>clone(x.question));editing=null;form={...defaults,title:r.name+' – Mistake review'};page='studio';teacher();break}}}catch(err){notify(err.message)}});
 let starView=false;
 const inviteCode=()=>new URLSearchParams(location.search).get('invite');
-function login(){window.WhScanningZone.unmount();window.WhRoleUI.login({app,cat,api,notify,notice:esc(authNotice),onAuthenticated:async result=>{token=result.token;currentUser=result.user;authNotice='';const destination=sessionStorage.getItem('wh_return_to');if(destination){history.replaceState({},'',destination);sessionStorage.removeItem('wh_return_to')}await init()}})}
-let historyAttempts=[],historyHasMore=false,historyError='',historyLoading=false;
+function login(){window.WhScanningZone.unmount();window.WhReading?.unmount();window.WhRoleUI.login({app,cat,api,notify,notice:esc(authNotice),onAuthenticated:async result=>{token=result.token;currentUser=result.user;authNotice='';const destination=sessionStorage.getItem('wh_return_to');if(destination){history.replaceState({},'',destination);sessionStorage.removeItem('wh_return_to')}await init()}})}
+let historyAttempts=[],readingHistoryAttempts=[],historyHasMore=false,historyError='',historyLoading=false;
 let milestonesData=null,milestonesError='';
 async function showStudentMilestones(){
   const user=currentUser;
@@ -4662,12 +4662,14 @@ async function showStudentHistory(append=false){
   if(historyLoading)return;
   const user=currentUser;
   historyLoading=true;historyError='';
-  if(!append){historyAttempts=[];historyHasMore=false;}
+  if(!append){historyAttempts=[];readingHistoryAttempts=[];historyHasMore=false;}
   student();
   try{
-    const result=await api('studentHistory',{offset:historyAttempts.length},true);
+    const [result,readingResult]=await Promise.all([api('studentHistory',{offset:historyAttempts.length},true),
+      append?Promise.resolve(null):api('readingHistory',{},true).catch(()=>null)]);
     if(currentUser!==user)return;
     historyAttempts=[...historyAttempts,...result.attempts];
+    if(readingResult)readingHistoryAttempts=readingResult.attempts||[];
     historyHasMore=result.hasMore;
   }catch(error){if(currentUser===user)historyError=error.message;}
   finally{historyLoading=false;if(currentUser===user&&studentPage==='history')student();}
@@ -4681,14 +4683,18 @@ function historyPage(){
     <td>${esc(item.solved??'—')} / ${esc(item.total??'—')}</td>
     <td><a href="/exams/${encodeURIComponent(item.gameId)}/result?attempt=${encodeURIComponent(item.id)}">View Results</a></td>
   </tr>`).join('');
-  return `<section class="panel"><div class="sectionhead"><h2>Lượt đã làm</h2><button class="tiny ghost" data-act="studenthistory" ${historyLoading?'disabled':''}>Làm mới</button></div>
+  return `<section class="panel"><div class="sectionhead"><h2>Lượt đã làm · Word Hunter</h2><button class="tiny ghost" data-act="studenthistory" ${historyLoading?'disabled':''}>Làm mới</button></div>
     ${rows?`<div class="tablewrap"><table><thead><tr><th>Bài</th><th>Ngày làm</th><th>Điểm</th><th>Chính xác</th><th>Đã giải</th><th>Kết quả</th></tr></thead><tbody>${rows}</tbody></table></div>`:historyLoading?'':'<p>Chưa có lượt làm bài đã lưu.</p>'}
     ${historyError?`<p role="alert">${esc(historyError)}</p>`:''}${historyLoading?'<p role="status">Đang tải…</p>':''}
     ${historyHasMore?`<button class="ghost" data-act="morehistory" ${historyLoading?'disabled':''}>Xem thêm</button>`:''}
-  </section>`;
+  </section><section class="panel"><div class="sectionhead"><h2>Reading History</h2></div>
+    <div class="tablewrap"><table><thead><tr><th>Test</th><th>Mode</th><th>Date</th><th>Result</th><th></th></tr></thead><tbody>${readingHistoryAttempts.map(item=>`<tr>
+      <td>${esc(item.title)}</td><td>${item.mode==='studio'?'Reading Studio':'Escape Room'}</td><td>${esc(new Date(item.createdAt).toLocaleString('vi-VN'))}</td>
+      <td>${item.submittedAt?esc(item.score+'/'+item.count):'In progress'}</td><td><a href="/${item.mode==='studio'?'reading-studio':'reading-escape-room'}/attempt/${encodeURIComponent(item.id)}">${item.submittedAt?'View Results':'Continue'}</a></td>
+    </tr>`).join('')||'<tr><td colspan="5">No Reading attempts yet.</td></tr>'}</tbody></table></div></section>`;
 }
 function student(){
-  window.WhScanningZone.unmount();
+  window.WhScanningZone.unmount();window.WhReading?.unmount();
   clearProgressRefresh();
   stop();
   preview=false;
@@ -4712,10 +4718,11 @@ function student(){
   if(studentPage==='feedback')window.WhEngagement.bindFeedback($('#studentFeedbackForm'),api);
 }
 async function loadStudentLibrary(){const result=await api('studentLibrary',{},true);studentGames=result.games||[];student()}
+const readingRoute=()=>location.pathname.match(/^\/(reading-studio|reading-escape-room)(?:\/(room|attempt)\/([a-zA-Z0-9_-]{1,100}))?\/?$/);
 const scanningRoute=()=>location.pathname.match(/^\/scanning-zone(?:\/([0-9a-f-]{36}))?\/?$/);
 const scanningRoomRoute=()=>location.pathname.match(/^\/scanning-zone\/room\/([0-9a-f-]{36})\/?$/)?.[1];
 function showScanningRoom(roomId){
-  window.WhScanningZone.unmount();
+  window.WhScanningZone.unmount();window.WhReading?.unmount();
   clearProgressRefresh();
   stop();
   const host=new URLSearchParams(location.search).get('host')==='1';
@@ -4731,13 +4738,22 @@ function showScanningZone(levelId){
     api,teacher:isTeacher,isAdmin:currentUser.role==='admin',levelId,copy,modal,script,
   });
 }
+function showReading(mode,options={}){
+  const role=currentUser?.role, teacherAccess=role==='teacher'||role==='admin';
+  window.WhScanningZone.unmount();window.WhReading?.unmount();
+  clearProgressRefresh();stop();
+  if(teacherAccess){page=mode==='studio'?'readingStudio':'readingEscape';teacher();}
+  else if(role==='student'){studentPage=mode==='studio'?'readingStudio':'readingEscape';student();}
+  else{app.innerHTML='<main class="scan-room-shell"><header class="scan-room-brand"><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></header><div id="readingApp"></div></main>';}
+  window.WhReading.mount($('#readingApp'),{api,user:currentUser,mode,copy,...options});
+}
 let studentResultView=false;
 async function loadCloud(){const r=await api('load',{},true);data=r.data||seed();const imported=mergeHandbook(data,r.handbook);const catalogAdded=mergeKnowledgeCatalog(data,r.knowledgeCatalog);if(!r.data||imported||catalogAdded)void save().catch(()=>{});}
 function workspaceUnavailable(error){
   gameShell(`<section class="panel"><h2>Không tải được dữ liệu Reasy</h2><p>${esc(error.message)}</p><button id="retryWorkspace" class="primary">Thử lại</button></section>`);
   $('#retryWorkspace').onclick=()=>void init();
 }
-async function init(){if(location.protocol!=='file:'){try{const r=await api('config');online=r.online;ai=r.ai}catch{}}if(online){if(token){try{currentUser=(await api('me',{},true)).user}catch(error){if(error.status!==401){workspaceUnavailable(error);return}token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session')}}const path=location.pathname.replace(/\/$/,'')||'/';if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}if(!currentUser&&!roomRoute()){if(path!=='/login'){sessionStorage.setItem('wh_return_to',location.pathname+location.search);history.replaceState({},'','/login'+location.search)}login();return}if(currentUser?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');authNotice='Students only have permission to access the Exam and Knowledge Libraries and take activities.'}if(currentUser?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(currentUser?.role==='student'&&path==='/starred-questions')studentPage='starred';if(currentUser?.role==='student'&&path==='/history')studentPage='history';if(currentUser?.role==='student'&&path==='/learning-progress')studentPage='milestones';if(currentUser?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
+async function init(){if(location.protocol!=='file:'){try{const r=await api('config');online=r.online;ai=r.ai}catch{}}if(online){if(token){try{currentUser=(await api('me',{},true)).user}catch(error){if(error.status!==401){workspaceUnavailable(error);return}token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session')}}const path=location.pathname.replace(/\/$/,'')||'/';if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}const readingPath=readingRoute();if(readingPath&&(currentUser||readingPath[1]==='reading-escape-room'&&readingPath[2]==='room'&&new URLSearchParams(location.search).get('host')!=='1')){if(currentUser&&currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}} const query=new URLSearchParams(location.search);showReading(readingPath[1]==='reading-studio'?'studio':'escape',{roomId:readingPath[2]==='room'?readingPath[3]:undefined,attemptId:readingPath[2]==='attempt'?readingPath[3]:undefined,host:query.get('host')==='1',historyView:query.get('view')==='history'});return}if(!currentUser&&!roomRoute()){if(path!=='/login'){sessionStorage.setItem('wh_return_to',location.pathname+location.search);history.replaceState({},'','/login'+location.search)}login();return}if(currentUser?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');authNotice='Students only have permission to access the Exam and Knowledge Libraries and take activities.'}if(currentUser?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(currentUser?.role==='student'&&path==='/starred-questions')studentPage='starred';if(currentUser?.role==='student'&&path==='/history')studentPage='history';if(currentUser?.role==='student'&&path==='/learning-progress')studentPage='milestones';if(currentUser?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
   try{if(!online)throw Error('Live Room cần kết nối online.');const {room}=await api('roomInfo',{id:roomRoute()},Boolean(token));roomLobby(room);}
   catch(error){gameShell(`<div class="panel"><h2>Không vào được phòng</h2><p>${esc(error.message)}</p></div>`);}
   return;
