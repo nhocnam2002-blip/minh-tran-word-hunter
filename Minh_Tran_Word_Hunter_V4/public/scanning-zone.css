@@ -9,7 +9,9 @@
 .scan-folder{font-size:.85rem;color:#405676;overflow-wrap:anywhere}
 [data-scan-import][hidden]{display:none}
 .scan-qr{display:grid;place-items:center;padding:15px}
-.scan-search{max-width:680px;margin-bottom:15px}
+.scan-filters{display:grid;grid-template-columns:minmax(150px,250px) minmax(0,1fr);gap:12px;max-width:960px;margin-bottom:15px}
+.scan-filters .field{margin:0}
+@media(max-width:600px){.scan-filters{grid-template-columns:1fr}}
 .scan-level-card[hidden],[data-scan-no-match][hidden],[data-scan-time-field][hidden],.exam-card[hidden],[data-exam-no-match][hidden]{display:none}
 .scan-time-limit{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .scan-time-limit .field{width:min(220px,100%)}
