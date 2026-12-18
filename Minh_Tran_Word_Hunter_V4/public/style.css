@@ -294,3 +294,7 @@ reasy-music [role=status]:not([hidden]){display:block;margin-top:4px}
   .layout > aside::-webkit-scrollbar-thumb { background: #a7bdf2; border-radius: 8px; }
   .layout > aside::-webkit-scrollbar-track { background: #21478d; }
 }
+
+
+/* Blend the Reasy wordmark into the dashboard background. */
+.layout > aside .reasy-logo { mix-blend-mode: screen; filter: contrast(1.4); border-radius: 0; }
