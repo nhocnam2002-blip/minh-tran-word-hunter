@@ -166,7 +166,21 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
     const requireTeacher=()=>{if(!teacher)fail('Teacher access required.',403);};
     if(action==='readingList'){
       if(!user)fail('Sign in to access the Reading library.',401);
-      return {tests:[titleInfo(sample),...await libraryMetadata(teacher)]};
+      const tests=[titleInfo(sample),...await libraryMetadata(teacher)];
+      if(teacher)return {tests};
+      const modesByTest=new Map();
+      const fields='testId:data->>testId,mode:data->>mode,submittedAt:data->submittedAt,index:data->index,count:data->count';
+      for(let offset=0;;offset+=200){
+        const rows=await db('wh_workspace','id=like.reading-attempt-*&data->>userId=eq.'+encodeURIComponent(subject(user))+'&select='+fields+'&order=id&limit=200&offset='+offset);
+        for(const row of rows){
+          const completed=row.mode==='studio'?row.submittedAt>0:row.mode==='escape'&&row.count>0&&row.index>=row.count;
+          if(!completed)continue;
+          if(!modesByTest.has(row.testId))modesByTest.set(row.testId,new Set());
+          modesByTest.get(row.testId).add(row.mode);
+        }
+        if(rows.length<200)break;
+      }
+      return {tests:tests.map(test=>({...test,completedModes:[...(modesByTest.get(test.id)||[])]}))};
     }
     if(action==='readingGet'){
       const test=await requireTest(b.id,user);
