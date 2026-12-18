@@ -53,6 +53,15 @@ window.WhReading=(()=>{
     function clearTimers(){clearInterval(poll);clearInterval(clock);clearTimeout(saveTimer);}
     function route(suffix='',query=''){history.replaceState({},'',base+suffix+query);}
     function show(html){if(visible())root.innerHTML=html;}
+    function enterFullscreen(){
+      if(document.fullscreenElement===root||root.classList.contains('read-fullscreen-fallback'))return;
+      if(root.requestFullscreen)void root.requestFullscreen().catch(()=>{if(visible())root.classList.add('read-fullscreen-fallback');});
+      else root.classList.add('read-fullscreen-fallback');
+    }
+    function leaveFullscreen(){
+      root.classList.remove('read-fullscreen-fallback');
+      if(document.fullscreenElement===root)void document.exitFullscreen().catch(()=>{});
+    }
     function notice(text,tone=''){message=text;const box=root.querySelector('[data-reading-status]');if(box){box.textContent=text;box.className=tone?'notice '+tone:'read-status';}}
     const statusBox=()=>'<p class="read-status" data-reading-status role="status">'+esc(message)+'</p>';
     const backButton=()=>button('← Reading Library','library');
@@ -60,6 +69,7 @@ window.WhReading=(()=>{
     const roomLink=id=>location.origin+base+'/room/'+encodeURIComponent(id);
     function exit(){
       if(signal.aborted)return;
+      leaveFullscreen();
       voice.stop();
       if(draft&&screen==='studio')void flush().catch(()=>{});
       clearTimers();controller.abort();
@@ -67,6 +77,7 @@ window.WhReading=(()=>{
     dispose=exit;
 
     async function library(){
+      leaveFullscreen();
       voice.stop();clearTimers();screen='library';state=null;editor=null;message='';route();
       show('<section class="panel">Loading Reading Library…</section>');
       ({tests}=await call('readingList'));
@@ -498,6 +509,7 @@ window.WhReading=(()=>{
         if(form.matches('[data-reading-editor]')){
           const test=readEditor();await call('readingSave',{id:test.id||undefined,revision:test.revision,test});await library();
         }else if(form.matches('[data-reading-join]')){
+          enterFullscreen();
           state=await call('readingJoin',{roomId:room.id,name:new FormData(form).get('name')});
           if(state.guestToken){guestToken=state.guestToken;sessionStorage.setItem('reasy-reading-guest-'+room.id,JSON.stringify({id:state.attempt.id,token:guestToken}));}
           renderState();
@@ -525,7 +537,7 @@ window.WhReading=(()=>{
       try{
         if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
         else if(action==='history'){if(screen==='studio')await flush();await myHistory();}
-        else if(action==='start')await begin(id);
+        else if(action==='start'){enterFullscreen();await begin(id);}
         else if(action==='new')editorForm({title:'',passage:'',minutes:20,questions:[emptyQuestion()]});
         else if(action==='edit'){const {test}=await call('readingGet',{id});editorForm(test);}
         else if(['duplicate','publish','delete','protect'].includes(action)){
@@ -558,7 +570,7 @@ window.WhReading=(()=>{
         else if(action==='open-room')await showBoard(id);
         else if(action==='dashboard')await showBoard(room.id);
         else if(action==='copy-room')await copy(roomLink(room.id));
-        else if(action==='fullscreen'){if(document.fullscreenElement)await document.exitFullscreen();else if(root.requestFullscreen)await root.requestFullscreen();}
+        else if(action==='fullscreen'){if(document.fullscreenElement===root||root.classList.contains('read-fullscreen-fallback'))leaveFullscreen();else enterFullscreen();}
         else if(action==='room-start'||action==='room-end'){
           if(action==='room-end'&&!confirm('End this room for everyone?'))return;
           room=(await call(action==='room-start'?'readingRoomStart':'readingRoomEnd',{roomId:room.id})).room;boardRows();
@@ -569,6 +581,7 @@ window.WhReading=(()=>{
         else if(action==='voice-grant')await voice.grantStudent();
         else if(action==='remove-student'){if(confirm('Remove this student from the room?')){const result=await call('readingRemoveStudent',{roomId:room.id,attemptId:id});if(result.ok){board=board.filter(person=>person.id!==id);boardRows();}}}
         else if(action==='resume'){
+          enterFullscreen();
           const [targetMode,attempt]=id.split(':');
           if(targetMode!==mode){location.assign((targetMode==='studio'?'/reading-studio':'/reading-escape-room')+'/attempt/'+attempt);return;}
           await resume(attempt);

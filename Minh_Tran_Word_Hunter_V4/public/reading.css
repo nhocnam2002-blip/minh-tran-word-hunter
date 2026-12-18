@@ -53,6 +53,7 @@
 .read-monitor-question p{margin:5px 0}
 .read-room-head{margin-bottom:16px}
 #readingApp:fullscreen{overflow:auto;padding:24px;background:#f2f7ff}
+#readingApp.read-fullscreen-fallback{position:fixed;inset:0;z-index:1000;overflow:auto;padding:24px;background:#f2f7ff}
 #readingApp:fullscreen .read-workbench{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 #readingApp:fullscreen .read-passage-panel{max-height:calc(100dvh - 48px)}
 .read-mark-menu{position:fixed;z-index:1000;display:grid;gap:4px;min-width:155px;padding:6px;border:1px solid #c9d6e9;border-radius:10px;background:white;box-shadow:0 7px 24px #17345440}
