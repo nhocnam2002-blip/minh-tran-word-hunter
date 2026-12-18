@@ -284,3 +284,13 @@ reasy-music [role=status]:not([hidden]){display:block;margin-top:4px}
 .feedback-report time{color:#4d6280;font-size:.85rem}
 .feedback-report p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
 .feedback-full-image{display:block;max-width:100%;max-height:75vh;object-fit:contain;margin:auto}
+
+
+/* Keep dashboard navigation reachable on short screens. */
+@media (min-width: 751px) {
+  .layout > aside { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a7bdf2 #21478d; }
+  .layout > aside > * { flex-shrink: 0; }
+  .layout > aside::-webkit-scrollbar { width: 8px; }
+  .layout > aside::-webkit-scrollbar-thumb { background: #a7bdf2; border-radius: 8px; }
+  .layout > aside::-webkit-scrollbar-track { background: #21478d; }
+}
