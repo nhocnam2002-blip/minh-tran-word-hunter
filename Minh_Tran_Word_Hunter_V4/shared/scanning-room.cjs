@@ -77,12 +77,15 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       return {room:summary(next)};
     }
     if(action==='scanRoomJoin'){
+      const authorization=event.headers?.authorization||event.headers?.Authorization;
+      const user=authorization?await auth.requireUser(event,['teacher','admin','student']):null;
       const name=typeof b.name==='string'?b.name.trim().slice(0,60):'';
       if(!name)fail('Vui lòng nhập tên để vào phòng.');
       if(status(room)!=='waiting')fail('Phòng đã bắt đầu hoặc kết thúc.',409);
       await levelFor(room);
       const playerId=id();
-      const data={name,revision:id(),index:0,correct:[],wrong:0,wrongAtStep:0,score:0,seconds:0,lastCorrectAt:0};
+      const data={name,revision:id(),index:0,correct:[],wrong:0,wrongAtStep:0,score:0,seconds:0,lastCorrectAt:0,
+        ...(user?.role==='student'?{userId:user.sub,levelId:room.levelId,completed:false}:{})};
       await db('wh_workspace','','POST',{id:playerPrefix(b.room)+playerId,data},true);
       return {token:tokenFor(b.room,playerId)};
     }
@@ -133,6 +136,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
         const bonus=player.wrongAtStep?0:Math.max(0,60-Math.floor(delay/250));
         next.score+=100+bonus;
         next.index++;
+        if(next.userId&&next.index===room.count)next.completed=true;
         next.correct=[...player.correct,revealedTarget(target,player.index)];
         next.wrongAtStep=0;
         next.lastCorrectAt=now;
