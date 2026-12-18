@@ -6,9 +6,9 @@ window.WhDecision=(()=>{
   const reviewCard=review=>`<article class="panel decision-review">
     <div class="decision-source">${esc(review.source.replace(/ · PDF page \d+$/,''))}</div>
     <h3>${esc(review.question)}</h3><div class="row"><span class="tag ${review.correct?'completed-tag':'warn'}">${esc(review.answer)}</span><span class="muted">${review.correct?'✓ Correct':'Your answer: '+esc(review.chosen.join(' / '))}</span></div>
-    <hr><h3>Evidence</h3><p class="decision-evidence">${esc(review.evidence)}</p>
-    <h3>Paraphrase</h3><div class="tablewrap"><table><thead><tr><th>Question</th><th>Passage</th></tr></thead><tbody>${review.pairs.length?review.pairs.map(pair=>`<tr><td>${esc(pair[0])}</td><td>${esc(pair[1])}</td></tr>`).join(''):'<tr><td>Ý chính của câu hỏi</td><td>Đối chiếu trực tiếp với đoạn Evidence.</td></tr>'}</tbody></table></div>
-    <h3>Explanation</h3><p>${esc(review.explanation)}</p><p><strong>Distractor:</strong> ${esc(review.distractor)}</p><p><strong>Test-taking strategy:</strong> ${esc(review.strategy)}</p>
+    <hr><section class="decision-review-section decision-review-evidence"><h3>Evidence</h3><p class="decision-evidence">${esc(review.evidence)}</p></section>
+    <section class="decision-review-section decision-review-paraphrase"><h3>Paraphrase</h3><div class="tablewrap"><table><thead><tr><th>Question</th><th>Passage</th></tr></thead><tbody>${review.pairs.length?review.pairs.map(pair=>`<tr><td>${esc(pair[0])}</td><td>${esc(pair[1])}</td></tr>`).join(''):'<tr><td>Ý chính của câu hỏi</td><td>Đối chiếu trực tiếp với đoạn Evidence.</td></tr>'}</tbody></table></div></section>
+    <section class="decision-review-section decision-review-explanation"><h3>Explanation</h3><p>${esc(review.explanation)}</p></section><section class="decision-review-section decision-review-distractor"><h3>Distractor</h3><p>${esc(review.distractor)}</p></section><section class="decision-review-section decision-review-strategy"><h3>Test-taking strategy</h3><p>${esc(review.strategy)}</p></section>
   </article>`;
   let dispose=()=>{};
   function mount(root,{api,user}){
