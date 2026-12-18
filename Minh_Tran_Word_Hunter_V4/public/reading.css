@@ -53,5 +53,19 @@
 .read-monitor-question p{margin:5px 0}
 .read-room-head{margin-bottom:16px}
 #readingApp:fullscreen{overflow:auto;padding:24px;background:#f2f7ff}
+#readingApp:fullscreen .read-workbench{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+#readingApp:fullscreen .read-passage-panel{max-height:calc(100dvh - 48px)}
+.read-mark-menu{position:fixed;z-index:1000;display:grid;gap:4px;min-width:155px;padding:6px;border:1px solid #c9d6e9;border-radius:10px;background:white;box-shadow:0 7px 24px #17345440}
+.read-mark-menu button{text-align:left;color:#183454;background:#edf3ff}
+.read-live-table{font-size:1rem;min-width:900px}
+.read-live-table th{background:#edf2f0;color:#183454}
+.read-live-table td{vertical-align:middle;white-space:normal}
+.read-live-answers{display:grid;grid-template-columns:repeat(9,30px);gap:6px;margin-bottom:8px}
+.read-live-answer{display:grid;place-items:center;font-size:.88rem;font-weight:700;width:30px;height:30px;border:1px solid #bdc7c4;border-radius:7px;background:#f0f3f1;color:#36534e}
+.read-live-answer.correct{background:#d7f3e3;border-color:#79b995;color:#23623d}
+.read-live-answer.incorrect{background:#fbe0e2;border-color:#de8e95;color:#9d2635}
+.read-board-actions{display:grid;gap:8px;justify-items:start}
+.read-student-link{color:#184c7a;background:transparent;text-decoration:underline;padding:0;text-align:left}
+@media(max-width:850px){#readingApp:fullscreen .read-workbench{grid-template-columns:1fr}#readingApp:fullscreen{padding:12px}}
 @media(max-width:950px){.read-workbench{grid-template-columns:1fr}.read-passage-panel{position:static;max-height:55vh}.read-question-panel{min-width:0}}
 @media(max-width:560px){.read-question-edit,.read-question{padding:10px}.read-intro,.read-play-head{align-items:flex-start}.read-race-progress progress{width:100%}}

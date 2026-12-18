@@ -88,6 +88,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
   async function ownAttempt(body,user){
     const attempt=await get('attempt',body.attemptId);
     if(!attempt)fail('Attempt not found.',404);
+    if(attempt.removedAt)fail('Your teacher removed you from this room.',403);
     if(attempt.userId){
       if(!user||subject(user)!==attempt.userId)fail('This attempt belongs to another account.',403);
     }else if(typeof body.guestToken!=='string'||!eq(body.guestToken,tokenFor(attempt)))fail('Join this room first.',403);
@@ -256,6 +257,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
       if(!user&&(typeof b.name!=='string'||!b.name.trim()||b.name.length>50))fail('Enter a nickname.');
       const attemptId=user?sign('reading-room:'+room.id+':'+subject(user)):id();
       let attempt=await get('attempt',attemptId);
+      if(attempt?.removedAt)fail('Your teacher removed you from this room.',403);
       if(!attempt){
         if(roomStatus(room)==='finished'||room.mode==='escape'&&room.startedAt)fail('This room is closed to new players.',409);
         const test=await historical(room.testId,room.testRevision);
@@ -264,9 +266,9 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
       }
       return {...await state(attempt,room),...(!user?{guestToken:tokenFor(attempt)}:{})};
     }
-    if(['readingVoiceStart','readingVoiceHost','readingVoiceStop','readingVoiceConfig','readingVoiceAnswer'].includes(action)){
+    if(['readingVoiceStart','readingVoiceHost','readingVoiceStop','readingVoiceConfig','readingVoiceAnswer','readingVoiceRequest','readingVoicePermission'].includes(action)){
       const attempt=await get('attempt',b.attemptId);
-      if(!attempt?.roomId||attempt.mode!=='studio')fail('An active Studio attempt is required.',404);
+      if(!attempt?.roomId||attempt.mode!=='studio'||attempt.removedAt)fail('An active Studio attempt is required.',404);
       const room=await requireRoom(attempt.roomId);
       const host=hostAllowed(room,user),learner=user&&subject(user)===attempt.userId;
       if(!host&&!learner)fail('This learner is not available to you.',403);
@@ -280,12 +282,23 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
       if(action==='readingVoiceConfig')return voiceConfig();
       if(action==='readingVoiceStart'){
         if(!host||!validSdp(b.offer))fail('A teacher and valid audio offer are required.',403);
-        const next={sessionId:id(),revision:id(),offer:b.offer,answer:null,expiresAt:Date.now()+90_000};
+        const next={sessionId:id(),revision:id(),offer:b.offer,answer:null,requested:false,allowed:false,expiresAt:Date.now()+90_000};
         if(prior)await update('voice',attempt.id,prior,next);
         else if(!await insert('voice',attempt.id,next))fail('Voice session changed. Try again.',409);
         return {sessionId:next.sessionId};
       }
       if(!voice||voice.sessionId!==b.sessionId)fail('Audio session expired.',409);
+      if(action==='readingVoiceRequest'){
+        if(!learner)fail('Student access required.',403);
+        if(!voice.requested&&!voice.allowed)await update('voice',attempt.id,prior,{...voice,requested:true});
+        return {ok:true};
+      }
+      if(action==='readingVoicePermission'){
+        if(!host||typeof b.allowed!=='boolean')fail('Teacher access required.',403);
+        if(b.allowed&&!voice.requested)fail('Wait for the student to request the microphone.',409);
+        await update('voice',attempt.id,prior,{...voice,allowed:b.allowed,requested:false});
+        return {ok:true};
+      }
       if(action==='readingVoiceAnswer'){
         if(!learner||!validSdp(b.answer))fail('A learner and valid audio response are required.',403);
         if(!voice.answer)await update('voice',attempt.id,voice,{...voice,answer:b.answer});
@@ -293,9 +306,9 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
       }
       if(!host)fail('Teacher access required.',403);
       if(voice.expiresAt-Date.now()<60_000)await update('voice',attempt.id,voice,{...voice,expiresAt:Date.now()+90_000});
-      return {answer:voice.answer};
+      return {answer:voice.answer,requested:!!voice.requested,allowed:!!voice.allowed};
     }
-    if(['readingRoomStart','readingRoomEnd','readingBoard','readingMonitor','readingTeacherNote','readingTeacherMark'].includes(action)){
+    if(['readingRoomStart','readingRoomEnd','readingBoard','readingMonitor','readingTeacherNote','readingTeacherMark','readingRemoveStudent'].includes(action)){
       const room=await requireRoom(b.roomId);
       if(!hostAllowed(room,user))fail('You do not manage this room.',403);
       if(action==='readingRoomStart'||action==='readingRoomEnd'){
@@ -308,17 +321,23 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
       const test=await historical(room.testId,room.testRevision);
       if(action==='readingBoard'){
         const attempts=await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id));
-        const rows=attempts.filter(a=>a.roomId===room.id).map(a=>{
+        const rows=attempts.filter(a=>a.roomId===room.id&&!a.removedAt).map(a=>{
           const result=resultFor(test,{...a,startedAt:room.startedAt||a.startedAt});
           const meta=attemptMetadata(a);
           return {...meta,correct:room.mode==='studio'?result.score:meta.correct,
-            wrong:room.mode==='studio'?meta.answered-result.score:meta.wrong,accuracy:result.accuracy,seconds:result.seconds};
+            wrong:room.mode==='studio'?meta.answered-result.score:meta.wrong,accuracy:result.accuracy,seconds:result.seconds,
+            currentQuestion:a.currentQuestion??0,statuses:room.mode==='studio'?test.questions.map((q,i)=>a.answers[i]?correct(q,a.answers[i],test.questionGroups)?'correct':'incorrect':'unanswered'):undefined};
         });
         if(room.mode==='escape')rows.sort((a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt);
         return {room:publicRoom(room),board:rows};
       }
       const attempt=await get('attempt',b.attemptId);
-      if(!attempt||attempt.roomId!==room.id)fail('Student attempt not found.',404);
+      if(!attempt||attempt.roomId!==room.id||attempt.removedAt)fail('Student attempt not found.',404);
+      if(action==='readingRemoveStudent'){
+        if(room.mode!=='studio')fail('Studio room required.',403);
+        await update('attempt',attempt.id,attempt,{...attempt,removedAt:Date.now()});
+        return {ok:true};
+      }
       if(action==='readingMonitor')return {attempt:attemptMetadata(attempt),test:testView(test,true),answers:attempt.answers,
         statuses:test.questions.map((q,i)=>attempt.answers[i]?correct(q,attempt.answers[i],test.questionGroups)?'correct':'incorrect':'unanswered'),
         annotations:attempt.annotations||[],teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],currentQuestion:attempt.currentQuestion||0};
@@ -340,7 +359,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
       const status=attempt.submittedAt||expired||room&&roomStatus(room)==='finished'?'finished':room?roomStatus(room):'active';
       const voice=status==='active'&&room?.mode==='studio'?liveVoice(await get('voice',attempt.id)):null;
       return {status,teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],deadline:deadlineFor(attempt,room),
-        voice:voice?{sessionId:voice.sessionId,offer:voice.offer}:null};
+        voice:voice?{sessionId:voice.sessionId,offer:voice.offer,requested:!!voice.requested,allowed:!!voice.allowed}:null};
     }
     if(action==='readingRank'){
       if(!room||room.mode!=='escape')fail('No race room found.',404);
