@@ -262,7 +262,9 @@ reasy-music{display:block;margin:0 0 14px}
 .game-music-controls label{font-size:.85rem;font-weight:600}
 .game-music-controls input[type=range]{width:112px;margin:0;accent-color:#5145d7}
 .game-music-controls [data-volume]{min-width:3ch;font-variant-numeric:tabular-nums}
-.game-music-credit{display:block;margin-top:4px;color:#405676}
+.music-credits{display:inline-block;margin-right:12px;text-align:left;vertical-align:top}
+.music-credits summary{cursor:pointer;color:inherit}
+.music-credits small{display:block}
 reasy-music [role=status]:not([hidden]){display:block;margin-top:4px}
 .feedback-panel{max-width:760px}
 .feedback-fields{border:0;padding:0;margin:12px 0 0;min-width:0}
