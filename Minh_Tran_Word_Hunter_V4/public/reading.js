@@ -53,6 +53,15 @@ window.WhReading=(()=>{
     function clearTimers(){clearInterval(poll);clearInterval(clock);clearTimeout(saveTimer);}
     function route(suffix='',query=''){history.replaceState({},'',base+suffix+query);}
     function show(html){if(visible())root.innerHTML=html;}
+    function enterFullscreen(){
+      if(document.fullscreenElement===root||root.classList.contains('read-fullscreen-fallback'))return;
+      if(root.requestFullscreen)void root.requestFullscreen().catch(()=>{if(visible())root.classList.add('read-fullscreen-fallback');});
+      else root.classList.add('read-fullscreen-fallback');
+    }
+    function leaveFullscreen(){
+      root.classList.remove('read-fullscreen-fallback');
+      if(document.fullscreenElement===root)void document.exitFullscreen().catch(()=>{});
+    }
     function notice(text,tone=''){message=text;const box=root.querySelector('[data-reading-status]');if(box){box.textContent=text;box.className=tone?'notice '+tone:'read-status';}}
     const statusBox=()=>'<p class="read-status" data-reading-status role="status">'+esc(message)+'</p>';
     const backButton=()=>button('← Reading Library','library');
@@ -60,6 +69,7 @@ window.WhReading=(()=>{
     const roomLink=id=>location.origin+base+'/room/'+encodeURIComponent(id);
     function exit(){
       if(signal.aborted)return;
+      leaveFullscreen();
       voice.stop();
       if(draft&&screen==='studio')void flush().catch(()=>{});
       clearTimers();controller.abort();
@@ -67,6 +77,7 @@ window.WhReading=(()=>{
     dispose=exit;
 
     async function library(){
+      leaveFullscreen();
       voice.stop();clearTimers();screen='library';state=null;editor=null;message='';route();
       show('<section class="panel">Loading Reading Library…</section>');
       ({tests}=await call('readingList'));
@@ -168,8 +179,7 @@ window.WhReading=(()=>{
     }
     function passagePanel(test,personal=[],teacherMarks=[]){
       return `<article class="panel read-passage-panel"><div class="sectionhead"><h3>Reading passage</h3><div class="row">
-        <select data-mark-color aria-label="Highlight color"><option>yellow</option><option>blue</option><option>green</option><option>pink</option><option>red</option><option>purple</option></select>
-        ${button('Highlight','highlight')}${screen==='monitor'?button('Draw','draw')+button('Clear marks','clear-marks'):''}${button('Undo','undo-highlight')}
+        ${screen==='monitor'?button('Draw','draw')+button('Clear marks','clear-marks'):''}
       </div></div><div class="read-paper"><div class="read-passage" data-read-passage>${marksHtml(test.passage,personal,teacherMarks)}</div><svg data-reading-draw class="read-draw-layer" viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">${drawingsHtml(teacherMarks)}</svg></div></article>`;
     }
     function groupHeader(group){
@@ -296,7 +306,7 @@ window.WhReading=(()=>{
       if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return null;
       const before=range.cloneRange();before.selectNodeContents(passage);before.setEnd(range.startContainer,range.startOffset);
       const start=before.toString().length,end=start+range.toString().length;
-      return {start,end,color:root.querySelector('[data-mark-color]').value};
+      return {start,end,color:'yellow'};
     }
     function updatePassage(){
       const passage=root.querySelector('[data-read-passage]');
@@ -310,7 +320,7 @@ window.WhReading=(()=>{
       if(action==='highlight'||action==='context-highlight'||action==='context-note'){
         const selected=action==='highlight'?selectionMark():contextMark;
         if(!selected){notice('Select text in the passage first.');return;}
-        if(action==='context-note'){const value=prompt('Write a note for this selection');if(value===null||!value.trim())return;selected.note=value.trim().slice(0,1000);}
+        if(action==='context-note'){const value=prompt('Write a note for this selection');if(value===null||!value.trim())return;selected.note=value.trim().slice(0,1000);selected.color='blue';}
         items.push(selected);
       }else if(action==='clear-marks')items.length=0;
       else items.pop();
@@ -322,13 +332,22 @@ window.WhReading=(()=>{
     }
 
     function closeMarkMenu(){root.querySelector('[data-reading-mark-menu]')?.remove();contextMark=null;}
-    root.addEventListener('contextmenu',event=>{
-      if(!['studio','escape','monitor'].includes(screen)||!event.target.closest('[data-read-passage]'))return;
-      const selected=selectionMark();if(!selected)return;
-      event.preventDefault();closeMarkMenu();contextMark=selected;
+    function showMarkMenu(){
+      if(!visible()||!['studio','escape','monitor'].includes(screen)||drawing)return;
+      const selected=selectionMark();if(!selected){closeMarkMenu();return;}
+      const rect=window.getSelection().getRangeAt(0).getBoundingClientRect();
+      closeMarkMenu();contextMark=selected;
       const menu=document.createElement('div');menu.dataset.readingMarkMenu='';menu.className='read-mark-menu';
       menu.innerHTML=button('Highlight','context-highlight')+button('Note','context-note');
-      menu.style.left=Math.max(8,Math.min(event.clientX,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(event.clientY,innerHeight-110))+'px';root.append(menu);
+      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-110))+'px';root.append(menu);
+    }
+    document.addEventListener('pointerup',event=>{
+      if(event.button!==0||event.target.closest('[data-reading-mark-menu]'))return;
+      requestAnimationFrame(showMarkMenu);
+    },{signal});
+    root.addEventListener('contextmenu',event=>{
+      if(!event.target.closest('[data-read-passage]')||!selectionMark())return;
+      event.preventDefault();showMarkMenu();
     },{signal});
     document.addEventListener('pointerdown',event=>{if(!event.target.closest('[data-reading-mark-menu]'))closeMarkMenu();},{signal});
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMarkMenu();},{signal});
@@ -465,7 +484,7 @@ window.WhReading=(()=>{
       if(screen!=='monitor'||!drawing||!layer||busy)return;
       event.preventDefault();
       layer.setPointerCapture(event.pointerId);
-      stroke={type:'draw',color:root.querySelector('[data-mark-color]').value,points:[drawPoint(layer,event)]};
+      stroke={type:'draw',color:'blue',points:[drawPoint(layer,event)]};
     },{signal});
     function drawPoint(layer,event){
       const box=layer.getBoundingClientRect();
@@ -498,6 +517,7 @@ window.WhReading=(()=>{
         if(form.matches('[data-reading-editor]')){
           const test=readEditor();await call('readingSave',{id:test.id||undefined,revision:test.revision,test});await library();
         }else if(form.matches('[data-reading-join]')){
+          enterFullscreen();
           state=await call('readingJoin',{roomId:room.id,name:new FormData(form).get('name')});
           if(state.guestToken){guestToken=state.guestToken;sessionStorage.setItem('reasy-reading-guest-'+room.id,JSON.stringify({id:state.attempt.id,token:guestToken}));}
           renderState();
@@ -525,7 +545,7 @@ window.WhReading=(()=>{
       try{
         if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
         else if(action==='history'){if(screen==='studio')await flush();await myHistory();}
-        else if(action==='start')await begin(id);
+        else if(action==='start'){enterFullscreen();await begin(id);}
         else if(action==='new')editorForm({title:'',passage:'',minutes:20,questions:[emptyQuestion()]});
         else if(action==='edit'){const {test}=await call('readingGet',{id});editorForm(test);}
         else if(['duplicate','publish','delete','protect'].includes(action)){
@@ -558,7 +578,7 @@ window.WhReading=(()=>{
         else if(action==='open-room')await showBoard(id);
         else if(action==='dashboard')await showBoard(room.id);
         else if(action==='copy-room')await copy(roomLink(room.id));
-        else if(action==='fullscreen'){if(document.fullscreenElement)await document.exitFullscreen();else if(root.requestFullscreen)await root.requestFullscreen();}
+        else if(action==='fullscreen'){if(document.fullscreenElement===root||root.classList.contains('read-fullscreen-fallback'))leaveFullscreen();else enterFullscreen();}
         else if(action==='room-start'||action==='room-end'){
           if(action==='room-end'&&!confirm('End this room for everyone?'))return;
           room=(await call(action==='room-start'?'readingRoomStart':'readingRoomEnd',{roomId:room.id})).room;boardRows();
@@ -569,6 +589,7 @@ window.WhReading=(()=>{
         else if(action==='voice-grant')await voice.grantStudent();
         else if(action==='remove-student'){if(confirm('Remove this student from the room?')){const result=await call('readingRemoveStudent',{roomId:room.id,attemptId:id});if(result.ok){board=board.filter(person=>person.id!==id);boardRows();}}}
         else if(action==='resume'){
+          enterFullscreen();
           const [targetMode,attempt]=id.split(':');
           if(targetMode!==mode){location.assign((targetMode==='studio'?'/reading-studio':'/reading-escape-room')+'/attempt/'+attempt);return;}
           await resume(attempt);
