@@ -53,7 +53,7 @@ window.WhScanningZone=(()=>{
         <label class="field"><span>Bộ Cambridge IELTS</span><select data-scan-book><option value="">Tất cả bộ CAM</option>${books.map(book=>`<option value="${book}" ${selectedBook===String(book)?'selected':''}>CAM ${book}</option>`).join('')}</select></label>
         <label class="field scan-search"><span>Tìm bài Scanning Zone</span><input type="search" data-scan-search value="${escape(search)}" placeholder="Tên bài, test hoặc thư mục"></label>
       </div>
-      <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card" data-scan-book-number="${escape(level.book)}" data-scan-search-text="${escape(searchable(`${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
+      <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card" data-scan-book-number="${escape(level.book)}" data-scan-test-number="${escape(level.test)}" data-scan-passage-number="${escape(level.passage)}" data-scan-search-text="${escape(searchable(`${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
         ${teacher?`<div class="row"><span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>${level.published?`<span class="tag">${level.studentLibrary!==false?'In Student Library':'Link only'}</span>`:''}${level.adminOwned?'<span class="tag purple">Admin managed</span>':''}</div>`:''}
         <h3>${escape(level.title)}</h3><p>${escape(source(level))}</p><p>${escape(level.count)} mục tiêu</p>
         ${level.folder?`<p class="scan-folder">${escape(level.folder)}</p>`:''}
@@ -64,10 +64,14 @@ window.WhScanningZone=(()=>{
     }
 
     function filterLevels(){
-      const words=searchable(search).trim().split(/\s+/);
+      const query=searchable(search);
+      const fields=[[/\b(?:cambridge(?:\s+ielts)?|cam)\s*(\d+)\b/g,'scanBookNumber'],
+        [/\btest\s*(\d+)\b/g,'scanTestNumber'],[/\bpassage\s*(\d+)\b/g,'scanPassageNumber']];
+      const filters=fields.flatMap(([pattern,key])=>[...query.matchAll(pattern)].map(match=>[key,String(Number(match[1]))]));
+      const words=fields.reduce((text,[pattern])=>text.replace(pattern,' '),query).trim().split(/\s+/);
       let visibleCount=0;
       for(const card of root.querySelectorAll('[data-scan-search-text]')){
-        card.hidden=(selectedBook!==''&&card.dataset.scanBookNumber!==selectedBook)||!words.every(word=>card.dataset.scanSearchText.includes(word));
+        card.hidden=(selectedBook!==''&&card.dataset.scanBookNumber!==selectedBook)||filters.some(([key,value])=>card.dataset[key]!==value)||!words.every(word=>card.dataset.scanSearchText.includes(word));
         visibleCount+=Number(!card.hidden);
       }
       root.querySelector('[data-scan-no-match]').hidden=!levels.length||Boolean(visibleCount);
