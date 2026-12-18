@@ -179,8 +179,7 @@ window.WhReading=(()=>{
     }
     function passagePanel(test,personal=[],teacherMarks=[]){
       return `<article class="panel read-passage-panel"><div class="sectionhead"><h3>Reading passage</h3><div class="row">
-        <select data-mark-color aria-label="Highlight color"><option>yellow</option><option>blue</option><option>green</option><option>pink</option><option>red</option><option>purple</option></select>
-        ${button('Highlight','highlight')}${screen==='monitor'?button('Draw','draw')+button('Clear marks','clear-marks'):''}${button('Undo','undo-highlight')}
+        ${screen==='monitor'?button('Draw','draw')+button('Clear marks','clear-marks'):''}
       </div></div><div class="read-paper"><div class="read-passage" data-read-passage>${marksHtml(test.passage,personal,teacherMarks)}</div><svg data-reading-draw class="read-draw-layer" viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">${drawingsHtml(teacherMarks)}</svg></div></article>`;
     }
     function groupHeader(group){
@@ -307,7 +306,7 @@ window.WhReading=(()=>{
       if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return null;
       const before=range.cloneRange();before.selectNodeContents(passage);before.setEnd(range.startContainer,range.startOffset);
       const start=before.toString().length,end=start+range.toString().length;
-      return {start,end,color:root.querySelector('[data-mark-color]').value};
+      return {start,end,color:'yellow'};
     }
     function updatePassage(){
       const passage=root.querySelector('[data-read-passage]');
@@ -321,7 +320,7 @@ window.WhReading=(()=>{
       if(action==='highlight'||action==='context-highlight'||action==='context-note'){
         const selected=action==='highlight'?selectionMark():contextMark;
         if(!selected){notice('Select text in the passage first.');return;}
-        if(action==='context-note'){const value=prompt('Write a note for this selection');if(value===null||!value.trim())return;selected.note=value.trim().slice(0,1000);}
+        if(action==='context-note'){const value=prompt('Write a note for this selection');if(value===null||!value.trim())return;selected.note=value.trim().slice(0,1000);selected.color='blue';}
         items.push(selected);
       }else if(action==='clear-marks')items.length=0;
       else items.pop();
@@ -333,13 +332,22 @@ window.WhReading=(()=>{
     }
 
     function closeMarkMenu(){root.querySelector('[data-reading-mark-menu]')?.remove();contextMark=null;}
-    root.addEventListener('contextmenu',event=>{
-      if(!['studio','escape','monitor'].includes(screen)||!event.target.closest('[data-read-passage]'))return;
-      const selected=selectionMark();if(!selected)return;
-      event.preventDefault();closeMarkMenu();contextMark=selected;
+    function showMarkMenu(){
+      if(!visible()||!['studio','escape','monitor'].includes(screen)||drawing)return;
+      const selected=selectionMark();if(!selected){closeMarkMenu();return;}
+      const rect=window.getSelection().getRangeAt(0).getBoundingClientRect();
+      closeMarkMenu();contextMark=selected;
       const menu=document.createElement('div');menu.dataset.readingMarkMenu='';menu.className='read-mark-menu';
       menu.innerHTML=button('Highlight','context-highlight')+button('Note','context-note');
-      menu.style.left=Math.max(8,Math.min(event.clientX,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(event.clientY,innerHeight-110))+'px';root.append(menu);
+      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-110))+'px';root.append(menu);
+    }
+    document.addEventListener('pointerup',event=>{
+      if(event.button!==0||event.target.closest('[data-reading-mark-menu]'))return;
+      requestAnimationFrame(showMarkMenu);
+    },{signal});
+    root.addEventListener('contextmenu',event=>{
+      if(!event.target.closest('[data-read-passage]')||!selectionMark())return;
+      event.preventDefault();showMarkMenu();
     },{signal});
     document.addEventListener('pointerdown',event=>{if(!event.target.closest('[data-reading-mark-menu]'))closeMarkMenu();},{signal});
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMarkMenu();},{signal});
@@ -476,7 +484,7 @@ window.WhReading=(()=>{
       if(screen!=='monitor'||!drawing||!layer||busy)return;
       event.preventDefault();
       layer.setPointerCapture(event.pointerId);
-      stroke={type:'draw',color:root.querySelector('[data-mark-color]').value,points:[drawPoint(layer,event)]};
+      stroke={type:'draw',color:'blue',points:[drawPoint(layer,event)]};
     },{signal});
     function drawPoint(layer,event){
       const box=layer.getBoundingClientRect();
