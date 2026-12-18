@@ -265,6 +265,10 @@ reasy-music{display:block;margin:0 0 14px}
 .music-credits{display:inline-block;margin-right:12px;text-align:left;vertical-align:top}
 .music-credits summary{cursor:pointer;color:inherit}
 .music-credits small{display:block}
+.reasy-logo{display:block;width:min(100%,214px);height:auto;border-radius:11px;object-fit:contain}
+.gamehead .reasy-logo,.scan-room-brand .reasy-logo{width:min(42vw,160px)}
+.scan-room-brand{margin-bottom:16px}
+.login .login-logo{width:min(100%,280px);margin:0 auto 20px}
 reasy-music [role=status]:not([hidden]){display:block;margin-top:4px}
 .feedback-panel{max-width:760px}
 .feedback-fields{border:0;padding:0;margin:12px 0 0;min-width:0}

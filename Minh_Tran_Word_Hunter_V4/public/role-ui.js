@@ -3,10 +3,10 @@
 window.WhRoleUI = (() => {
   let authView = 'login';
 
-  function login({ app, cat, api, notify, onAuthenticated, notice = '' }) {
+  function login({ app, api, notify, onAuthenticated, notice = '' }) {
     const signup = authView === 'signup';
     app.innerHTML = `<main class="login">
-      <div class="panel hero" style="display:block">${cat}<div class="eyebrow">Reasy accounts</div>
+      <div class="panel hero" style="display:block"><img class="reasy-logo login-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291">
         <h1>Welcome.</h1><p>Students can join the Exam Library. Teachers have full access.</p>
       </div>
       <div class="panel">
@@ -98,7 +98,7 @@ window.WhRoleUI = (() => {
     ];
     const content={knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>'};
     app.innerHTML = `<div class="layout">
-      <aside><div class="brand"><small>Minh Tran Learning</small>Reasy</div>
+      <aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
         <div class="asidefoot">Signed in as Student<br>${email || 'Student'}<br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
