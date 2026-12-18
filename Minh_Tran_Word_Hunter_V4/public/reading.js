@@ -44,7 +44,7 @@ window.WhReading=(()=>{
   function mount(root,{api,user,mode,roomId,attemptId,historyView=false,copy,host=false}){
     dispose();
     const controller=new AbortController(),{signal}=controller;
-    let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null;
+    let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null,contextMark=null;
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
     const visible=()=>!signal.aborted&&root.isConnected;
@@ -73,7 +73,7 @@ window.WhReading=(()=>{
       if(!visible())return;
       show(`<section class="panel read-intro">
         <div><h2>${mode==='studio'?'Reading Studio':'Reading Escape Room'}</h2><p>${mode==='studio'?'Complete IELTS Reading tests and track your progress.':'Solve each question to unlock the next room.'}</p></div>
-        <div class="row">${button('My Reading history','history')}${teacher?button('Online rooms','rooms')+button('+ Create test','new','','primary')+'<label class="button ghost read-import">Import JSON<input type="file" data-reading-import accept=".json,application/json"></label>':''}</div>
+        <div class="row">${button('⛶ Fullscreen','fullscreen')}${button('My Reading history','history')}${teacher?button('Online rooms','rooms')+button('+ Create test','new','','primary')+'<label class="button ghost read-import">Import JSON<input type="file" data-reading-import accept=".json,application/json"></label>':''}</div>
       </section>
       <label class="field read-search"><span>Search shared Reading Library</span><input type="search" data-reading-search placeholder="Title or source"></label>
       <div class="read-test-grid">${tests.map(test=>{
@@ -182,7 +182,7 @@ window.WhReading=(()=>{
         ${group.image?`<img class="read-diagram" src="${esc(group.image)}" alt="Question diagram">`:''}</section>`;
     }
     function timerHead(title,detail){
-      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${backButton()}</div></div>`;
+      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
     }
     function renderState(){
       if(!visible())return;
@@ -201,7 +201,7 @@ window.WhReading=(()=>{
       const displayedGroups=new Set();
       show(`${timerHead(test.title,'IELTS Reading · '+test.questions.length+' questions')}
         <div class="read-online-note" data-reading-note ${teacherNote?'':'hidden'}><strong>Teacher note</strong><p>${esc(teacherNote)}</p></div>
-        ${state.room?'<div class="row"><button type="button" data-read="voice-play" hidden>Listen to teacher</button><span data-reading-voice-status role="status"></span></div>':''}
+        ${state.room?'<div class="row"><button type="button" data-read="voice-play" hidden>Listen to teacher</button><button type="button" data-read="voice-request" hidden>Request microphone</button><span data-reading-voice-status role="status"></span></div>':''}
         <div class="read-workbench">${passagePanel(test,draft.annotations,teacherMarks)}
           <section class="panel read-question-panel"><h3>Questions</h3><form data-studio-form>
             ${test.questions.map((q,i)=>{
@@ -269,7 +269,7 @@ window.WhReading=(()=>{
           }
           void voice.receive(state.attempt.id,result.voice);
         }
-      }catch{}
+      }catch(error){if(error.status===403){voice.stop();clearTimers();show(`<section class="panel"><h2>Room unavailable</h2><p>${esc(error.message)}</p>${backButton()}</section>`);}}
     }
     function readAnswers(form,questionCount){
       return Array.from({length:questionCount},(_,i)=>Array.from(form.querySelectorAll('[name="q'+i+'"]')).filter(input=>!['radio','checkbox'].includes(input.type)||input.checked).map(input=>input.value).join(','));
@@ -307,9 +307,10 @@ window.WhReading=(()=>{
     }
     async function mark(action){
       const items=screen==='monitor'?room.monitor.teacherMarks:screen==='studio'?draft.annotations:state.annotations;
-      if(action==='highlight'){
-        const selected=selectionMark();
+      if(action==='highlight'||action==='context-highlight'||action==='context-note'){
+        const selected=action==='highlight'?selectionMark():contextMark;
         if(!selected){notice('Select text in the passage first.');return;}
+        if(action==='context-note'){const value=prompt('Write a note for this selection');if(value===null||!value.trim())return;selected.note=value.trim().slice(0,1000);}
         items.push(selected);
       }else if(action==='clear-marks')items.length=0;
       else items.pop();
@@ -319,6 +320,18 @@ window.WhReading=(()=>{
       else if(screen==='studio')scheduleSave();
       else if(screen==='escape')await call('readingAnnotate',{...ownBody(),annotations:items});
     }
+
+    function closeMarkMenu(){root.querySelector('[data-reading-mark-menu]')?.remove();contextMark=null;}
+    root.addEventListener('contextmenu',event=>{
+      if(!['studio','escape','monitor'].includes(screen)||!event.target.closest('[data-read-passage]'))return;
+      const selected=selectionMark();if(!selected)return;
+      event.preventDefault();closeMarkMenu();contextMark=selected;
+      const menu=document.createElement('div');menu.dataset.readingMarkMenu='';menu.className='read-mark-menu';
+      menu.innerHTML=button('Highlight','context-highlight')+button('Note','context-note');
+      menu.style.left=Math.max(8,Math.min(event.clientX,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(event.clientY,innerHeight-110))+'px';root.append(menu);
+    },{signal});
+    document.addEventListener('pointerdown',event=>{if(!event.target.closest('[data-reading-mark-menu]'))closeMarkMenu();},{signal});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMarkMenu();},{signal});
 
     function renderResult(){
       voice.stop();clearTimers();screen='result';
@@ -356,7 +369,7 @@ window.WhReading=(()=>{
         <div class="row">${button('Copy link','copy-room')}${button('Fullscreen','fullscreen')}${button('Start','room-start','','primary')}${button('End room','room-end','','danger')}</div>
       </section>
       ${mode==='escape'&&room.status!=='finished'?'<reasy-music phase="'+(room.status==='waiting'?'lobby':'play')+'"></reasy-music>':''}
-      <section class="panel"><h2>${mode==='escape'?'Leaderboard':'Student progress'}</h2><div class="tablewrap"><table><thead><tr>${mode==='escape'?'<th>Rank</th>':''}<th>Student</th><th>Progress</th><th>Correct</th><th>Wrong</th><th>Time</th><th>Status</th>${mode==='studio'?'<th>Details</th>':''}</tr></thead><tbody data-reading-board></tbody></table></div>${statusBox()}</section>`);
+      <section class="panel"><h2>${mode==='escape'?'Leaderboard':'Student progress'}</h2><div class="tablewrap"><table class="read-live-table"><thead><tr>${mode==='studio'?'<th>Students</th><th>Status</th><th>Current question</th><th>Answered</th><th>Live answers</th><th>Score</th><th>Actions</th>':'<th>Rank</th><th>Student</th><th>Progress</th><th>Correct</th><th>Wrong</th><th>Time</th><th>Status</th>'}</tr></thead><tbody data-reading-board></tbody></table></div>${statusBox()}</section>`);
       boardRows();poll=setInterval(()=>void refreshBoard(),2000);
     }
     function boardRows(){
@@ -366,7 +379,7 @@ window.WhReading=(()=>{
       root.querySelector('[data-read="room-end"]').hidden=room.status==='finished';
       const music=root.querySelector('reasy-music');
       if(room.status==='finished')music?.remove();else music?.setAttribute('phase',room.status==='waiting'?'lobby':'play');
-      root.querySelector('[data-reading-board]').innerHTML=board.map((person,i)=>`<tr>${mode==='escape'?'<td>'+(i+1)+'</td>':''}<td>${esc(person.name)}</td>
+      root.querySelector('[data-reading-board]').innerHTML=board.map((person,i)=>mode==='studio'?`<tr><td>${button(esc(person.name),'monitor',person.id,'read-student-link')}</td><td><span class="tag ${person.submittedAt?'completed-tag':''}">${person.submittedAt?'Submitted':room.status==='waiting'?'Waiting':'In progress'}</span></td><td>${person.submittedAt||room.status==='waiting'?'—':Math.min(person.count,(person.currentQuestion??0)+1)}</td><td>${person.answered}/${person.count}</td><td><div class="read-live-answers">${Array.from({length:person.count},(_,index)=>{const status=person.statuses?.[index]||'unanswered';return `<span class="read-live-answer ${status}" title="Question ${index+1}: ${status}" aria-label="Question ${index+1}: ${status}">${index+1}</span>`;}).join('')}</div><small>${person.correct} correct · ${person.wrong} incorrect · ${person.count-person.answered} unanswered</small></td><td>${person.correct}/${person.count}</td><td><div class="read-board-actions">${button('View details','monitor',person.id,'ghost')}${button('Remove student','remove-student',person.id,'danger')}</div></td></tr>`:`<tr>${mode==='escape'?'<td>'+(i+1)+'</td>':''}<td>${esc(person.name)}</td>
         <td>${mode==='escape'?person.cleared:person.answered}/${person.count}</td><td>${person.correct}</td><td>${person.wrong}</td><td>${time(person.seconds)}</td>
         <td>${person.submittedAt?'Completed':room.status==='waiting'?'Waiting':'In progress'}</td>${mode==='studio'?'<td>'+button('Monitor','monitor',person.id,'tiny ghost')+'</td>':''}</tr>`).join('')||'<tr><td colspan="8">Waiting for students…</td></tr>';
     }
@@ -378,7 +391,7 @@ window.WhReading=(()=>{
     async function monitor(attemptId){
       voice.stop();clearInterval(poll);screen='monitor';selectedAttempt=attemptId;drawing=false;stroke=null;
       room.monitor=await call('readingMonitor',{roomId:room.id,attemptId});
-      show(`<section class="panel"><div class="sectionhead"><h2>Live · ${esc(room.monitor.attempt.name)}</h2>${button('← Dashboard','dashboard')}</div><div class="row">${button('Turn on microphone','voice')}<span data-reading-voice-status role="status"></span></div><form data-teacher-note>${textarea('note','Send note to student',room.monitor.teacherNote,2)}<button type="submit" class="primary">Send note</button></form>${statusBox()}</section>
+      show(`<section class="panel"><div class="sectionhead"><h2>Live · ${esc(room.monitor.attempt.name)}</h2><div class="row">${button('⛶ Fullscreen','fullscreen')}${button('← Dashboard','dashboard')}</div></div><div class="row">${button('Turn on microphone','voice')}<button type="button" data-read="voice-grant" hidden>Allow student microphone</button><span data-reading-voice-status role="status"></span></div><form data-teacher-note>${textarea('note','Send note to student',room.monitor.teacherNote,2)}<button type="submit" class="primary">Send note</button></form>${statusBox()}</section>
       <div class="read-workbench">${passagePanel(room.monitor.test,room.monitor.annotations,room.monitor.teacherMarks)}
       <section class="panel"><h3>Student answers</h3><div data-monitor-answers></div></section></div>`);
       monitorRows();poll=setInterval(()=>void refreshMonitor(),2000);
@@ -552,11 +565,14 @@ window.WhReading=(()=>{
         }else if(action==='monitor')await monitor(id);
         else if(action==='voice')await voice.toggleTeacher(selectedAttempt);
         else if(action==='voice-play')await voice.togglePlayback();
+        else if(action==='voice-request')await voice.requestStudent();
+        else if(action==='voice-grant')await voice.grantStudent();
+        else if(action==='remove-student'){if(confirm('Remove this student from the room?')){const result=await call('readingRemoveStudent',{roomId:room.id,attemptId:id});if(result.ok){board=board.filter(person=>person.id!==id);boardRows();}}}
         else if(action==='resume'){
           const [targetMode,attempt]=id.split(':');
           if(targetMode!==mode){location.assign((targetMode==='studio'?'/reading-studio':'/reading-escape-room')+'/attempt/'+attempt);return;}
           await resume(attempt);
-        }else if(action==='highlight'||action==='undo-highlight'||action==='clear-marks')await mark(action);
+        }else if(action==='highlight'||action==='undo-highlight'||action==='clear-marks'||action==='context-highlight'||action==='context-note'){await mark(action);closeMarkMenu();}
         else if(action==='draw'){
           drawing=!drawing;control.textContent=drawing?'Stop drawing':'Draw';
           root.querySelector('[data-reading-draw]').classList.toggle('drawing',drawing);
