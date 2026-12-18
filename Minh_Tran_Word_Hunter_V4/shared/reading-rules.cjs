@@ -1,0 +1,77 @@
+'use strict';
+
+const types = ['tfng','ynng','multiple-choice','multiple-answers','matching-headings','matching-information','matching-names','matching-features','matching-endings','sentence-completion','summary-completion','note-completion','table-completion','flowchart-completion','diagram-label','short-answer'];
+const legacyTypes = {tf:'tfng',yn:'ynng',mc:'multiple-choice',fill:'sentence-completion',info:'matching-information',heading:'matching-headings'};
+const fixed = {tfng:['true','false','not given'],ynng:['yes','no','not given']};
+const roman = ['i','ii','iii','iv','v','vi','vii','viii','ix','x','xi','xii','xiii','xiv','xv','xvi','xvii','xviii','xix','xx'];
+const normalize = value => String(value ?? '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ').replace(/[‘’]/g,"'");
+const string = (value,max) => String(value ?? '').trim().slice(0,max);
+const optionCode = (option,index,isRoman=false) => normalize(String(option).match(/^([A-Za-z]+|\d+)[.)\-:]\s+/)?.[1] || (isRoman?roman[index]:String.fromCharCode(97+index)));
+const optionText = (option,index,isRoman=false) => ({value:optionCode(option,index,isRoman),label:String(option).match(/^([A-Za-z]+|\d+)[.)\-:]\s+/)?String(option):optionCode(option,index,isRoman).toUpperCase()+'. '+option});
+
+function optionsFor(question,groups=[]){
+  if(fixed[question.type])return fixed[question.type].map(value=>({value,label:value.toUpperCase()}));
+  const group=groups.find(item=>item.id===question.groupId);
+  const source=question.type.startsWith('matching-')&&group?.options?.length?group.options:question.options||[];
+  return source.map((option,index)=>optionText(option,index,question.type==='matching-headings'));
+}
+
+function answerValue(question,value,groups=[]){
+  const options=optionsFor(question,groups);
+  const one=item=>{
+    const text=normalize(item);
+    return options.find(option=>option.value===text||normalize(option.label)===text||normalize(option.label.replace(/^[A-Za-z0-9]+\.\s+/,''))===text)?.value||text;
+  };
+  return question.type==='multiple-answers'?String(value??'').split(',').map(one).filter(Boolean).sort().join(','):one(value);
+}
+
+function correct(question,value,groups=[]){
+  const answer=answerValue(question,value,groups);
+  return Boolean(answer)&&(!question.limit||answer.split(/\s+/).length<=question.limit)&&question.answers.includes(answer);
+}
+
+function parseTest(input,fail){
+  const title=string(input?.title,150),passage=string(input?.passage,65000);
+  const minutes=Number(input?.minutes??20);
+  if(!title||!passage||!Number.isInteger(minutes)||minutes<0||minutes>180)fail('Enter a title, passage and time limit (0–180 minutes).');
+  if(!Array.isArray(input.questions)||!input.questions.length||input.questions.length>40)fail('Add between 1 and 40 questions.');
+  const questionGroups=(Array.isArray(input.questionGroups)?input.questionGroups:[]).slice(0,40).map((group,index)=>{
+    if(!group||!types.includes(group.type))fail('Invalid question group.');
+    const image=String(group.image||'');
+    if(image&&(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)||image.length>410000))fail('Invalid diagram image.');
+    return {id:string(group.id||'g'+(index+1),40),type:group.type,options:(Array.isArray(group.options)?group.options:[]).slice(0,20).map(o=>string(o,500)).filter(Boolean),content:string(group.content,12000),image,reuse:Boolean(group.reuse)};
+  });
+  if(new Set(questionGroups.map(group=>group.id)).size!==questionGroups.length||questionGroups.reduce((n,g)=>n+g.image.length,0)>800000)fail('Invalid or oversized question groups.');
+  const questions=input.questions.map((raw,index)=>{
+    if(!raw||typeof raw!=='object')fail('Invalid question '+(index+1)+'.');
+    const type=legacyTypes[raw.type]||raw.type||(/^TRUE\s*\/\s*FALSE/i.test(raw.prompt)?'tfng':'short-answer');
+    if(!types.includes(type))fail('Unsupported type at question '+(index+1)+'.');
+    const prompt=string(raw.prompt||raw.question,2000),limit=Number(raw.limit||0);
+    const groupId=string(raw.groupId,40),slot=Number(raw.slot||0);
+    const group=questionGroups.find(g=>g.id===groupId);
+    if(groupId&&(!group||group.type!==type))fail('Invalid question group at question '+(index+1)+'.');
+    const options=(Array.isArray(raw.options)?raw.options:[]).slice(0,20).map(o=>string(o,500)).filter(Boolean);
+    const question={type,prompt,limit,groupId,slot,options,room:string(raw.room,100)||'Room '+(index+1),
+      explanation:string(raw.explanation,2000),hintParagraphs:string(raw.hintParagraphs,100),hintSentence:string(raw.hintSentence,2000)};
+    const provided=Array.isArray(raw.answers)?raw.answers:String(raw.answer??'').split('|');
+    const answers=[...new Set(provided.slice(0,20).map(value=>answerValue(question,value,questionGroups)).filter(Boolean))];
+    if(!prompt||!answers.length||!Number.isInteger(limit)||limit<0||limit>20)fail('Complete question '+(index+1)+' and its answer key.');
+    const choices=optionsFor(question,questionGroups);
+    const needsChoices=type.startsWith('matching-')||type==='multiple-choice'||type==='multiple-answers';
+    if(needsChoices&&choices.length<2)fail('Add at least two options to question '+(index+1)+'.');
+    if(choices.length&&answers.some(answer=>answer.split(',').some(part=>!choices.some(choice=>choice.value===part))))fail('Invalid option key for question '+(index+1)+'.');
+    if(limit&&answers.some(answer=>answer.split(/\s+/).length>limit))fail('Answer exceeds the word limit at question '+(index+1)+'.');
+    if(question.hintSentence&&!passage.includes(question.hintSentence))fail('The key sentence for question '+(index+1)+' must appear in the passage.');
+    if(group?.type==='diagram-label'&&Number.isFinite(raw.x)&&Number.isFinite(raw.y)&&raw.x>=0&&raw.x<=100&&raw.y>=0&&raw.y<=100){question.x=raw.x;question.y=raw.y;}
+    return {...question,answers};
+  });
+  return {title,passage,minutes,source:string(input.source,160),questionGroups,questions,count:questions.length,chestMessage:string(input.chestMessage,400)||'You escaped! Well done.'};
+}
+
+function publicQuestion(question,groups,allowAnswer=false){
+  const {answers,explanation,hintSentence,hintParagraphs,...rest}=question;
+  return {...rest,choices:optionsFor(question,groups),hasLens:Boolean(hintSentence),
+    ...(allowAnswer?{answers,explanation,hintSentence,hintParagraphs}:{})};
+}
+
+module.exports={types,normalize,parseTest,correct,publicQuestion,optionsFor};

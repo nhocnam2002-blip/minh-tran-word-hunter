@@ -1,0 +1,393 @@
+'use strict';
+const {parseTest,correct,publicQuestion,optionsFor,normalize}=require('./reading-rules.cjs');
+
+const sampleId='sample-garden';
+const sample={
+  id:sampleId,revision:'sample-1',title:'The Rooftop Garden',source:'Sample test · IELTS Academic Reading',
+  minutes:12,published:true,protected:true,owner:'system',questionGroups:[],
+  passage:'In 2018, the residents of a six-storey apartment building in Bristol turned an unused roof into a small garden. The project began when two neighbours noticed that the roof received sunlight for most of the day. Before planting, they asked an engineer to check how much weight the roof could carry. He recommended lightweight containers rather than deep beds filled with soil.\n\nAt first, the gardeners watered the plants with tap water. During their second summer, they installed a tank to collect rainwater from a nearby section of roof. The tank reduced the amount of tap water they used, although it was sometimes empty during long dry periods. Volunteers took turns checking the plants in the early morning.\n\nThe group initially expected the garden to be most useful as a source of fresh vegetables. In a survey after three years, however, most participants said the main benefit was meeting neighbours they had rarely spoken to. The residents now hold a monthly workshop for other buildings interested in starting similar projects.',
+  questions:[
+    {type:'tfng',prompt:'The building is in Bristol.',answers:['true'],hintParagraphs:'A',hintSentence:'In 2018, the residents of a six-storey apartment building in Bristol turned an unused roof into a small garden.',explanation:'The location is given in paragraph A.'},
+    {type:'tfng',prompt:'The engineer advised the residents to use deep beds.',answers:['false'],hintParagraphs:'A',hintSentence:'He recommended lightweight containers rather than deep beds filled with soil.',explanation:'He recommended lightweight containers.'},
+    {type:'tfng',prompt:'The engineer lived in the building.',answers:['not given'],hintParagraphs:'A',explanation:'The passage does not state where the engineer lived.'},
+    {type:'sentence-completion',prompt:'The tank was installed to collect ____.',answers:['rainwater'],limit:1,hintParagraphs:'B',hintSentence:'During their second summer, they installed a tank to collect rainwater from a nearby section of roof.',explanation:'The tank collected rainwater.'},
+    {type:'sentence-completion',prompt:'The residents now run a monthly ____.',answers:['workshop'],limit:1,hintParagraphs:'C',hintSentence:'The residents now hold a monthly workshop for other buildings interested in starting similar projects.',explanation:'They hold a monthly workshop.'}
+  ].map((q,i)=>({limit:0,options:[],room:'Room '+(i+1),...q})),
+  chestMessage:'You escaped the rooftop garden!',
+};
+
+const day=24*60*60*1000;
+const identifier=/^[a-zA-Z0-9_-]{1,100}$/;
+const modeValid=mode=>mode==='studio'||mode==='escape';
+const titleInfo=test=>({id:test.id,title:test.title,source:test.source,minutes:test.minutes,count:test.count??test.questions.length,
+  published:test.published,protected:test.protected,owner:test.owner,revision:test.revision});
+const testView=(test,review=false)=>({...titleInfo(test),passage:test.passage,questionGroups:test.questionGroups,
+  chestMessage:review?test.chestMessage:'',questions:test.questions.map(q=>publicQuestion(q,test.questionGroups,review))});
+
+module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
+  const subject=user=>user.sub||user.sid;
+  const actorName=user=>String(user.email||'Teacher').split('@')[0].slice(0,100);
+  const key=(kind,value)=>{
+    if(typeof value!=='string'||!identifier.test(value))fail('Invalid Reading identifier.',400);
+    return 'reading-'+kind+'-'+value;
+  };
+  const get=async(kind,value)=>(await db('wh_workspace','id=eq.'+key(kind,value)+'&select=data'))[0]?.data;
+  async function insert(kind,value,data){
+    return (await db('wh_workspace','','POST',{id:key(kind,value),data},true)).length>0;
+  }
+  async function update(kind,value,old,next){
+    const data={...next,revision:id()};
+    const rows=await db('wh_workspace','id=eq.'+key(kind,value)+'&data->>revision=eq.'+old.revision,'PATCH',{data});
+    if(!rows.length)fail('This record changed. Refresh and try again.',409);
+    return data;
+  }
+  async function list(kind,query=''){
+    const result=[];
+    for(let offset=0;;offset+=200){
+      const rows=await db('wh_workspace','id=like.reading-'+kind+'*&select=data&order=id&limit=200&offset='+offset+query);
+      result.push(...rows.map(row=>row.data));
+      if(rows.length<200)return result;
+    }
+  }
+  async function libraryMetadata(teacher){
+    const tests=[];
+    const columns='testId:data->>id,title:data->>title,source:data->>source,minutes:data->minutes,count:data->count,published:data->published,protected:data->protected,owner:data->>owner,revision:data->>revision';
+    for(let offset=0;;offset+=200){
+      const rows=await db('wh_workspace','id=like.reading-test-*&select='+columns+'&data->>deletedAt=is.null'+
+        (teacher?'':'&data->>published=eq.true')+'&order=id&limit=200&offset='+offset);
+      tests.push(...rows.map(({testId,...metadata})=>({...metadata,id:testId})));
+      if(rows.length<200)return tests;
+    }
+  }
+  const current=async testId=>testId===sampleId?sample:await get('test',testId);
+  async function requireTest(testId,user,editable=false){
+    const test=await current(testId);
+    if(!test||test.deletedAt)fail('Test not found.',404);
+    if(editable&&(test.id===sampleId||user.role!=='admin'&&(test.protected||test.owner!==subject(user))))fail('Duplicate this test to edit your own version.',403);
+    if(user.role==='student'&&!test.published)fail('Test not published.',404);
+    return test;
+  }
+  async function snapshot(test){
+    if(test.id===sampleId)return;
+    await insert('revision',test.id+'-'+test.revision,test);
+  }
+  async function historical(testId,revision){
+    if(testId===sampleId&&revision===sample.revision)return sample;
+    const test=await get('revision',testId+'-'+revision);
+    if(!test)fail('Test version unavailable.',409);
+    return test;
+  }
+  const roomStatus=room=>room.closed||Date.now()>=room.expiresAt||room.deadline&&Date.now()>=room.deadline?'finished':room.startedAt?'active':'waiting';
+  const publicRoom=room=>({id:room.id,title:room.title,mode:room.mode,status:roomStatus(room),count:room.count,deadline:room.deadline||0,startedAt:room.startedAt||0});
+  async function requireRoom(roomId){
+    const room=await get('room',roomId);
+    if(!room)fail('Room not found.',404);
+    return room;
+  }
+  const tokenFor=attempt=>attempt.id+'.'+sign('reading-guest:'+attempt.id+':'+attempt.roomId);
+  async function ownAttempt(body,user){
+    const attempt=await get('attempt',body.attemptId);
+    if(!attempt)fail('Attempt not found.',404);
+    if(attempt.userId){
+      if(!user||subject(user)!==attempt.userId)fail('This attempt belongs to another account.',403);
+    }else if(typeof body.guestToken!=='string'||!eq(body.guestToken,tokenFor(attempt)))fail('Join this room first.',403);
+    return attempt;
+  }
+  function deadlineFor(attempt,room){
+    if(!room)return attempt.deadline||0;
+    const deadline=Math.min(room.deadline||Infinity,room.closed||Infinity);
+    return Number.isFinite(deadline)?deadline:0;
+  }
+  function resultFor(test,attempt){
+    const items=test.questions.map((q,i)=>({number:i+1,prompt:q.prompt,answer:attempt.answers[i]||'',
+      correct:correct(q,attempt.answers[i],test.questionGroups),expected:q.answers,explanation:q.explanation||''}));
+    const score=items.filter(q=>q.correct).length;
+    return {score,total:items.length,accuracy:Math.round(100*score/items.length),items,wrong:attempt.wrong||0,seconds:Math.max(0,Math.floor(((attempt.submittedAt||Date.now())-(attempt.startedAt||attempt.createdAt))/1000))};
+  }
+  function attemptMetadata(attempt){
+    return {id:attempt.id,testId:attempt.testId,title:attempt.title,mode:attempt.mode,roomId:attempt.roomId,name:attempt.name,
+      createdAt:attempt.createdAt,updatedAt:attempt.updatedAt,submittedAt:attempt.submittedAt||0,score:attempt.score||0,count:attempt.count,
+      cleared:attempt.index||0,correct:attempt.correct||0,wrong:attempt.wrong||0,answered:attempt.answers.filter(Boolean).length};
+  }
+  async function state(attempt,room=null,test=null){
+    room=room||(attempt.roomId?await requireRoom(attempt.roomId):null);
+    const status=room?roomStatus(room):'active';
+    test=test||await historical(attempt.testId,attempt.testRevision);
+    const deadline=deadlineFor(attempt,room);
+    const expired=Boolean(deadline&&Date.now()>=deadline);
+    const finished=Boolean(attempt.submittedAt)||status==='finished'||expired;
+    const meta=attemptMetadata(attempt);
+    const result=finished?resultFor(test,attempt):null;
+    if(status==='waiting')return {attempt:meta,room:publicRoom(room),status};
+    const activeQuestion=attempt.mode==='escape'?test.questions[attempt.index]:null;
+    const view=testView(test,finished);
+    if(attempt.mode==='escape'&&!finished){
+      view.questions=view.questions.map((q,i)=>i<=attempt.index?q:{type:q.type,room:q.room});
+      if(activeQuestion){
+        const q=view.questions[attempt.index];
+        q.hintParagraphs=attempt.questionWrong>=1?activeQuestion.hintParagraphs:'';
+        q.hintSentence=attempt.questionWrong>=2||attempt.rewards?.lens===attempt.index?activeQuestion.hintSentence:'';
+        q.eliminated=attempt.rewards?.cut===attempt.index?attempt.rewards.cutOption:'';
+      }
+    }
+    return {attempt:meta,test:view,room:room?publicRoom(room):null,status:finished?'finished':status,deadline,serverNow:Date.now(),
+      answers:attempt.answers,index:attempt.index||0,wrong:attempt.wrong||0,questionWrong:attempt.questionWrong||0,lockedUntil:attempt.lockedUntil||0,
+      notes:attempt.notes||'',annotations:attempt.annotations||[],teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],
+      rewards:attempt.rewards||{},result};
+  }
+  function makeAttempt(test,user,mode,room=null,attemptId=id(),name){
+    const now=Date.now();
+    return {id:attemptId,revision:id(),userId:user?subject(user):null,name:name||actorName(user),mode,roomId:room?.id||null,
+      testId:test.id,testRevision:test.revision,title:test.title,count:test.questions.length,createdAt:now,updatedAt:now,
+      startedAt:room?.startedAt||now,deadline:room?0:test.minutes?now+test.minutes*60_000:0,submittedAt:0,
+      answers:Array(test.questions.length).fill(''),index:0,correct:0,wrong:0,questionWrong:0,rewards:{},lockedUntil:0,annotations:[]};
+  }
+  async function finish(attempt,test,room){
+    const score=resultFor(test,attempt).score;
+    return update('attempt',attempt.id,attempt,{...attempt,score,correct:score,startedAt:room?.startedAt||attempt.startedAt,submittedAt:Math.min(Date.now(),deadlineFor(attempt,room)||Infinity),updatedAt:Date.now()});
+  }
+  const hostAllowed=(room,user)=>user&&user.role!=='student'&&(room.owner===subject(user)||user.role==='admin');
+  const liveVoice=voice=>voice?.expiresAt>Date.now()?voice:null;
+  async function voiceConfig(){
+    if(env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN){
+      const response=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(env.TURN_KEY_ID)+'/credentials/generate-ice-servers',{
+        method:'POST',headers:{Authorization:'Bearer '+env.TURN_KEY_API_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({ttl:3600})
+      });
+      if(response.ok)return response.json();
+    }
+    return {iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]};
+  }
+  const validSdp=value=>typeof value==='string'&&value.startsWith('v=0')&&value.length<=128000;
+  const publicActions=new Set(['readingRoomInfo','readingJoin','readingState','readingAnswer','readingReward','readingRank','readingLive','readingAnnotate']);
+  return async function reading(action,b,event){
+    const authorization=event.headers?.authorization||event.headers?.Authorization;
+    const user=publicActions.has(action)&&!authorization?null:await auth.requireUser(event,['teacher','admin','student']);
+    const teacher=Boolean(user&&user.role!=='student');
+    const requireTeacher=()=>{if(!teacher)fail('Teacher access required.',403);};
+    if(action==='readingList'){
+      if(!user)fail('Sign in to access the Reading library.',401);
+      return {tests:[titleInfo(sample),...await libraryMetadata(teacher)]};
+    }
+    if(action==='readingGet'){
+      const test=await requireTest(b.id,user);
+      return {test:testView(test,teacher)};
+    }
+    if(action==='readingSave'){
+      requireTeacher();
+      const parsed=parseTest(b.test,fail);
+      if(!b.id){
+        const test={...parsed,id:id(),revision:id(),owner:subject(user),published:false,protected:false,updatedAt:Date.now()};
+        await snapshot(test);
+        if(!await insert('test',test.id,test))fail('Could not create test.',409);
+        return {test:testView(test,true)};
+      }
+      const test=await requireTest(b.id,user,true);
+      if(test.revision!==b.revision)fail('The test has changed. Reopen it.',409);
+      // Store the existing version before editing; active attempts use this immutable revision.
+      await snapshot(test);
+      const next=await update('test',test.id,test,{...test,...parsed,updatedAt:Date.now()});
+      await snapshot(next);
+      return {test:testView(next,true)};
+    }
+    if(action==='readingManage'){
+      requireTeacher();
+      const test=await requireTest(b.id,user,b.operation!=='duplicate');
+      if(b.operation==='duplicate'){
+        const created={...test,id:id(),revision:id(),owner:subject(user),title:test.title.slice(0,140)+' (copy)',published:false,protected:false,count:test.questions.length};
+        await snapshot(created);
+        if(!await insert('test',created.id,created))fail('Could not duplicate test.',409);
+        return {test:testView(created,true)};
+      }
+      if(test.revision!==b.revision)fail('Refresh the library before editing.',409);
+      if(!['publish','protect','delete'].includes(b.operation))fail('Invalid action.');
+      if(b.operation==='protect'&&user.role!=='admin')fail('Admin access required.',403);
+      const changes=b.operation==='publish'?{published:b.value===true}:b.operation==='protect'?{protected:b.value===true}:{published:false,deletedAt:Date.now()};
+      const next=await update('test',test.id,test,{...test,...changes,updatedAt:Date.now()});
+      await snapshot(next);
+      return {test:titleInfo(next)};
+    }
+    if(action==='readingStart'){
+      if(!user||!modeValid(b.mode))fail('Choose a valid Reading mode.');
+      const test=await requireTest(b.id,user);
+      await snapshot(test);
+      const attempt=makeAttempt(test,user,b.mode);
+      if(!await insert('attempt',attempt.id,attempt))fail('Could not start test.',409);
+      return state(attempt,null,test);
+    }
+    if(action==='readingHistory'){
+      if(!user)fail('Sign in first.',401);
+      const rows=await list('attempt','&data->>userId=eq.'+encodeURIComponent(subject(user)));
+      return {attempts:rows.filter(attempt=>attempt.userId===subject(user)).map(attemptMetadata).sort((a,b)=>b.createdAt-a.createdAt)};
+    }
+    if(action==='readingCreateRoom'){
+      requireTeacher();
+      if(!modeValid(b.mode))fail('Invalid room mode.');
+      const test=await requireTest(b.id,user);
+      if(!test.published)fail('Publish the test before opening a room.');
+      await snapshot(test);
+      const room={id:id(),revision:id(),owner:subject(user),mode:b.mode,testId:test.id,testRevision:test.revision,
+        title:test.title,count:test.questions.length,minutes:test.minutes,createdAt:Date.now(),expiresAt:Date.now()+day};
+      if(!await insert('room',room.id,room))fail('Could not create room.',409);
+      return {room:publicRoom(room)};
+    }
+    if(action==='readingRooms'){
+      requireTeacher();
+      const rooms=await list('room');
+      return {rooms:rooms.filter(room=>hostAllowed(room,user)).sort((a,b)=>b.createdAt-a.createdAt).map(publicRoom)};
+    }
+    if(action==='readingRoomInfo')return {room:publicRoom(await requireRoom(b.roomId))};
+    if(action==='readingJoin'){
+      const room=await requireRoom(b.roomId);
+      if(!user&&room.mode!=='escape')fail('Sign in with Reasy to join Reading Studio.',401);
+      if(!user&&(typeof b.name!=='string'||!b.name.trim()||b.name.length>50))fail('Enter a nickname.');
+      const attemptId=user?sign('reading-room:'+room.id+':'+subject(user)):id();
+      let attempt=await get('attempt',attemptId);
+      if(!attempt){
+        if(roomStatus(room)==='finished'||room.mode==='escape'&&room.startedAt)fail('This room is closed to new players.',409);
+        const test=await historical(room.testId,room.testRevision);
+        attempt=makeAttempt(test,user,room.mode,room,attemptId,user?undefined:b.name.trim());
+        if(!await insert('attempt',attempt.id,attempt))attempt=await get('attempt',attemptId);
+      }
+      return {...await state(attempt,room),...(!user?{guestToken:tokenFor(attempt)}:{})};
+    }
+    if(['readingVoiceStart','readingVoiceHost','readingVoiceStop','readingVoiceConfig','readingVoiceAnswer'].includes(action)){
+      const attempt=await get('attempt',b.attemptId);
+      if(!attempt?.roomId||attempt.mode!=='studio')fail('An active Studio attempt is required.',404);
+      const room=await requireRoom(attempt.roomId);
+      const host=hostAllowed(room,user),learner=user&&subject(user)===attempt.userId;
+      if(!host&&!learner)fail('This learner is not available to you.',403);
+      const prior=await get('voice',attempt.id),voice=liveVoice(prior);
+      if(action==='readingVoiceStop'){
+        if(!host)fail('Teacher access required.',403);
+        if(voice&&voice.sessionId===b.sessionId)await update('voice',attempt.id,prior,{...prior,expiresAt:0});
+        return {ok:true};
+      }
+      if(attempt.submittedAt||roomStatus(room)!=='active')fail('The Reading session has ended.',409);
+      if(action==='readingVoiceConfig')return voiceConfig();
+      if(action==='readingVoiceStart'){
+        if(!host||!validSdp(b.offer))fail('A teacher and valid audio offer are required.',403);
+        const next={sessionId:id(),revision:id(),offer:b.offer,answer:null,expiresAt:Date.now()+90_000};
+        if(prior)await update('voice',attempt.id,prior,next);
+        else if(!await insert('voice',attempt.id,next))fail('Voice session changed. Try again.',409);
+        return {sessionId:next.sessionId};
+      }
+      if(!voice||voice.sessionId!==b.sessionId)fail('Audio session expired.',409);
+      if(action==='readingVoiceAnswer'){
+        if(!learner||!validSdp(b.answer))fail('A learner and valid audio response are required.',403);
+        if(!voice.answer)await update('voice',attempt.id,voice,{...voice,answer:b.answer});
+        return {ok:true};
+      }
+      if(!host)fail('Teacher access required.',403);
+      if(voice.expiresAt-Date.now()<60_000)await update('voice',attempt.id,voice,{...voice,expiresAt:Date.now()+90_000});
+      return {answer:voice.answer};
+    }
+    if(['readingRoomStart','readingRoomEnd','readingBoard','readingMonitor','readingTeacherNote','readingTeacherMark'].includes(action)){
+      const room=await requireRoom(b.roomId);
+      if(!hostAllowed(room,user))fail('You do not manage this room.',403);
+      if(action==='readingRoomStart'||action==='readingRoomEnd'){
+        if(roomStatus(room)==='finished')fail('Room already finished.',409);
+        if(action==='readingRoomStart'&&room.startedAt)fail('Room already started.',409);
+        const now=Date.now();
+        const next=await update('room',room.id,room,action==='readingRoomStart'?{...room,startedAt:now,deadline:room.minutes?now+room.minutes*60_000:0}:{...room,closed:now});
+        return {room:publicRoom(next)};
+      }
+      const test=await historical(room.testId,room.testRevision);
+      if(action==='readingBoard'){
+        const attempts=await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id));
+        const rows=attempts.filter(a=>a.roomId===room.id).map(a=>{
+          const result=resultFor(test,{...a,startedAt:room.startedAt||a.startedAt});
+          const meta=attemptMetadata(a);
+          return {...meta,correct:room.mode==='studio'?result.score:meta.correct,
+            wrong:room.mode==='studio'?meta.answered-result.score:meta.wrong,accuracy:result.accuracy,seconds:result.seconds};
+        });
+        if(room.mode==='escape')rows.sort((a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt);
+        return {room:publicRoom(room),board:rows};
+      }
+      const attempt=await get('attempt',b.attemptId);
+      if(!attempt||attempt.roomId!==room.id)fail('Student attempt not found.',404);
+      if(action==='readingMonitor')return {attempt:attemptMetadata(attempt),test:testView(test,true),answers:attempt.answers,
+        statuses:test.questions.map((q,i)=>attempt.answers[i]?correct(q,attempt.answers[i],test.questionGroups)?'correct':'incorrect':'unanswered'),
+        annotations:attempt.annotations||[],teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],currentQuestion:attempt.currentQuestion||0};
+      if(room.mode!=='studio'||attempt.submittedAt)fail('Feedback is available during active Studio attempts.',409);
+      const next=action==='readingTeacherNote'?{teacherNote:String(b.note??'').slice(0,1000)}
+        :{teacherMarks:parseAnnotations(b.marks)};
+      await update('attempt',attempt.id,attempt,{...attempt,...next});
+      return {ok:true};
+    }
+    const attempt=await ownAttempt(b,user);
+    const room=attempt.roomId?await requireRoom(attempt.roomId):null;
+    const test=await historical(attempt.testId,attempt.testRevision);
+    const expired=Boolean(deadlineFor(attempt,room)&&Date.now()>=deadlineFor(attempt,room));
+    if(action==='readingState'){
+      if(!attempt.submittedAt&&(expired||room&&roomStatus(room)==='finished'))return state(await finish(attempt,test,room),room,test);
+      return state(attempt,room,test);
+    }
+    if(action==='readingLive'){
+      const status=attempt.submittedAt||expired||room&&roomStatus(room)==='finished'?'finished':room?roomStatus(room):'active';
+      const voice=status==='active'&&room?.mode==='studio'?liveVoice(await get('voice',attempt.id)):null;
+      return {status,teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],deadline:deadlineFor(attempt,room),
+        voice:voice?{sessionId:voice.sessionId,offer:voice.offer}:null};
+    }
+    if(action==='readingRank'){
+      if(!room||room.mode!=='escape')fail('No race room found.',404);
+      const rows=(await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id))).filter(a=>a.roomId===room.id)
+        .sort((a,b)=>b.index-a.index||a.wrong-b.wrong||a.updatedAt-b.updatedAt);
+      return {rank:rows.findIndex(a=>a.id===attempt.id)+1,total:rows.length};
+    }
+    if(attempt.submittedAt||expired||room&&roomStatus(room)!=='active')fail('This attempt is not active.',409);
+    const now=Date.now();
+    if(action==='readingAnnotate'){
+      const saved=await update('attempt',attempt.id,attempt,{...attempt,annotations:parseAnnotations(b.annotations)});
+      return {annotations:saved.annotations};
+    }
+    if(action==='readingDraft'||action==='readingSubmit'){
+      if(attempt.mode!=='studio')fail('Invalid mode.',403);
+      if(!Array.isArray(b.answers)||b.answers.length!==test.questions.length||b.answers.some(value=>typeof value!=='string'||value.length>2000))fail('Invalid answers.');
+      const next={...attempt,answers:b.answers.map(value=>value.trim()),annotations:parseAnnotations(b.annotations),notes:String(b.notes??'').slice(0,3000),
+        currentQuestion:Math.max(0,Math.min(test.questions.length-1,Number(b.currentQuestion)||0)),updatedAt:now};
+      if(action==='readingSubmit')return state(await finish(next,test,room),room,test);
+      const saved=await update('attempt',attempt.id,attempt,next);
+      return {attempt:attemptMetadata(saved),teacherNote:saved.teacherNote||'',teacherMarks:saved.teacherMarks||[]};
+    }
+    if(action==='readingReward'){
+      if(attempt.mode!=='escape'||!['lens','cut'].includes(b.reward)||attempt.rewards[b.reward]!==undefined||attempt.index<(b.reward==='lens'?3:6))fail('Reward unavailable.');
+      const question=test.questions[attempt.index],rewards={...attempt.rewards,[b.reward]:attempt.index};
+      if(b.reward==='lens'&&!question.hintSentence)fail('There is no key sentence for this room.');
+      if(b.reward==='cut'){
+        const wrong=optionsFor(question,test.questionGroups).find(option=>!question.answers.includes(option.value));
+        if(!wrong)fail('No option can be removed.');
+        rewards.cutOption=wrong.value;
+      }
+      return state(await update('attempt',attempt.id,attempt,{...attempt,rewards}),room,test);
+    }
+    if(action==='readingAnswer'){
+      if(attempt.mode!=='escape'||!identifier.test(b.requestId||''))fail('Invalid response.');
+      if(attempt.lastRequest===b.requestId)return {...await state(attempt,room,test),good:attempt.lastGood};
+      if(b.index!==attempt.index||attempt.lockedUntil>now)fail('Wait until the current room is unlocked.',409);
+      const question=test.questions[attempt.index],value=typeof b.answer==='string'?b.answer.trim():'';
+      if(!question||!value||value.length>2000)fail('Enter an answer.');
+      if(question.limit&&value.split(/\s+/).length>question.limit)fail('Check the word limit.');
+      if(attempt.rewards.cut===attempt.index&&normalize(value)===attempt.rewards.cutOption)fail('That option was removed.');
+      const good=correct(question,value,test.questionGroups),answers=[...attempt.answers];
+      answers[attempt.index]=value;
+      const next={...attempt,answers,index:attempt.index+Number(good),correct:attempt.correct+Number(good),
+        wrong:attempt.wrong+Number(!good),questionWrong:good?0:attempt.questionWrong+1,lockedUntil:good?0:now+30_000,
+        updatedAt:now,lastRequest:b.requestId,lastGood:good,startedAt:room?.startedAt||attempt.startedAt};
+      const saved=next.index===test.questions.length?await finish(next,test,room):await update('attempt',attempt.id,attempt,next);
+      return {...await state(saved,room,test),good,explanation:good?question.explanation||'':''};
+    }
+    fail('Unknown Reading action.',404);
+  };
+
+  function parseAnnotations(value){
+    if(value===undefined)return [];
+    if(!Array.isArray(value)||value.length>200)fail('Too many highlights.');
+    return value.map(item=>{
+      if(item?.type==='draw'&&Array.isArray(item.points)&&item.points.length>=2&&item.points.length<=300&&item.points.every(point=>Array.isArray(point)&&point.length===2&&point.every(n=>Number.isInteger(n)&&n>=0&&n<=10000))){
+        return {type:'draw',points:item.points,color:['yellow','blue','green','pink','red','purple'].includes(item.color)?item.color:'blue'};
+      }
+      if(!item||!Number.isInteger(item.start)||!Number.isInteger(item.end)||item.start<0||item.end<=item.start||item.end>65000)fail('Invalid highlight.');
+      return {start:item.start,end:item.end,color:['yellow','blue','green','pink','red','purple'].includes(item.color)?item.color:'yellow',note:String(item.note||'').slice(0,1000)};
+    });
+  }
+};
