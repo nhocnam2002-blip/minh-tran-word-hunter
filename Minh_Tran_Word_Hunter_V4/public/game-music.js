@@ -16,6 +16,7 @@
   let context, gain;
   let enabled = false;
   let starting = false;
+  let musicWanted = true;
   let message = '';
   const effectsKey = 'reasy.answer-sound';
   let effectsEnabled = true;
@@ -85,14 +86,8 @@
     track.pause();
   }
 
-  async function toggle() {
-    if (starting) return;
-    if (enabled) {
-      enabled = false;
-      pause();
-      refresh();
-      return;
-    }
+  async function startMusic() {
+    if (starting || enabled || !musicWanted || !controls.size) return;
     message = '';
     starting = true;
     refresh();
@@ -108,16 +103,37 @@
       }
       updateVolume();
       await Promise.all([track.play(), context?.resume()]);
-      enabled = controls.size > 0;
+      enabled = controls.size > 0 && musicWanted;
       if (!enabled) pause();
     } catch {
       pause();
-      message = 'Chưa phát được nhạc. Bấm bật để thử lại.';
+      if (musicWanted && controls.size) message = 'Bấm bật nhạc để thử lại.';
     } finally {
       starting = false;
       refresh();
     }
   }
+
+  function toggle() {
+    if (starting) return;
+    if (enabled) {
+      musicWanted = false;
+      enabled = false;
+      pause();
+      refresh();
+    } else {
+      musicWanted = true;
+      void startMusic();
+    }
+  }
+
+  // A browser requires a real interaction before it can play audible media.
+  function startAfterInteraction(event) {
+    if (!event.isTrusted || event.target.closest?.('reasy-music')) return;
+    if (controls.size && musicWanted && !enabled) void startMusic();
+  }
+  document.addEventListener('click', startAfterInteraction, true);
+  document.addEventListener('keydown', startAfterInteraction, true);
 
   track.addEventListener('error', () => {
     enabled = false;
@@ -135,7 +151,6 @@
           <label><span>Âm lượng</span><input type="range" min="0" max="100" step="1"><span data-volume></span></label>
           <button type="button" class="tiny ghost" data-answer-sound aria-pressed="true">🔔 Hiệu ứng</button>
         </div>
-        <small class="game-music-credit"><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100844" target="_blank" rel="noopener">Cipher · Kevin MacLeod</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
         <small role="status" data-music-status></small>`;
       this.button = this.querySelector('button');
       this.slider = this.querySelector('input');
@@ -157,6 +172,7 @@
       };
       controls.add(this);
       refresh();
+      if (navigator.userActivation?.isActive) void startMusic();
     }
 
     disconnectedCallback() {
@@ -165,6 +181,8 @@
       queueMicrotask(() => {
         if (controls.size) return;
         enabled = false;
+        musicWanted = true;
+        message = '';
         pause();
       });
     }
