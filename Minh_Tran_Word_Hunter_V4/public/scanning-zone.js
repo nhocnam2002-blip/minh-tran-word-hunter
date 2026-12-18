@@ -12,7 +12,7 @@ window.WhScanningZone=(()=>{
   const notice=(message)=>`<p class="notice" role="status">${escape(message)}</p>`;
   const changePath=(id,invite)=>history.replaceState({},'',base+(id?'/'+encodeURIComponent(id):'')+(invite?'?invite='+encodeURIComponent(invite):''));
 
-  function mount(root,{api,teacher,isAdmin,levelId,roomId,host,copy,modal,script}){
+  function mount(root,{api,user,teacher,isAdmin,levelId,roomId,host,copy,modal,script}){
     dispose();
     window.WhAnswerSound?.resetDefault();
     const lifetime=new AbortController();
@@ -54,7 +54,7 @@ window.WhScanningZone=(()=>{
         <label class="field scan-search"><span>Tìm bài Scanning Zone</span><input type="search" data-scan-search value="${escape(search)}" placeholder="Tên bài, test hoặc thư mục"></label>
       </div>
       <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card" data-scan-book-number="${escape(level.book)}" data-scan-test-number="${escape(level.test)}" data-scan-passage-number="${escape(level.passage)}" data-scan-search-text="${escape(searchable(`${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
-        ${teacher?`<div class="row"><span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>${level.published?`<span class="tag">${level.studentLibrary!==false?'In Student Library':'Link only'}</span>`:''}${level.adminOwned?'<span class="tag purple">Admin managed</span>':''}</div>`:''}
+        ${teacher?`<div class="row"><span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>${level.published?`<span class="tag">${level.studentLibrary!==false?'In Student Library':'Link only'}</span>`:''}${level.adminOwned?'<span class="tag purple">Admin managed</span>':''}</div>`:level.completed?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
         <h3>${escape(level.title)}</h3><p>${escape(source(level))}</p><p>${escape(level.count)} mục tiêu</p>
         ${level.folder?`<p class="scan-folder">${escape(level.folder)}</p>`:''}
         <div class="row scan-card-actions">${teacher?actions(level):button('Play','play','primary',level.id)}</div>
@@ -548,7 +548,7 @@ window.WhScanningZone=(()=>{
         busy=true;
         event.submitter.disabled=true;
         try{
-          const response=await roomRequest('scanRoomJoin',{name:new FormData(event.target).get('name')},false);
+          const response=await roomRequest('scanRoomJoin',{name:new FormData(event.target).get('name')},Boolean(user));
           roomToken=response.token;
           sessionStorage.setItem('wh-scan-room-'+roomId,roomToken);
           await setupRoom();
