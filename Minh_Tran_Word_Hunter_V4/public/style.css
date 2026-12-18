@@ -298,3 +298,7 @@ reasy-music [role=status]:not([hidden]){display:block;margin-top:4px}
 
 /* Blend the Reasy wordmark into the dashboard background. */
 .layout > aside .reasy-logo { mix-blend-mode: screen; filter: contrast(1.4); border-radius: 0; }
+
+
+/* Personal completion status in student libraries. */
+.tag.completed-tag { background: #e3f5eb; color: #21674b; font-weight: 650; white-space: nowrap; }
