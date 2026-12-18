@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
+const explain=require('./decision-explanation.cjs');
 const input=fs.readFileSync(process.argv[2],'utf8').replace(/\r\n/g,'\n');
 const [body,keyText]=input.split(/^# Answer Key\s*$/m);
 const keys=[...keyText.matchAll(/^## Part[^\n]+\n([\s\S]*?)(?=^## Part|$(?![\s\S]))/gm)].map(section=>new Map([...section[1].matchAll(/^\| (\d+) \| (.*?) \| (.*?) \| (.*?) \|$/gm)].map(m=>[Number(m[1]),{answer:m[2],source:m[3]}])));
@@ -59,6 +60,7 @@ const wood=bank.find(q=>q.id==='summary-92');
 if(wood){wood.evidence='Diamond thinks they laid the moai on wooden sledges, hauled over log rails, but that required both a lot of wood and a lot of people.';delete wood.review;}
 const expected=[100,50,83,88,29];
 definitions.forEach(([type],i)=>{const count=bank.filter(q=>q.type===type).length;if(count!==expected[i])throw Error(`${type}: expected ${expected[i]}, got ${count}`);});
+for(const question of bank)question.study=explain(question);
 const output={types:definitions.map(([id,label])=>({id,label})),games,questions:Object.fromEntries(bank.map(q=>[q.id,q])),groups};
 fs.writeFileSync(path.join(__dirname,'../shared/decision-bank.json'),JSON.stringify(output));
 console.log(`Imported ${bank.length} questions in ${games.length} games; ${bank.filter(q=>q.review).length} completion extracts need checking.`);
