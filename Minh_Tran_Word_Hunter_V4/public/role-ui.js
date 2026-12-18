@@ -109,7 +109,7 @@ window.WhRoleUI = (() => {
       <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${pages.find(([key])=>key===page)?.[3]||'Exam Library'}</h1></div>
         ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
-        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>Tìm bài trong Exam Library</span><input type="search" id="examSearch" placeholder="Tên bài, chủ đề hoặc thư mục"></label><div class="grid">${games.map(game => `<article class="panel exam-card"><span class="tag">Published</span>
+        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>Tìm bài trong Exam Library</span><input type="search" id="examSearch" placeholder="Tên bài, chủ đề hoặc thư mục"></label><div class="grid">${games.map(game => `<article class="panel exam-card"><div class="row"><span class="tag">Published</span>${game.completed?'<span class="tag completed-tag">✓ Completed</span>':''}</div>
           <h2 style="margin:13px 0 7px">${game.title.replace(/^Boost Your Vocabulary\s*·\s*/i, '')}</h2><p>${game.type} · ${game.count || 0} questions · ${game.level || ''}</p>
           <button class="primary" data-act="takeactivity" data-id="${game.id}">${libraryIcons.play}Play</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div><p class="empty" data-exam-no-match hidden role="status">Không tìm thấy bài phù hợp.</p>`}</div>
       </main>

@@ -4727,7 +4727,7 @@ function showScanningRoom(roomId){
   stop();
   const host=new URLSearchParams(location.search).get('host')==='1';
   app.innerHTML='<main class="scan-room-shell"><header class="scan-room-brand"><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></header><div id="scanningRoom"></div></main>';
-  window.WhScanningZone.mount($('#scanningRoom'),{api,roomId,host,copy});
+  window.WhScanningZone.mount($('#scanningRoom'),{api,user:currentUser,roomId,host,copy});
 }
 function showScanningZone(levelId){
   if(!['teacher','admin','student'].includes(currentUser?.role))return;

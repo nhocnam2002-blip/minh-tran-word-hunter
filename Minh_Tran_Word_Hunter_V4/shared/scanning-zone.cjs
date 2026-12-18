@@ -142,13 +142,46 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       const wrong=(previous?.wrong||0)+(correct?0:1);
       const index=state.index+Number(correct);
       const response={correct,wrong,...(correct?{...revealedTarget(target,state.index),cursor:cursor(user,b.id,level,index,state.run,state.deadline)}:{})};
-      const data={index,wrong,response,request,revision:id()};
+      const data={index,wrong,response,request,revision:id(),userId:user.sub,levelId:b.id,completed:index===level.targets.length};
       const updated=row
         ?await db('wh_workspace',filter+'&data->>revision=eq.'+previous.revision,'PATCH',{data})
         :await db('wh_workspace','','POST',{id:key,data},true);
       if(updated.length)return response;
     }
     fail('Đang xử lý câu trả lời. Bạn thử lại nhé.',409);
+  }
+
+  async function completedLevels(user,levels){
+    const completed=new Set();
+    const counts=new Map(levels.map(level=>[level.id,level.count]));
+    const owner='&data->>userId=eq.'+encodeURIComponent(user.sub);
+    for(let offset=0;;offset+=200){
+      const rows=await db('wh_workspace','or=(id.like.scan-progress-*,id.like.scan-player-*)'+owner+'&data->>completed=eq.true&select=levelId:data->>levelId&order=id&limit=200&offset='+offset);
+      for(const row of rows)completed.add(row.levelId);
+      if(rows.length<200)break;
+    }
+
+    // Legacy solo runs stored the account ID and level ID inside the last signed cursor.
+    // Match each possible base64 alignment so the database returns only candidate runs for this account.
+    const account=Buffer.from(user.sub);
+    const candidates=[0,1,2].map(skip=>{
+      const length=Math.floor((account.length-skip)/3)*3;
+      return encodeURIComponent(account.subarray(skip,skip+length).toString('base64url'));
+    });
+    const filter=candidates.map(value=>'data->response->>cursor.like.*'+value+'*').join(',');
+    for(let offset=0;;offset+=200){
+      const rows=await db('wh_workspace','id=like.scan-progress-*&data->>userId=is.null&or=('+filter+')&select=id,index:data->index,cursor:data->response->>cursor&order=id&limit=200&offset='+offset);
+      for(const row of rows){
+        try{
+          const [payload]=row.cursor.split('.');
+          const state=JSON.parse(Buffer.from(payload,'base64url').toString());
+          // The cursor is read from a server-written progress row, including expired runs.
+          if(state.user===user.sub&&row.id==='scan-progress-'+state.run&&state.index===row.index&&row.index>0&&row.index===counts.get(state.levelId))completed.add(state.levelId);
+        }catch{}
+      }
+      if(rows.length<200)break;
+    }
+    return completed;
   }
 
   const rooms=require('./scanning-room.cjs')({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit});
@@ -167,8 +200,11 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       for(let offset=0;;offset+=200){
         const rows=await db('wh_workspace','id=like.'+prefix+'*&select='+zoneColumns+active+(teacher?'':published+assigned)+'&order=data->>updatedAt.desc,id.desc&limit=200&offset='+offset);
         levels.push(...rows.map(row=>({...row,id:row.id.slice(prefix.length)})));
-        if(rows.length<200)return {levels};
+        if(rows.length<200)break;
       }
+      if(teacher)return {levels};
+      const completed=await completedLevels(user,levels);
+      return {levels:levels.map(level=>({...level,completed:completed.has(level.id)}))};
     }
     if(action==='scanImport'){
       if(!Array.isArray(b.levels)||b.levels.length<1||b.levels.length>60)fail('Mỗi lần nhập từ 1 đến 60 bài.');

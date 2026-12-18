@@ -362,7 +362,20 @@ async function handle(b,event){
     const rows=await db('wh_workspace','id=like.feedback-*&select='+fields+'&order=data->>createdAt.desc,id.desc&limit=21&offset='+offset);
     return {items:rows.slice(0,20),hasMore:rows.length>20};
   }
-  if(a==='studentLibrary'){const user=await studentOrTeacher(event);const games=(await workspace())?.games||[];return {games:games.filter(g=>g.published&&g.studentLibrary===true).map(safeGame),role:user.role}}
+  if(a==='studentLibrary'){
+    const user=await studentOrTeacher(event);
+    const games=(await workspace())?.games||[];
+    const completed=new Set();
+    if(user.role==='student'){
+      const owner='result->>userId=eq.'+encodeURIComponent(user.sub);
+      for(let offset=0;;offset+=500){
+        const rows=await db('wh_results',owner+'&select=gameId:result->>gameId&result->>gameId=not.is.null&order=id&limit=500&offset='+offset);
+        for(const row of rows)completed.add(row.gameId);
+        if(rows.length<500)break;
+      }
+    }
+    return {games:games.filter(g=>g.published&&g.studentLibrary===true).map(g=>({...safeGame(g),completed:completed.has(g.id)})),role:user.role};
+  }
   if(['studentStars','setStudentStar','removeStudentStar'].includes(a)){
     const user=await auth.requireUser(event,['student']);
     const prefix='star-'+hash(user.sub).toString('hex')+'-';

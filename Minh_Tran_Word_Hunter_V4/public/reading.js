@@ -79,7 +79,7 @@ window.WhReading=(()=>{
       <div class="read-test-grid">${tests.map(test=>{
         const editable=test.id!=='sample-garden'&&(user?.role==='admin'||!test.protected&&test.owner===(user?.sub||user?.sid));
         return `<article class="panel read-test" data-read-search-text="${esc((test.title+' '+(test.source||'')).toLowerCase())}">
-          ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:''}
+          ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:test.completedModes?.includes(mode)?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
           <h3>${esc(test.title)}</h3><p>${esc(test.source||'IELTS Reading')}</p><p>${test.count} questions · ${test.minutes?test.minutes+' min':'Unlimited'}</p>
           <div class="row read-actions">${button(teacher?'Preview':mode==='escape'?'Play':'Start test','start',test.id,'primary')}
             ${teacher?button('Duplicate','duplicate',test.id)+
