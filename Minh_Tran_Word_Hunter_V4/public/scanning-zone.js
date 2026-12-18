@@ -14,8 +14,9 @@ window.WhScanningZone=(()=>{
 
   function mount(root,{api,teacher,isAdmin,levelId,roomId,host,copy,modal,script}){
     dispose();
+    window.WhAnswerSound?.resetDefault();
     const lifetime=new AbortController();
-    let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, playTimer, roomRefresh=false, lastBoard='', search='', importRelease=false;
+    let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, playTimer, roomRefresh=false, lastBoard='', search='', selectedBook='', importRelease=false;
     dispose=()=>{lifetime.abort();clearInterval(roomTimer);clearInterval(playTimer);};
     const {signal}=lifetime;
     const call=(action,body={})=>api(action,body,true);
@@ -41,13 +42,18 @@ window.WhScanningZone=(()=>{
       show(notice('Đang tải bài luyện…'));
       ({levels}=await call('scanList'));
       if(!visible())return;
+      const books=[...new Set(levels.map(level=>Number(level.book)).filter(Number.isInteger))].sort((a,b)=>a-b);
+      if(selectedBook&&!books.includes(Number(selectedBook)))selectedBook='';
       show(`<section class="panel scan-intro">
         <p>Tìm từ hoặc câu trong bài đọc có nghĩa tương đương với gợi ý.</p>
         ${teacher?`<div class="row">${button('+ Tạo bài','new','primary')}${button('Nhập bộ bài','import')}${isAdmin?button('Nhập, bảo vệ và giao bài','releaseImport'):''}<input type="file" accept=".json,application/json" data-scan-import hidden></div>`:''}
       </section>
       ${message?notice(message):''}
-      <label class="field scan-search"><span>Tìm bài Scanning Zone</span><input type="search" data-scan-search value="${escape(search)}" placeholder="Tên bài, bộ Cambridge, test hoặc thư mục"></label>
-      <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card" data-scan-search-text="${escape(searchable(`${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
+      <div class="scan-filters">
+        <label class="field"><span>Bộ Cambridge IELTS</span><select data-scan-book><option value="">Tất cả bộ CAM</option>${books.map(book=>`<option value="${book}" ${selectedBook===String(book)?'selected':''}>CAM ${book}</option>`).join('')}</select></label>
+        <label class="field scan-search"><span>Tìm bài Scanning Zone</span><input type="search" data-scan-search value="${escape(search)}" placeholder="Tên bài, test hoặc thư mục"></label>
+      </div>
+      <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card" data-scan-book-number="${escape(level.book)}" data-scan-search-text="${escape(searchable(`${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
         ${teacher?`<div class="row"><span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>${level.published?`<span class="tag">${level.studentLibrary!==false?'In Student Library':'Link only'}</span>`:''}${level.adminOwned?'<span class="tag purple">Admin managed</span>':''}</div>`:''}
         <h3>${escape(level.title)}</h3><p>${escape(source(level))}</p><p>${escape(level.count)} mục tiêu</p>
         ${level.folder?`<p class="scan-folder">${escape(level.folder)}</p>`:''}
@@ -61,7 +67,7 @@ window.WhScanningZone=(()=>{
       const words=searchable(search).trim().split(/\s+/);
       let visibleCount=0;
       for(const card of root.querySelectorAll('[data-scan-search-text]')){
-        card.hidden=!words.every(word=>card.dataset.scanSearchText.includes(word));
+        card.hidden=(selectedBook!==''&&card.dataset.scanBookNumber!==selectedBook)||!words.every(word=>card.dataset.scanSearchText.includes(word));
         visibleCount+=Number(!card.hidden);
       }
       root.querySelector('[data-scan-no-match]').hidden=!levels.length||Boolean(visibleCount);
@@ -386,6 +392,7 @@ window.WhScanningZone=(()=>{
     }
 
     async function answer(area){
+      window.WhAnswerSound?.unlock();
       const state=playing;
       if(!area||!state||state.closed||busy)return;
       const index=state.completed.length;
@@ -410,6 +417,7 @@ window.WhScanningZone=(()=>{
         window.getSelection()?.removeAllRanges();
         selection=null;
         state.wrong=response.wrong;
+        window.WhAnswerSound?.play(response.correct);
         if(!response.correct){
           renderPlay('Chưa khớp. Thử bôi đúng từ hoặc cụm từ tương đương.','scan-retry');
           return;
@@ -485,6 +493,11 @@ window.WhScanningZone=(()=>{
       filterLevels();
     },{signal});
     root.addEventListener('change',event=>{
+      if(event.target.matches('[data-scan-book]')){
+        selectedBook=event.target.value;
+        filterLevels();
+        return;
+      }
       if(event.target.matches('[data-scan-import]')&&teacher){
         const file=event.target.files[0];
         if(file&&!busy){

@@ -24,7 +24,7 @@ window.WhEngagement=(()=>{
       <div class="sectionhead"><h2>Danh hiệu</h2><span class="tag">${data.games} game đã hoàn thành</span></div>
       <p>Mỗi game được tính một lần vào danh hiệu. Chơi lại vẫn có thể giữ chuỗi ngày học.</p>
       <div class="achievement-grid">${milestones.map(({count,title,image,color})=>`<article class="achievement-card ${color}" data-earned="${data.games>=count}">
-        <img class="achievement-image" src="${image}" alt="" width="384" height="384" loading="lazy" decoding="async">
+        ${data.games>=count?`<img class="achievement-image" src="${image}" alt="" width="384" height="384" loading="lazy" decoding="async">`:'<span class="achievement-lock" aria-hidden="true">🔒</span>'}
         <h3>${title}</h3>
         <p>${data.games>=count?'Đã đạt · '+count+' game':data.games+' / '+count+' game'}</p>
         <progress value="${Math.min(data.games,count)}" max="${count}" aria-label="${title}"></progress>

@@ -17,6 +17,57 @@
   let enabled = false;
   let starting = false;
   let message = '';
+  const effectsKey = 'reasy.answer-sound';
+  let effectsEnabled = true;
+  let effectsChosen = false;
+  let effectsContext;
+  try {
+    const saved = localStorage.getItem(effectsKey);
+    if (saved === 'true' || saved === 'false') {
+      effectsEnabled = saved === 'true';
+      effectsChosen = true;
+    }
+  } catch {}
+
+  function unlockEffects() {
+    if (!effectsEnabled) return;
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!effectsContext && AudioContext) effectsContext = new AudioContext();
+      if (effectsContext?.state === 'suspended') void effectsContext.resume().catch(() => {});
+    } catch {}
+  }
+
+  window.WhAnswerSound = {
+    unlock: unlockEffects,
+    resetDefault(value=true) {
+      if (!effectsChosen) effectsEnabled = value;
+      refresh();
+    },
+    play(correct) {
+      if (!effectsEnabled) return;
+      unlockEffects();
+      const ctx = effectsContext;
+      if (!ctx || ctx.state !== 'running') return;
+      const notes = correct ? [[523.25,0,.12],[659.25,.09,.12],[783.99,.18,.20]]
+        : [[293.66,0,.15],[196,.12,.22]];
+      try { for (const [frequency,offset,duration] of notes) {
+        const start = ctx.currentTime + offset;
+        const voice = ctx.createOscillator();
+        const envelope = ctx.createGain();
+        voice.type = correct ? 'sine' : 'triangle';
+        voice.frequency.value = frequency;
+        voice.connect(envelope);
+        envelope.connect(ctx.destination);
+        envelope.gain.setValueAtTime(.001,start);
+        envelope.gain.exponentialRampToValueAtTime(.09,start+.012);
+        envelope.gain.exponentialRampToValueAtTime(.001,start+duration);
+        voice.start(start);
+        voice.stop(start+duration);
+        voice.onended = () => { voice.disconnect(); envelope.disconnect(); };
+      } } catch {}
+    },
+  };
 
   function updateVolume() {
     const lobby = [...controls].some(control => control.getAttribute('phase') === 'lobby');
@@ -82,6 +133,7 @@
         <div class="game-music-controls">
           <button type="button" class="tiny ghost" aria-pressed="false">♫ Nhạc nền</button>
           <label><span>Âm lượng</span><input type="range" min="0" max="100" step="1"><span data-volume></span></label>
+          <button type="button" class="tiny ghost" data-answer-sound aria-pressed="true">🔔 Hiệu ứng</button>
         </div>
         <small class="game-music-credit"><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100844" target="_blank" rel="noopener">Cipher · Kevin MacLeod</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
         <small role="status" data-music-status></small>`;
@@ -89,7 +141,15 @@
       this.slider = this.querySelector('input');
       this.value = this.querySelector('[data-volume]');
       this.status = this.querySelector('[data-music-status]');
+      this.effects = this.querySelector('[data-answer-sound]');
       this.button.onclick = () => void toggle();
+      this.effects.onclick = () => {
+        effectsChosen = true;
+        effectsEnabled = !effectsEnabled;
+        try { localStorage.setItem(effectsKey, String(effectsEnabled)); } catch {}
+        if (effectsEnabled) unlockEffects();
+        refresh();
+      };
       this.slider.oninput = () => {
         volume = Number(this.slider.value);
         try { localStorage.setItem(volumeKey, String(volume)); } catch {}
@@ -122,6 +182,8 @@
       this.value.textContent = volume + '%';
       this.status.textContent = message;
       this.status.hidden = !message;
+      this.effects.setAttribute('aria-pressed', String(effectsEnabled));
+      this.effects.textContent = '🔔 Hiệu ứng · ' + (effectsEnabled ? 'Bật' : 'Tắt');
     }
   }
 
