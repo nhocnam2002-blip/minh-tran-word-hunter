@@ -70,8 +70,43 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     await db('wh_workspace','','POST',{id:marker,data:{released:true}},true);
   }
   function ensureCatalog(){
-    if(!releasePromise)releasePromise=releaseCatalog().catch(error=>{releasePromise=null;throw error;});
+    if(!releasePromise)releasePromise=releaseCatalog().then(releaseStepwells).catch(error=>{releasePromise=null;throw error;});
     return releasePromise;
+  }
+  async function releaseStepwells(){
+    const marker='scan-catalog-stepwells-v1';
+    if((await db('wh_workspace','id=eq.'+marker+'&select=id')).length)return;
+    const rows=await db('wh_workspace','id=like.'+prefix+'*&data->>book=eq.10&data->>test=eq.1&data->>passage=eq.1'+active+'&select=id,data');
+    const vocabulary=[
+      ['A millennium ago','a thousand years in the past','một thiên niên kỷ trước'],
+      ['fundamental','essential','thiết yếu'],
+      ['neglected','left uncared for','bị bỏ bê'],
+      ['former glory','previous splendour','vẻ huy hoàng trước đây'],
+      ['bygone era','period in the past','thời đại đã qua'],
+      ['inhabitants','residents','cư dân'],
+      ['gaining access','being able to obtain','có thể tiếp cận'],
+      ['irrigation','watering crops','việc tưới tiêu'],
+      ['significance','importance','tầm quan trọng'],
+      ['utilitarian','practical','mang tính thực dụng'],
+      ['vary widely','differ greatly','khác biệt rất nhiều'],
+      ['heyday','most prosperous period','thời kỳ hoàng kim'],
+      ['worship','religious devotion','sự thờ phụng'],
+      ['castes','hereditary social groups','các đẳng cấp xã hội'],
+      ['dotted around','scattered across','nằm rải rác khắp'],
+      ['positioned','placed','được bố trí'],
+      ['comprise','consist of','bao gồm'],
+      ['descending','going down','đi xuống'],
+      ['aquifer','underground layer holding water','tầng chứa nước ngầm'],
+      ['negotiated','made one’s way through','vượt qua'],
+    ];
+    for(const row of rows){
+      const level=row.data;
+      if(level.title.toLowerCase()!=='stepwells'||level.count>=20||!vocabulary.every(([quote])=>level.text.includes(quote)))continue;
+      const normalized=normalize({...level,targets:vocabulary.map(([quote,clue,meaningVi])=>({quote,clue,meaningVi,kind:'synonym',occurrence:1}))});
+      await replace(row.id.slice(prefix.length),level,level.revision,{...level,...normalized,
+        playRevision:id(),legacyCompletionCounts:[...new Set([...(level.legacyCompletionCounts||[]),level.count])]});
+    }
+    await db('wh_workspace','','POST',{id:marker,data:{released:true}},true);
   }
   function validText(input,max){
     return typeof input==='string'&&input.length<=max?input.trim():'';

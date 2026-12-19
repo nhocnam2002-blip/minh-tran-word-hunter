@@ -35,6 +35,9 @@ function knowledgeGames(){
 async function workspace(){
   const data=(await db('wh_workspace','id=eq.main&select=data'))[0]?.data||null;
   if(!data)return data;
+  const catalog=require('./knowledge-catalog.cjs');
+  if(data.sources)data.sources=data.sources.map(source=>source.knowledgeSourceRef?catalog.sourcesById.get(source.knowledgeSourceRef)||source:source);
+  if(data.bank)data.bank=data.bank.map(question=>question.knowledgeBankRef?catalog.questionsById.get(question.knowledgeBankRef)||question:question);
   // Clean existing Cambridge imports while preserving teachers' edits and assignments.
   const footer=/(?:\s+(?:(?:IELTS|LTS|ETS|TS|S)\s+)?(?:[a-z]*mily)\s*[-–—]\s*)?(?:\s*C[áa]c\s+)?\s*nh[oó]m\s+t[ựu]\s+h[ọo]c\s+IELTS\b/giu;
   const boostId=id=>typeof id==='string'&&id.startsWith('kl-boost-cam');
@@ -54,7 +57,6 @@ async function workspace(){
       : game);
   }
   if(data.knowledgeCatalogVersion!=='knowledge-books-v5'){
-    const catalog=require('./knowledge-catalog.cjs');
     const included=item=>/^kl-boost-cam(?:18|19|20)-/.test(item.sourceId||item.id);
     const merge=(list,additions)=>[...list.filter(item=>!included(item)),...additions.filter(included)];
     data.sources=merge(data.sources||[],catalog.sources);
@@ -68,17 +70,27 @@ async function workspace(){
   }
   return data;
 }
+function equalContent(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(key=>Object.hasOwn(b,key)&&equalContent(a[key],b[key]));
+}
 function compactKnowledgeGames(data){
-  if(!data.games.some(game=>game.knowledgeLessonId||game.knowledgeQuestionsRef))return data;
-  const templates=knowledgeGames();
+  const catalog=require('./knowledge-catalog.cjs');
+  const templates=catalog.gamesById;
   const games=data.games.map(({knowledgeQuestionsRef,questions,...game})=>{
     const original=templates.get(game.knowledgeLessonId);
-    if(original&&(JSON.stringify(questions)===JSON.stringify(original.questions)||stableJson(questions)===stableJson(original.questions))){
+    if(original&&equalContent(questions,original.questions)){
       return {...game,knowledgeQuestionsRef:original.id};
     }
     return {...game,questions};
   });
-  return {...data,games};
+  const sources=data.sources.map(source=>equalContent(source,catalog.sourcesById.get(source.id))
+    ?{id:source.id,knowledgeSourceRef:source.id}:source);
+  const bank=data.bank.map(question=>equalContent(question,catalog.questionsById.get(question.id))
+    ?{id:question.id,knowledgeBankRef:question.id}:question);
+  return {...data,games,sources,bank};
 }
 const safeGame=g=>{const {questions,...meta}=g;return {...meta,count:questions.length,typeCounts:Object.fromEntries(['synonym','antonym','paraphrase'].map(t=>[t,questions.filter(q=>q.type===t).length]))}};
 async function published(gid){if(typeof gid!=='string'||gid.length>128)fail('Invalid game ID.');const g=(await workspace())?.games?.find(g=>g.id===gid&&g.published);if(!g)fail('Game unavailable or unpublished.',404);return g;}
