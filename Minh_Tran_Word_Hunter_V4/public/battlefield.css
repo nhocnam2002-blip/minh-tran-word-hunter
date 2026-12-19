@@ -1,0 +1,12 @@
+.battle-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.battle-hero{background:linear-gradient(115deg,#142952,#443ac1 62%,#7836a8);color:white;border-radius:22px;padding:clamp(20px,4vw,44px);margin-bottom:18px}
+.battle-hero h2{font-size:clamp(26px,4vw,44px);color:white;margin:12px 0}
+.battle-hero p{color:#e5eaff}.battle-create,.battle-teams,.battle-play{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.battle-team{border-radius:18px;padding:18px;background:#e2edff;border:1px solid #a6c2fc}.battle-team.team-2{background:#ffe7e8;border-color:#f6b8c1}
+.battle-team h3{display:flex;justify-content:space-between;gap:10px}.battle-player{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #b8c5d9;padding:10px 0}
+.battle-code{font-size:2rem;letter-spacing:.12em}.battle-options{display:grid;gap:10px;margin:16px 0}.battle-option{text-align:left;border:2px solid #c5d3ef;padding:15px}.battle-option.selected{border-color:#424fd5;background:#dfe6ff}
+.battle-passage{white-space:pre-wrap;line-height:1.75;user-select:text}.battle-diagram{max-width:100%}.battle-play .panel{min-width:0}
+.battle-countdown,.battle-victory{min-height:280px;display:grid;place-items:center;text-align:center;align-content:center;padding:25px;border-radius:24px;background:radial-gradient(circle at 50% 20%,#6149d3,#172953);color:white;animation:battle-enter .5s ease-out}
+.battle-countdown>div,.battle-trophy{font-size:74px;animation:battle-bounce 1s alternate infinite}.battle-countdown strong,.battle-points{font-size:48px;font-weight:800}.battle-victory h2,.battle-countdown h2{color:white;font-size:40px}.battle-me{background:#e1edff;font-weight:700}
+@keyframes battle-enter{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}@keyframes battle-bounce{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+@media(max-width:760px){.battle-create,.battle-teams,.battle-play{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.battle-countdown,.battle-victory,.battle-countdown>div,.battle-trophy{animation:none}}
