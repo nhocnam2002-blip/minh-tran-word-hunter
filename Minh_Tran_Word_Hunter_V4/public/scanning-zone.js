@@ -19,6 +19,7 @@ window.WhScanningZone=(()=>{
     window.WhAnswerSound?.resetDefault();
     const lifetime=new AbortController();
     let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, playTimer, roomRefresh=false, lastBoard='', search='', selectedBook='', importRelease=false;
+    const boardCache=new window.ReasyBoard((a,b)=>b.score-a.score||b.done-a.done||b.accuracy-a.accuracy||a.seconds-b.seconds||a.id.localeCompare(b.id));
     dispose=()=>{lifetime.abort();clearInterval(roomTimer);clearInterval(playTimer);};
     const {signal}=lifetime;
     const call=(action,body={})=>api(action,body,true);
@@ -292,7 +293,8 @@ window.WhScanningZone=(()=>{
     const roomRequest=(action,params={},authenticated=host)=>api(action,{room:roomId,...params},authenticated);
     const playerRequest=(action,params={})=>roomRequest(action,{token:roomToken,...params},false);
 
-    function renderBoard({room,board}){
+    function renderBoard(result){
+      const room=result.room,board=boardCache.apply(result);
       const snapshot=JSON.stringify([room.status,board]);
       if(snapshot===lastBoard)return;
       lastBoard=snapshot;
@@ -326,11 +328,11 @@ window.WhScanningZone=(()=>{
     }
 
     async function updateRoom(){
-      if(!visible()||roomRefresh||busy)return;
+      if(!visible()||roomRefresh||busy||host&&document.hidden)return;
       roomRefresh=true;
       try{
         if(host){
-          const result=await roomRequest('scanRoomBoard');
+          const result=await roomRequest('scanRoomBoard',{versions:boardCache.versions});
           if(visible())renderBoard(result);
           if(result.room.status==='finished')clearInterval(roomTimer);
         }else if(playing){
@@ -668,7 +670,7 @@ window.WhScanningZone=(()=>{
           case 'roomShare': await copy(raceUrl(roomId,false)); break;
           case 'roomStart': case 'roomEnd':
             await roomRequest(action==='roomStart'?'scanRoomStart':'scanRoomEnd');
-            renderBoard(await roomRequest('scanRoomBoard'));
+            renderBoard(await roomRequest('scanRoomBoard',{versions:boardCache.versions}));
             break;
           case 'rank': await showRank(); break;
           case 'add': case 'remove': case 'up': case 'down': {

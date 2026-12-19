@@ -1,6 +1,7 @@
 'use strict';
 const crypto=require('node:crypto');
 const studyContent=require('../public/study-content.js');
+const {boardChanges}=require('./board-delta.cjs');
 const E=process.env;
 const openAiModel=()=>E.OPENAI_MODEL||'gpt-6.2-sol';
 const online=()=>!!(E.SUPABASE_URL&&E.SUPABASE_SERVICE_ROLE_KEY&&E.TEACHER_KEY&&E.SESSION_SECRET);
@@ -92,19 +93,60 @@ function compactKnowledgeGames(data){
     ?{id:question.id,knowledgeBankRef:question.id}:question);
   return {...data,games,sources,bank};
 }
-const safeGame=g=>{const {questions,...meta}=g;return {...meta,count:questions.length,typeCounts:Object.fromEntries(['synonym','antonym','paraphrase'].map(t=>[t,questions.filter(q=>q.type===t).length]))}};
-async function published(gid){if(typeof gid!=='string'||gid.length>128)fail('Invalid game ID.');const g=(await workspace())?.games?.find(g=>g.id===gid&&g.published);if(!g)fail('Game unavailable or unpublished.',404);return g;}
+const safeGame=g=>{const {questions,knowledgeQuestionsRef,...meta}=g;return {...meta,count:questions.length,typeCounts:Object.fromEntries(['synonym','antonym','paraphrase'].map(t=>[t,questions.filter(q=>q.type===t).length]))}};
+function hydrateGame(game){
+  if(!game?.knowledgeQuestionsRef)return game;
+  const {knowledgeQuestionsRef,...meta}=game;
+  return {...meta,questions:knowledgeGames().get(knowledgeQuestionsRef)?.questions||[]};
+}
+async function published(gid){
+  if(typeof gid!=='string'||gid.length>128)fail('Invalid game ID.');
+  const lookup=await db('rpc/wh_game_lookup','','POST',{p_game_id:gid});
+  const game=lookup?.catalogVersion==='knowledge-books-v5'?hydrateGame(lookup.game):(await workspace())?.games?.find(g=>g.id===gid);
+  if(!game?.published)fail('Game unavailable or unpublished.',404);
+  return game;
+}
+async function publishedCards(){
+  const listing=await db('rpc/wh_game_cards','','POST',{});
+  if(listing?.catalogVersion!=='knowledge-books-v5')return ((await workspace())?.games||[]).filter(g=>g.published&&g.studentLibrary===true).map(safeGame);
+  return listing.games.map(game=>game.knowledgeQuestionsRef?safeGame(hydrateGame(game)):game);
+}
 function publicQ(q){return {id:q.id,type:q.type,prompt:q.prompt,context:q.context,options:shuffle(q.options.map(o=>({id:o.id,text:o.text})))}}
 function state(s){const {index,total,score,combo,longest,lives,wrongCount,first,solved,attempts,correctIds,eliminated,rewards,shield,started,status,pausedMs=0,studyStarted=0}=s;return {index,total,score,combo,longest,lives,wrongCount,first,solved,attempts,correctIds,eliminated,rewards,shield,started,status,pausedMs,studyStarted};}
 const recentSessions = new Map();
 function rememberSession(row) {
+  if(row.partial)return;
   if (recentSessions.size >= 32 && !recentSessions.has(row.id)) {
     recentSessions.delete(recentSessions.keys().next().value);
   }
-  recentSessions.set(row.id, {row:clone(row), expires:Date.now()+60000});
+  recentSessions.set(row.id, {row:clone({id:row.id,state:row.state,version:row.version}), expires:Date.now()+60000});
 }
-async function session(sid, version){if(typeof sid!=='string'||!/^[0-9a-f-]{36}$/.test(sid))fail('Invalid session.',400);const cached=recentSessions.get(sid);if(cached?.expires>Date.now()&&cached.row.version===version)return clone(cached.row);const r=(await db('wh_sessions','id=eq.'+sid+'&select=id,state,version'))[0];if(!r)fail('Session not found.',404);return r}
-async function update(r){const rows=await db('wh_sessions','id=eq.'+r.id+'&version=eq.'+r.version+'&select=id','PATCH',{state:r.state,version:r.version+1});if(!rows.length){recentSessions.delete(r.id);fail('Concurrent action. Please try again.',409)}r.version++;rememberSession(r)}
+async function session(sid,version,turnOnly=false){
+  if(typeof sid!=='string'||!/^[0-9a-f-]{36}$/.test(sid))fail('Invalid session.',400);
+  const cached=recentSessions.get(sid);
+  let row;
+  if(cached?.expires>Date.now()&&cached.row.version===version)row=clone(cached.row);
+  else if(turnOnly){
+    const turn=await db('rpc/wh_session_turn','','POST',{p_session_id:sid});
+    if(turn?.state){
+      const questions=[];
+      questions[turn.state.index]=turn.question;
+      questions[turn.state.index+1]=turn.nextQuestion;
+      row={id:turn.id,version:turn.version,state:{...turn.state,questions,review:[]},partial:true};
+    }
+  }else row=(await db('wh_sessions','id=eq.'+sid+'&select=id,state,version'))[0];
+  if(!row)fail('Session not found.',404);
+  const {questions,review,...rest}=row.state;
+  return {...row,baseline:clone(rest),reviewLength:review.length};
+}
+async function update(r){
+  const {questions,review,...rest}=r.state;
+  const changes=Object.fromEntries(Object.entries(rest).filter(([key,value])=>!equalContent(value,r.baseline[key])));
+  const updated=await db('rpc/wh_patch_session','','POST',{p_session_id:r.id,p_version:r.version,p_changes:changes,p_review_append:review.slice(r.reviewLength)});
+  if(updated!==true){recentSessions.delete(r.id);fail('Concurrent action. Please try again.',409)}
+  r.version++;
+  if(r.partial)recentSessions.delete(r.id);else rememberSession(r);
+}
 function timeExpired(s){return s.game.minutes>0&&(s.studyStarted||Date.now())-s.started-(s.pausedMs||0)>=s.game.minutes*60000}
 function milestones(s){if(!s.game.rewards)return;if(s.solved===3)s.rewards.hint++;if(s.solved===6){s.rewards.eliminate++;s.rewards.freeze++}if(s.solved===9){s.rewards.life++;s.rewards.shield++}}
 function valid(q,multiple){return q&&typeof q.prompt==='string'&&q.prompt.trim()&&['synonym','antonym','paraphrase'].includes(q.type)&&Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=12&&q.options.every(o=>typeof o.text==='string'&&o.text.trim()&&typeof o.correct==='boolean')&&new Set(q.options.map(o=>o.text.trim().toLowerCase())).size===q.options.length&&q.options.some(o=>!o.correct)&&(multiple?q.options.some(o=>o.correct):q.options.filter(o=>o.correct).length===1)}
@@ -147,10 +189,13 @@ async function liveRoomStatus(roomId){
 function publicRoom(room){
   return {id:room.id,title:room.game.title,started:room.started,created:room.created,revealed:!!room.reveal};
 }
+function boardEntry(r){
+  return {id:r.id,name:r.name,status:r.status,total:Number(r.total),score:Number(r.score),solved:Number(r.solved),first:Number(r.first),accuracy:Number(r.attempts)?Math.round((Number(r.attempts)-Number(r.wrong))/Number(r.attempts)*100):0,done:Math.min(Number(r.total),Number(r.index)+(r.status==='answered'?1:0)),seconds:r.seconds==null?null:Number(r.seconds)};
+}
 async function roomBoard(room){
   const fields='id,name:state->>name,status:state->>status,index:state->>index,total:state->>total,score:state->>score,solved:state->>solved,first:state->>first,wrong:state->>wrongCount,attempts:state->>attempts,started:state->>started,seconds:state->result->>seconds';
   const rows=await db('wh_sessions','select='+fields+'&state->>roomId=eq.'+room.id+'&state->>deletedAt=is.null&order=state->score.desc&limit=200');
-  const board=rows.map(r=>({id:r.id,name:r.name,status:r.status,total:Number(r.total),score:Number(r.score),solved:Number(r.solved),first:Number(r.first),accuracy:Number(r.attempts)?Math.round((Number(r.attempts)-Number(r.wrong))/Number(r.attempts)*100):0,done:Math.min(Number(r.total),Number(r.index)+(r.status==='answered'?1:0)),seconds:r.seconds==null?null:Number(r.seconds)}));
+  const board=rows.map(boardEntry);
   board.sort((a,b)=>Number(a.status==='waiting')-Number(b.status==='waiting')||b.score-a.score||b.first-a.first||b.accuracy-a.accuracy||(a.seconds??Infinity)-(b.seconds??Infinity));
   return board;
 }
@@ -194,7 +239,7 @@ async function studyExamples(b,event){
   let q;
   if(b.session){
     const user=await studentOrTeacher(event);
-    const {state:s}=await session(b.session);
+    const {state:s}=await session(b.session,b.version,true);
     if(s.userId!==user.sub||s.deletedAt)fail('This play session belongs to another account.',403);
     q=s.questions[s.index];
     if(!s.studyMode||s.status!=='answered'||q?.id!==b.question){
@@ -202,7 +247,8 @@ async function studyExamples(b,event){
     }
   }else{
     await teacher(event);
-    const game=(await workspace())?.games?.find(game=>game.id===b.gameId);
+    const found=typeof b.gameId==='string'&&b.gameId.length<=128?await db('rpc/wh_game_lookup','','POST',{p_game_id:b.gameId}):null;
+    const game=found?.catalogVersion==='knowledge-books-v5'?hydrateGame(found.game):(await workspace())?.games?.find(game=>game.id===b.gameId);
     q=game?.questions?.find(question=>question.id===b.question);
   }
   if(!q)fail('Study question not found.',404);
@@ -392,7 +438,7 @@ async function handle(b,event){
   }
   if(a==='studentLibrary'){
     const user=await studentOrTeacher(event);
-    const games=(await workspace())?.games||[];
+    const games=await publishedCards();
     const completed=new Set();
     if(user.role==='student'){
       const owner='result->>userId=eq.'+encodeURIComponent(user.sub);
@@ -402,7 +448,7 @@ async function handle(b,event){
         if(rows.length<500)break;
       }
     }
-    return {games:games.filter(g=>g.published&&g.studentLibrary===true).map(g=>({...safeGame(g),completed:completed.has(g.id)})),role:user.role};
+    return {games:games.map(g=>({...g,completed:completed.has(g.id)})),role:user.role};
   }
   if(['studentStars','setStudentStar','removeStudentStar'].includes(a)){
     const user=await auth.requireUser(event,['student']);
@@ -454,13 +500,14 @@ async function handle(b,event){
 if(a==='roomPlacement'){
   const status=await liveRoomStatus(b.id);
   if(!status.revealed)return {waiting:true};
-  const room=await liveRoom(b.id);
-  const row=await session(b.session);
+  const [room]=await db('wh_workspace','id=eq.room-'+b.id+'&select=board:data->reveal->board');
+  if(!room?.board)return {waiting:true};
+  const row=await session(b.session,undefined,true);
   await optionalRoomUser(event,row.state);
-  if(row.state.roomId!==room.id||row.state.deletedAt)fail('Không tìm thấy lượt chơi của bạn.',404);
-  const place=room.reveal.board.findIndex(r=>r.id===row.id);
-  const entry=room.reveal.board[place];
-  return {waiting:false,rank:place<0?null:place+1,total:room.reveal.board.length,score:entry?.score,accuracy:entry?.accuracy};
+  if(row.state.roomId!==b.id||row.state.deletedAt)fail('Không tìm thấy lượt chơi của bạn.',404);
+  const place=room.board.findIndex(r=>r.id===row.id);
+  const entry=room.board[place];
+  return {waiting:false,rank:place<0?null:place+1,total:room.board.length,score:entry?.score,accuracy:entry?.accuracy};
 }
 if(['createRoom','startRoom','roomBoard','revealRoom'].includes(a)){
   await teacher(event);
@@ -474,6 +521,13 @@ if(['createRoom','startRoom','roomBoard','revealRoom'].includes(a)){
     const room={id:idRoom,created:Date.now(),started:0,game:{...game,questions,studentChoice:false,scoring:true},settings:{motion:b.motion,speed:b.speed,sound:b.sound===true,mascot:b.mascot===true}};
     await db('wh_workspace','','POST',{id:'room-'+idRoom,data:room});
     return {room:publicRoom(room)};
+  }
+  if(a==='roomBoard'&&b.versions){
+    const status=await liveRoomStatus(b.id);
+    if(!status.revealed){
+      const delta=await boardChanges(db,'word',status.id,b.versions);
+      if(delta)return {room:status,versions:delta.versions,board:delta.changed.map(boardEntry)};
+    }
   }
   const room=await liveRoom(b.id);
   if(a==='roomBoard')return {room:publicRoom(room),board:(room.reveal?.board||await roomBoard(room)).map(({id,...r})=>r)};
@@ -598,12 +652,12 @@ if(['load','save','results','progress','onlineProgress','progressReview','delete
   if(!qs.length)fail('No questions available.');
   const s={game:safeGame(g),questions:shuffle(qs),name,userId:user?.sub||null,...(room?{roomId:room.id,questionStarted:Date.now()}:{}),studyMode:!room&&b.studyMode===true,index:0,total:qs.length,score:0,combo:0,longest:0,lives:g.lives||0,wrongCount:0,first:0,solved:0,attempts:0,review:[],wrong:[],badIds:[],correctIds:[],eliminated:[],rewards:{hint:0,freeze:0,eliminate:0,life:0,shield:0},shield:false,started:joining?0:Date.now(),status:joining?'waiting':'active'};
   const sid=id();
-  await db('wh_sessions','','POST',{id:sid,state:s,version:0});
+  await db('wh_sessions','select=id','POST',{id:sid,state:s,version:0});
   rememberSession({id:sid,state:s,version:0});
   if(joining)return {session:sid,room:publicRoom(room)};
   return {session:sid,state:{...state(s),version:0},question:publicQ(s.questions[0]),...(room?{game:safeGame(g),settings:room.settings}:{})};
 }
-if(!['answer','reward','next','finish'].includes(a))fail('Unknown action.',404);const r=await session(b.session,a==='answer'?b.version:undefined),s=r.state,g=s.game,q=s.questions[s.index];const user=s.roomId?await optionalRoomUser(event,s):await studentOrTeacher(event);if(user?.role==='student'&&s.userId!==user.sub)fail('This play session belongs to another account.',403);if(s.status==='waiting')fail('Lượt chơi chưa bắt đầu.',409);if(a==='answer'&&b.advance===true&&s.lastAnswer&&s.lastAnswer.version===b.version&&s.lastAnswer.option===b.option&&s.lastAnswer.question===b.question)return s.lastAnswer.response;if(a==='finish'){if(s.result)return {result:s.result};if(s.status!=='finished'&&!timeExpired(s))fail('Complete the game before requesting results.',409);const result={id:r.id,gameId:g.id,...(s.userId?{userId:s.userId}:{}),...(s.roomId?{roomId:s.roomId}:{}),title:g.title,name:s.name,date:new Date().toISOString(),score:s.score,accuracy:s.solved/s.total*100,first:s.first/s.total*100,attempts:s.attempts,seconds:Math.max(0,Math.floor(((s.studyStarted||Date.now())-s.started-(s.pausedMs||0))/1000)),longest:s.longest,review:currentReview(s),total:s.total,solved:s.solved};s.status='finished';s.result=result;await db('wh_results','','POST',{id:r.id,result});await update(r);return {result}}if(s.status==='finished')fail('Session already completed.',409);if(timeExpired(s))fail('Time is up. Finish the game.',409);if(a==='next'){if(s.status!=='answered')fail('Answer the current question first.',409);const advanced=advance(s);await update(r);advanced.state.version=r.version;return advanced}if(s.status!=='active')fail('Question already answered.',409);if(a==='reward'){const k=b.reward;if(!Object.hasOwn(s.rewards,k)||s.rewards[k]<=0)fail('Reward unavailable.');let feedback='';s.rewards[k]--;if(k==='hint')feedback=q.hint||'Check the context.';if(k==='eliminate'){const o=q.options.find(o=>!o.correct&&!s.badIds.includes(o.id)&&!s.eliminated.includes(o.id));if(o)s.eliminated.push(o.id);else s.rewards[k]++}if(k==='life')s.lives++;if(k==='shield')s.shield=true;await update(r);return {state:{...state(s),version:r.version},feedback}}if(b.question&&b.question!==q.id)fail('This question has already advanced.',409);const o=q.options.find(o=>o.id===b.option);if(!o||s.badIds.includes(o.id)||s.correctIds.includes(o.id)||s.eliminated.includes(o.id))fail('Invalid selection.');s.attempts++;const good=o.correct;let done=false,feedback='',reveal=[];if(good){s.correctIds.push(o.id);done=q.options.filter(o=>o.correct).every(o=>s.correctIds.includes(o.id));if(done){s.solved++;s.combo++;s.longest=Math.max(s.longest,s.combo);if(!s.wrong.length)s.first++;if(s.roomId){
+if(!['answer','reward','next','finish'].includes(a))fail('Unknown action.',404);const r=await session(b.session,b.version,a!=='finish'),s=r.state,g=s.game,q=s.questions[s.index];const user=s.roomId?await optionalRoomUser(event,s):await studentOrTeacher(event);if(user?.role==='student'&&s.userId!==user.sub)fail('This play session belongs to another account.',403);if(s.status==='waiting')fail('Lượt chơi chưa bắt đầu.',409);if(a==='answer'&&b.advance===true&&s.lastAnswer&&s.lastAnswer.version===b.version&&s.lastAnswer.option===b.option&&s.lastAnswer.question===b.question)return s.lastAnswer.response;if(a==='finish'){if(s.result)return {result:s.result};if(s.status!=='finished'&&!timeExpired(s))fail('Complete the game before requesting results.',409);const result={id:r.id,gameId:g.id,...(s.userId?{userId:s.userId}:{}),...(s.roomId?{roomId:s.roomId}:{}),title:g.title,name:s.name,date:new Date().toISOString(),score:s.score,accuracy:s.solved/s.total*100,first:s.first/s.total*100,attempts:s.attempts,seconds:Math.max(0,Math.floor(((s.studyStarted||Date.now())-s.started-(s.pausedMs||0))/1000)),longest:s.longest,review:currentReview(s),total:s.total,solved:s.solved};s.status='finished';s.result=result;await db('wh_results','select=id','POST',{id:r.id,result});await update(r);return {result}}if(s.status==='finished')fail('Session already completed.',409);if(timeExpired(s))fail('Time is up. Finish the game.',409);if(a==='next'){if(s.status!=='answered')fail('Answer the current question first.',409);const advanced=advance(s);await update(r);advanced.state.version=r.version;return advanced}if(s.status!=='active')fail('Question already answered.',409);if(a==='reward'){const k=b.reward;if(!Object.hasOwn(s.rewards,k)||s.rewards[k]<=0)fail('Reward unavailable.');let feedback='';s.rewards[k]--;if(k==='hint')feedback=q.hint||'Check the context.';if(k==='eliminate'){const o=q.options.find(o=>!o.correct&&!s.badIds.includes(o.id)&&!s.eliminated.includes(o.id));if(o)s.eliminated.push(o.id);else s.rewards[k]++}if(k==='life')s.lives++;if(k==='shield')s.shield=true;await update(r);return {state:{...state(s),version:r.version},feedback}}if(b.question&&b.question!==q.id)fail('This question has already advanced.',409);const o=q.options.find(o=>o.id===b.option);if(!o||s.badIds.includes(o.id)||s.correctIds.includes(o.id)||s.eliminated.includes(o.id))fail('Invalid selection.');s.attempts++;const good=o.correct;let done=false,feedback='',reveal=[];if(good){s.correctIds.push(o.id);done=q.options.filter(o=>o.correct).every(o=>s.correctIds.includes(o.id));if(done){s.solved++;s.combo++;s.longest=Math.max(s.longest,s.combo);if(!s.wrong.length)s.first++;if(s.roomId){
   const base=Math.max(1,Number(g.points)||100);
   const elapsed=Math.max(0,Date.now()-(s.questionStarted||s.started));
   const speedBonus=s.wrong.length?0:Math.round(base*Math.max(0,1-elapsed/10000));

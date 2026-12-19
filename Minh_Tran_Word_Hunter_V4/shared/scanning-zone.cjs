@@ -30,6 +30,12 @@ function hintRange(text,target){
 }
 
 module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
+  const levelCache=new Map();
+  const progressCache=new Map();
+  function cacheRecord(cache,key,value,ttl){
+    if(cache.size>=128&&!cache.has(key))cache.delete(cache.keys().next().value);
+    cache.set(key,{value,until:Date.now()+ttl});
+  }
   let releasePromise;
   async function releaseCatalog(){
     const marker='scan-catalog-cam20-v1';
@@ -154,10 +160,13 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     return {...level,published,revision:id(),updatedAt:new Date().toISOString()};
   }
 
-  async function rowById(levelId,teacher){
+  async function rowById(levelId,teacher,reuse=false){
     if(typeof levelId!=='string'||!uuid.test(levelId))fail('Không tìm thấy bài Scanning Zone.',404);
+    const cached=levelCache.get(levelId);
+    if(reuse&&!teacher&&cached?.until>Date.now())return cached.value;
     const [row]=await db('wh_workspace','id=eq.'+prefix+levelId+'&select=data'+active+(teacher?'':published));
     if(!row?.data||row.data.deletedAt||(!teacher&&row.data.published!==true))fail('Không tìm thấy bài Scanning Zone.',404);
+    if(!teacher)cacheRecord(levelCache,levelId,row.data,5000);
     return row.data;
   }
 
@@ -167,6 +176,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     const next=withVersion({playRevision:current.playRevision||current.revision,...changes},changes.published);
     const updated=await db('wh_workspace',key,'PATCH',{data:next});
     if(!updated.length)fail('Bài đã thay đổi. Mở lại bài trước khi lưu.',409);
+    levelCache.delete(levelId);
     return next;
   }
 
@@ -210,8 +220,9 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     const key='scan-progress-'+state.run;
     const filter='id=eq.'+key;
     for(let retry=0;retry<5;retry++){
-      const [row]=await db('wh_workspace',filter+'&select=data');
-      const previous=row?.data;
+      const cached=progressCache.get(key);
+      const previous=cached?.until>Date.now()&&cached.value.index===state.index
+        ?cached.value:(await db('wh_workspace',filter+'&select=data'))[0]?.data;
       if(previous?.request===request)return previous.response;
       if(previous&&previous.index!==state.index)fail('Câu hỏi đã thay đổi. Hãy mở lại lượt chơi.',409);
       if(timedOut(state.deadline))fail('Đã hết thời gian làm bài.',409);
@@ -224,7 +235,8 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       const updated=row
         ?await db('wh_workspace',filter+'&data->>revision=eq.'+previous.revision,'PATCH',{data})
         :await db('wh_workspace','','POST',{id:key,data},true);
-      if(updated.length)return response;
+      if(updated.length){cacheRecord(progressCache,key,data,10000);return response;}
+      progressCache.delete(key);
     }
     fail('Đang xử lý câu trả lời. Bạn thử lại nhé.',409);
   }
@@ -303,7 +315,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       await db('wh_workspace','','POST',{id:prefix+levelId,data:level},true);
       return {id:levelId,level};
     }
-    const level=await rowById(b.id,teacher);
+    const level=await rowById(b.id,teacher,action==='scanAnswer'||action==='scanHint');
     const hintLimit=level.hintLimit??defaultHintLimit;
     if(['scanSave','scanPublish','scanRename','scanAssign','scanDelete'].includes(action)&&level.adminOwned&&user.role!=='admin')fail('Bài do admin quản lý. Hãy tạo bản sao để chỉnh sửa.',403);
     if(action==='scanDuplicate'){
