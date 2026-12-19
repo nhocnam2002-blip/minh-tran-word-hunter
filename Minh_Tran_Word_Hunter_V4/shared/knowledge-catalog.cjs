@@ -97,4 +97,6 @@ function createCatalog() {
 
 const catalog = createCatalog();
 Object.defineProperty(catalog, 'gamesById', { value: new Map(catalog.games.map(game => [game.id, game])) });
+Object.defineProperty(catalog, 'sourcesById', { value: new Map(catalog.sources.map(source => [source.id, source])) });
+Object.defineProperty(catalog, 'questionsById', { value: new Map(catalog.bank.map(question => [question.id, question])) });
 module.exports = catalog;
