@@ -13,6 +13,7 @@ const auth=createAuth({env:E,fail,safeEqual:eq,sign,db});
 const teacher=event=>auth.requireUser(event,['teacher','admin']);
 const studentOrTeacher=event=>auth.requireUser(event,['teacher','student','admin']);
 const scanningZone=require('./scanning-zone.cjs')({db,auth,fail,id,sign,eq});
+const battlefield=require('./battlefield.cjs')({db,auth,fail,id,gameCards:publishedCards,published,readingSample:require('./reading.cjs').sample});
 const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E});
 const decision=require('./decision.cjs')({db,auth,fail,id});
 function stableValue(value){
@@ -324,7 +325,7 @@ async function studentMilestones(userId) {
     const day=today-6+index;
     return {date:new Date(day*learningDayMs).toISOString().slice(0,10),active:days.has(day)};
   });
-  return {streak,best,week,playedToday:days.has(today),games:games.size};
+  const ranks=await db('rpc/wh_battle_rankings','','POST',{});const battlefield=ranks.find(row=>row.user_id===userId)||{points:0,wins:0,losses:0};return {streak,best,week,playedToday:days.has(today),games:games.size,battlefield};
 }
 
 const feedbackIdPattern=/^feedback-[0-9a-f]{64}-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -348,6 +349,7 @@ async function handle(b,event){
   const a=b.action;
   if(a==='config')return {online:online(),ai:ai()};
   if(!online())fail('Cloud not configured.',503);
+  if(typeof a==='string'&&a.startsWith('battle'))return battlefield(a,b,event);
   if(typeof a==='string'&&a.startsWith('scan'))return scanningZone(a,b,event);
   if(typeof a==='string'&&a.startsWith('reading'))return reading(a,b,event);
   if(typeof a==='string'&&a.startsWith('decision'))return decision(a,b,event);
