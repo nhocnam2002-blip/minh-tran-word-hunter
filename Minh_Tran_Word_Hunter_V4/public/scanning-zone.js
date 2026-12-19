@@ -6,7 +6,9 @@ window.WhScanningZone=(()=>{
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const source=level=>'Cambridge IELTS '+level.book+' · Test '+level.test+' · Passage '+level.passage+(level.pdfPage?' · PDF '+level.pdfPage:'');
   const newTarget=()=>({kind:'synonym',clue:'',quote:'',occurrence:1});
-  const sentenceLimit=3;
+  const sentenceLimit=5;
+  const answerLimit=2;
+  const clueType=kind=>({synonym:'Synonym',antonym:'Antonym',paraphrase:'Paraphrase'})[kind]||'Synonym';
   const searchable=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   const button=(label,action,className='ghost',id='')=>`<button type="button" class="${className}" data-scan="${action}" data-scan-id="${escape(id)}">${label}</button>`;
   const notice=(message)=>`<p class="notice" role="status">${escape(message)}</p>`;
@@ -104,8 +106,8 @@ window.WhScanningZone=(()=>{
         <form data-scan-form>
           ${field('title','Tiêu đề',level.title,120,'required')}
           <div class="scan-source-fields">
-            ${choice('book','Bộ Boost Your Vocabulary',level.book,[10,11,12,13,14,15,16,17,18],n=>'Cambridge IELTS '+n)}
-            ${choice('test','Test',level.test,level.book===18?[1]:[1,2,3,4])}
+            ${choice('book','Bộ Cambridge IELTS',level.book,[10,11,12,13,14,15,16,17,18,19,20],n=>'Cambridge IELTS '+n)}
+            ${choice('test','Test',level.test,[1,2,3,4])}
             ${choice('passage','Reading Passage',level.passage,[1,2,3])}
             ${field('pdfPage','Trang PDF (tùy chọn)',level.pdfPage,4,'type="number" min="1" max="1000"')}
           </div>
@@ -122,10 +124,11 @@ window.WhScanningZone=(()=>{
           <p>Nhập gợi ý, rồi dán nguyên văn cụm từ hoặc câu đáp án từ đoạn đọc. Nếu đáp án lặp lại, nhập số lần xuất hiện cần chấp nhận.</p>
           ${level.targets.map((item,index)=>`<fieldset class="scan-target-editor" data-scan-target>
             <legend>Mục ${index+1}</legend>
-            ${choice('kind','Loại gợi ý',item.kind,['synonym','paraphrase'],kind=>kind==='synonym'?'Synonym':'Paraphrase')}
+            ${choice('kind','Loại gợi ý',item.kind,['synonym','antonym','paraphrase'],clueType)}
             ${textField('clue','Gợi ý hiện cho học sinh',item.clue,400,2)}
             ${textField('quote','Đáp án nguyên văn',item.quote,800,2)}
             ${field('meaningVi','Nghĩa tiếng Việt sau khi trả lời đúng',item.meaningVi||'',450)}
+            ${field('contrast','Từ trái nghĩa bổ sung (tùy chọn)',item.contrast||'',450)}
             <div class="row scan-editor-tools">
               ${field('occurrence','Lần xuất hiện',item.occurrence,3,'type="number" min="1" max="100" required')}
               <div class="row">
@@ -152,6 +155,7 @@ window.WhScanningZone=(()=>{
         clue:item.querySelector('[name=clue]').value,
         quote:item.querySelector('[name=quote]').value,
         meaningVi:item.querySelector('[name=meaningVi]').value,
+        contrast:item.querySelector('[name=contrast]').value,
         occurrence:Number(item.querySelector('[name=occurrence]').value),
       }));
       return {title:input.get('title'),text:input.get('text'),book:Number(input.get('book')),test:Number(input.get('test')),
@@ -163,7 +167,7 @@ window.WhScanningZone=(()=>{
       const level=editing.saved;
       const values=editorValues(form);
       return Object.entries(values).some(([key,value])=>key==='targets'
-        ? JSON.stringify(value)!==JSON.stringify(level.targets.map(({kind,clue,quote,meaningVi,occurrence})=>({kind,clue,quote,meaningVi:meaningVi||'',occurrence})))
+        ? JSON.stringify(value)!==JSON.stringify(level.targets.map(({kind,clue,quote,meaningVi,contrast,occurrence})=>({kind,clue,quote,meaningVi:meaningVi||'',contrast:contrast||'',occurrence})))
         : value!==(level[key]??(key==='timeLimitMin'?0:null)));
     }
 
@@ -173,16 +177,16 @@ window.WhScanningZone=(()=>{
       show(`<section class="panel">${notice(message)}${button('← Danh sách','list')}</section>`);
     }
 
-    function readingMarkup(level,completed,hint,sentenceHint){
-      const boundaries=[...new Set([0,level.text.length,...[...completed,hint,sentenceHint].filter(Boolean).flatMap(item=>[item.start,item.end])])].sort((a,b)=>a-b);
+    function readingMarkup(level,completed,hint,sentenceHint,answerHint){
+      const boundaries=[...new Set([0,level.text.length,...[...completed,hint,sentenceHint,answerHint].filter(Boolean).flatMap(item=>[item.start,item.end])])].sort((a,b)=>a-b);
       const covers=(range,start)=>range&&range.start<=start&&start<range.end;
       return boundaries.slice(0,-1).map((start,index)=>{
         const segment=escape(level.text.slice(start,boundaries[index+1]));
         const done=completed.find(item=>covers(item,start));
         const content=done?`<mark class="scan-color-${done.index}">${segment}</mark>`:segment;
-        const paragraph=covers(hint,start),sentence=covers(sentenceHint,start);
-        return paragraph||sentence
-          ?`<span class="scan-hint-region ${sentence?'scan-hint-sentence':''}" ${paragraph?'data-scan-hint-region':''} ${sentence?'data-scan-hint-sentence':''}>${content}</span>`
+        const paragraph=covers(hint,start),sentence=covers(sentenceHint,start),answer=covers(answerHint,start);
+        return paragraph||sentence||answer
+          ?`<span class="scan-hint-region ${sentence?'scan-hint-sentence':''} ${answer?'scan-hint-answer':''}" ${paragraph?'data-scan-hint-region':''} ${sentence?'data-scan-hint-sentence':''} ${answer?'data-scan-hint-answer':''}>${content}</span>`
           :content;
       }).join('');
     }
@@ -222,21 +226,27 @@ window.WhScanningZone=(()=>{
         <div class="panel scan-clue-panel">
           <div class="row scan-stats"><span class="tag">Số lần sai: ${state.wrong||0}</span>${state.deadline&&target?'<span class="tag">Còn lại <strong data-scan-timer></strong></span>':''}</div>
           ${target?`<section class="scan-clue scan-color-${index}">
-            <div class="row"><strong>Mục ${index+1} / ${level.targets.length}</strong><small>${target.kind==='synonym'?'Synonym':'Paraphrase'}</small></div>
+            <div class="row"><strong>Mục ${index+1} / ${level.targets.length}</strong><small>${clueType(target.kind)}</small></div>
             <h3>${escape(target.clue)}</h3>
             <p>Bôi đen đáp án trong bài. Trên màn hình cảm ứng, bấm xác nhận sau khi chọn.</p>
             <div class="row">
               <button type="button" class="tiny ghost" data-scan="confirm" disabled>Xác nhận vùng chọn</button>
               ${level.hintLimit?`<button type="button" class="tiny ghost scan-hint-control" data-scan="hint" ${state.hint||!state.remainingHints?'disabled':''}>${state.hint?'Đã khoanh vùng':'Khoanh vùng'} (${state.remainingHints})</button>`:''}
               <button type="button" class="tiny ghost scan-hint-control" data-scan="sentence" ${state.sentenceHint||!state.sentenceRemaining?'disabled':''}>${state.sentenceHint?'Đã khoanh câu':'Khoanh câu'} (${state.sentenceRemaining})</button>
+              <button type="button" class="tiny ghost scan-hint-control" data-scan="reveal-answer" ${state.answerHint||!state.answerRemaining?'disabled':''}>${state.answerHint?'Đã hiện đáp án':'Hiện đáp án'} (${state.answerRemaining})</button>
             </div>
           </section>`:`<section class="scan-finished"><h3>${state.expired?'Hết thời gian':state.closed?'Phòng đã kết thúc':'Đã scan xong!'}</h3><p>Bạn đã tìm đúng ${completed.length} / ${level.targets.length} mục.</p>${roomId?`<p data-scan-rank role="status">Đang tải thứ hạng…</p>${button('Cập nhật hạng','rank','tiny ghost')}`:button('Chơi lại','replay','ghost',state.id)}</section>`}
           <p data-scan-status role="status" class="${tone}">${escape(message)}</p>
           ${completed.length?`<h3 class="scan-complete-title">Đã scan xong</h3><ol class="scan-completed">${completed.map(({index,start,end,meaningVi})=>`<li class="scan-color-${index}"><span aria-hidden="true">✓</span> <strong>${escape(level.text.slice(start,end))}</strong>${meaningVi?`<span class="scan-meaning"> · ${escape(meaningVi)}</span>`:''}</li>`).join('')}</ol>`:''}
         </div>
-        <article class="panel scan-reading"><h3>Bài đọc</h3><div class="scan-passage scan-color-${index}" tabindex="0" data-scan-passage>${readingMarkup(level,completed,state.hint,state.sentenceHint)}</div></article>
-      </div>`);
+        <article class="panel scan-reading"><h3>Bài đọc</h3><div class="scan-passage scan-color-${index}" tabindex="0" data-scan-passage>${readingMarkup(level,completed,state.hint,state.sentenceHint,state.answerHint)}</div></article>
+      </div>
+      ${!target&&completed.length?`<section class="panel scan-review"><h2>Vocabulary Review</h2><p>Bấm từng thẻ để xem từ tương đương hoặc trái nghĩa.</p><div class="scan-review-grid">${completed.map(item=>{
+        const clue=level.targets[item.index];
+        return `<details class="scan-flashcard scan-color-${item.index}"><summary><strong>${escape(level.text.slice(item.start,item.end))}</strong><span>${escape(item.meaningVi||'')}</span><small>↻ Xem từ tương đương</small></summary><div><b>${clueType(clue.kind)}</b><p>${escape(clue.clue)}</p>${item.contrast?`<b>Antonyms</b><p>${escape(item.contrast)}</p>`:''}</div></details>`;
+      }).join('')}</div></section>`:''}`);
       renderTick();
+      if(!target&&completed.length===level.targets.length)root.querySelector('.scan-review')?.scrollIntoView({block:'start'});
     }
 
     async function open(id,mode){
@@ -253,7 +263,7 @@ window.WhScanningZone=(()=>{
         renderEditor();
       }else{
         playing={id,level,cursor,preview:teacher,completed:[],previewHints,remainingHints:level.hintLimit,hint:null,
-          sentenceRemaining:sentenceLimit,sentenceHint:null,wrong:0,
+          sentenceRemaining:sentenceLimit,sentenceHint:null,answerRemaining:answerLimit,answerHint:null,wrong:0,
           deadline:teacher&&level.timeLimitMin?Date.now()+level.timeLimitMin*60_000:localDeadline(deadline,serverNow)};
         renderPlay();
         startPlayTimer();
@@ -335,13 +345,14 @@ window.WhScanningZone=(()=>{
           const result=await playerRequest('scanRoomState');
           if(!visible())return;
           if(result.level){
-            const {level,completed,remaining,hint,sentenceRemaining,sentenceHint,wrong}=result;
-            playing={id:roomId,level,completed,remainingHints:remaining,hint,sentenceRemaining,sentenceHint,wrong,preview:false,
+            const {level,completed,remaining,hint,sentenceRemaining,sentenceHint,answerRemaining,answerHint,wrong}=result;
+            playing={id:roomId,level,completed,remainingHints:remaining,hint,sentenceRemaining,sentenceHint,answerRemaining,answerHint,wrong,preview:false,closed:result.room.status==='finished',
               deadline:localDeadline(result.room.deadline,result.room.serverNow)};
             clearInterval(roomTimer);
             roomTimer=setInterval(updateRoom,4000);
             renderPlay();
             startPlayTimer();
+            if(playing.closed||completed.length===level.targets.length){clearInterval(roomTimer);await showRank();}
           }else if(result.room.status!=='waiting'){
             clearInterval(roomTimer);
             await showRank();
@@ -410,7 +421,7 @@ window.WhScanningZone=(()=>{
         let response;
         if(state.preview){
           const correct=area.start===target.start&&area.end===target.end;
-          response={correct,start:target.start,end:target.end,index,meaningVi:target.meaningVi,wrong:state.wrong+Number(!correct)};
+          response={correct,start:target.start,end:target.end,index,meaningVi:target.meaningVi,contrast:target.contrast,wrong:state.wrong+Number(!correct)};
         }else{
           if(state.pending?.start!==area.start||state.pending?.end!==area.end)state.pending={...area,request:crypto.randomUUID()};
           response=roomId?await playerRequest('scanRoomAnswer',{index,...state.pending})
@@ -426,10 +437,11 @@ window.WhScanningZone=(()=>{
           renderPlay('Chưa khớp. Thử bôi đúng từ hoặc cụm từ tương đương.','scan-retry');
           return;
         }
-        state.completed.push({start:response.start,end:response.end,index:response.index,meaningVi:response.meaningVi});
+        state.completed.push({start:response.start,end:response.end,index:response.index,meaningVi:response.meaningVi,contrast:response.contrast});
         state.cursor=response.cursor;
         state.hint=null;
         state.sentenceHint=null;
+        state.answerHint=null;
         const restoreFocus=document.activeElement===confirm;
         renderPlay('Đúng rồi! Vùng vừa tìm được đã lưu màu.','scan-correct');
         if(restoreFocus)root.querySelector('[data-scan-passage]').focus({preventScroll:true});
@@ -453,8 +465,9 @@ window.WhScanningZone=(()=>{
     async function showHint(control,kind='paragraph'){
       const state=playing;
       const sentence=kind==='sentence';
-      const regionKey=sentence?'sentenceHint':'hint';
-      const counterKey=sentence?'sentenceRemaining':'remainingHints';
+      const reveal=kind==='answer';
+      const regionKey=reveal?'answerHint':sentence?'sentenceHint':'hint';
+      const counterKey=reveal?'answerRemaining':sentence?'sentenceRemaining':'remainingHints';
       if(!state||state.closed||state[regionKey]||!state[counterKey])return;
       busy=true;
       control.disabled=true;
@@ -468,8 +481,8 @@ window.WhScanningZone=(()=>{
         state[regionKey]=response.range;
         state[counterKey]=response.remaining;
         window.getSelection()?.removeAllRanges();
-        renderPlay(sentence?'Tìm đáp án trong câu đang được khoanh.':'Tìm đáp án trong đoạn đang được khoanh.','scan-hint-status');
-        root.querySelector(sentence?'[data-scan-hint-sentence]':'[data-scan-hint-region]')?.scrollIntoView({block:'center'});
+        renderPlay(reveal?'Đáp án đã được đánh dấu. Bôi đúng vùng đó để tiếp tục.':sentence?'Tìm đáp án trong câu đang được khoanh.':'Tìm đáp án trong đoạn đang được khoanh.','scan-hint-status');
+        root.querySelector(reveal?'[data-scan-hint-answer]':sentence?'[data-scan-hint-sentence]':'[data-scan-hint-region]')?.scrollIntoView({block:'center'});
       }catch(error){
         if(!visible())return;
         status.className='scan-retry';
@@ -528,7 +541,7 @@ window.WhScanningZone=(()=>{
       if(event.target.name!=='book'||!editing)return;
       const test=event.target.form.elements.test;
       const value=Number(test.value);
-      const size=Number(event.target.value)===18?1:4;
+      const size=4;
       test.replaceChildren(...Array.from({length:size},(_,index)=>new Option(index+1,index+1,false,index+1===Math.min(size,value))));
     },{signal});
 
@@ -576,7 +589,7 @@ window.WhScanningZone=(()=>{
       const id=control.dataset.scanId;
       const selected=levels.find(level=>level.id===id);
       if(action==='confirm'){await answer(selection||readSelection());return;}
-      if(action==='hint'||action==='sentence'){await showHint(control,action==='sentence'?'sentence':'paragraph');return;}
+      if(['hint','sentence','reveal-answer'].includes(action)){await showHint(control,action==='reveal-answer'?'answer':action==='sentence'?'sentence':'paragraph');return;}
       busy=true;
       try{
         switch(action){

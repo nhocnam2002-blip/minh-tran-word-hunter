@@ -1,5 +1,5 @@
 'use strict';
-const {sentenceHintLimit,sentenceRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
+const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const roomPrefix='scan-room-';
@@ -91,20 +91,23 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     }
     const {key,playerId,player}=await participant(b.room,b.token);
     if(action==='scanRoomState'){
-      if(status(room)!=='active'||player.index>=room.count)return {room:summary(room)};
+      if(status(room)==='waiting')return {room:summary(room)};
       const level=await levelFor(room);
       const {title,book,test,passage,pdfPage,text,targets}=level;
       const hintLimit=level.hintLimit??defaultHintLimit;
       const [row]=await db('wh_workspace','id=eq.scan-hints-'+playerId+'&select=data');
       const used=row?.data.used??[];
       const sentences=row?.data.sentences??[];
+      const answers=row?.data.answers??[];
       return {
         room:summary(room),
         level:{title,book,test,passage,pdfPage,text,hintLimit,targets:targets.map(({kind,clue})=>({kind,clue}))},
         completed:player.correct,remaining:hintLimit-used.length,wrong:player.wrong,
-        hint:used.includes(player.index)?hintRange(text,targets[player.index]):null,
+        hint:targets[player.index]&&used.includes(player.index)?hintRange(text,targets[player.index]):null,
         sentenceRemaining:sentenceHintLimit-sentences.length,
-        sentenceHint:sentences.includes(player.index)?sentenceRange(text,targets[player.index]):null,
+        sentenceHint:targets[player.index]&&sentences.includes(player.index)?sentenceRange(text,targets[player.index]):null,
+        answerRemaining:answerHintLimit-answers.length,
+        answerHint:targets[player.index]&&answers.includes(player.index)?answerRange(text,targets[player.index]):null,
       };
     }
     if(action==='scanRoomRank'){
@@ -118,9 +121,9 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     if(action==='scanRoomAnswer'&&typeof b.request==='string'&&b.request===player.lastRequest)return player.lastResponse;
     if(!target||b.index!==player.index)fail('Câu hỏi đã thay đổi. Hãy mở lại lượt chơi.',409);
     if(action==='scanRoomHint'){
-      const kind=b.kind==='sentence'?'sentence':'paragraph';
-      const remaining=await useHint(playerId,player.index,kind==='sentence'?sentenceHintLimit:level.hintLimit??defaultHintLimit,kind);
-      return {range:(kind==='sentence'?sentenceRange:hintRange)(level.text,target),remaining};
+      const kind=b.kind==='answer'?'answer':b.kind==='sentence'?'sentence':'paragraph';
+      const remaining=await useHint(playerId,player.index,kind==='answer'?answerHintLimit:kind==='sentence'?sentenceHintLimit:level.hintLimit??defaultHintLimit,kind);
+      return {range:(kind==='answer'?answerRange:kind==='sentence'?sentenceRange:hintRange)(level.text,target),remaining};
     }
     if(action==='scanRoomAnswer'){
       if(typeof b.request!=='string'||!uuid.test(b.request))fail('Lượt trả lời không hợp lệ.');

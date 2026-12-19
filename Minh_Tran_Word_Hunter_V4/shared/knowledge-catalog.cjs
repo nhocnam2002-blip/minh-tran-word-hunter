@@ -13,6 +13,8 @@ const books = {
   'boost-cam16': require('../public/cam16.json'),
   'boost-cam17': require('../public/cam17.json'),
   'boost-cam18': require('../public/cam18.json'),
+  'boost-cam19': require('../public/cam19.json'),
+  'boost-cam20': require('../public/cam20.json'),
 };
 
 function questionSpec(lesson, item) {
@@ -34,7 +36,7 @@ function questionSpec(lesson, item) {
 }
 
 function createCatalog() {
-  const catalog = { version: 'knowledge-books-v4', sources: [], bank: [], games: [] };
+  const catalog = { version: 'knowledge-books-v5', sources: [], bank: [], games: [] };
   for (const entry of manifest.books) {
     const book = books[entry.id];
     if (!book) throw new Error('Missing book content: ' + entry.id);
@@ -84,7 +86,9 @@ function createCatalog() {
         type: questions[0].type, count: questions.length, questions, level: 'B2',
         difficulty: 'Medium', attempts: 4, points: 100, scoring: true, hints: true,
         mascot: true, vietnamese: true, studentChoice: false, multiple: false,
-        published: false, studentLibrary: false, knowledgeLessonId: id,
+        published: ['boost-cam18','boost-cam19','boost-cam20'].includes(entry.id),
+        studentLibrary: ['boost-cam18','boost-cam19','boost-cam20'].includes(entry.id),
+        ...(['boost-cam18','boost-cam19','boost-cam20'].includes(entry.id)?{adminOwned:true}:{}),knowledgeLessonId: id,
       });
     }
   }

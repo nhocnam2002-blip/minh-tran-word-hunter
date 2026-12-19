@@ -1,9 +1,9 @@
 'use strict';
-const {sentenceHintLimit,sentenceRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
+const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
 
 const prefix='scan-level-';
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const zoneColumns='id,title:data->>title,book:data->book,test:data->test,passage:data->passage,count:data->count,published:data->published,folder:data->>folder,studentLibrary:data->studentLibrary,adminOwned:data->adminOwned,revision:data->>revision';
+const zoneColumns='id,title:data->>title,book:data->book,test:data->test,passage:data->passage,count:data->count,published:data->published,folder:data->>folder,studentLibrary:data->studentLibrary,adminOwned:data->adminOwned,revision:data->>revision,legacyCompletionCounts:data->legacyCompletionCounts';
 const published='&data->>published=eq.true';
 const active='&data->>deletedAt=is.null';
 const assigned='&or=(data->>studentLibrary.is.null,data->>studentLibrary.eq.true)';
@@ -30,6 +30,49 @@ function hintRange(text,target){
 }
 
 module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
+  let releasePromise;
+  async function releaseCatalog(){
+    const marker='scan-catalog-cam20-v1';
+    if((await db('wh_workspace','id=eq.'+marker+'&select=id')).length)return;
+    const catalog=require('./scanning-cam-catalog.json');
+    const key=level=>[level.book,level.test,level.passage].join('-');
+    const templates=new Map(catalog.map(level=>[key(level),level]));
+    const existing=[];
+    for(let offset=0;;offset+=200){
+      const rows=await db('wh_workspace','id=like.'+prefix+'*&select=id,data&order=id&limit=200&offset='+offset);
+      existing.push(...rows);
+      if(rows.length<200)break;
+    }
+    const occupied=new Set();
+    const updates=[],inserts=[];
+    for(const row of existing){
+      const level=row.data;
+      const template=templates.get(key(level));
+      if(!template)continue;
+      // Keep manually authored passages and copies if their source text differs.
+      const matching=level.text===template.text||level.targets?.filter(t=>template.text.toLowerCase().includes(String(t.quote||'').toLowerCase())).length>=Math.min(3,level.targets?.length||3);
+      if(!matching&&row.id!==prefix+template.id)continue;
+      occupied.add(key(level));
+      if(level.deletedAt||level.camCatalogRelease===marker)continue;
+      const revision=id();
+      updates.push({id:row.id,data:{...level,text:template.text,targets:template.targets,count:template.count,
+        legacyCompletionCounts:[...new Set([...(level.legacyCompletionCounts||[]),level.count].filter(Number.isInteger))],
+        camCatalogRelease:marker,revision,playRevision:revision,updatedAt:new Date().toISOString()}});
+    }
+    for(const {id:levelId,...level} of catalog){
+      if(level.book<18||occupied.has(key(level)))continue;
+      const revision=id();
+      inserts.push({id:prefix+levelId,data:{...level,published:true,studentLibrary:true,adminOwned:true,
+        camCatalogRelease:marker,revision,playRevision:revision,updatedAt:new Date().toISOString()}});
+    }
+    for(let start=0;start<updates.length;start+=15)await db('wh_workspace','','POST',updates.slice(start,start+15));
+    for(let start=0;start<inserts.length;start+=15)await db('wh_workspace','','POST',inserts.slice(start,start+15),true);
+    await db('wh_workspace','','POST',{id:marker,data:{released:true}},true);
+  }
+  function ensureCatalog(){
+    if(!releasePromise)releasePromise=releaseCatalog().catch(error=>{releasePromise=null;throw error;});
+    return releasePromise;
+  }
   function validText(input,max){
     return typeof input==='string'&&input.length<=max?input.trim():'';
   }
@@ -44,7 +87,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     if(!Number.isInteger(hintLimit)||hintLimit<0||hintLimit>12)fail('Số lượt khoanh vùng phải từ 0 đến 12.');
     if(!Number.isInteger(timeLimitMin)||timeLimitMin<0||timeLimitMin>120)fail('Giới hạn thời gian phải từ 0 đến 120 phút.');
     if(!title||!text)fail('Nhập tiêu đề và nội dung bài đọc.');
-    if(!Number.isInteger(book)||book<10||book>18||!Number.isInteger(test)||test<1||test>(book===18?1:4)||
+    if(!Number.isInteger(book)||book<10||book>20||!Number.isInteger(test)||test<1||test>4||
       !Number.isInteger(passage)||passage<1||passage>3||
       (pdfPage!==null&&(!Number.isInteger(pdfPage)||pdfPage<1||pdfPage>1000)))fail('Chọn nguồn Cambridge, test và passage hợp lệ.');
     if(!Array.isArray(level.targets)||level.targets.length<1||level.targets.length>20)fail('Thêm từ 1 đến 20 mục tiêu cho mỗi bài.');
@@ -55,13 +98,13 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       if(typeof meaningVi!=='string'||meaningVi.length>450)fail('Nghĩa tiếng Việt tối đa 450 ký tự mỗi mục.');
       const kind=target?.kind;
       const occurrence=target?.occurrence??1;
-      if(!clue||!quote||!['synonym','paraphrase'].includes(kind)||!Number.isInteger(occurrence)||occurrence<1||occurrence>100)fail('Kiểm tra gợi ý, đáp án và lần xuất hiện của mục '+(index+1)+'.');
+      if(!clue||!quote||!['synonym','antonym','paraphrase'].includes(kind)||!Number.isInteger(occurrence)||occurrence<1||occurrence>100)fail('Kiểm tra gợi ý, đáp án và lần xuất hiện của mục '+(index+1)+'.');
       let start=-1;
       for(let match=0;match<occurrence;match++){
         start=text.indexOf(quote,start+1);
         if(start===-1)fail('Không tìm thấy lần xuất hiện đã chọn của đáp án ở mục '+(index+1)+'.');
       }
-      return {kind,clue,quote,occurrence,start,end:start+quote.length,meaningVi:meaningVi.trim()};
+      return {kind,clue,quote,occurrence,start,end:start+quote.length,meaningVi:meaningVi.trim(),contrast:validText(target.contrast,450)};
     });
     const sorted=[...targets].sort((a,b)=>a.start-b.start);
     if(sorted.some((item,index)=>index>0&&sorted[index-1].end>item.start))fail('Các vùng đáp án đang chồng lên nhau. Chọn vùng riêng cho từng mục.');
@@ -113,10 +156,10 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     const filter='id=eq.'+key;
     for(let retry=0;retry<5;retry++){
       const [row]=await db('wh_workspace',filter+'&select=data');
-      const field=kind==='sentence'?'sentences':'used';
+      const field=kind==='answer'?'answers':kind==='sentence'?'sentences':'used';
       const used=row?.data[field]??[];
       if(used.includes(index))return limit-used.length;
-      if(used.length>=limit)fail(kind==='sentence'?'Bạn đã dùng hết lượt khoanh câu.':'Bạn đã dùng hết lượt khoanh vùng.',409);
+      if(used.length>=limit)fail(kind==='answer'?'Bạn đã dùng hết lượt hiện đáp án.':kind==='sentence'?'Bạn đã dùng hết lượt khoanh câu.':'Bạn đã dùng hết lượt khoanh vùng.',409);
       const data={...row?.data,[field]:[...used,index],revision:id()};
       const updated=row
         ?await db('wh_workspace',filter+'&data->>revision=eq.'+row.data.revision,'PATCH',{data})
@@ -153,7 +196,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
 
   async function completedLevels(user,levels){
     const completed=new Set();
-    const counts=new Map(levels.map(level=>[level.id,level.count]));
+    const counts=new Map(levels.map(level=>[level.id,[level.count,...(level.legacyCompletionCounts||[])]]));
     const owner='&data->>userId=eq.'+encodeURIComponent(user.sub);
     for(let offset=0;;offset+=200){
       const rows=await db('wh_workspace','or=(id.like.scan-progress-*,id.like.scan-player-*)'+owner+'&data->>completed=eq.true&select=levelId:data->>levelId&order=id&limit=200&offset='+offset);
@@ -176,7 +219,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
           const [payload]=row.cursor.split('.');
           const state=JSON.parse(Buffer.from(payload,'base64url').toString());
           // The cursor is read from a server-written progress row, including expired runs.
-          if(state.user===user.sub&&row.id==='scan-progress-'+state.run&&state.index===row.index&&row.index>0&&row.index===counts.get(state.levelId))completed.add(state.levelId);
+          if(state.user===user.sub&&row.id==='scan-progress-'+state.run&&state.index===row.index&&row.index>0&&counts.get(state.levelId)?.includes(row.index))completed.add(state.levelId);
         }catch{}
       }
       if(rows.length<200)break;
@@ -196,6 +239,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       return {available:rows.length>0};
     }
     if(action==='scanList'){
+      await ensureCatalog();
       const levels=[];
       for(let offset=0;;offset+=200){
         const rows=await db('wh_workspace','id=like.'+prefix+'*&select='+zoneColumns+active+(teacher?'':published+assigned)+'&order=data->>updatedAt.desc,id.desc&limit=200&offset='+offset);
@@ -261,7 +305,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     if(action==='scanOpen'){
       const timeLimitMin=level.timeLimitMin??0;
       if(teacher)return {level:{...level,hintLimit,timeLimitMin},previewHints:level.targets.map(target=>({
-        paragraph:hintRange(level.text,target),sentence:sentenceRange(level.text,target),
+        paragraph:hintRange(level.text,target),sentence:sentenceRange(level.text,target),answer:answerRange(level.text,target),
       }))};
       if(b.invite!=null){
         if(typeof b.invite!=='string'||!uuid.test(b.invite))fail('Link cá nhân không hợp lệ.',404);
@@ -291,9 +335,9 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       if(!target)fail('Bài này đã hoàn thành.',409);
       if(action==='scanHint'){
         if(timedOut(state.deadline))fail('Đã hết thời gian làm bài.',409);
-        const kind=b.kind==='sentence'?'sentence':'paragraph';
-        const remaining=await useHint(state.run,state.index,kind==='sentence'?sentenceHintLimit:hintLimit,kind);
-        return {range:(kind==='sentence'?sentenceRange:hintRange)(level.text,target),remaining};
+        const kind=b.kind==='answer'?'answer':b.kind==='sentence'?'sentence':'paragraph';
+        const remaining=await useHint(state.run,state.index,kind==='answer'?answerHintLimit:kind==='sentence'?sentenceHintLimit:hintLimit,kind);
+        return {range:(kind==='answer'?answerRange:kind==='sentence'?sentenceRange:hintRange)(level.text,target),remaining};
       }
       const {start,end}=b;
       if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>level.text.length)fail('Chọn một vùng hợp lệ trong bài đọc.');
