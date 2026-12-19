@@ -432,3 +432,4 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
     });
   }
 };
+module.exports.sample=sample;

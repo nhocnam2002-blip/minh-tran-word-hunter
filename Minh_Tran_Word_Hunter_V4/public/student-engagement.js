@@ -19,6 +19,7 @@ window.WhEngagement=(()=>{
         return `<div class="streak-day ${day.active?'streak-active':''}" title="${esc(fullDay.format(date))}"><span>${esc(shortDay.format(date))}</span><span class="streak-dot" aria-label="${day.active?'Đã học':'Chưa học'}">${day.active?'✓':'·'}</span></div>`;
       }).join('')}</div>
       <p class="streak-best">Kỷ lục của bạn <strong>${data.best} ngày</strong></p>
+      <p class="streak-best">⚔ Battlefield rank points <strong>${data.battlefield?.points??0}</strong> · ${data.battlefield?.wins??0} wins · ${data.battlefield?.losses??0} losses</p>
     </section>
     <section class="panel achievement-panel">
       <div class="sectionhead"><h2>Danh hiệu</h2><span class="tag">${data.games} game đã hoàn thành</span></div>
