@@ -45,6 +45,7 @@ window.WhReading=(()=>{
     dispose();
     const controller=new AbortController(),{signal}=controller;
     let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null,contextMark=null;
+    let boardCache,boardLoading=false;
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
     const visible=()=>!signal.aborted&&root.isConnected;
@@ -380,8 +381,9 @@ window.WhReading=(()=>{
     async function showBoard(id){
       voice.stop();clearTimers();screen='board';
       route('/room/'+id,'?host=1');
-      const result=await call('readingBoard',{roomId:id});
-      room=result.room;board=result.board;
+      boardCache=new window.ReasyBoard(mode==='escape'?(a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt||a.id.localeCompare(b.id):(a,b)=>a.id.localeCompare(b.id));
+      const result=await call('readingBoard',{roomId:id,versions:boardCache.versions});
+      room=result.room;board=boardCache.apply(result);
       show(`<section class="panel read-room-head"><div class="sectionhead"><h2>${esc(room.title)}</h2>${button('← Rooms','rooms')}</div>
         <p><span class="tag" data-room-status>${esc(room.status)}</span></p>
         <label class="field"><span>Student room link</span><input readonly value="${esc(roomLink(room.id))}"></label>
@@ -403,9 +405,14 @@ window.WhReading=(()=>{
         <td>${person.submittedAt?'Completed':room.status==='waiting'?'Waiting':'In progress'}</td>${mode==='studio'?'<td>'+button('Monitor','monitor',person.id,'tiny ghost')+'</td>':''}</tr>`).join('')||'<tr><td colspan="8">Waiting for students…</td></tr>';
     }
     async function refreshBoard(){
-      if(!visible()||screen!=='board'||busy)return;
-      try{const result=await call('readingBoard',{roomId:room.id});if(!visible()||screen!=='board')return;room=result.room;board=result.board;boardRows();}
+      if(!visible()||screen!=='board'||busy||boardLoading||document.hidden)return;
+      boardLoading=true;
+      const roomId=room.id;
+      try{const result=await call('readingBoard',{roomId,versions:boardCache.versions});if(!visible()||screen!=='board'||room.id!==roomId)return;room=result.room;board=boardCache.apply(result);
+        if(room.status==='active')for(const person of board)if(!person.submittedAt)person.seconds=Math.max(0,Math.floor((Date.now()-(room.startedAt||person.startedAt))/1000));
+        boardRows();if(room.status==='finished')clearInterval(poll);}
       catch(error){notice(error.message,'error');}
+      finally{boardLoading=false;}
     }
     async function monitor(attemptId){
       voice.stop();clearInterval(poll);screen='monitor';selectedAttempt=attemptId;drawing=false;stroke=null;
@@ -587,7 +594,7 @@ window.WhReading=(()=>{
         else if(action==='voice-play')await voice.togglePlayback();
         else if(action==='voice-request')await voice.requestStudent();
         else if(action==='voice-grant')await voice.grantStudent();
-        else if(action==='remove-student'){if(confirm('Remove this student from the room?')){const result=await call('readingRemoveStudent',{roomId:room.id,attemptId:id});if(result.ok){board=board.filter(person=>person.id!==id);boardRows();}}}
+        else if(action==='remove-student'){if(confirm('Remove this student from the room?')){const result=await call('readingRemoveStudent',{roomId:room.id,attemptId:id});if(result.ok){boardCache?.rows.delete(id);if(boardCache)delete boardCache.versions[id];board=board.filter(person=>person.id!==id);boardRows();}}}
         else if(action==='resume'){
           enterFullscreen();
           const [targetMode,attempt]=id.split(':');

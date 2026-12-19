@@ -1,5 +1,6 @@
 'use strict';
 const {parseTest,correct,publicQuestion,optionsFor,normalize}=require('./reading-rules.cjs');
+const {boardChanges}=require('./board-delta.cjs');
 
 const sampleId='sample-garden';
 const sample={
@@ -25,6 +26,7 @@ const testView=(test,review=false)=>({...titleInfo(test),passage:test.passage,qu
   chestMessage:review?test.chestMessage:'',questions:test.questions.map(q=>publicQuestion(q,test.questionGroups,review))});
 
 module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
+  const historicalCache=new Map();
   const subject=user=>user.sub||user.sid;
   const actorName=user=>String(user.email||'Teacher').split('@')[0].slice(0,100);
   const key=(kind,value)=>{
@@ -73,8 +75,12 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
   }
   async function historical(testId,revision){
     if(testId===sampleId&&revision===sample.revision)return sample;
+    const key=testId+'-'+revision;
+    if(historicalCache.has(key))return historicalCache.get(key);
     const test=await get('revision',testId+'-'+revision);
     if(!test)fail('Test version unavailable.',409);
+    if(historicalCache.size>=32)historicalCache.delete(historicalCache.keys().next().value);
+    historicalCache.set(key,test);
     return test;
   }
   const roomStatus=room=>room.closed||Date.now()>=room.expiresAt||room.deadline&&Date.now()>=room.deadline?'finished':room.startedAt?'active':'waiting';
@@ -318,19 +324,21 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
         const next=await update('room',room.id,room,action==='readingRoomStart'?{...room,startedAt:now,deadline:room.minutes?now+room.minutes*60_000:0}:{...room,closed:now});
         return {room:publicRoom(next)};
       }
-      const test=await historical(room.testId,room.testRevision);
       if(action==='readingBoard'){
-        const attempts=await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id));
+        const delta=await boardChanges(db,'reading',room.id,b.versions);
+        const attempts=delta?delta.changed:await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id));
+        const test=attempts.length?await historical(room.testId,room.testRevision):null;
         const rows=attempts.filter(a=>a.roomId===room.id&&!a.removedAt).map(a=>{
           const result=resultFor(test,{...a,startedAt:room.startedAt||a.startedAt});
           const meta=attemptMetadata(a);
-          return {...meta,correct:room.mode==='studio'?result.score:meta.correct,
+          return {...meta,startedAt:a.startedAt||a.createdAt,correct:room.mode==='studio'?result.score:meta.correct,
             wrong:room.mode==='studio'?meta.answered-result.score:meta.wrong,accuracy:result.accuracy,seconds:result.seconds,
             currentQuestion:a.currentQuestion??0,statuses:room.mode==='studio'?test.questions.map((q,i)=>a.answers[i]?correct(q,a.answers[i],test.questionGroups)?'correct':'incorrect':'unanswered'):undefined};
         });
         if(room.mode==='escape')rows.sort((a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt);
-        return {room:publicRoom(room),board:rows};
+        return {room:publicRoom(room),board:rows,...(delta?{versions:delta.versions}:{})};
       }
+      const test=await historical(room.testId,room.testRevision);
       const attempt=await get('attempt',b.attemptId);
       if(!attempt||attempt.roomId!==room.id||attempt.removedAt)fail('Student attempt not found.',404);
       if(action==='readingRemoveStudent'){

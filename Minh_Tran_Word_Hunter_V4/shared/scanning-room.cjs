@@ -1,5 +1,6 @@
 'use strict';
 const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
+const {boardChanges}=require('./board-delta.cjs');
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const roomPrefix='scan-room-';
@@ -26,7 +27,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     return {key,playerId,player:row.data};
   }
   async function levelFor(room){
-    const level=await rowById(room.levelId,false);
+    const level=await rowById(room.levelId,false,true);
     if((level.playRevision||level.revision)!==room.levelRevision)fail('Bài đã thay đổi. Giáo viên cần mở phòng mới.',409);
     return level;
   }
@@ -60,6 +61,8 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       const host=await auth.requireUser(event,['teacher','admin']);
       if(room.owner!==host.sub&&host.role!=='admin')fail('Bạn không quản lý phòng này.',403);
       if(action==='scanRoomBoard'){
+        const delta=await boardChanges(db,'scan',b.room,b.versions);
+        if(delta)return {room:summary(room),versions:delta.versions,board:delta.changed.map(row=>({id:row.id,...scores(row)}))};
         const list=await board(b.room);
         return {room:summary(room),board:list.map(({id,...entry})=>entry)};
       }

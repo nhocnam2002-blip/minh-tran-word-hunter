@@ -7,18 +7,19 @@ window.WhKnowledgeLibrary = (() => {
   let chapterId = '';
   let lessonId = '';
   let query = '';
+  const contentCache = new Map();
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[char]);
 
   async function readJson(path) {
-    const response = await fetch(path);
+    const response = await fetch(path, {cache:'force-cache'});
     if (!response.ok) throw new Error('Không tải được nội dung. Bạn thử lại nhé.');
     return response.json();
   }
 
   async function load() {
-    if (!books) ({ books } = await readJson('/knowledge-books.json?v=5'));
+    if (!books) ({ books } = await readJson('/knowledge-books.json?v=6'));
     return books;
   }
 
@@ -26,7 +27,13 @@ window.WhKnowledgeLibrary = (() => {
     const selected = books?.find(item => item.id === id);
     if (!selected) return;
     const selection = ++latestSelection;
-    const content = await readJson('/' + selected.file + (selected.file === 'ielts-reading-paraphrasing.json' ? '?v=2' : /^cam(?:18|19|20)\.json$/.test(selected.file)?'?v=5':''));
+    const version=selected.file==='ielts-reading-paraphrasing.json'?'2':'6';
+    let content = contentCache.get(selected.file);
+    if(!content){
+      content=await readJson('/'+selected.file+'?v='+version);
+      if(!Array.isArray(content.chapters))throw Error('Không tải được nội dung sách. Bạn thử lại nhé.');
+      contentCache.set(selected.file,content);
+    }
     if (selection !== latestSelection) return;
     book = content;
     chapterId = book.chapters[0]?.id || '';
@@ -121,14 +128,14 @@ window.WhKnowledgeLibrary = (() => {
     const totalLessons = book.chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
     return `<section class="knowledge-library">
       <button class="ghost" data-act="knowledge-books">← Tất cả bộ sách</button>
-      <header class="knowledge-hero"><div><span class="eyebrow">Knowledge Library · Lý thuyết</span><h2>${esc(book.title.replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(book.overview)}</p><div class="knowledge-stats"><span>${book.chapters.length} phần</span><span>${totalLessons} bài học nhỏ</span><span>${esc(book.level)} learners</span></div></div></header>
-      <div class="knowledge-notice"><strong>Ghi chú nguồn:</strong> ${esc(book.sourceNote)}</div>
+      <header class="knowledge-hero"><div><span class="eyebrow">Knowledge Library · Lý thuyết</span><h2>${esc(book.title.replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2>${book.overview?`<p>${esc(book.overview)}</p>`:''}<div class="knowledge-stats"><span>${book.chapters.length} phần</span><span>${totalLessons} bài học nhỏ</span>${book.level?`<span>${esc(book.level)} learners</span>`:''}</div></div></header>
+      ${book.sourceNote?`<div class="knowledge-notice"><strong>Ghi chú nguồn:</strong> ${esc(book.sourceNote)}</div>`:''}
       <div class="knowledge-toolbar"><label class="field"><span>Tìm trong thư viện</span><input id="knowledgeSearch" value="${esc(query)}" placeholder="Tìm chương, từ vựng hoặc chủ điểm"></label><button class="primary" data-act="knowledge-search">Tìm</button><button class="ghost" data-act="knowledge-clear-search">Xóa tìm kiếm</button></div>
       <div class="knowledge-layout">
         <aside class="knowledge-outline" aria-label="Chương và bài học">${chapters.map(chapter => `<section class="knowledge-chapter ${chapter.id === activeChapter?.id ? 'selected' : ''}"><button class="knowledge-chapter-button" data-act="knowledge-chapter" data-id="${chapter.id}">${esc(chapter.title)}<small>${chapter.lessons.length} bài</small></button>${chapter.id === activeChapter?.id ? `<div class="knowledge-lessons">${chapter.lessons.map(lesson => `<button class="knowledge-lesson ${lesson.id === activeLesson?.id ? 'active' : ''}" data-act="knowledge-lesson" data-id="${lesson.id}">${esc(lesson.title)}</button>`).join('')}</div>` : ''}</section>`).join('') || '<p class="empty">Không tìm thấy nội dung phù hợp.</p>'}</aside>
         <article class="knowledge-content">${activeLesson ? `<div class="knowledge-content-head"><div><span class="tag">${esc(activeChapter.title)}</span><h2>${esc(activeLesson.title)}</h2>${activeChapter.description ? `<p>${esc(activeChapter.description)}</p>` : ''}${activeLesson.description && !(activeLesson.kind === 'vocabulary' && /^Trang PDF\b/i.test(activeLesson.description)) ? `<p>${esc(activeLesson.description)}</p>` : ''}</div><span class="knowledge-count">${activeLesson.items.length} mục</span></div>${lessonBody(activeLesson)}` : '<div class="empty">Chọn một bài học để bắt đầu.</div>'}</article>
       </div>
-      <details class="knowledge-guide"><summary>Cách học hiệu quả</summary><div class="knowledge-guide-grid">${book.guide.map((item, index) => `<article><span>${index + 1}</span><div><strong>${esc(item.title)}</strong><p>${esc(item.text)}</p></div></article>`).join('')}</div></details>
+      ${book.guide?.length?`<details class="knowledge-guide"><summary>Cách học hiệu quả</summary><div class="knowledge-guide-grid">${book.guide.map((item, index) => `<article><span>${index + 1}</span><div><strong>${esc(item.title)}</strong><p>${esc(item.text)}</p></div></article>`).join('')}</div></details>`:''}
     </section>`;
   }
 
