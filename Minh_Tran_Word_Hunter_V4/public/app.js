@@ -25,7 +25,8 @@ function mergeKnowledgeCatalog(workspace,catalog){
   }
   const upgradingToHandbook = workspace.knowledgeCatalogVersion === 'knowledge-books-v3' &&
     catalog.version === 'knowledge-books-v4';
-  const isNewCatalogEntry = item => !upgradingToHandbook || item.id.startsWith('kl-ielts-reading-paraphrasing-');
+  const upgradingCam=workspace.knowledgeCatalogVersion==='knowledge-books-v4'&&catalog.version==='knowledge-books-v5';
+  const isNewCatalogEntry = item => upgradingCam?/^kl-boost-cam(?:18|19|20)-/.test(item.id):!upgradingToHandbook || item.id.startsWith('kl-ielts-reading-paraphrasing-');
   addMissing(workspace.sources,catalog.sources.filter(isNewCatalogEntry));
   addMissing(workspace.bank,catalog.bank.filter(item=>isNewCatalogEntry({id:item.sourceId||item.id})));
   const existingGames=new Set(workspace.games.map(game=>game.id));

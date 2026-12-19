@@ -1,5 +1,6 @@
 'use strict';
-const sentenceHintLimit=3;
+const sentenceHintLimit=5;
+const answerHintLimit=2;
 function sentenceRange(text,target){
   const sentences=[...new Intl.Segmenter('en',{granularity:'sentence'}).segment(text)];
   const first=sentences.findLastIndex(sentence=>sentence.index<=target.start);
@@ -10,8 +11,9 @@ function sentenceRange(text,target){
   };
 }
 function revealedTarget(target,index){
-  return {start:target.start,end:target.end,index,meaningVi:target.meaningVi||''};
+  return {start:target.start,end:target.end,index,meaningVi:target.meaningVi||'',contrast:target.contrast||''};
 }
+const answerRange=(_text,target)=>({start:target.start,end:target.end});
 const timedOut=(deadline,now=Date.now())=>Boolean(deadline)&&now>=deadline;
-module.exports={sentenceHintLimit,sentenceRange,revealedTarget,timedOut};
+module.exports={sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut};
 

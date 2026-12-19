@@ -18,7 +18,7 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   async function load() {
-    if (!books) ({ books } = await readJson('/knowledge-books.json'));
+    if (!books) ({ books } = await readJson('/knowledge-books.json?v=5'));
     return books;
   }
 
@@ -26,7 +26,7 @@ window.WhKnowledgeLibrary = (() => {
     const selected = books?.find(item => item.id === id);
     if (!selected) return;
     const selection = ++latestSelection;
-    const content = await readJson('/' + selected.file + (selected.file === 'ielts-reading-paraphrasing.json' ? '?v=2' : ''));
+    const content = await readJson('/' + selected.file + (selected.file === 'ielts-reading-paraphrasing.json' ? '?v=2' : /^cam(?:18|19|20)\.json$/.test(selected.file)?'?v=5':''));
     if (selection !== latestSelection) return;
     book = content;
     chapterId = book.chapters[0]?.id || '';

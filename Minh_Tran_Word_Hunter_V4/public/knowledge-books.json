@@ -73,9 +73,23 @@
     {
       "id": "boost-cam18",
       "title": "Boost Your Vocabulary · Cambridge IELTS 18",
-      "description": "Test 1 · 3 bài đọc",
+      "description": "4 test · 12 bài đọc",
       "level": "IELTS Academic",
       "file": "cam18.json"
+    },
+    {
+      "id": "boost-cam19",
+      "title": "Cambridge IELTS 19",
+      "description": "4 test · 12 bài đọc",
+      "level": "IELTS Academic",
+      "file": "cam19.json"
+    },
+    {
+      "id": "boost-cam20",
+      "title": "Cambridge IELTS 20",
+      "description": "4 test · 12 bài đọc",
+      "level": "IELTS Academic",
+      "file": "cam20.json"
     }
   ]
 }

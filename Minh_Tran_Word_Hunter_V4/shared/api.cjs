@@ -47,11 +47,25 @@ async function workspace(){
   if(data.sources)data.sources=data.sources.map(source=>boostId(source.id)?clean(source):source);
   if(data.bank)data.bank=data.bank.map(question=>boostId(question.sourceId)?clean(question):question);
   if(data.games)data.games=data.games.map(game=>boostId(game.knowledgeLessonId)&&game.questions?clean(game):game);
-  if(!data.games?.some(game=>game.knowledgeQuestionsRef))return data;
-  const templates=knowledgeGames();
-  data.games=data.games.map(({knowledgeQuestionsRef,...game})=>knowledgeQuestionsRef
-    ? {...game,questions:templates.get(knowledgeQuestionsRef)?.questions||[]}
-    : game);
+  if(data.games?.some(game=>game.knowledgeQuestionsRef)){
+    const templates=knowledgeGames();
+    data.games=data.games.map(({knowledgeQuestionsRef,...game})=>knowledgeQuestionsRef
+      ? {...game,questions:templates.get(knowledgeQuestionsRef)?.questions||[]}
+      : game);
+  }
+  if(data.knowledgeCatalogVersion!=='knowledge-books-v5'){
+    const catalog=require('./knowledge-catalog.cjs');
+    const included=item=>/^kl-boost-cam(?:18|19|20)-/.test(item.sourceId||item.id);
+    const merge=(list,additions)=>[...list.filter(item=>!included(item)),...additions.filter(included)];
+    data.sources=merge(data.sources||[],catalog.sources);
+    data.bank=merge(data.bank||[],catalog.bank);
+    const current=new Map((data.games||[]).map(game=>[game.id,game]));
+    for(const game of catalog.games.filter(included)){
+      const previous=current.get(game.id);
+      current.set(game.id,previous?{...previous,published:true,studentLibrary:true,adminOwned:true}:game);
+    }
+    data.games=[...current.values()];
+  }
   return data;
 }
 function compactKnowledgeGames(data){
@@ -472,10 +486,14 @@ if(['createRoom','startRoom','roomBoard','revealRoom'].includes(a)){
 if(['load','save','results','progress','onlineProgress','progressReview','deleteAttempt','generate','invite'].includes(a)){const actor=await teacher(event);if(a==='invite'){const g=await published(b.id),name=String(b.name||'').trim().slice(0,80);if(!name)fail('Enter student display name.');const code=id();await db('wh_invites','','POST',{id:code,game_id:g.id,name});return {invite:code}}if(a==='load'){
     const data=await workspace();
     const catalog=require('./knowledge-catalog.cjs');
+    const isCamEntry=item=>/^kl-boost-cam(?:18|19|20)-/.test(item.sourceId||item.id);
+    const release=data?.knowledgeCatalogVersion==='knowledge-books-v4'
+      ?{version:catalog.version,sources:catalog.sources.filter(isCamEntry),bank:catalog.bank.filter(isCamEntry),games:catalog.games.filter(isCamEntry)}
+      :catalog;
     return {
       data,
       ...(data?.handbookVersion==='handbook-v1'?{}:{handbook:require('./handbook.json')}),
-      ...(data?.knowledgeCatalogVersion===catalog.version?{}:{knowledgeCatalog:catalog}),
+      ...(data?.knowledgeCatalogVersion===catalog.version?{}:{knowledgeCatalog:release}),
     };
   };if(a==='save'){
     if(!b.data||!Array.isArray(b.data.games)||!Array.isArray(b.data.bank)||!Array.isArray(b.data.sources))fail('Invalid workspace.');
