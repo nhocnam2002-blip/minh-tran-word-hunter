@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const {sessionToken, hashedKey} = require('./security.cjs');
 
-module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
+module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBudget }) {
   const sessionCache = new Map();
   const staffRoleCache = new Map();
   const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
@@ -13,12 +13,13 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     sessionCache.set(sid, value);
   }
 
-  async function supabase(path, method = 'POST', body, privileged = false) {
+  async function supabase(path, method = 'POST', body, privileged = false, accessToken) {
     const headers = {
       apikey: privileged ? env.SUPABASE_SERVICE_ROLE_KEY : env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY,
       'Content-Type': 'application/json',
     };
     if (privileged) headers.Authorization = `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`;
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     let response;
     try {
       response = await fetch(`${env.SUPABASE_URL.replace(/\/$/, '')}/auth/v1/${path}`, {
@@ -35,18 +36,20 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
       const message = String(data.msg || data.message || data.error_description || data.error || '').toLowerCase();
       const code = String(data.code || data.error_code || '').toLowerCase();
       const authError = `${message} ${code}`;
+      if (path.startsWith('factors') && response.status !== 429) fail('Authenticator verification failed. Check your code and try again.', 401);
       if ([409, 422].includes(response.status) || /already registered|already been registered|already exists|email_exists|user_already_exists/.test(authError)) {
         fail('This email already has an account. Sign in, or use another email to create a separate Student account.', 409);
       }
       if (response.status === 429 || /rate.?limit|too many requests/.test(authError)) {
         fail('Too many account attempts. Wait a few minutes, then sign in if this email already has an account.', 429);
       }
-      if (response.status === 400 || response.status === 401) fail('Email or password is incorrect, or the account needs email confirmation.', 401);
+      if (response.status === 400 || response.status === 401) fail(path.startsWith('factors/')?'Verification code is incorrect or expired.':'Email or password is incorrect, or the account needs email confirmation.', 401);
       console.error('Supabase Auth error', response.status);
       fail('Could not complete authentication. Check Supabase Auth configuration.', 502);
     }
     return data;
   }
+  const mfa=require('./mfa.cjs')({env,fail,supabase,consumeBudget});
 
   function bearer(event) {
     return sessionToken(event);
@@ -84,17 +87,18 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
       if(!current||current.until<=Date.now()){
         const user=await supabase('admin/users/'+encodeURIComponent(claims.sub),'GET',undefined,true);
         const record=user.user||user;
-        current={role:record.app_metadata?.role,blocked:Date.parse(record.banned_until)>Date.now()||Boolean(record.deleted_at),until:Date.now()+60000};
+        current={role:record.app_metadata?.role,mfaRequired:record.app_metadata?.reasy_mfa===true,blocked:Date.parse(record.banned_until)>Date.now()||Boolean(record.deleted_at),until:Date.now()+60000};
         if(staffRoleCache.size>=512&&!staffRoleCache.has(claims.sub))staffRoleCache.delete(staffRoleCache.keys().next().value);
         staffRoleCache.set(claims.sub,current);
       }
       if(current.blocked||current.role!==claims.role)fail('Your account permissions changed. Sign in again.',401);
+      if(current.mfaRequired&&claims.mfa!==true)fail('Two-step verification required. Sign in again.',401);
     }
     if (roles && !roles.includes(claims.role)) fail('You do not have permission to access this feature.', 403);
     return { role: claims.role, email: claims.email || null, sub: claims.sub || null, exp: claims.exp, sid: claims.sid || null };
   }
 
-  async function issueSession(user, role) {
+  async function issueSession(user, role, verified=false) {
     const sid = crypto.randomUUID();
     const exp = Date.now() + (role === 'student' ? sessionLifetime : staffLifetime);
     const claims = {
@@ -103,6 +107,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
       sub: user.id || null,
       sid,
       exp,
+      mfa:verified,
     };
     const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
     const token = `${payload}.${sign(payload)}`;
@@ -154,7 +159,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     const authenticated = await supabase('token?grant_type=password', 'POST', { email, password });
     const savedRole = authenticated.user?.app_metadata?.role;
     if (savedRole !== role) fail('Account role could not be verified. Contact the administrator.', 403);
-    return issueSession(authenticated.user, role);
+    return completePasswordLogin(authenticated,authenticated.user,role,body);
   }
 
   async function login(body) {
@@ -165,21 +170,42 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     const user = result.user || {};
     const role = user.app_metadata?.role || 'student';
     if (!user.id || !['teacher', 'student', 'admin'].includes(role)) fail('This account has no valid role.', 403);
-    if (body.adminKey) {
+    return completePasswordLogin(result,user,role,body);
+  }
+
+  async function completePasswordLogin(result,user,role,body){
+    if(body.adminKey && role==='student')fail('Only an existing teacher account can be upgraded to Admin.',403);
+    const verified=(user.factors||[]).some(f=>f.factor_type==='totp'&&f.status==='verified');
+    if(role!=='student'||verified)return mfa.begin(result,user,role,body);
+    return issueSession(user,role);
+  }
+
+  async function verifyMfa(body){
+    const {user,pending}=await mfa.verify(body);
+    const role=user.app_metadata?.role||'student';
+    if(role!==pending.role)fail('Account permissions changed. Sign in again.',403);
+    const email=user.email;
+    if (pending.adminKey) {
       if (role !== 'teacher' && role !== 'admin') fail('Only an existing teacher account can be upgraded to Admin.', 403);
       if (role === 'teacher') {
-        await consumeStaffInvite(body.adminKey,email,'admin');
-        const updated = await supabase(`admin/users/${encodeURIComponent(user.id)}`, 'PUT', { app_metadata: { role: 'admin' } }, true);
+        await consumeStaffInvite(pending.adminKey,email,'admin');
+        const updated = await supabase(`admin/users/${encodeURIComponent(user.id)}`, 'PUT', { app_metadata: { role: 'admin',reasy_mfa:true } }, true);
         if (updated.id !== user.id || updated.app_metadata?.role !== 'admin') {
           fail('Could not verify Admin access. Sign in again before retrying.', 502);
         }
         await db('wh_auth_sessions','user_id=eq.'+encodeURIComponent(user.id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});
         sessionCache.clear();
         staffRoleCache.delete(user.id);
-        return issueSession(updated, 'admin');
+        return issueSession(updated, 'admin',true);
       }
     }
-    return issueSession(user, role);
+    if(role!=='student'&&user.app_metadata?.reasy_mfa!==true){
+      await supabase(`admin/users/${encodeURIComponent(user.id)}`,'PUT',{app_metadata:{...user.app_metadata,reasy_mfa:true}},true);
+      await db('wh_auth_sessions','user_id=eq.'+encodeURIComponent(user.id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});
+      sessionCache.clear();
+      staffRoleCache.delete(user.id);
+    }
+    return issueSession(user,role,true);
   }
 
   async function listUsers() {
@@ -212,5 +238,5 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     return { loggedOut: true };
   }
 
-  return { requireUser, signup, login, legacyLogin, logout, listUsers, createStaffInvite };
+  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, listUsers, createStaffInvite };
 };

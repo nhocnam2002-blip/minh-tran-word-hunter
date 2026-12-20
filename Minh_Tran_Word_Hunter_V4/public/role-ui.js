@@ -54,8 +54,9 @@ window.WhRoleUI = (() => {
       button.disabled = true;
       try {
         const remember = document.querySelector('#remember').checked;
-        const result = await api(signup ? 'signup' : 'login', {...payload,remember});
+        let result = await api(signup ? 'signup' : 'login', {...payload,remember});
         if (result.pendingConfirmation) return notify('Check your email to verify the account, then sign in.');
+        if(result.mfaRequired)result=await verifyMfaScreen(app,api,result,remember,notify);
         if (!result.session) return notify('Account request completed. Contact your teacher if you cannot sign in.');
         if (remember) {
           localStorage.setItem('wh_token', JSON.stringify('cookie'));
@@ -71,6 +72,34 @@ window.WhRoleUI = (() => {
         button.disabled = false;
       }
     };
+  }
+
+  function verifyMfaScreen(app,api,challenge,remember,notify){
+    return new Promise((resolve,reject)=>{
+      app.innerHTML='<main class="login"><section class="panel hero"><h1>Two-step verification</h1><p>Use your authenticator app to verify this account.</p></section><section class="panel"><div id="mfaSetup"></div><form id="mfaForm"><label class="field"><span>6-digit code</span><input id="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="primary" style="width:100%">Verify and sign in</button></form><button id="mfaCancel" class="ghost" style="margin-top:12px">Back to sign in</button></section></main>';
+      if(challenge.setup){
+        const setup=document.querySelector('#mfaSetup');
+        const message=document.createElement('p');message.textContent='Add Reasy in Google Authenticator or another TOTP app using the QR code or setup key below. Save access to your authenticator.';
+        setup.append(message);
+        const qr=challenge.setup.qrCode;
+        if(typeof qr==='string'&&qr.startsWith('data:image/svg+xml;')){
+          const img=document.createElement('img');img.src=qr;img.alt='Authenticator setup QR code';img.width=180;img.height=180;setup.append(img);
+        }
+        const label=document.createElement('label');label.className='field';label.textContent='Setup key';
+        const key=document.createElement('input');key.value=challenge.setup.secret;key.readOnly=true;label.append(key);setup.append(label);
+      }
+      document.querySelector('#mfaCancel').onclick=()=>{location.reload();reject(Error('Verification cancelled.'));};
+      document.querySelector('#mfaForm').onsubmit=async event=>{
+        event.preventDefault();
+        event.submitter.disabled=true;
+        try{
+          const result=await api('verifyMfa',{pending:challenge.pending,code:document.querySelector('#mfaCode').value,remember});
+          if(!result.session)throw Error('Verification failed.');
+          resolve(result);
+        }catch(error){notify(error.message);event.submitter.disabled=false;}
+      };
+      document.querySelector('#mfaCode').focus();
+    });
   }
 
   const libraryIcons = {

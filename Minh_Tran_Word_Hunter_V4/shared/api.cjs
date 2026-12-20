@@ -10,7 +10,7 @@ const ai=()=>online()&&!!E.OPENAI_API_KEY;
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})}, hash=s=>crypto.createHash('sha256').update(String(s)).digest(), eq=(a,b)=>crypto.timingSafeEqual(hash(a),hash(b)), id=()=>crypto.randomUUID(), clone=x=>JSON.parse(JSON.stringify(x)), shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const sign=s=>crypto.createHmac('sha256',E.SESSION_SECRET).update(s).digest('base64url');
 const createAuth=require('./auth.cjs');
-const auth=createAuth({env:E,fail,safeEqual:eq,sign,db});
+const auth=createAuth({env:E,fail,safeEqual:eq,sign,db,consumeBudget});
 const teacher=event=>auth.requireUser(event,['teacher','admin']);
 const studentOrTeacher=event=>auth.requireUser(event,['teacher','student','admin']);
 const scanningZone=require('./scanning-zone.cjs')({db,auth,fail,id,sign,eq,consumeBudget});
@@ -362,6 +362,7 @@ async function handle(b,event){
     return a==='signup'?auth.signup(b):b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);
   }
   if(a==='createStaffInvite')return auth.createStaffInvite(b,event);
+  if(a==='verifyMfa')return auth.verifyMfa(b);
   if(a==='me')return {user:await auth.requireUser(event)};
   if(a==='logout')return auth.logout(event);
   if(a==='studyExamples')return studyExamples(b,event);
@@ -734,7 +735,7 @@ exports.handler=async event=>{
   if((presented||guestCredential)&&!security.localBudget(security.hashedKey('session:'+(presented||guestCredential)),300,60))return response(429,{error:'Too many requests.'});
   try{
     const r=await handle(b,event);
-    if(r?.token&&['signup','login'].includes(b.action)){
+    if(r?.token&&['signup','login','verifyMfa'].includes(b.action)){
       headers['Set-Cookie']=security.cookie(r.token,b.remember!==false,Math.max(0,Math.floor((r.expiresAt-Date.now())/1000)));
       return response(200,{user:r.user,session:true});
     }

@@ -5,6 +5,7 @@ const accounts={'teacher@example.invalid':{id:'10000000-0000-4000-8000-000000000
 accounts['admin@example.invalid']={id:'10000000-0000-4000-8000-000000000003',email:'admin@example.invalid',app_metadata:{role:'admin'}};
 accounts['student2@example.invalid']={id:'10000000-0000-4000-8000-000000000006',email:'student2@example.invalid',app_metadata:{role:'student'}};
 accounts['other@example.invalid']={id:'10000000-0000-4000-8000-000000000004',email:'other@example.invalid',app_metadata:{role:'teacher'}};
+const jwt=(user,aal='aal1')=>'mock.'+Buffer.from(JSON.stringify({sub:user.id,aal})).toString('base64url')+'.mock';
 const json=value=>new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});
 const copy=value=>structuredClone(value);
 function field(row,key){return key.split(/->>?/).reduce((value,part)=>value?.[part],row);}
@@ -29,7 +30,22 @@ global.fetch=async(url,o={})=>{
  if(u.pathname.endsWith('/auth/v1/signup')){const user={id:'10000000-0000-4000-8000-000000000005',email:body.email,app_metadata:{}};accounts[body.email]=user;return json({user,access_token:'mock'});}
  if(u.pathname.includes('/auth/v1/admin/users/')&&method==='GET')return json(Object.values(accounts).find(a=>a.id===name));
  if(u.pathname.includes('/auth/v1/admin/users/')&&method==='PUT'){const user=Object.values(accounts).find(a=>a.id===name);Object.assign(user,body);return json(user);}
- if(u.pathname.includes('/auth/v1/token'))return accounts[body.email]?json({user:accounts[body.email]}):new Response('{}',{status:401});
+ if(u.pathname.includes('/auth/v1/token'))return accounts[body.email]?json({user:accounts[body.email],access_token:jwt(accounts[body.email])}):new Response('{}',{status:401});
+ if(u.pathname.endsWith('/auth/v1/user')||u.pathname.includes('/auth/v1/factors')){
+   const token=(o.headers.Authorization||'').split(' ')[1];
+   const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString());
+   const user=Object.values(accounts).find(a=>a.id===claims.sub);
+   if(u.pathname.endsWith('/user'))return json(user);
+   if(u.pathname.endsWith('/factors')&&method==='POST'){
+      const factor={id:require('node:crypto').randomUUID(),factor_type:'totp',status:'unverified',friendly_name:'Reasy'};
+      user.factors=[...(user.factors||[]),factor];return json({...factor,totp:{secret:'MOCKSETUPKEY'}});
+   }
+   if(u.pathname.endsWith('/challenge'))return json({id:'mock-challenge'});
+   if(u.pathname.endsWith('/verify')){
+      if(body.code!=='123456')return new Response('{}',{status:400});
+      const factorId=u.pathname.split('/').at(-2);user.factors.find(f=>f.id===factorId).status='verified';return json({access_token:jwt(user,'aal2')});
+   }
+ }
  if(u.pathname.includes('/rpc/')){
    if(name==='wh_consume_security_budget')return json(true);
    if(name==='wh_game_lookup'){const data=tables.wh_workspace.get('main')?.data;return json({catalogVersion:data?.knowledgeCatalogVersion,game:data?.games?.find(g=>g.id===body.p_game_id)});}
@@ -65,7 +81,7 @@ global.fetch=async(url,o={})=>{
 const {handler}=require('../netlify/functions/api');
 let teacherCookie='',studentCookie='',revision='',guests=new Map(),attempts=new Set();
 async function request(action,data={},cookie=''){return handler({httpMethod:'POST',headers:cookie?{cookie,'x-reasy-session':'1'}:{},body:JSON.stringify({action,...data})});}
-async function login(email){const response=await request('login',{email,password:'test-password-123'});assert.equal(response.statusCode,200,response.body);assert.ok(response.headers['Set-Cookie'].includes('HttpOnly'));assert.equal(JSON.parse(response.body).token,undefined);return response.headers['Set-Cookie'].split(';')[0];}
+async function login(email){let response=await request('login',{email,password:'test-password-123'});assert.equal(response.statusCode,200,response.body);const initial=JSON.parse(response.body);if(initial.mfaRequired){assert.equal(response.headers['Set-Cookie'],undefined);assert.equal((await request('verifyMfa',{pending:initial.pending,code:'999999'})).statusCode,401);response=await request('verifyMfa',{pending:initial.pending,code:'123456'});assert.equal(response.statusCode,200,response.body);}assert.ok(response.headers['Set-Cookie'].includes('HttpOnly'));assert.equal(JSON.parse(response.body).token,undefined);return response.headers['Set-Cookie'].split(';')[0];}
 async function call(action,data={},staff=false,expected=200){
  let cookie=staff?teacherCookie:'';
  if(!staff&&(['game','start'].includes(action)&&!data.roomId||attempts.has(data.session)&&action!=='roomPlacement'))cookie=studentCookie;
