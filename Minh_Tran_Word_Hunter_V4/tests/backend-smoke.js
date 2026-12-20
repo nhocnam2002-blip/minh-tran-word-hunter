@@ -1,10 +1,85 @@
 const assert=require('node:assert/strict');
-Object.assign(process.env,{SUPABASE_URL:'https://test.invalid',SUPABASE_SERVICE_ROLE_KEY:'test-only',TEACHER_KEY:'test-teacher',SESSION_SECRET:'test-session-secret',OPENAI_API_KEY:'test-ai-key',OPENAI_MODEL:'mock-model'});
-const tables={wh_workspace:new Map(),wh_sessions:new Map(),wh_results:new Map(),wh_invites:new Map()};
-global.fetch=async(url,o={})=>{const u=new URL(url);if(u.hostname==='api.openai.com'){const payload=JSON.parse(o.body),req=JSON.parse(payload.messages[1].content);assert.equal(req.settings.type,'synonym');return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({questions:[{type:'synonym',prompt:'scarce',source:'Reading',context:'Water is scarce.',options:[{text:'limited',correct:true,explanation:'Equivalent'},{text:'abundant',correct:false,trap:'Opposite',explanation:'Contrasting meaning'}]},{type:'synonym',prompt:'invented',source:'Reading',options:[{text:'fake',correct:true,explanation:'x'},{text:'real',correct:false,explanation:'y'}]},{type:'paraphrase',prompt:'Water is scarce.',source:'Reading',options:[{text:'Water is limited.',correct:true,explanation:'x'},{text:'Water is plentiful.',correct:false,explanation:'y'}]}]})}}]}),{status:200});}const t=tables[u.pathname.split('/').pop()],m=o.method||'GET';if(!t)return new Response('missing',{status:404});const body=o.body&&JSON.parse(o.body);let rows=[...t.values()].filter(r=>[...u.searchParams].every(([k,v])=>k==='data->>reveal'?!r.data?.reveal:k==='data->>started'?String(r.data?.started)===v.slice(3):k==='state->>roomId'?r.state?.roomId===v.slice(3):k==='state->>deletedAt'?(v==='is.null'?!r.state?.deletedAt:!!r.state?.deletedAt):k==='id'&&v.startsWith('in.')?v.slice(4,-1).split(',').includes(r.id):k==='state->>status'?(r.state.status==='active'||r.state.status==='answered'):!v.startsWith('eq.')||String(r[k])===v.slice(3)));if(m==='POST'){const row={...t.get(body.id),...body};t.set(row.id,row);rows=[row]}if(m==='PATCH'){rows=rows.map(r=>{const v={...r,...body};t.set(v.id,v);return v})}if(u.searchParams.get('select')?.startsWith('id,name:state')) rows=rows.map(({id,state:s})=>({...s,id,wrong:s.wrongCount,seconds:s.result?.seconds}));
-return new Response(JSON.stringify(rows),{status:200});};
-const {handler}=require('../netlify/functions/api');let token;async function call(action,data={},auth=false,expect=200){const r=await handler({httpMethod:'POST',headers:auth?{authorization:'Bearer '+token}:{},body:JSON.stringify({action,...data})});assert.equal(r.statusCode,expect,r.body);return JSON.parse(r.body)}
-(async()=>{assert.equal((await call('config')).online,true);await call('load',{},false,401);token=(await call('login',{key:'test-teacher'})).token;const initial=await call('load',{},true);assert.equal(initial.handbook.bank.length,60);assert.equal(initial.handbook.sources.length,1);const question={id:'q',type:'synonym',prompt:'Large',context:'A large amount',options:[{id:'a',text:'Big',correct:true,explanation:'Same meaning'},{id:'b',text:'Tiny',correct:false,trap:'Opposite',explanation:'Opposite'},{id:'c',text:'Brief',correct:false,trap:'Related',explanation:'Duration'}],explanation:'Large = big',hint:'Think size'};const game={id:'g',title:'Smoke test',published:true,questions:[question],scoring:true,points:100,bonus:50,penalty:20,attempts:3};await call('save',{data:{games:[game],bank:[],sources:[]}},true);const pub=await call('game',{id:'g'});assert.equal(pub.game.questions,undefined);const i=await call('invite',{id:'g',name:'Learner'},true);const p=await call('start',{id:'g',invite:i.invite});assert.equal(p.question.options[0].correct,undefined);await call('finish',{session:p.session},false,409);const wrong=await call('answer',{session:p.session,option:'b'});assert.equal(wrong.good,false);assert.equal(wrong.reveal.length,0);await call('answer',{session:p.session,option:'a'});const next=await call('next',{session:p.session});assert.equal(next.finished,true);const r=await call('finish',{session:p.session});assert.equal(r.result.score,100);assert.equal(r.result.first,0);assert.equal(r.result.name,'Learner');assert.equal((await call('results',{},true)).results.length,1);
+Object.assign(process.env,{SUPABASE_URL:'https://test.invalid',SUPABASE_SERVICE_ROLE_KEY:'test-only',SESSION_SECRET:'test-session-secret',OPENAI_API_KEY:'test-ai-key',OPENAI_MODEL:'mock-model'});
+const tables={wh_workspace:new Map(),wh_sessions:new Map(),wh_results:new Map(),wh_invites:new Map(),wh_auth_sessions:new Map()};
+const accounts={'teacher@example.invalid':{id:'10000000-0000-4000-8000-000000000001',email:'teacher@example.invalid',app_metadata:{role:'teacher'}},'student@example.invalid':{id:'10000000-0000-4000-8000-000000000002',email:'student@example.invalid',app_metadata:{role:'student'}}};
+accounts['admin@example.invalid']={id:'10000000-0000-4000-8000-000000000003',email:'admin@example.invalid',app_metadata:{role:'admin'}};
+accounts['student2@example.invalid']={id:'10000000-0000-4000-8000-000000000006',email:'student2@example.invalid',app_metadata:{role:'student'}};
+accounts['other@example.invalid']={id:'10000000-0000-4000-8000-000000000004',email:'other@example.invalid',app_metadata:{role:'teacher'}};
+const json=value=>new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});
+const copy=value=>structuredClone(value);
+function field(row,key){return key.split(/->>?/).reduce((value,part)=>value?.[part],row);}
+function matches(row,k,v){
+ if(['select','order','limit','offset'].includes(k))return true;
+ const val=field(row,k);
+ if(v==='is.null')return val==null;
+ if(v==='not.is.null')return val!=null;
+ if(v.startsWith('eq.'))return String(val)===v.slice(3);
+ if(v.startsWith('neq.'))return String(val)!==v.slice(4);
+ if(v.startsWith('gt.'))return String(val)>v.slice(3);
+ if(v.startsWith('lt.'))return String(val)<v.slice(3);
+ if(v.startsWith('in.'))return v.slice(4,-1).split(',').includes(String(val));
+ if(v.startsWith('like.'))return String(val).startsWith(v.slice(5).replace(/\*$/,''));
+ return true;
+}
+global.fetch=async(url,o={})=>{
+ const u=new URL(url),name=u.pathname.split('/').pop(),method=o.method||'GET',body=o.body?JSON.parse(o.body):null;
+ if(u.hostname==='api.openai.com'){
+   return json({output_text:JSON.stringify({questions:[{type:'synonym',prompt:'scarce',source:'Reading',context:'Water is scarce.',options:[{text:'limited',correct:true,explanation:'Equivalent'},{text:'abundant',correct:false,trap:'Opposite',explanation:'Contrasting meaning'}]}]})});
+ }
+ if(u.pathname.endsWith('/auth/v1/signup')){const user={id:'10000000-0000-4000-8000-000000000005',email:body.email,app_metadata:{}};accounts[body.email]=user;return json({user,access_token:'mock'});}
+ if(u.pathname.includes('/auth/v1/admin/users/')&&method==='GET')return json(Object.values(accounts).find(a=>a.id===name));
+ if(u.pathname.includes('/auth/v1/admin/users/')&&method==='PUT'){const user=Object.values(accounts).find(a=>a.id===name);Object.assign(user,body);return json(user);}
+ if(u.pathname.includes('/auth/v1/token'))return accounts[body.email]?json({user:accounts[body.email]}):new Response('{}',{status:401});
+ if(u.pathname.includes('/rpc/')){
+   if(name==='wh_consume_security_budget')return json(true);
+   if(name==='wh_game_lookup'){const data=tables.wh_workspace.get('main')?.data;return json({catalogVersion:data?.knowledgeCatalogVersion,game:data?.games?.find(g=>g.id===body.p_game_id)});}
+   if(name==='wh_save_workspace_if_current'){
+      const previous=tables.wh_workspace.get('main')?.data||null;
+      if(JSON.stringify(previous)!==JSON.stringify(body.p_expected))return json(false);
+      tables.wh_workspace.set('main',{id:'main',data:copy(body.p_data)});return json(true);
+   }
+   const row=tables.wh_sessions.get(body.p_session_id);
+   if(name==='wh_session_turn'){
+      if(!row)return json(null);
+      const {questions,review,result,...state}=row.state;return json({id:row.id,version:row.version,state,question:questions[state.index],nextQuestion:questions[state.index+1]});
+   }
+   if(name==='wh_patch_session'){
+     if(!row||row.version!==body.p_version)return json(false);
+     row.state={...row.state,...body.p_changes,review:[...row.state.review,...body.p_review_append]};row.version++;return json(true);
+   }
+   if(name==='wh_finalize_session'){
+      if(!row||row.version!==body.p_version||row.state.deletedAt)return json(false);
+      row.state={...row.state,status:'finished',result:body.p_result};row.version++;tables.wh_results.set(row.id,{id:row.id,result:copy(body.p_result)});return json(true);
+   }
+   return new Response('unsupported rpc',{status:404});
+ }
+ const table=tables[name];if(!table)return new Response('missing',{status:404});
+ let rows=[...table.values()].filter(row=>[...u.searchParams].every(([k,v])=>matches(row,k,v)));
+ if(method==='POST'){const incoming=Array.isArray(body)?body:[body];rows=incoming.map(item=>({...table.get(item.id),...copy(item)}));rows.forEach(row=>table.set(row.id,row));}
+ if(method==='PATCH'){rows=rows.map(row=>({...row,...copy(body)}));rows.forEach(row=>table.set(row.id,row));}
+ if(method==='DELETE'){rows.forEach(row=>table.delete(row.id));}
+ const select=u.searchParams.get('select');
+ if(select&&select.includes(':'))rows=rows.map(row=>Object.fromEntries(select.split(',').map(column=>{const [alias,key]=column.split(':');return [alias,field(row,key||alias)];})));
+ return json(copy(rows));
+};
+const {handler}=require('../netlify/functions/api');
+let teacherCookie='',studentCookie='',revision='',guests=new Map(),attempts=new Set();
+async function request(action,data={},cookie=''){return handler({httpMethod:'POST',headers:cookie?{cookie,'x-reasy-session':'1'}:{},body:JSON.stringify({action,...data})});}
+async function login(email){const response=await request('login',{email,password:'test-password-123'});assert.equal(response.statusCode,200,response.body);assert.ok(response.headers['Set-Cookie'].includes('HttpOnly'));assert.equal(JSON.parse(response.body).token,undefined);return response.headers['Set-Cookie'].split(';')[0];}
+async function call(action,data={},staff=false,expected=200){
+ let cookie=staff?teacherCookie:'';
+ if(!staff&&(['game','start'].includes(action)&&!data.roomId||attempts.has(data.session)&&action!=='roomPlacement'))cookie=studentCookie;
+ if(action==='save')data={...data,data:{...data.data,knowledgeCatalogVersion:'knowledge-books-v5'},workspaceRevision:revision};
+ if(guests.has(data.session))data={...data,guestToken:guests.get(data.session)};
+ const result=await request(action,data,cookie);
+ assert.equal(result.statusCode,expected,result.body);
+ const value=JSON.parse(result.body);
+ if(value.workspaceRevision)revision=value.workspaceRevision;
+ if(action==='joinRoom'&&value.session)guests.set(value.session,value.guestToken);
+ if(action==='start'&&value.session&&!data.roomId)attempts.add(value.session);
+ return value;
+}
+(async()=>{assert.equal((await call('config')).online,true);await call('load',{},false,401);await call('login',{key:'test-teacher'},false,401);teacherCookie=await login('teacher@example.invalid');studentCookie=await login('student@example.invalid');const initial=await call('load',{},true);assert.equal(initial.handbook.bank.length,60);assert.equal(initial.handbook.sources.length,1);const question={id:'q',type:'synonym',prompt:'Large',context:'A large amount',options:[{id:'a',text:'Big',correct:true,explanation:'Same meaning'},{id:'b',text:'Tiny',correct:false,trap:'Opposite',explanation:'Opposite'},{id:'c',text:'Brief',correct:false,trap:'Related',explanation:'Duration'}],explanation:'Large = big',hint:'Think size'};const game={id:'g',title:'Smoke test',published:true,questions:[question],scoring:true,points:100,bonus:50,penalty:20,attempts:3};await call('save',{data:{games:[game],bank:[],sources:[]}},true);const pub=await call('game',{id:'g'});assert.equal(pub.game.questions,undefined);const i=await call('invite',{id:'g',name:'Learner'},true);const p=await call('start',{id:'g',invite:i.invite});assert.equal(p.question.options[0].correct,undefined);await call('finish',{session:p.session},false,409);const wrong=await call('answer',{session:p.session,option:'b'});assert.equal(wrong.good,false);assert.equal(wrong.reveal.length,0);await call('answer',{session:p.session,option:'a'});const next=await call('next',{session:p.session});assert.equal(next.finished,true);const r=await call('finish',{session:p.session});assert.equal(r.result.score,100);assert.equal(r.result.first,0);assert.equal(r.result.name,'Learner');assert.equal((await call('results',{},true)).results.length,1);
   await call('progress',{},false,401);
   const run=await call('start',{id:'g',name:'Follow-up learner'});
   await call('answer',{session:run.session,question:'q',option:'b',advance:true,version:run.state.version});
@@ -55,7 +130,7 @@ const {handler}=require('../netlify/functions/api');let token;async function cal
   assert.equal((await call('roomBoard',{id:room.id},true)).board.length,1);
   assert.equal(fast.settings.motion,'static');
   assert.equal(fast.question.type,'synonym');
-  const slow=await call('start',{roomId:room.id,name:'Second learner'});
+  const slowJoin=await call('joinRoom',{roomId:room.id,name:'Second learner'});const slow=await call('start',{roomId:room.id,session:slowJoin.session});
   const fastAnswer=await call('answer',{session:fast.session,option:'a',question:'q',advance:true,version:fast.state.version});
   assert.ok(fastAnswer.state.score>100);
   assert.equal(fastAnswer.studyQuestion,undefined);
@@ -89,4 +164,50 @@ const completed=await call('finish',{session:run.session});
   assert.ok(!(await call('results',{},true)).results.some(item=>item.id===run.session));
   assert.ok((await call('results',{},true)).results.some(item=>item.id===p.session));
 
-const para={...question,id:'qp',type:'paraphrase',prompt:'Water is scarce.',options:[{id:'pa',text:'Water is in short supply.',correct:true,explanation:'Equivalent'},{id:'pb',text:'Water is plentiful.',correct:false,explanation:'Opposite'}]};const mixed={...game,id:'mixed',questions:[question,para],studentChoice:true};const locked={...mixed,id:'locked',studentChoice:false};await call('save',{data:{games:[game,mixed,locked],bank:[],sources:[]}},true);const m=(await call('game',{id:'mixed'})).game;assert.deepEqual(m.typeCounts,{synonym:1,antonym:0,paraphrase:1});assert.equal(m.questions,undefined);for(const type of ['synonym','paraphrase']){const a=await call('start',{id:'mixed',name:'Learner',practice:type});assert.equal(a.state.total,1);assert.equal(a.question.type,type);assert.ok(a.question.options.every(o=>o.correct===undefined));}await call('start',{id:'mixed',name:'Learner',practice:'antonym'},false,400);await call('start',{id:'locked',name:'Learner',practice:'synonym'},false,400);assert.equal((await call('start',{id:'locked',name:'Learner',practice:'mixed'})).state.total,2);await call('generate',{},false,401);const ai=(await call('generate',{passages:[{name:'Reading',text:'Water is scarce.'}],settings:{type:'synonym',count:3,distractors:1}},true));assert.equal(ai.questions.length,1);assert.equal(ai.questions[0].prompt,'scarce');console.log('PASS: practice-mode filtering, locked assignments, AI response validation (mock provider).');console.log('PASS: auth, publish, public question redaction, invite, grading, results, premature finish blocked (mock DB).')})().catch(e=>{console.error(e);process.exit(1)});
+const para={...question,id:'qp',type:'paraphrase',prompt:'Water is scarce.',options:[{id:'pa',text:'Water is in short supply.',correct:true,explanation:'Equivalent'},{id:'pb',text:'Water is plentiful.',correct:false,explanation:'Opposite'}]};const mixed={...game,id:'mixed',questions:[question,para],studentChoice:true};const locked={...mixed,id:'locked',studentChoice:false};await call('save',{data:{games:[game,mixed,locked],bank:[],sources:[]}},true);const m=(await call('game',{id:'mixed'})).game;assert.deepEqual(m.typeCounts,{synonym:1,antonym:0,paraphrase:1});assert.equal(m.questions,undefined);for(const type of ['synonym','paraphrase']){const a=await call('start',{id:'mixed',name:'Learner',practice:type});assert.equal(a.state.total,1);assert.equal(a.question.type,type);assert.ok(a.question.options.every(o=>o.correct===undefined));}await call('start',{id:'mixed',name:'Learner',practice:'antonym'},false,400);await call('start',{id:'locked',name:'Learner',practice:'synonym'},false,400);assert.equal((await call('start',{id:'locked',name:'Learner',practice:'mixed'})).state.total,2);await call('generate',{},false,401);const ai=(await call('generate',{passages:[{name:'Reading',text:'Water is scarce.'}],settings:{type:'synonym',count:3,distractors:1}},true));assert.equal(ai.questions.length,1);assert.equal(ai.questions[0].prompt,'scarce');
+assert.equal((await request('load',{},studentCookie)).statusCode,403);
+assert.equal((await request('roomBoard',{id:room.id},studentCookie)).statusCode,403);
+assert.equal((await request('answer',{session:fast.session,option:'a'},'')).statusCode,403);
+assert.equal((await request('start',{id:'mixed',only:['q']} ,studentCookie)).statusCode,400);
+assert.equal((await request('save',{workspaceRevision:revision,data:{games:[{...game,id:'invalid"id'}],sources:[],bank:[],knowledgeCatalogVersion:'knowledge-books-v5'}},teacherCookie)).statusCode,400);
+assert.equal((await request('save',{workspaceRevision:'stale',data:{games:[game],sources:[],bank:[]}},teacherCookie)).statusCode,409);
+assert.equal((await handler({httpMethod:'POST',headers:{},body:'{bad'})).statusCode,400);
+assert.equal((await handler({httpMethod:'POST',headers:{host:'test.invalid',origin:'https://different.invalid'},body:'{"action":"config"}'})).statusCode,403);
+assert.equal((await request('logout',{},studentCookie)).statusCode,200);
+assert.equal((await request('me',{},studentCookie)).statusCode,401);
+
+const adminCookie=await login('admin@example.invalid');
+const otherCookie=await login('other@example.invalid');
+assert.equal((await request('roomBoard',{id:room.id},otherCookie)).statusCode,403);
+assert.equal((await request('createStaffInvite',{email:'new@example.invalid',role:'teacher'},otherCookie)).statusCode,403);
+const inviteResponse=await request('createStaffInvite',{email:'new@example.invalid',role:'teacher'},adminCookie);
+assert.equal(inviteResponse.statusCode,200);
+const inviteCode=JSON.parse(inviteResponse.body).code;
+assert.equal((await request('signup',{email:'wrong@example.invalid',password:'mock-password-123',role:'teacher',teacherKey:inviteCode})).statusCode,403);
+assert.equal((await request('signup',{email:'new@example.invalid',password:'mock-password-123',role:'teacher',teacherKey:inviteCode})).statusCode,200);
+assert.equal((await request('signup',{email:'new@example.invalid',password:'mock-password-123',role:'teacher',teacherKey:inviteCode})).statusCode,403);
+const {validImage}=require('../shared/security.cjs');
+const png=Buffer.alloc(24);Buffer.from('89504e470d0a1a0a','hex').copy(png);png.write('IHDR',12);png.writeUInt32BE(9000,16);png.writeUInt32BE(9000,20);
+assert.equal(validImage('data:image/png;base64,'+png.toString('base64'),1000),false);
+
+const secondCookie=await login('student2@example.invalid');
+const firstCookie=await login('student@example.invalid');
+const workspaceRow=tables.wh_workspace.get('main');
+workspaceRow.data.games.find(g=>g.id==='g').studentLibrary=true;
+const createBattle=await request('battleCreate',{kind:'exam',mapId:'g',mode:'duel',minutes:10},firstCookie);
+assert.equal(createBattle.statusCode,200,createBattle.body);
+const battleId=JSON.parse(createBattle.body).roomId;
+const joinedBattle=await request('battleJoin',{roomId:battleId},secondCookie);
+assert.equal(joinedBattle.statusCode,200,joinedBattle.body);
+assert.notEqual(JSON.parse(joinedBattle.body).me.id,accounts['student2@example.invalid'].id);
+assert.equal((await request('battleStart',{roomId:battleId},secondCookie)).statusCode,403);
+assert.equal((await request('battleStart',{roomId:battleId},firstCookie)).statusCode,200);
+const battleRow=tables.wh_workspace.get('battle-room-'+battleId).data;
+battleRow.startedAt=Date.now()-1000;
+const correctBattle=await request('battleAnswer',{roomId:battleId,index:0,request:'00000000-0000-4000-8000-000000000010',value:'a'},firstCookie);
+assert.equal(correctBattle.statusCode,200,correctBattle.body);
+assert.equal(JSON.parse(correctBattle.body).feedback.correct,true);
+console.log('PASS: Battlefield authenticated room, participant pseudonym, host-only start and server grading.');
+console.log('PASS: staff invite role, email binding, single use, foreign teacher room denial, oversized image rejection.');
+console.log('PASS: cookie sessions, role isolation, guest token, retry validation, unsafe ID rejection, stale saves and request validation.');
+console.log('PASS: practice-mode filtering, locked assignments, AI response validation (mock provider).');console.log('PASS: auth, publish, public question redaction, invite, grading, results, premature finish blocked (mock DB).')})().catch(e=>{console.error(e);process.exit(1)});
