@@ -1,14 +1,21 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const {sessionToken, hashedKey} = require('./security.cjs');
 
 module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
   const sessionCache = new Map();
-  const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
+  const staffRoleCache = new Map();
+  const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
+  const staffLifetime = 24 * 60 * 60 * 1000;
+  function cacheSession(sid, value) {
+    if(sessionCache.size >= 1024 && !sessionCache.has(sid)) sessionCache.delete(sessionCache.keys().next().value);
+    sessionCache.set(sid, value);
+  }
 
   async function supabase(path, method = 'POST', body, privileged = false) {
     const headers = {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      apikey: privileged ? env.SUPABASE_SERVICE_ROLE_KEY : env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY,
       'Content-Type': 'application/json',
     };
     if (privileged) headers.Authorization = `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`;
@@ -42,12 +49,12 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
   }
 
   function bearer(event) {
-    return String(event.headers.authorization || event.headers.Authorization || '').replace(/^Bearer\s+/i, '');
+    return sessionToken(event);
   }
 
   function decode(token) {
-    const [payload, signature] = String(token || '').split('.');
-    if (!payload || !signature || !safeEqual(signature, sign(payload))) fail('Please sign in again.', 401);
+    const [payload, signature, extra] = String(token || '').split('.');
+    if (!payload || !signature || extra !== undefined || !safeEqual(signature, sign(payload))) fail('Please sign in again.', 401);
     let claims;
     try { claims = JSON.parse(Buffer.from(payload, 'base64url').toString()); }
     catch { fail('Please sign in again.', 401); }
@@ -60,22 +67,36 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     if (claims.sid) {
       let cached = sessionCache.get(claims.sid);
       if (!cached || cached.until <= Date.now()) {
-        const rows = await db('wh_auth_sessions', `id=eq.${encodeURIComponent(claims.sid)}&revoked_at=is.null&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&select=id,user_id,role,email`);
+        const rows = await db('wh_auth_sessions', `id=eq.${encodeURIComponent(claims.sid)}&revoked_at=is.null&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&select=id,user_id,role,email,created_at`);
         cached = rows[0] ? { ...rows[0], until: Math.min(Date.now() + 5000, claims.exp) } : null;
-        if (cached) sessionCache.set(claims.sid, cached);
+        if (cached) cacheSession(claims.sid, cached);
       }
       if (!cached || cached.role !== claims.role || cached.user_id !== claims.sub) fail('Please sign in again.', 401);
-    } else if (claims.role !== 'teacher' || !claims.legacy) {
+      const age=Date.now()-Date.parse(cached.created_at);
+      if(Number.isFinite(age)&&age>(claims.role==='student'?sessionLifetime:staffLifetime))fail('Please sign in again.',401);
+    } else {
       fail('Please sign in again.', 401);
     }
+    if (claims.legacy || !claims.sub) fail('Use an email and password account.', 401);
     if (!['teacher', 'student', 'admin'].includes(claims.role)) fail('This account has no valid role.', 403);
+    if(claims.role!=='student'){
+      let current=staffRoleCache.get(claims.sub);
+      if(!current||current.until<=Date.now()){
+        const user=await supabase('admin/users/'+encodeURIComponent(claims.sub),'GET',undefined,true);
+        const record=user.user||user;
+        current={role:record.app_metadata?.role,blocked:Date.parse(record.banned_until)>Date.now()||Boolean(record.deleted_at),until:Date.now()+60000};
+        if(staffRoleCache.size>=512&&!staffRoleCache.has(claims.sub))staffRoleCache.delete(staffRoleCache.keys().next().value);
+        staffRoleCache.set(claims.sub,current);
+      }
+      if(current.blocked||current.role!==claims.role)fail('Your account permissions changed. Sign in again.',401);
+    }
     if (roles && !roles.includes(claims.role)) fail('You do not have permission to access this feature.', 403);
     return { role: claims.role, email: claims.email || null, sub: claims.sub || null, exp: claims.exp, sid: claims.sid || null };
   }
 
   async function issueSession(user, role) {
     const sid = crypto.randomUUID();
-    const exp = Date.now() + sessionLifetime;
+    const exp = Date.now() + (role === 'student' ? sessionLifetime : staffLifetime);
     const claims = {
       role,
       email: user.email || null,
@@ -92,8 +113,28 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
       email: user.email || null,
       expires_at: new Date(exp).toISOString(),
     });
-    sessionCache.set(sid, { id: sid, user_id: claims.sub, role, email: claims.email, until: Math.min(Date.now() + 5000, exp) });
-    return { token, user: { role, email: claims.email } };
+    cacheSession(sid, { id: sid, user_id: claims.sub, role, email: claims.email, until: Math.min(Date.now() + 5000, exp) });
+    return { token, expiresAt: exp, user: { role, email: claims.email } };
+  }
+
+  async function createStaffInvite(body, event) {
+    const actor = await requireUser(event, ['admin']);
+    const email = String(body.email || '').trim().toLowerCase();
+    const role = body.role;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !['teacher','admin'].includes(role)) fail('Enter an email and staff role.');
+    const code = crypto.randomBytes(24).toString('base64url');
+    await db('wh_workspace','','POST',{id:'staff-invite-'+hashedKey(code),data:{email,role,createdBy:actor.sub,expiresAt:Date.now()+86400000,used:false}},true);
+    return {code,expiresInHours:24};
+  }
+
+  async function consumeStaffInvite(code,email,role) {
+    if(typeof code!=='string'||!/^[A-Za-z0-9_-]{32}$/.test(code))fail('Staff invitation is invalid or expired.',403);
+    const key='staff-invite-'+hashedKey(code);
+    const filter='id=eq.'+key+'&data->>used=eq.false&data->>expiresAt=gt.'+Date.now();
+    const [row]=await db('wh_workspace',filter+'&select=data');
+    if(row?.data?.email!==email||row.data.role!==role)fail('Staff invitation is invalid or expired.',403);
+    const updated=await db('wh_workspace',filter,'PATCH',{data:{...row.data,used:true,usedAt:Date.now()}});
+    if(!updated.length)fail('Staff invitation is invalid or expired.',403);
   }
 
   async function signup(body) {
@@ -103,12 +144,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fail('Enter a valid email address.');
     if (password.length < 12 || password.length > 128) fail('Use a password between 12 and 128 characters.');
     if (!['teacher', 'student', 'admin'].includes(requestedRole)) fail('Choose a valid account role.');
-    if (requestedRole === 'teacher' && (!env.TEACHER_KEY || !safeEqual(String(body.teacherKey || ''), env.TEACHER_KEY))) {
-      fail('Teacher setup code is incorrect.', 403);
-    }
-    if (requestedRole === 'admin' && (!env.ADMIN_SETUP_CODE || !safeEqual(String(body.adminKey || ''), env.ADMIN_SETUP_CODE))) {
-      fail('Admin setup code is incorrect.', 403);
-    }
+    if (requestedRole !== 'student') await consumeStaffInvite(requestedRole==='teacher'?body.teacherKey:body.adminKey,email,requestedRole);
     const role = requestedRole;
     const created = await supabase('signup', 'POST', { email, password });
     const user = created.user || created;
@@ -131,14 +167,15 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     if (!user.id || !['teacher', 'student', 'admin'].includes(role)) fail('This account has no valid role.', 403);
     if (body.adminKey) {
       if (role !== 'teacher' && role !== 'admin') fail('Only an existing teacher account can be upgraded to Admin.', 403);
-      if (!env.ADMIN_SETUP_CODE || !safeEqual(String(body.adminKey), env.ADMIN_SETUP_CODE)) {
-        fail('Admin setup code is incorrect.', 403);
-      }
       if (role === 'teacher') {
+        await consumeStaffInvite(body.adminKey,email,'admin');
         const updated = await supabase(`admin/users/${encodeURIComponent(user.id)}`, 'PUT', { app_metadata: { role: 'admin' } }, true);
         if (updated.id !== user.id || updated.app_metadata?.role !== 'admin') {
           fail('Could not verify Admin access. Sign in again before retrying.', 502);
         }
+        await db('wh_auth_sessions','user_id=eq.'+encodeURIComponent(user.id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});
+        sessionCache.clear();
+        staffRoleCache.delete(user.id);
         return issueSession(updated, 'admin');
       }
     }
@@ -163,15 +200,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
   }
 
   async function legacyLogin(key) {
-    if (typeof key !== 'string' || !env.TEACHER_KEY || !safeEqual(key, env.TEACHER_KEY)) fail('Incorrect teacher key.', 401);
-    const sid = crypto.randomUUID();
-    const exp = Date.now() + sessionLifetime;
-    const claims = { role: 'teacher', legacy: true, sub: null, sid, exp };
-    const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
-    const token = `${payload}.${sign(payload)}`;
-    await db('wh_auth_sessions', '', 'POST', { id: sid, user_id: null, role: 'teacher', email: null, expires_at: new Date(exp).toISOString() });
-    sessionCache.set(sid, { id: sid, user_id: null, role: 'teacher', email: null, until: Math.min(Date.now() + 5000, exp) });
-    return { token, user: { role: 'teacher', email: null } };
+    fail('Use an email and password account.', 401);
   }
 
   async function logout(event) {
@@ -183,5 +212,5 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db }) {
     return { loggedOut: true };
   }
 
-  return { requireUser, signup, login, legacyLogin, logout, listUsers };
+  return { requireUser, signup, login, legacyLogin, logout, listUsers, createStaffInvite };
 };

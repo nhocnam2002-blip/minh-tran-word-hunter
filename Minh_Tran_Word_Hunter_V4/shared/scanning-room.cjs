@@ -1,13 +1,14 @@
 'use strict';
 const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
 const {boardChanges}=require('./board-delta.cjs');
+const {clientIp}=require('./security.cjs');
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const roomPrefix='scan-room-';
 const playerPrefix=roomId=>'scan-player-'+roomId+'-';
 const roomDuration=6*3_600_000;
 
-module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit}){
+module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit,consumeBudget}){
   async function getRoom(roomId){
     if(typeof roomId!=='string'||!uuid.test(roomId))fail('Không tìm thấy phòng.',404);
     const [row]=await db('wh_workspace','id=eq.'+roomPrefix+roomId+'&select=data');
@@ -85,6 +86,8 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       const name=typeof b.name==='string'?b.name.trim().slice(0,60):'';
       if(!name)fail('Vui lòng nhập tên để vào phòng.');
       if(status(room)!=='waiting')fail('Phòng đã bắt đầu hoặc kết thúc.',409);
+      await consumeBudget('scan-join:'+b.room+':'+clientIp(event),600,300);
+      await consumeBudget('scan-room-capacity:'+b.room,250,21600);
       await levelFor(room);
       const playerId=id();
       const data={name,revision:id(),index:0,correct:[],wrong:0,wrongAtStep:0,score:0,seconds:0,lastCorrectAt:0,
