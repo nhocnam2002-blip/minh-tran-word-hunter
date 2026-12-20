@@ -2,8 +2,9 @@
 
 window.WhRoleUI = (() => {
   let authView = 'login';
+  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
-  function login({ app, api, notify, onAuthenticated, notice = '' }) {
+  function login({ app, cat, api, notify, onAuthenticated, notice = '' }) {
     const signup = authView === 'signup';
     app.innerHTML = `<main class="login">
       <div class="panel hero" style="display:block"><img class="reasy-logo login-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291">
@@ -20,12 +21,12 @@ window.WhRoleUI = (() => {
           <label class="field"><span>Password</span><input type="password" id="accountPassword" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" ${signup ? 'placeholder="At least 12 characters"' : ''} required></label>
           ${signup ? `<label class="field"><span>Confirm password</span><input type="password" id="confirmPassword" autocomplete="new-password" minlength="12" maxlength="128" required></label>
             <label class="field"><span>Account role</span><select id="signupRole"><option value="student">Student</option><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label>
-            <label class="field" id="teacherCodeField" hidden><span>Teacher setup code</span><input type="password" id="teacherCode" autocomplete="off"></label>
-            <label class="field" id="adminCodeField" hidden><span>Admin setup code</span><input type="password" id="adminCode" autocomplete="off"></label>` : `<details style="margin-top:10px"><summary>Upgrade a Teacher account to Admin</summary><label class="field"><span>Admin setup code</span><input type="password" id="upgradeAdminCode" autocomplete="off"></label></details>`}
+            <label class="field" id="teacherCodeField" hidden><span>Teacher invitation code</span><input type="password" id="teacherCode" autocomplete="off"></label>
+            <label class="field" id="adminCodeField" hidden><span>Admin invitation code</span><input type="password" id="adminCode" autocomplete="off"></label>` : `<details style="margin-top:10px"><summary>Upgrade a Teacher account to Admin</summary><label class="field"><span>Admin invitation code</span><input type="password" id="upgradeAdminCode" autocomplete="off"></label></details>`}
           <label class="checkline"><input type="checkbox" id="remember" checked> Remember this device</label>
           <button class="primary" style="width:100%;margin-top:12px">${signup ? 'Create account' : 'Sign in'}</button>
         </form>
-        <p class="muted" style="margin-top:12px">Teacher and Admin accounts require their private setup codes. Never share them with students.</p>
+        <p class="muted" style="margin-top:12px">Teacher and Admin accounts require their one-time invitation codes. Never share them with students.</p>
       </div>
     </main>`;
 
@@ -52,16 +53,16 @@ window.WhRoleUI = (() => {
       const button = event.submitter;
       button.disabled = true;
       try {
-        const result = await api(signup ? 'signup' : 'login', payload);
-        if (result.pendingConfirmation) return notify('Check your email to verify the account, then sign in.');
-        if (!result.token) return notify('Account request completed. Contact your teacher if you cannot sign in.');
         const remember = document.querySelector('#remember').checked;
+        const result = await api(signup ? 'signup' : 'login', {...payload,remember});
+        if (result.pendingConfirmation) return notify('Check your email to verify the account, then sign in.');
+        if (!result.session) return notify('Account request completed. Contact your teacher if you cannot sign in.');
         if (remember) {
-          localStorage.setItem('wh_token', JSON.stringify(result.token));
+          localStorage.setItem('wh_token', JSON.stringify('cookie'));
           sessionStorage.removeItem('wh_session');
         } else {
           localStorage.removeItem('wh_token');
-          sessionStorage.setItem('wh_session', result.token);
+          sessionStorage.setItem('wh_session', 'cookie');
         }
         await onAuthenticated(result);
       } catch (error) {
@@ -104,7 +105,7 @@ window.WhRoleUI = (() => {
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
-        <div class="asidefoot">Signed in as Student<br>${email || 'Student'}<br>
+        <div class="asidefoot">Signed in as Student<br>${esc(email || 'Student')}<br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
         </div>
       </aside>
@@ -112,8 +113,8 @@ window.WhRoleUI = (() => {
         ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
         <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>Tìm bài trong Exam Library</span><input type="search" id="examSearch" placeholder="Tên bài, chủ đề hoặc thư mục"></label><div class="grid">${games.map(game => `<article class="panel exam-card"><div class="row"><span class="tag">Published</span>${game.completed?'<span class="tag completed-tag">✓ Completed</span>':''}</div>
-          <h2 style="margin:13px 0 7px">${game.title.replace(/^Boost Your Vocabulary\s*·\s*/i, '')}</h2><p>${game.type} · ${game.count || 0} questions · ${game.level || ''}</p>
-          <button class="primary" data-act="takeactivity" data-id="${game.id}">${libraryIcons.play}Play</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div><p class="empty" data-exam-no-match hidden role="status">Không tìm thấy bài phù hợp.</p>`}</div>
+          <h2 style="margin:13px 0 7px">${esc(String(game.title||'').replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(game.type)} · ${Number(game.count)||0} questions · ${esc(game.level || '')}</p>
+          <button class="primary" data-act="takeactivity" data-id="${esc(game.id)}">${libraryIcons.play}Play</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div><p class="empty" data-exam-no-match hidden role="status">Không tìm thấy bài phù hợp.</p>`}</div>
       </main>
     </div>`;
     if(page==='exams'){

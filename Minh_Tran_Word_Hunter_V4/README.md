@@ -1,5 +1,13 @@
 # V4 – AI Reading & Practice Links
 
+## Security release (staging first)
+
+The security release introduces server-enforced request budgets, signed guest credentials, one-time staff invitations, HttpOnly sessions, and version-checked workspace/result writes. Apply `security_migration.sql` to a separate staging Supabase project after the existing migrations. Use separate credentials and synthetic accounts. Run `npm run check` and `npm test`, then verify actual PostgreSQL RPCs and browser login, signup, logout, teacher/admin invitations, all live rooms, Study Mode, uploads and result/history views.
+
+Before production: verify an existing Admin account can sign in with email/password, back up the database and Auth configuration, test restore on staging, review existing rooms and game ownership, and schedule the cutover outside live classes. The legacy shared teacher login is retired; new staff use a single-use 24-hour invite created from Admin Dashboard. Existing shared games remain shared; new authored games have owners. Word Hunter historical attempts without an attributable teacher remain available to Admin and the student's own history. Review these legacy attempts before assigning them to teachers. Existing guest rooms should close before cutover because the new guest credential is required. New personal links expire after seven days. Browser sessions use a secure cookie; earlier bearer sessions are migrated when possible, otherwise users sign in again.
+
+The database migration is additive and leaves existing content/results intact. Keep the prior Worker deployment for rollback. Enable required GitHub checks, verify Cloudflare security headers, and confirm Supabase backup retention and alerting in the actual account. Multi-factor authentication, class/organization membership, subscription entitlements and complete privacy/retention workflows require separate implementation and configuration; no payment provider is currently connected.
+
 **Hướng dẫn hiện tại: Cloudflare Workers.** Để thử ngay, mở `Word_Hunter_V4_Demo.html` (bản giáo viên, không gửi cho học sinh). V3 Blue Arcade, Lexend và 72 câu có sẵn vẫn được giữ nguyên.
 
 ## Triển khai bản online lên Cloudflare Workers

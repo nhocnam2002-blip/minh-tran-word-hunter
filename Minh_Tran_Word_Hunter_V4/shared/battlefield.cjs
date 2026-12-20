@@ -1,15 +1,17 @@
 'use strict';
 const bank=require('./decision-bank.json');
 const readingRules=require('./reading-rules.cjs');
+const {hashedKey}=require('./security.cjs');
 const normalize=value=>readingRules.normalize(value).replace(/[‐‑–—]/g,'-');
 const kinds=['exam','scan','decision','studio','escape'];
 const uuid=/^[a-f0-9-]{36}$/i;
 const roomKey=id=>'battle-room-'+id;
 const mapKey=id=>'battle-map-'+id;
-const publicPlayer=({id,name,team,index,score,wrong,finishedAt})=>({id,name,team,index,score,wrong,finishedAt});
+const playerAlias=(roomId,userId)=>hashedKey(roomId+':'+userId).slice(0,32);
+const publicPlayer=(roomId,{id,name,team,index,score,wrong,finishedAt})=>({id:playerAlias(roomId,id),name,team,index,score,wrong,finishedAt});
 const player=(id,name,team)=>({id,name,team,index:0,score:0,wrong:0});
 
-module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,readingSample}){
+module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,readingSample,consumeBudget}){
   const nameOf=user=>String(user.email||'Teacher').split('@')[0].slice(0,60);
   const actor=user=>user.sub||user.sid;
   const get=async key=>(await db('wh_workspace','id=eq.'+encodeURIComponent(key)+'&select=data'))[0]?.data;
@@ -90,7 +92,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
   }
   function view(room,map,user,includePassage=false){
     const me=room.players.find(p=>p.id===actor(user));
-    return {room:{...room,players:room.players.map(publicPlayer)},me:me?publicPlayer(me):null,actor:actor(user),
+    return {room:{...room,host:playerAlias(room.id,room.host),players:room.players.map(player=>publicPlayer(room.id,player))},me:me?publicPlayer(room.id,me):null,actor:playerAlias(room.id,actor(user)),
       serverNow:Date.now(),question:room.status==='active'&&Date.now()>=room.startedAt&&me&&!me.finishedAt?questionView(map,me.index):null,
       ...(includePassage?{passage:map.passage||''}:{})};
   }
@@ -110,22 +112,25 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
       const waiting=await db('wh_workspace','id=like.battle-queue-*&id=neq.battle-queue-'+uid+'&data->>roomId=is.null&data->>expiresAt=gt.'+Date.now()+'&select=id&limit=1');
       const choices=waiting.length?await maps():[];
       const selected=choices.length?choices[Math.floor(Math.random()*choices.length)]:null;
+      if(selected)await consumeBudget('battle-ranked:'+uid,30,3600);
       const map=selected?await snapshot(selected.kind,selected.id):null;
       return db('rpc/wh_battle_match','','POST',{p_user:uid,p_name:name,p_map:map,p_room_id:id(),p_now:Date.now()});
     }
     if(action==='battleCancel'){await db('rpc/wh_battle_cancel','','POST',{p_user:uid});return {ok:true};}
     if(action==='battleCreate'){
+      await consumeBudget('battle-create:'+uid,30,3600);
       if(!['duel','team'].includes(b.mode))fail('Choose Duel or Team.');
       const map=await snapshot(b.kind,b.mapId),roomId=id(),minutes=Number(b.minutes);
       if(!Number.isInteger(minutes)||minutes<1||minutes>60)fail('Choose 1–60 minutes.');
-      const room={id:roomId,code:roomId.slice(0,8).toUpperCase(),kind:'Friendly',mode:b.mode,status:'waiting',host:uid,helps:b.helps===true,map:mapInfo(map),minutes,createdAt:Date.now(),revision:id(),players:student?[player(uid,name,1)]:[]};
+      const room={id:roomId,code:roomId.slice(0,8).toUpperCase(),kind:'Friendly',mode:b.mode,status:'waiting',host:uid,helps:b.helps===true,map:mapInfo(map),minutes,createdAt:Date.now(),expiresAt:Date.now()+6*3600000,revision:id(),players:student?[player(uid,name,1)]:[]};
       await db('wh_workspace','select=id','POST',[{id:roomKey(roomId),data:room},{id:mapKey(roomId),data:map}],true);
       return {roomId};
     }
     if(action==='battleFind'){
+      await consumeBudget('battle-find:'+uid,30,300);
       const code=String(b.code||'').trim().toUpperCase();
       if(!/^[A-F0-9]{8}$/.test(code))fail('Enter a valid 8-character room code.');
-      const rows=await db('wh_workspace','id=like.battle-room-*&data->>code=eq.'+code+'&data->>kind=eq.Friendly&select=id&limit=1');
+      const rows=await db('wh_workspace','id=like.battle-room-*&data->>code=eq.'+code+'&data->>kind=eq.Friendly&data->>status=eq.waiting&data->>expiresAt=gt.'+Date.now()+'&select=id&limit=1');
       if(!rows.length)fail('Room not found.',404);
       return {roomId:rows[0].id.slice(12)};
     }
@@ -137,6 +142,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
       const me=room.players.find(p=>p.id===uid),host=room.host===uid,now=Date.now();
       if(action==='battleJoin'){
         if(me||host)return false;
+        if(now>=(room.expiresAt||room.createdAt+6*3600000))fail('Room expired.',409);
         if(!student||room.kind!=='Friendly'||room.status!=='waiting')fail('This room is not open to join.',403);
         if(room.players.length>=(room.mode==='duel'?2:40))fail('Room is full.',409);
         const a=room.players.filter(p=>p.team===1).length,b=room.players.length-a;
@@ -148,7 +154,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
       if(['battleTeam','battleRandom','battleStart'].includes(action)){
         if(!host||room.kind!=='Friendly'||room.status!=='waiting')fail('Only the host can manage the lobby.',403);
         if(action==='battleTeam'){
-          const target=room.players.find(p=>p.id===b.playerId);
+          const target=room.players.find(p=>playerAlias(room.id,p.id)===b.playerId);
           if(!target||![1,2].includes(b.team))fail('Invalid team.');
           target.team=b.team;
         }else if(action==='battleRandom'){

@@ -1,4 +1,5 @@
 'use strict';
+const {validImage}=require('./security.cjs');
 
 const types = ['tfng','ynng','multiple-choice','multiple-answers','matching-headings','matching-information','matching-names','matching-features','matching-endings','sentence-completion','summary-completion','note-completion','table-completion','flowchart-completion','diagram-label','short-answer'];
 const legacyTypes = {tf:'tfng',yn:'ynng',mc:'multiple-choice',fill:'sentence-completion',info:'matching-information',heading:'matching-headings'};
@@ -38,7 +39,7 @@ function parseTest(input,fail){
   const questionGroups=(Array.isArray(input.questionGroups)?input.questionGroups:[]).slice(0,40).map((group,index)=>{
     if(!group||!types.includes(group.type))fail('Invalid question group.');
     const image=String(group.image||'');
-    if(image&&(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)||image.length>410000))fail('Invalid diagram image.');
+    if(image&&!validImage(image,300000))fail('Invalid diagram image.');
     return {id:string(group.id||'g'+(index+1),40),type:group.type,options:(Array.isArray(group.options)?group.options:[]).slice(0,20).map(o=>string(o,500)).filter(Boolean),content:string(group.content,12000),image,reuse:Boolean(group.reuse)};
   });
   if(new Set(questionGroups.map(group=>group.id)).size!==questionGroups.length||questionGroups.reduce((n,g)=>n+g.image.length,0)>800000)fail('Invalid or oversized question groups.');

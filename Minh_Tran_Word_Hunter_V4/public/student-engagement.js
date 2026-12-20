@@ -64,10 +64,10 @@ window.WhEngagement=(()=>{
 
   async function prepareImage(file){
     if(!/^(image\/png|image\/jpeg|image\/webp)$/.test(file.type))throw Error('Chọn ảnh PNG, JPG hoặc WebP.');
-    if(file.size<=imageLimit)return readDataUrl(file);
     if(file.size>20*1024*1024)throw Error('Ảnh quá lớn. Chọn ảnh dưới 20 MB.');
     const bitmap=await createImageBitmap(file);
     try{
+      if(bitmap.width*bitmap.height>16000000)throw Error('Ảnh có độ phân giải quá lớn.');
       const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
       const canvas=document.createElement('canvas');
       canvas.width=Math.max(1,Math.round(bitmap.width*scale));

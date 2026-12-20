@@ -29,7 +29,7 @@ function hintRange(text,target){
   return {start,end};
 }
 
-module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
+module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudget}){
   const levelCache=new Map();
   const progressCache=new Map();
   function cacheRecord(cache,key,value,ttl){
@@ -274,7 +274,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     return completed;
   }
 
-  const rooms=require('./scanning-room.cjs')({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit});
+  const rooms=require('./scanning-room.cjs')({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit,consumeBudget});
   return async function scanningZone(action,b,event){
     if(action.startsWith('scanRoom'))return rooms(action,b,event);
     const authorAction=['scanSave','scanPublish','scanImport','scanDuplicate','scanRename','scanAssign','scanDelete','scanInvite'].includes(action);
@@ -289,7 +289,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       await ensureCatalog();
       const levels=[];
       for(let offset=0;;offset+=200){
-        const rows=await db('wh_workspace','id=like.'+prefix+'*&select='+zoneColumns+active+(teacher?'':published+assigned)+'&order=data->>updatedAt.desc,id.desc&limit=200&offset='+offset);
+        const rows=await db('wh_workspace','id=like.'+prefix+'*&select='+zoneColumns+(teacher?',ownerId:data->>ownerId':'')+active+(teacher?'':published+assigned)+'&order=data->>updatedAt.desc,id.desc&limit=200&offset='+offset);
         levels.push(...rows.map(row=>({...row,id:row.id.slice(prefix.length)})));
         if(rows.length<200)break;
       }
@@ -302,7 +302,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       if(b.release===true&&user.role!=='admin')fail('Chỉ admin có thể nhập, bảo vệ và giao bài trong một bước.',403);
       const records=b.levels.map(item=>{
         if(!item||typeof item.id!=='string'||!uuid.test(item.id))fail('Mã bài trong tệp nhập không hợp lệ.');
-        const level=newLevel(item);
+        const level={...newLevel(item),ownerId:user.sub};
         return {id:prefix+item.id,data:b.release===true?{...level,published:true,adminOwned:true}:level};
       });
       if(new Set(records.map(record=>record.id)).size!==records.length)fail('Tệp nhập có mã bài bị trùng.');
@@ -311,16 +311,16 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
     }
     if(action==='scanSave'&&b.id==null){
       const levelId=id();
-      const level=newLevel(b);
+      const level={...newLevel(b),ownerId:user.sub};
       await db('wh_workspace','','POST',{id:prefix+levelId,data:level},true);
       return {id:levelId,level};
     }
     const level=await rowById(b.id,teacher,action==='scanAnswer'||action==='scanHint');
     const hintLimit=level.hintLimit??defaultHintLimit;
-    if(['scanSave','scanPublish','scanRename','scanAssign','scanDelete'].includes(action)&&level.adminOwned&&user.role!=='admin')fail('Bài do admin quản lý. Hãy tạo bản sao để chỉnh sửa.',403);
+    if(['scanSave','scanPublish','scanRename','scanAssign','scanDelete'].includes(action)&&user.role!=='admin'&&(level.adminOwned||level.ownerId&&level.ownerId!==user.sub))fail('Bài do người khác quản lý. Hãy tạo bản sao để chỉnh sửa.',403);
     if(action==='scanDuplicate'){
       const levelId=id();
-      const copy=newLevel({...level,title:(level.title.slice(0,110)+' (copy)'),hintLimit});
+      const copy={...newLevel({...level,title:(level.title.slice(0,110)+' (copy)'),hintLimit}),ownerId:user.sub};
       await db('wh_workspace','','POST',{id:prefix+levelId,data:copy},true);
       return {id:levelId,level:copy};
     }
@@ -346,7 +346,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       const email=validText(b.email,254).toLowerCase();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))fail('Nhập email tài khoản học sinh.');
       const invite=id();
-      await db('wh_workspace','','POST',{id:'scan-invite-'+invite,data:{levelId:b.id,email}},true);
+      await db('wh_workspace','','POST',{id:'scan-invite-'+invite,data:{levelId:b.id,email,expiresAt:Date.now()+7*86400000}},true);
       return {invite};
     }
     if(action==='scanOpen'){
@@ -357,7 +357,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq}){
       if(b.invite!=null){
         if(typeof b.invite!=='string'||!uuid.test(b.invite))fail('Link cá nhân không hợp lệ.',404);
         const [invite]=await db('wh_workspace','id=eq.scan-invite-'+b.invite+'&select=data');
-        if(invite?.data?.levelId!==b.id||invite.data.email!==user.email?.toLowerCase())fail('Link này dành cho một tài khoản học sinh khác.',403);
+        if(invite?.data?.levelId!==b.id||invite.data.email!==user.email?.toLowerCase()||invite.data.revokedAt||invite.data.expiresAt&&invite.data.expiresAt<=Date.now())fail('Link này không hợp lệ hoặc đã hết hạn.',403);
       }
       const {title,book,test,passage,pdfPage,text,targets}=level;
       const serverNow=Date.now();

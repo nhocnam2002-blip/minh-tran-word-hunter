@@ -1,5 +1,6 @@
 'use strict';
 const {parseTest,correct,publicQuestion,optionsFor,normalize}=require('./reading-rules.cjs');
+const {clientIp}=require('./security.cjs');
 const {boardChanges}=require('./board-delta.cjs');
 
 const sampleId='sample-garden';
@@ -25,7 +26,7 @@ const titleInfo=test=>({id:test.id,title:test.title,source:test.source,minutes:t
 const testView=(test,review=false)=>({...titleInfo(test),passage:test.passage,questionGroups:test.questionGroups,
   chestMessage:review?test.chestMessage:'',questions:test.questions.map(q=>publicQuestion(q,test.questionGroups,review))});
 
-module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
+module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBudget}){
   const historicalCache=new Map();
   const subject=user=>user.sub||user.sid;
   const actorName=user=>String(user.email||'Teacher').split('@')[0].slice(0,100);
@@ -266,6 +267,8 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={}}){
       if(attempt?.removedAt)fail('Your teacher removed you from this room.',403);
       if(!attempt){
         if(roomStatus(room)==='finished'||room.mode==='escape'&&room.startedAt)fail('This room is closed to new players.',409);
+        await consumeBudget('reading-join:'+room.id+':'+clientIp(event),600,300);
+        await consumeBudget('reading-room-capacity:'+room.id,250,86400);
         const test=await historical(room.testId,room.testRevision);
         attempt=makeAttempt(test,user,room.mode,room,attemptId,user?undefined:b.name.trim());
         if(!await insert('attempt',attempt.id,attempt))attempt=await get('attempt',attemptId);
