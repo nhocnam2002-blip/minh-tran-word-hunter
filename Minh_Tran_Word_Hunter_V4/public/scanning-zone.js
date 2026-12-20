@@ -35,7 +35,7 @@ window.WhScanningZone=(()=>{
 
     const studentUrl=(id,invite)=>location.origin+base+'/'+encodeURIComponent(id)+(invite?'?invite='+encodeURIComponent(invite):'');
     const raceUrl=(id,host)=>location.origin+base+'/room/'+encodeURIComponent(id)+(host?'?host=1':'');
-    const locked=level=>level.adminOwned&&!isAdmin;
+    const locked=level=>!isAdmin&&(level.adminOwned||level.ownerId&&level.ownerId!==user?.sub);
 
     async function showList(message=''){
       clearInterval(playTimer);
@@ -328,7 +328,7 @@ window.WhScanningZone=(()=>{
     }
 
     async function updateRoom(){
-      if(!visible()||roomRefresh||busy||host&&document.hidden)return;
+      if(!visible()||roomRefresh||busy||document.hidden)return;
       roomRefresh=true;
       try{
         if(host){

@@ -78,7 +78,7 @@ window.WhBattlefield=(()=>{
       poll=setInterval(()=>void refresh(),2000);ticker=setInterval(tick,250);
     }
     async function refresh(){
-      if(!alive()||!room||busy||room.status==='finished')return;
+      if(!alive()||!room||busy||document.hidden||room.status==='finished')return;
       busy=true;try{receive(await call('battleState',{roomId:room.id}));}catch(e){setStatus(e.message);}finally{busy=false;}
     }
     async function match(){
