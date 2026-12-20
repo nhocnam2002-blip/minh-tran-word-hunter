@@ -3,7 +3,7 @@
   "version": "4.0.0",
   "private": true,
   "scripts": {
-    "check": "node --check public/role-ui.js && node --check public/app.js && node --check shared/auth.cjs && node --check shared/api.cjs && node --check netlify/functions/api.js && node --check functions/api.js",
+    "check": "node scripts/check-syntax.cjs",
     "test": "node tests/backend-smoke.js"
   },
   "engines": {
