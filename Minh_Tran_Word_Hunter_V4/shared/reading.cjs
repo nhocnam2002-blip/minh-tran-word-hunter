@@ -206,14 +206,17 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       const test=await requireTest(b.id,user);
       return {test:testView(test,teacher)};
     }
-    if(action==='readingImportCam'){
+    if(action==='readingImportCam'||action==='readingImportVol'){
+      const isVol=action==='readingImportVol';
       if(user?.role!=='admin')fail('Admin access required.',403);
       if(!Array.isArray(b.tests)||b.tests.length<1||b.tests.length>4)fail('Import between one and four tests per request.');
       await consumeBudget('reading-cam-import:'+subject(user),40,3600);
       const catalog=require('./scanning-cam-catalog.json');
       const prepared=b.tests.map(raw=>{
-        const source=catalog.find(entry=>entry.id===raw.passageRef);
-        if(!source||raw.id!=='cam'+source.book+'-t'+source.test+'-p'+source.passage)fail('CAM passage reference does not match the test.');
+        const match=isVol?String(raw.id||'').match(/^vol(\d+)-t(\d+)-p([123])$/):null;
+        const source=isVol?(match?{book:Number(match[1]),test:Number(match[2]),passage:Number(match[3]),text:raw.passage}:null):catalog.find(entry=>entry.id===raw.passageRef);
+        if(!source||(!isVol&&raw.id!=='cam'+source.book+'-t'+source.test+'-p'+source.passage))fail('Passage reference does not match the test.');
+        if(isVol&&(!source.book||!source.test||!raw.source?.startsWith('VOL '+source.book+' · Test '+source.test+' · Passage '+source.passage)))fail('Invalid VOL source.');
         const parsed=parseTest({...raw,passage:source.text},fail);
         const expected=source.passage===3?14:13;
         const start=source.passage===1?1:source.passage===2?14:27;
@@ -227,7 +230,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         if(existing){results.push({id:test.id,existing:true});continue;}
         await snapshot(test);
         const created=await insert('test',test.id,test);
-        if(created){
+        if(created&&!isVol){
           const source=catalog.find(entry=>entry.id===b.tests.find(raw=>raw.id===test.id).passageRef);
           const [row]=await db('wh_workspace','id=eq.scan-level-'+source.id+'&select=data');
           if(row?.data?.text===test.passage&&row.data.revision&&!row.data.deletedAt){

@@ -13,7 +13,7 @@ const optionText = (option,index,isRoman=false) => ({value:optionCode(option,ind
 function optionsFor(question,groups=[]){
   if(fixed[question.type])return fixed[question.type].map(value=>({value,label:value.toUpperCase()}));
   const group=groups.find(item=>item.id===question.groupId);
-  const source=question.type.startsWith('matching-')&&group?.options?.length?group.options:question.options||[];
+  const source=(question.type.startsWith('matching-')||question.type==='summary-completion')&&group?.options?.length?group.options:question.options||[];
   return source.map((option,index)=>optionText(option,index,question.type==='matching-headings'));
 }
 
@@ -88,6 +88,9 @@ function publicQuestion(question,groups,allowAnswer=false){
 function correctAt(test,answers,index){
   const question=test.questions[index];
   if(!correct(question,answers[index],test.questionGroups))return false;
+  const group=test.questionGroups.find(g=>g.id===question.groupId);
+  const unique=group&&(group.type==='matching-headings'||group.options?.length&&(/summary-completion/.test(group.type)||/complete the summary/i.test(group.content)));
+  if(unique){const value=answerValue(question,answers[index],test.questionGroups);if(test.questions.slice(0,index).some((q,i)=>q.groupId===question.groupId&&answerValue(q,answers[i],test.questionGroups)===value))return false;}
   if(!question.pairGroup)return true;
   const value=answerValue(question,answers[index],test.questionGroups);
   return !test.questions.slice(0,index).some((previous,i)=>previous.pairGroup===question.pairGroup&&
