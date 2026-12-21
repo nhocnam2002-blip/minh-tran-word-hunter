@@ -57,7 +57,7 @@ window.WhReading=(()=>{
     dispose();
     const controller=new AbortController(),{signal}=controller;
     let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null,contextMark=null;
-    let boardCache,boardLoading=false;
+    let boardCache,boardLoading=false,libraryCategory='orange';
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
     const visible=()=>!signal.aborted&&root.isConnected;
@@ -99,10 +99,11 @@ window.WhReading=(()=>{
         <div><h2>${mode==='studio'?'Reading Studio':'Reading Escape Room'}</h2><p>${mode==='studio'?'Complete IELTS Reading tests and track your progress.':'Solve each question to unlock the next room.'}</p></div>
         <div class="row">${button('⛶ Fullscreen','fullscreen')}${button('My Reading history','history')}${teacher?button('Online rooms','rooms')+button('+ Create test','new','','primary')+'<label class="button ghost read-import">Import JSON<input type="file" data-reading-import accept=".json,application/json"></label>':''}</div>
       </section>
+      <div class="read-library-tabs" role="group" aria-label="Reading collections">${button('ORANGE','collection','orange',libraryCategory==='orange'?'primary':'ghost')}${button('VOL','collection','vol',libraryCategory==='vol'?'primary':'ghost')}</div>
       <label class="field read-search"><span>Search shared Reading Library</span><input type="search" data-reading-search placeholder="Title or source"></label>
       <div class="read-test-grid">${tests.map(test=>{
         const editable=test.id!=='sample-garden'&&(user?.role==='admin'||!test.protected&&test.owner===(user?.sub||user?.sid));
-        return `<article class="panel read-test" data-read-search-text="${esc((test.title+' '+(test.source||'')).toLowerCase())}">
+        return `<article class="panel read-test" data-read-category="${/^VOL\s/i.test(test.source||test.title)?'vol':'orange'}" ${libraryCategory!==(/^VOL\s/i.test(test.source||test.title)?'vol':'orange')?'hidden':''} data-read-search-text="${esc((test.title+' '+(test.source||'')).toLowerCase())}">
           ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.reviewRequired?'<span class="tag warn">Needs editorial review</span>':''}${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:test.completedModes?.includes(mode)?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
           <h3>${esc(test.title)}</h3><p>${esc(test.source||'IELTS Reading')}</p><p>${test.count} questions · ${test.minutes?test.minutes+' min':'Unlimited'}</p>
           <div class="row read-actions">${button(teacher?'Preview':mode==='escape'?'Play':'Start test','start',test.id,'primary')}
@@ -113,8 +114,15 @@ window.WhReading=(()=>{
           </div>
         </article>`;
       }).join('')||'<p>No tests published.</p>'}</div><p data-reading-empty hidden>No matching tests.</p>${statusBox()}`);
+      filterReadingLibrary();
     }
 
+    function filterReadingLibrary(){
+      const words=(root.querySelector('[data-reading-search]')?.value||'').toLowerCase().trim().split(/\s+/);
+      let count=0;
+      for(const card of root.querySelectorAll('[data-read-search-text]')){card.hidden=card.dataset.readCategory!==libraryCategory||!words.every(word=>card.dataset.readSearchText.includes(word));count+=Number(!card.hidden);}
+      root.querySelector('[data-reading-empty]').hidden=Boolean(count);
+    }
     function editorForm(test){
       screen='editor';editor=test;editorGroups=test.questionGroups||[];
       show(`<section class="panel"><div class="sectionhead"><h2>${test.id?'Edit shared test':'Create shared test'}</h2>${backButton()}</div>
@@ -168,12 +176,15 @@ window.WhReading=(()=>{
     }
     async function importTest(raw){
       if(Array.isArray(raw.tests)){
-        if(user?.role!=='admin')throw Error('Only Admin can import a CAM collection.');
+        if(user?.role!=='admin')throw Error('Only Admin can import a Reading collection.');
         let created=0,existing=0;
         for(let offset=0;offset<raw.tests.length;offset+=4){
-          const result=await call('readingImportCam',{tests:raw.tests.slice(offset,offset+4),publishVerified:raw.publishVerified===true});
+          const batch=raw.tests.slice(offset,offset+4);
+          const isVol=batch.every(t=>/^vol\d+-t\d+-p[123]$/.test(t.id));
+          const result=await call(isVol?'readingImportVol':'readingImportCam',{tests:batch,publishVerified:raw.publishVerified===true});
+          if(isVol)libraryCategory='vol';
           created+=result.results.filter(r=>r.created).length;existing+=result.results.filter(r=>r.existing).length;
-          notice('Importing CAM tests: '+(offset+result.results.length)+' / '+raw.tests.length);
+          notice('Importing Reading tests: '+(offset+result.results.length)+' / '+raw.tests.length);
         }
         await library();notice('Imported '+created+' tests; '+existing+' already existed.');return;
       }
@@ -203,10 +214,89 @@ window.WhReading=(()=>{
       }
       return `<input aria-label="Answer ${index+1}" name="q${index}" value="${esc(value)}" maxlength="2000" autocomplete="off" placeholder="Type your answer" ${disabled}>`;
     }
+    function uniqueGroup(group){return group.type==='matching-headings'||group.options?.length&&(group.type==='summary-completion'||/complete the summary/i.test(group.content));}
+    function cardGroup(group){return group?.options?.length&&group.type!=='matching-information'&&(group.type.startsWith('matching-')||group.type==='summary-completion');}
+    function headingPositions(test){
+      const headings=test.questions.map((q,i)=>({q,i})).filter(({q})=>q.type==='matching-headings');
+      const result=new Map();
+      if(!headings.length)return result;
+      const blocks=[...test.passage.matchAll(/(?:^|\n\s*\n)([^\n][\s\S]*?)(?=\n\s*\n|$)/g)].map(m=>({start:m.index+m[0].indexOf(m[1]),text:m[1]})).filter(b=>!/^\s*(?:>|\*\s*\w+\s*:)/.test(b.text));
+      const labelled=blocks.filter(b=>/^[A-Z](?:[.)])?\s/.test(b.text));
+      if(labelled.length>=headings.length){
+        for(const {q,i} of headings){const label=q.prompt.match(/(?:paragraph|section)\s+([A-Z])/i)?.[1];const block=label&&labelled.find(b=>b.text[0].toUpperCase()===label.toUpperCase());if(block)result.set(block.start,i);}
+      }else if(blocks.length===headings.length||blocks.length===headings.length+1){
+        headings.forEach(({i},n)=>result.set(blocks[n+blocks.length-headings.length].start,i));
+      }
+      return result;
+    }
+    function dropSlot(q,i,value='',locked=false){
+      const choice=q.choices?.find(c=>c.value===value);
+      return `<button type="button" class="read-drop-slot" data-reading-drop="${i}" data-question-index="${i}" aria-label="Question ${q.originalNumber||i+1}: ${esc(choice?.label||'empty')}" ${locked?'disabled':''}><b>${q.originalNumber||i+1}</b><span>${esc(choice?.label||'Drop or select')}</span></button>`;
+    }
+    function structuredPassage(test,personal,teacherMarks){
+      const slots=screen==='studio'?headingPositions(test):new Map();
+      if(!slots.size)return marksHtml(test.passage,personal,teacherMarks);
+      const points=[...new Set([0,...slots.keys(),test.passage.length])].sort((a,b)=>a-b);
+      const scoped=(marks,start,end)=>marks.filter(m=>!m.scope&&m.start<end&&m.end>start).map(m=>({...m,start:Math.max(0,m.start-start),end:Math.min(end-start,m.end-start)}));
+      return points.slice(0,-1).map((start,n)=>{const end=points[n+1],i=slots.get(start);return (i===undefined?'':dropSlot(test.questions[i],i,draft.answers[i]))+`<span data-read-passage-fragment="${start}">${marksHtml(test.passage.slice(start,end),scoped(personal,start,end),scoped(teacherMarks,start,end))}</span>`;}).join('');
+    }
+    function specialGroup(group,test,answers){
+      const members=test.questions.map((q,i)=>({q,i})).filter(({q})=>q.groupId===group.id),range=members.map(({q,i})=>q.originalNumber||i+1);
+      const choices=members[0].q.choices||[];
+      const embedded=new Set();
+      const instruction=String(group.content||'').split(/(\[\[\d+\]\])/g).map((part,j)=>{
+        const match=part.match(/^\[\[(\d+)\]\]$/);
+        const member=match&&members.find(({q,i})=>(q.originalNumber||i+1)===Number(match[1]));
+        if(!member||group.type==='matching-information')return markedText(part,'g:'+group.id+':content:'+j);
+        if(embedded.has(member.i))return esc(part);
+        embedded.add(member.i);return dropSlot(member.q,member.i,answers[member.i]);
+      }).join('');
+      const head=`<section class="read-group"><h4>Questions ${range[0]}–${range.at(-1)} · ${esc(labels[group.type])}</h4><div class="read-group-content">${instruction}</div>`;
+      if(group.type==='matching-information'){
+        const table=`<div class="read-table-scroll"><table class="read-match-matrix"><thead><tr><th scope="col">Statement</th>${choices.map(c=>`<th scope="col">${esc(c.value.toUpperCase())}</th>`).join('')}</tr></thead><tbody>${members.map(({q,i})=>`<tr data-question-index="${i}"><th scope="row"><b>${q.originalNumber||i+1}</b> ${markedText(q.prompt,'q:'+i+':prompt')}</th>${choices.map(c=>`<td><input type="radio" name="q${i}" value="${esc(c.value)}" aria-label="Question ${q.originalNumber||i+1}, ${esc(c.value.toUpperCase())}" ${answers[i]===c.value?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        return head+table+'</section>';
+      }
+      const positions=new Set(headingPositions(test).values());
+      const rows=members.map(({q,i})=>{
+        const hidden=`<input type="hidden" name="q${i}" value="${esc(answers[i]||'')}">`;
+        if(embedded.has(i)||group.type==='matching-headings'&&positions.has(i))return hidden;
+        const prompt=String(q.prompt||'');const blank=/_{3,}/.test(prompt);
+        if(blank){const parts=prompt.split(/(_{3,})/);let found=false;return hidden+'<div class="read-drop-row inline">'+parts.map((part,j)=>{if(/^_{3,}$/.test(part)&&!found){found=true;return dropSlot(q,i,answers[i]);}return markedText(part,'q:'+i+':prompt:'+j);}).join('')+'</div>';}
+        return hidden+`<div class="read-drop-row">${dropSlot(q,i,answers[i])}<span>${markedText(prompt,'q:'+i+':prompt')}</span></div>`;
+      }).join('');
+      const cards=`<div class="read-card-bank" data-reading-bank="${esc(group.id)}"><strong>${group.type==='matching-headings'?'List of Headings':'List of options'}</strong><p>Drag a card or select it, then select an answer box. ${uniqueGroup(group)?'Each card can be used once.':'Cards can be reused.'}</p><div class="read-card-list">${choices.map((choice,j)=>`<button type="button" class="read-choice-card" draggable="true" data-reading-card="${esc(choice.value)}" data-reading-card-group="${esc(group.id)}">${markedText(choice.label,'g:'+group.id+':option:'+j)}</button>`).join('')}</div></div>`;
+      return head+rows+cards+'</section>';
+    }
+    let selectedCard=null;
+    function refreshCardGroups(){
+      for(const slot of root.querySelectorAll('[data-reading-drop]')){
+        const i=Number(slot.dataset.readingDrop),q=state.test.questions[i],value=draft.answers[i],choice=q.choices.find(c=>c.value===value);
+        slot.querySelector('span').textContent=choice?.label||'Drop or select';
+        slot.classList.toggle('filled',Boolean(choice));slot.setAttribute('aria-label','Question '+(q.originalNumber||i+1)+': '+(choice?.label||'empty'));
+      }
+      for(const card of root.querySelectorAll('[data-reading-card]')){
+        const group=state.test.questionGroups.find(g=>g.id===card.dataset.readingCardGroup);
+        const used=uniqueGroup(group)&&state.test.questions.some((q,i)=>q.groupId===group.id&&draft.answers[i]===card.dataset.readingCard);
+        card.classList.toggle('used',used);card.classList.toggle('selected',selectedCard?.group===group.id&&selectedCard.value===card.dataset.readingCard);
+        card.setAttribute('aria-pressed',String(selectedCard?.group===group.id&&selectedCard.value===card.dataset.readingCard));
+      }
+    }
+    function assignCard(index,card){
+      if(screen!=='studio')return;
+      const q=state.test.questions[index],group=state.test.questionGroups.find(g=>g.id===q?.groupId);
+      if(!group||!cardGroup(group)||card&&card.group!==group.id||card&&!q.choices.some(c=>c.value===card.value))return;
+      const value=card?.value||'';
+      if(value&&uniqueGroup(group)){
+        state.test.questions.forEach((other,i)=>{if(i!==index&&other.groupId===group.id&&draft.answers[i]===value){draft.answers[i]='';root.querySelector('input[type=hidden][name="q'+i+'"]').value='';}});
+      }
+      draft.answers[index]=value;
+      root.querySelector('input[type=hidden][name="q'+index+'"]').value=value;
+      draft.currentQuestion=index;selectedCard=null;refreshCardGroups();updateQuestionNavigation();scheduleSave();
+    }
     function passagePanel(test,personal=[],teacherMarks=[]){
       return `<article class="panel read-passage-panel"><div class="sectionhead"><h3>Reading passage</h3><div class="row">
         ${screen==='monitor'?button('Draw','draw')+button('Clear marks','clear-marks'):''}
-      </div></div><div class="read-paper"><div class="read-passage" data-read-passage>${marksHtml(test.passage,personal,teacherMarks)}</div><svg data-reading-draw class="read-draw-layer" viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">${drawingsHtml(teacherMarks)}</svg></div></article>`;
+      </div></div><div class="read-paper"><div class="read-passage" data-read-passage>${structuredPassage(test,personal,teacherMarks)}</div><svg data-reading-draw class="read-draw-layer" viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">${drawingsHtml(teacherMarks)}</svg></div></article>`;
     }
     function personalMarks(){return screen==='studio'?draft.annotations:screen==='escape'?state.annotations||[]:[];}
     function markedText(text,scope){
@@ -291,14 +381,14 @@ window.WhReading=(()=>{
       draft.currentQuestion=index;
       updateQuestionNavigation();
       target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
-      target.querySelector('input,select,textarea')?.focus({preventScroll:true});
+      (target.matches('button')?target:target.querySelector('input,select,textarea,button'))?.focus({preventScroll:true});
       scheduleSave();
     }
     function renderStudio(){
       screen='studio';
       const {test,answers,annotations,teacherMarks,teacherNote}=state;
       draft={answers:[...answers],annotations:[...annotations],notes:state.notes||'',currentQuestion:Math.max(0,answers.findIndex(a=>!String(a||'').trim()))};
-      const displayedGroups=new Map();
+      const displayedGroups=new Map();selectedCard=null;
       show(`${timerHead(test.title,'IELTS Reading · '+test.questions.length+' questions')}
         <div class="read-online-note" data-reading-note ${teacherNote?'':'hidden'}><strong>Teacher note</strong><p>${esc(teacherNote)}</p></div>
         ${state.room?'<div class="row"><button type="button" data-read="voice-play" hidden>Listen to teacher</button><button type="button" data-read="voice-request" hidden>Request microphone</button><span data-reading-voice-status role="status"></span></div>':''}
@@ -307,6 +397,10 @@ window.WhReading=(()=>{
             ${test.questions.map((q,i)=>{
               const group=test.questionGroups.find(g=>g.id===q.groupId);
               let prefix='';
+              if(group&&(group.type==='matching-information'&&group.options?.length||cardGroup(group))&&q.choices?.length){
+                if(displayedGroups.has(group.id))return '';
+                displayedGroups.set(group.id,new Set());return specialGroup(group,test,answers);
+              }
               if(group&&!displayedGroups.has(group.id)){const rendered=groupHeader(group,test,answers);displayedGroups.set(group.id,rendered.inline);prefix=rendered.html;}
               if(group&&displayedGroups.get(group.id)?.has(i))return prefix;
               const prompt=questionPrompt(q,i,answers[i]);
@@ -315,7 +409,7 @@ window.WhReading=(()=>{
             ${statusBox()}
             <button class="primary" type="submit">Submit test</button></form>
           </section></div>${questionNavigation(test)}`);
-      updateQuestionNavigation();
+      updateQuestionNavigation();refreshCardGroups();
       if(state.room)poll=setInterval(()=>void liveFeedback(),2200);
     }
     function renderEscape(){
@@ -399,18 +493,18 @@ window.WhReading=(()=>{
       if(!selected?.rangeCount||selected.isCollapsed)return null;
       const range=selected.getRangeAt(0);
       const origin=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
-      const passage=origin?.closest(screen==='monitor'?'[data-read-passage]':'[data-read-passage],[data-read-text]');
+      const passage=origin?.closest(screen==='monitor'?'[data-read-passage]':'[data-read-passage-fragment],[data-read-text],[data-read-passage]');
       if(!passage||!selected?.rangeCount||selected.isCollapsed)return null;
       if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return null;
       const before=range.cloneRange();before.selectNodeContents(passage);before.setEnd(range.startContainer,range.startOffset);
-      const start=before.toString().length,end=start+range.toString().length;
+      const start=before.toString().length+Number(passage.dataset.readPassageFragment||0),end=start+range.toString().length;
       return {start,end,color:'yellow',...(passage.dataset.readText?{scope:passage.dataset.readText}:{})};
     }
     function updatePassage(){
       const passage=root.querySelector('[data-read-passage]');
       const layer=root.querySelector('[data-reading-draw]');
       if(screen==='monitor'){passage.innerHTML=marksHtml(room.monitor.test.passage,room.monitor.annotations,room.monitor.teacherMarks);layer.innerHTML=drawingsHtml(room.monitor.teacherMarks);return;}
-      passage.innerHTML=marksHtml(state.test.passage,screen==='studio'?draft.annotations:state.annotations||[],screen==='escape'?escapeHints(state.test,state.test.questions[state.index]):state.teacherMarks||[]);
+      passage.innerHTML=structuredPassage(state.test,screen==='studio'?draft.annotations:state.annotations||[],screen==='escape'?escapeHints(state.test,state.test.questions[state.index]):state.teacherMarks||[]);
       layer.innerHTML=drawingsHtml(state.teacherMarks||[]);
       for(const fragment of root.querySelectorAll('[data-read-text]')){
         const marks=personalMarks().filter(mark=>mark.scope===fragment.dataset.readText).map(({scope,...mark})=>mark);
@@ -551,12 +645,19 @@ window.WhReading=(()=>{
         ${statusBox()}<button class="primary" type="submit">Join room</button></form>${backButton()}</section>`);
     }
 
+    root.addEventListener('dragstart',event=>{
+      const card=event.target.closest('[data-reading-card]');if(!card||screen!=='studio')return;
+      event.dataTransfer.setData('application/x-reasy-card',JSON.stringify({group:card.dataset.readingCardGroup,value:card.dataset.readingCard}));event.dataTransfer.effectAllowed='copy';
+    },{signal});
+    root.addEventListener('dragover',event=>{if(screen==='studio'&&event.target.closest('[data-reading-drop]'))event.preventDefault();},{signal});
+    root.addEventListener('drop',event=>{
+      const slot=event.target.closest('[data-reading-drop]');if(!slot||screen!=='studio')return;
+      event.preventDefault();
+      try{const card=JSON.parse(event.dataTransfer.getData('application/x-reasy-card'));assignCard(Number(slot.dataset.readingDrop),card);}catch{}
+    },{signal});
     root.addEventListener('input',event=>{
       if(event.target.matches('[data-reading-search]')){
-        const words=event.target.value.toLowerCase().trim().split(/\s+/);
-        let count=0;
-        for(const card of root.querySelectorAll('[data-read-search-text]')){card.hidden=!words.every(word=>card.dataset.readSearchText.includes(word));count+=Number(!card.hidden);}
-        root.querySelector('[data-reading-empty]').hidden=Boolean(count);
+        filterReadingLibrary();
       }else if(screen==='studio'&&event.target.closest('[data-studio-form]')){
         const form=root.querySelector('[data-studio-form]');
         draft.answers=readAnswers(form,state.test.questions.length);
@@ -648,6 +749,10 @@ window.WhReading=(()=>{
       finally{busy=false;if(submit?.isConnected)submit.disabled=false;}
     },{signal});
     root.addEventListener('click',async event=>{
+      const card=event.target.closest('[data-reading-card]');
+      if(card&&screen==='studio'){selectedCard={group:card.dataset.readingCardGroup,value:card.dataset.readingCard};refreshCardGroups();return;}
+      const slot=event.target.closest('[data-reading-drop]');
+      if(slot&&screen==='studio'){assignCard(Number(slot.dataset.readingDrop),selectedCard);return;}
       const jump=event.target.closest('[data-reading-jump]');
       if(jump&&screen==='studio'){jumpToQuestion(Number(jump.dataset.readingJump));return;}
       const control=event.target.closest('[data-read]');
@@ -655,7 +760,8 @@ window.WhReading=(()=>{
       const action=control.dataset.read,id=control.dataset.id;
       busy=true;
       try{
-        if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
+        if(action==='collection'){libraryCategory=id;for(const tab of root.querySelectorAll('[data-read=collection]')){tab.className=tab.dataset.id===id?'primary':'ghost';}filterReadingLibrary();}
+        else if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
         else if(action==='locate'&&screen==='result'){
           const panel=root.querySelector('[data-review-passage]'),text=panel.querySelector('[data-review-passage-text]');
           const q=state.test.questions[Number(id)],marks=escapeHints(state.test,q);
@@ -726,5 +832,6 @@ window.WhReading=(()=>{
   }
   return {mount,unmount:()=>dispose()};
 })();
+
 
 
