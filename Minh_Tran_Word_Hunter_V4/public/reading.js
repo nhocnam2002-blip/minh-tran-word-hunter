@@ -46,11 +46,11 @@ window.WhReading=(()=>{
     const mark=marks.find(m=>m.color==='blue')||marks[0];
     const evidence=mark?test.passage.slice(mark.start,mark.end):'';
     const blocks=[];
-    if(evidence)blocks.push(button('🔎 Locate information','locate',item.number-1,'ghost')+'<div class="read-evidence"><mark>'+esc(evidence)+'</mark></div>');
+    if(evidence)blocks.push('<div class="read-evidence"><h4>Evidence</h4><mark>'+esc(evidence)+'</mark></div>');
     if(q.explanation||item.explanation)blocks.push('<section class="read-explanation"><h4>Explanation</h4><p>'+esc(q.explanation||item.explanation)+'</p></section>');
     if(q.paraphrases)blocks.push('<section class="read-paraphrases"><h4>Paraphrases &amp; synonyms</h4><p>'+esc(q.paraphrases)+'</p></section>');
     if(q.distractors)blocks.push('<section class="read-distractors"><h4>Why other answers are incorrect</h4><p>'+esc(q.distractors)+'</p></section>');
-    return '<div class="read-review-details">'+blocks.join('')+'</div>';
+    return '<div class="read-review-details">'+(blocks.join('')||'<p>No explanation is available for this question.</p>')+'</div>';
   }
 
   function mount(root,{api,user,mode,roomId,attemptId,historyView=false,copy,host=false}){
@@ -551,11 +551,79 @@ window.WhReading=(()=>{
 
     function renderResult(){
       voice.stop();clearTimers();screen='result';
-      const {test,result,attempt}=state;
-      show(`<section class="panel hero read-result"><div><span class="eyebrow">${mode==='escape'?'Escape Room':'Reading Studio'}</span><h2>${mode==='escape'&&result.score===result.total?'🏆 '+esc(test.chestMessage||'You escaped!'):'Test results'}</h2><p>${esc(test.title)} · ${time(result.seconds)} · ${result.wrong} wrong attempts</p></div><strong>${result.score} / ${result.total}</strong></section>
-      ${state.room&&mode==='escape'?'<p role="status" data-reading-rank>Loading your ranking…</p>':''}<div class="row">${backButton()}${button('My Reading history','history')}</div>
-      <section class="panel" data-review-passage hidden><div class="sectionhead"><h3>Reading passage</h3>${button('Close','close-review-passage')}</div><div class="read-passage" data-review-passage-text></div></section><div class="read-review">${result.items.map(item=>`<article class="panel"><span class="tag ${item.correct?'':'warn'}">${item.correct?'✓ Correct':'✕ Incorrect'}</span><h3>${test.questions[item.number-1]?.originalNumber||item.number}. ${esc(item.prompt)}</h3><p>Your answer: ${esc(item.answer||'—')}</p><p>Correct answer: <strong>${esc(item.expected.join(' / '))}</strong></p>${test.questions[item.number-1]?.pairGroup?'<small>Either order; each option can score only once.</small>':''}${reviewDetails(test,test.questions[item.number-1],item)}</article>`).join('')}</div>`);
-      if(state.room&&mode==='escape')void call('readingRank',ownBody()).then(rank=>{if(visible()&&screen==='result')root.querySelector('[data-reading-rank]').textContent='Your rank: #'+rank.rank+' / '+rank.total;}).catch(()=>{});
+      const {test,result}=state;
+      const count=result.items.length,skipped=result.items.filter(item=>!String(item.answer||'').trim()).length;
+      const wrong=count-result.score-skipped,correctAngle=count?result.score/count*360:0,wrongAngle=count?(result.score+wrong)/count*360:0;
+      const success=result.score===count;
+      show(`<div class="read-result-summary"><section class="panel read-result-banner"><span class="eyebrow">${mode==='escape'?'Reading Escape Room':'Reading Studio'}</span><h2>${success?'Great work!':'Practice complete'}</h2><p>${esc(test.title)}</p><div class="read-score-orbit" aria-hidden="true"><span>${result.accuracy}%</span></div><p>${success?'You answered every question correctly.':'Review your answers and learn from the evidence.'}</p></section>
+        <section class="panel read-result-overview"><header class="read-result-top"><h2>Test results</h2><div><small>Time taken</small><strong>${time(result.seconds)}</strong></div></header>
+        <div class="read-result-stats"><div class="read-result-donut" style="--correct-angle:${correctAngle}deg;--wrong-angle:${wrongAngle}deg" role="img" aria-label="${result.score} correct, ${wrong} incorrect, ${skipped} unanswered"><div><strong>${result.score}/${count}</strong><span>Correct answers</span></div></div>
+        <dl class="read-result-legend"><div><dt><i class="is-correct"></i>Correct</dt><dd>${result.score}</dd></div><div><dt><i class="is-wrong"></i>Incorrect</dt><dd>${wrong}</dd></div><div><dt><i class="is-skipped"></i>Unanswered</dt><dd>${skipped}</dd></div></dl></div>
+        ${state.room&&mode==='escape'?'<p role="status" data-reading-rank>Loading your ranking…</p>':''}
+        <div class="read-result-actions">${button('View details','view-details','','primary')}${backButton()}${button('My Reading history','history')}</div></section></div>`);
+      if(state.room&&mode==='escape')void call('readingRank',ownBody()).then(rank=>{const status=root.querySelector('[data-reading-rank]');if(visible()&&screen==='result'&&status)status.textContent='Your rank: #'+rank.rank+' / '+rank.total;}).catch(()=>{});
+    }
+    function displayReviewAnswer(q,value){
+      return String(value??'').split(',').filter(Boolean).map(part=>q.choices?.find(choice=>choice.value===part)?.label||part).join(', ');
+    }
+    function reviewAnswer(item,q,index){
+      const given=displayReviewAnswer(q,item.answer),expected=item.expected.map(value=>displayReviewAnswer(q,value)).join(' / ');
+      const status=item.correct?'correct':given?'incorrect':'unanswered';
+      return `<span class="read-review-answer ${status}" data-review-question="${index}"><b class="read-review-number">${q.originalNumber||item.number}</b>
+        ${given?`<span class="read-review-given">${esc(given)}</span>`:'<span class="read-review-empty">Unanswered</span>'}
+        ${item.correct?'':`<span aria-hidden="true">→</span><strong class="read-review-expected">${esc(expected)}</strong>`}
+        ${button('Locate info','locate',index,'ghost tiny read-locate')}</span>`;
+    }
+    function renderReview(){
+      screen='review';
+      const {test,result}=state,groups=new Set(),embedded=new Set();
+      const items=result.items.map((item,i)=>{
+        const q=test.questions[i],group=test.questionGroups.find(g=>g.id===q.groupId);let prefix='';
+        if(group&&!groups.has(group.id)){
+          groups.add(group.id);
+          const renderText=text=>esc(text).replace(/\[\[(\d+)\]\]/g,(raw,number)=>{
+            const index=test.questions.findIndex((question,n)=>question.groupId===group.id&&(question.originalNumber||n+1)===Number(number));
+            if(index<0||embedded.has(index))return esc(raw);
+            embedded.add(index);return reviewAnswer(result.items[index],test.questions[index],index);
+          });
+          let content=renderText(group.content||'');
+          if(group.type==='table-completion'){
+            embedded.clear();content='<div class="read-table-scroll"><table class="read-group-table"><tbody>'+String(group.content).split('\n').filter(row=>row.trim()).map((row,r)=>'<tr>'+row.split('|').map(cell=>{const tag=r===0?'th':'td';return '<'+tag+'>'+renderText(cell.trim())+'</'+tag+'>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
+          }
+          const members=test.questions.map((q,n)=>({q,n})).filter(({q})=>q.groupId===group.id);
+          const nums=members.map(({q,n})=>q.originalNumber||n+1);
+          prefix=`<section class="read-review-group"><h4>Questions ${nums[0]}${nums.length>1?'–'+nums.at(-1):''} · ${esc(labels[group.type]||group.type)}</h4><div class="read-review-group-content">${content}</div>${group.options?.length?`<div class="read-review-option-list">${group.options.map(option=>`<span>${esc(option)}</span>`).join('')}</div>`:''}${group.image?`<img class="read-diagram" src="${esc(group.image)}" alt="Question diagram">`:''}</section>`;
+        }
+        if(embedded.has(i))return prefix;
+        const answer=reviewAnswer(item,q,i),prompt=String(item.prompt||q.prompt||'');
+        const inline=(!q.choices?.length||group?.type==='summary-completion')&&/_{3,}/.test(prompt);
+        const text=inline?esc(prompt).replace(/_{3,}/,()=>answer):esc(prompt);
+        const options=q.type==='multiple-choice'&&!q.pairGroup?q.choices?.map(choice=>{
+          const chosen=choice.value===item.answer,correct=item.expected.includes(choice.value);
+          return `<div class="read-review-choice ${correct?'correct':chosen?'incorrect':''}">${esc(choice.label)}${correct?' ✓':chosen?' ✕':''}</div>`;
+        }).join(''):'';
+        return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Choose two different options; either order.</small>':''}</article>`;
+      }).join('');
+      show(`<div class="read-review-heading"><div><h2>${esc(test.title)}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
+        <div class="read-review-workbench"><article class="panel read-review-reading"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>
+        <div class="read-review-right"><section class="panel read-review-questions" data-review-questions><h3>Review answers</h3>${items}</section>
+        <section class="panel read-review-explanation" data-review-explanation hidden><div class="sectionhead"><h3 data-review-explanation-title></h3>${button('Close','close-review-passage')}</div><div data-review-explanation-body></div></section></div></div>
+        <nav class="read-review-nav" aria-label="Review question navigation">${result.items.map((item,i)=>`<button type="button" data-read="review-jump" data-id="${i}" class="${item.correct?'correct':item.answer?'incorrect':'unanswered'}" aria-label="Question ${test.questions[i].originalNumber||item.number}">${test.questions[i].originalNumber||item.number}</button>`).join('')}</nav>`);
+    }
+    function locateReview(index){
+      const {test,result}=state,q=test.questions[index],item=result.items[index];
+      if(!q||!item)return;
+      const text=root.querySelector('[data-review-passage-text]'),panel=root.querySelector('[data-review-explanation]');
+      const hints=escapeHints(test,q).map(mark=>({...mark,color:'evidence'}));
+      text.innerHTML=marksHtml(test.passage,state.annotations||[],hints);
+      panel.querySelector('[data-review-explanation-title]').textContent='Question '+(q.originalNumber||item.number)+' · Explanation';
+      panel.querySelector('[data-review-explanation-body]').innerHTML=reviewDetails(test,q,item);
+      panel.hidden=false;panel.scrollTop=0;
+      for(const answer of root.querySelectorAll('[data-review-question]'))answer.classList.toggle('active',Number(answer.dataset.reviewQuestion)===index);
+      const evidence=text.querySelector('.read-mark-evidence');
+      if(evidence)evidence.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
+      const question=root.querySelector('[data-review-question="'+index+'"]');
+      if(question)question.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
     }
     async function myHistory(){
       voice.stop();clearTimers();screen='history';route('','?view=history');
@@ -762,12 +830,15 @@ window.WhReading=(()=>{
       try{
         if(action==='collection'){libraryCategory=id;for(const tab of root.querySelectorAll('[data-read=collection]')){tab.className=tab.dataset.id===id?'primary':'ghost';}filterReadingLibrary();}
         else if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
-        else if(action==='locate'&&screen==='result'){
-          const panel=root.querySelector('[data-review-passage]'),text=panel.querySelector('[data-review-passage-text]');
-          const q=state.test.questions[Number(id)],marks=escapeHints(state.test,q);
-          text.innerHTML=marksHtml(state.test.passage,[],marks);panel.hidden=false;
-          (text.querySelector('.read-mark-blue')||text.querySelector('mark')||panel).scrollIntoView({behavior:'smooth',block:'center'});
-        }else if(action==='close-review-passage'&&screen==='result'){root.querySelector('[data-review-passage]').hidden=true;}
+        else if(action==='view-details'&&screen==='result'){enterFullscreen();renderReview();}
+        else if(action==='result-summary'&&screen==='review'){renderResult();}
+        else if(action==='locate'&&screen==='review'){locateReview(Number(id));}
+        else if(action==='review-jump'&&screen==='review'){root.querySelector('[data-review-question="'+Number(id)+'"]')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});}
+        else if(action==='close-review-passage'&&screen==='review'){
+          root.querySelector('[data-review-explanation]').hidden=true;
+          root.querySelector('[data-review-passage-text]').innerHTML=marksHtml(state.test.passage,state.annotations||[],[]);
+          root.querySelectorAll('[data-review-question].active').forEach(answer=>answer.classList.remove('active'));
+        }
         else if(action==='history'){if(screen==='studio')await flush();await myHistory();}
         else if(action==='start'){enterFullscreen();await begin(id);}
         else if(action==='new')editorForm({title:'',passage:'',minutes:20,questions:[emptyQuestion()]});
