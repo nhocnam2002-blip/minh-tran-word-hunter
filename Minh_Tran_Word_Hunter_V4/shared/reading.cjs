@@ -1,6 +1,7 @@
 'use strict';
-const {parseTest,correct,publicQuestion,optionsFor,normalize}=require('./reading-rules.cjs');
+const {parseTest,correctAt,publicQuestion,optionsFor,normalize}=require('./reading-rules.cjs');
 const {clientIp}=require('./security.cjs');
+const passages=require('./passage-store.cjs');
 const {boardChanges}=require('./board-delta.cjs');
 
 const sampleId='sample-garden';
@@ -22,7 +23,7 @@ const day=24*60*60*1000;
 const identifier=/^[a-zA-Z0-9_-]{1,100}$/;
 const modeValid=mode=>mode==='studio'||mode==='escape';
 const titleInfo=test=>({id:test.id,title:test.title,source:test.source,minutes:test.minutes,count:test.count??test.questions.length,
-  published:test.published,protected:test.protected,owner:test.owner,revision:test.revision});
+  published:test.published,protected:test.protected,owner:test.owner,revision:test.revision,reviewRequired:test.reviewRequired===true});
 const testView=(test,review=false)=>({...titleInfo(test),passage:test.passage,questionGroups:test.questionGroups,
   chestMessage:review?test.chestMessage:'',questions:test.questions.map(q=>publicQuestion(q,test.questionGroups,review))});
 
@@ -34,13 +35,24 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     if(typeof value!=='string'||!identifier.test(value))fail('Invalid Reading identifier.',400);
     return 'reading-'+kind+'-'+value;
   };
-  const get=async(kind,value)=>(await db('wh_workspace','id=eq.'+key(kind,value)+'&select=data'))[0]?.data;
+  const getRaw=async(kind,value)=>(await db('wh_workspace','id=eq.'+key(kind,value)+'&select=data'))[0]?.data;
+  const get=async(kind,value)=>{
+    const record=await getRaw(kind,value);
+    return ['test','revision'].includes(kind)?passages.hydrate(db,record,'passage',fail):record;
+  };
+  async function compactTest(data){
+    const {passage,...rest}=data;
+    const passageRef=await passages.store(db,passage);
+    return {...rest,passageRef};
+  }
   async function insert(kind,value,data){
-    return (await db('wh_workspace','','POST',{id:key(kind,value),data},true)).length>0;
+    const stored=['test','revision'].includes(kind)?await compactTest(data):data;
+    return (await db('wh_workspace','','POST',{id:key(kind,value),data:stored},true)).length>0;
   }
   async function update(kind,value,old,next){
     const data={...next,revision:id()};
-    const rows=await db('wh_workspace','id=eq.'+key(kind,value)+'&data->>revision=eq.'+old.revision,'PATCH',{data});
+    const stored=['test','revision'].includes(kind)?await compactTest(data):data;
+    const rows=await db('wh_workspace','id=eq.'+key(kind,value)+'&data->>revision=eq.'+old.revision,'PATCH',{data:stored});
     if(!rows.length)fail('This record changed. Refresh and try again.',409);
     return data;
   }
@@ -54,7 +66,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
   }
   async function libraryMetadata(teacher){
     const tests=[];
-    const columns='testId:data->>id,title:data->>title,source:data->>source,minutes:data->minutes,count:data->count,published:data->published,protected:data->protected,owner:data->>owner,revision:data->>revision';
+    const columns='testId:data->>id,title:data->>title,source:data->>source,minutes:data->minutes,count:data->count,published:data->published,protected:data->protected,owner:data->>owner,revision:data->>revision,reviewRequired:data->reviewRequired';
     for(let offset=0;;offset+=200){
       const rows=await db('wh_workspace','id=like.reading-test-*&select='+columns+'&data->>deletedAt=is.null'+
         (teacher?'':'&data->>published=eq.true')+'&order=id&limit=200&offset='+offset);
@@ -108,7 +120,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
   }
   function resultFor(test,attempt){
     const items=test.questions.map((q,i)=>({number:i+1,prompt:q.prompt,answer:attempt.answers[i]||'',
-      correct:correct(q,attempt.answers[i],test.questionGroups),expected:q.answers,explanation:q.explanation||''}));
+      correct:correctAt(test,attempt.answers,i),expected:q.answers,explanation:q.explanation||''}));
     const score=items.filter(q=>q.correct).length;
     return {score,total:items.length,accuracy:Math.round(100*score/items.length),items,wrong:attempt.wrong||0,seconds:Math.max(0,Math.floor(((attempt.submittedAt||Date.now())-(attempt.startedAt||attempt.createdAt))/1000))};
   }
@@ -193,6 +205,39 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     if(action==='readingGet'){
       const test=await requireTest(b.id,user);
       return {test:testView(test,teacher)};
+    }
+    if(action==='readingImportCam'){
+      if(user?.role!=='admin')fail('Admin access required.',403);
+      if(!Array.isArray(b.tests)||b.tests.length<1||b.tests.length>4)fail('Import between one and four tests per request.');
+      await consumeBudget('reading-cam-import:'+subject(user),40,3600);
+      const catalog=require('./scanning-cam-catalog.json');
+      const prepared=b.tests.map(raw=>{
+        const source=catalog.find(entry=>entry.id===raw.passageRef);
+        if(!source||raw.id!=='cam'+source.book+'-t'+source.test+'-p'+source.passage)fail('CAM passage reference does not match the test.');
+        const parsed=parseTest({...raw,passage:source.text},fail);
+        const expected=source.passage===3?14:13;
+        const start=source.passage===1?1:source.passage===2?14:27;
+        if(parsed.questions.length!==expected||parsed.questions.some((q,i)=>q.originalNumber!==start+i))fail('Incomplete question numbering for '+raw.id);
+        const verified=parsed.questions.every(q=>q.reviewStatus==='verified'&&q.explanation&&q.paraphrases&&q.distractors&&q.hintSentence);
+        return {...parsed,id:raw.id,revision:id(),owner:subject(user),published:verified&&b.publishVerified===true,protected:true,reviewRequired:!verified,updatedAt:Date.now()};
+      });
+      const results=[];
+      for(const test of prepared){
+        const existing=await current(test.id);
+        if(existing){results.push({id:test.id,existing:true});continue;}
+        await snapshot(test);
+        const created=await insert('test',test.id,test);
+        if(created){
+          const source=catalog.find(entry=>entry.id===b.tests.find(raw=>raw.id===test.id).passageRef);
+          const [row]=await db('wh_workspace','id=eq.scan-level-'+source.id+'&select=data');
+          if(row?.data?.text===test.passage&&row.data.revision&&!row.data.deletedAt){
+            const {text,...rest}=row.data;
+            await db('wh_workspace','id=eq.scan-level-'+source.id+'&data->>revision=eq.'+encodeURIComponent(rest.revision),'PATCH',{data:{...rest,passageRef:passages.hash(text)}});
+          }
+        }
+        results.push({id:test.id,created,reviewRequired:test.reviewRequired});
+      }
+      return {results};
     }
     if(action==='readingSave'){
       requireTeacher();
@@ -336,7 +381,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
           const meta=attemptMetadata(a);
           return {...meta,startedAt:a.startedAt||a.createdAt,correct:room.mode==='studio'?result.score:meta.correct,
             wrong:room.mode==='studio'?meta.answered-result.score:meta.wrong,accuracy:result.accuracy,seconds:result.seconds,
-            currentQuestion:a.currentQuestion??0,statuses:room.mode==='studio'?test.questions.map((q,i)=>a.answers[i]?correct(q,a.answers[i],test.questionGroups)?'correct':'incorrect':'unanswered'):undefined};
+            currentQuestion:a.currentQuestion??0,statuses:room.mode==='studio'?test.questions.map((q,i)=>a.answers[i]?correctAt(test,a.answers,i)?'correct':'incorrect':'unanswered'):undefined};
         });
         if(room.mode==='escape')rows.sort((a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt);
         return {room:publicRoom(room),board:rows,...(delta?{versions:delta.versions}:{})};
@@ -350,7 +395,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         return {ok:true};
       }
       if(action==='readingMonitor')return {attempt:attemptMetadata(attempt),test:testView(test,true),answers:attempt.answers,
-        statuses:test.questions.map((q,i)=>attempt.answers[i]?correct(q,attempt.answers[i],test.questionGroups)?'correct':'incorrect':'unanswered'),
+        statuses:test.questions.map((q,i)=>attempt.answers[i]?correctAt(test,attempt.answers,i)?'correct':'incorrect':'unanswered'),
         annotations:attempt.annotations||[],teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],currentQuestion:attempt.currentQuestion||0};
       if(room.mode!=='studio'||attempt.submittedAt)fail('Feedback is available during active Studio attempts.',409);
       const next=action==='readingTeacherNote'?{teacherNote:String(b.note??'').slice(0,1000)}
@@ -412,7 +457,9 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       if(!question||!value||value.length>2000)fail('Enter an answer.');
       if(question.limit&&value.split(/\s+/).length>question.limit)fail('Check the word limit.');
       if(attempt.rewards.cut===attempt.index&&normalize(value)===attempt.rewards.cutOption)fail('That option was removed.');
-      const good=correct(question,value,test.questionGroups),answers=[...attempt.answers];
+      const answers=[...attempt.answers];
+      const proposed=[...answers];proposed[attempt.index]=value;
+      const good=correctAt(test,proposed,attempt.index);
       answers[attempt.index]=value;
       const next={...attempt,answers,index:attempt.index+Number(good),correct:attempt.correct+Number(good),
         wrong:attempt.wrong+Number(!good),questionWrong:good?0:attempt.questionWrong+1,lockedUntil:good?0:now+30_000,

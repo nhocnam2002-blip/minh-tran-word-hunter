@@ -70,3 +70,5 @@
 @media(max-width:850px){#readingApp:fullscreen .read-workbench{grid-template-columns:1fr}#readingApp:fullscreen{padding:12px}}
 @media(max-width:950px){.read-workbench{grid-template-columns:1fr}.read-passage-panel{position:static;max-height:55vh}.read-question-panel{min-width:0}}
 @media(max-width:560px){.read-question-edit,.read-question{padding:10px}.read-intro,.read-play-head{align-items:flex-start}.read-race-progress progress{width:100%}}
+
+.read-review-details{display:grid;gap:10px;margin-top:16px}.read-review-details section,.read-review-details details{padding:14px 18px;border-radius:12px}.read-review-details h4{margin:0 0 8px;font-size:1.05rem}.read-review-details p{white-space:pre-wrap;line-height:1.65}.read-review-details details{background:#fff5d8}.read-review-details summary{cursor:pointer;font-weight:700}.read-evidence{margin-top:12px;line-height:1.75;white-space:pre-wrap}.read-explanation{background:#e8f0ff;color:#183b72}.read-paraphrases{background:#e3f5ef;color:#155a4a}.read-distractors{background:#fff0e8;color:#843c21}
