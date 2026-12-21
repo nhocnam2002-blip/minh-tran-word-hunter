@@ -1,5 +1,6 @@
 'use strict';
 const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
+const passages=require('./passage-store.cjs');
 
 const prefix='scan-level-';
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -52,7 +53,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
     const occupied=new Set();
     const updates=[],inserts=[];
     for(const row of existing){
-      const level=row.data;
+      const level=await passages.hydrate(db,row.data,'text',fail);
       const template=templates.get(key(level));
       if(!template)continue;
       // Keep manually authored passages and copies if their source text differs.
@@ -166,8 +167,9 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
     if(reuse&&!teacher&&cached?.until>Date.now())return cached.value;
     const [row]=await db('wh_workspace','id=eq.'+prefix+levelId+'&select=data'+active+(teacher?'':published));
     if(!row?.data||row.data.deletedAt||(!teacher&&row.data.published!==true))fail('Không tìm thấy bài Scanning Zone.',404);
-    if(!teacher)cacheRecord(levelCache,levelId,row.data,5000);
-    return row.data;
+    const level=await passages.hydrate(db,row.data,'text',fail);
+    if(!teacher)cacheRecord(levelCache,levelId,level,5000);
+    return level;
   }
 
   async function replace(levelId,current,revision,changes){
@@ -232,7 +234,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
       const index=state.index+Number(correct);
       const response={correct,wrong,...(correct?{...revealedTarget(target,state.index),cursor:cursor(user,b.id,level,index,state.run,state.deadline)}:{})};
       const data={index,wrong,response,request,revision:id(),userId:user.sub,levelId:b.id,completed:index===level.targets.length};
-      const updated=row
+      const updated=previous
         ?await db('wh_workspace',filter+'&data->>revision=eq.'+previous.revision,'PATCH',{data})
         :await db('wh_workspace','','POST',{id:key,data},true);
       if(updated.length){cacheRecord(progressCache,key,data,10000);return response;}

@@ -52,8 +52,11 @@ function parseTest(input,fail){
     const group=questionGroups.find(g=>g.id===groupId);
     if(groupId&&(!group||group.type!==type))fail('Invalid question group at question '+(index+1)+'.');
     const options=(Array.isArray(raw.options)?raw.options:[]).slice(0,20).map(o=>string(o,500)).filter(Boolean);
-    const question={type,prompt,limit,groupId,slot,options,room:string(raw.room,100)||'Room '+(index+1),
-      explanation:string(raw.explanation,2000),hintParagraphs:string(raw.hintParagraphs,100),hintSentence:string(raw.hintSentence,2000)};
+    const originalNumber=Number(raw.originalNumber||index+1);
+    if(!Number.isInteger(originalNumber)||originalNumber<1||originalNumber>40)fail('Invalid original question number.');
+    const pairGroup=string(raw.pairGroup,40);
+    const question={type,prompt,limit,groupId,slot,options,originalNumber,pairGroup,reviewStatus:string(raw.reviewStatus,40),room:string(raw.room,100)||'Room '+(index+1),
+      explanation:string(raw.explanation,4000),paraphrases:string(raw.paraphrases,3000),distractors:string(raw.distractors,4000),hintParagraphs:string(raw.hintParagraphs,100),hintSentence:string(raw.hintSentence,2000)};
     const provided=Array.isArray(raw.answers)?raw.answers:String(raw.answer??'').split('|');
     const answers=[...new Set(provided.slice(0,20).map(value=>answerValue(question,value,questionGroups)).filter(Boolean))];
     if(!prompt||!answers.length||!Number.isInteger(limit)||limit<0||limit>20)fail('Complete question '+(index+1)+' and its answer key.');
@@ -66,13 +69,28 @@ function parseTest(input,fail){
     if(group?.type==='diagram-label'&&Number.isFinite(raw.x)&&Number.isFinite(raw.y)&&raw.x>=0&&raw.x<=100&&raw.y>=0&&raw.y<=100){question.x=raw.x;question.y=raw.y;}
     return {...question,answers};
   });
-  return {title,passage,minutes,source:string(input.source,160),questionGroups,questions,count:questions.length,chestMessage:string(input.chestMessage,400)||'You escaped! Well done.'};
+  const pairs=new Map();
+  for(const question of questions.filter(q=>q.pairGroup)){
+    const group=pairs.get(question.pairGroup)||[];group.push(question);pairs.set(question.pairGroup,group);
+  }
+  for(const pair of pairs.values()){
+    if(pair.length!==2||pair.some(q=>q.type!=='multiple-choice'||q.answers.length!==2)||pair[0].answers.slice().sort().join(',')!==pair[1].answers.slice().sort().join(','))fail('A paired-choice question must have two distinct answer slots with the same two accepted options.');
+  }
+  return {title,passage,minutes,reviewRequired:input.reviewRequired===true,source:string(input.source,160),questionGroups,questions,count:questions.length,chestMessage:string(input.chestMessage,400)||'You escaped! Well done.'};
 }
 
 function publicQuestion(question,groups,allowAnswer=false){
-  const {answers,explanation,hintSentence,hintParagraphs,...rest}=question;
+  const {answers,explanation,paraphrases,distractors,hintSentence,hintParagraphs,reviewStatus,...rest}=question;
   return {...rest,choices:optionsFor(question,groups),hasLens:Boolean(hintSentence),
-    ...(allowAnswer?{answers,explanation,hintSentence,hintParagraphs}:{})};
+    ...(allowAnswer?{answers,explanation,paraphrases,distractors,hintSentence,hintParagraphs,reviewStatus}:{})};
 }
 
-module.exports={types,normalize,parseTest,correct,publicQuestion,optionsFor};
+function correctAt(test,answers,index){
+  const question=test.questions[index];
+  if(!correct(question,answers[index],test.questionGroups))return false;
+  if(!question.pairGroup)return true;
+  const value=answerValue(question,answers[index],test.questionGroups);
+  return !test.questions.slice(0,index).some((previous,i)=>previous.pairGroup===question.pairGroup&&
+    answerValue(previous,answers[i],test.questionGroups)===value);
+}
+module.exports={types,normalize,parseTest,correct,correctAt,publicQuestion,optionsFor};

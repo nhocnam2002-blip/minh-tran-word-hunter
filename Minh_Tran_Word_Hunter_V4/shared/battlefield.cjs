@@ -1,6 +1,7 @@
 'use strict';
 const bank=require('./decision-bank.json');
 const readingRules=require('./reading-rules.cjs');
+const passages=require('./passage-store.cjs');
 const {hashedKey}=require('./security.cjs');
 const normalize=value=>readingRules.normalize(value).replace(/[‐‑–—]/g,'-');
 const kinds=['exam','scan','decision','studio','escape'];
@@ -35,7 +36,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
       const g=await published(mapId);if(!g.studentLibrary)fail('Map unavailable.',404);
       map={id:mapId,title:g.title,questions:g.questions.map(q=>({prompt:q.prompt,context:q.context,options:q.options.map(o=>({value:o.id,label:o.text})),answers:q.options.filter(o=>o.correct).map(o=>o.id),format:q.options.filter(o=>o.correct).length>1?'many':'choice',hint:q.hint||''}))};
     }else if(kind==='scan'){
-      const g=uuid.test(mapId)?await get('scan-level-'+mapId):null;
+      const g=uuid.test(mapId)?await passages.hydrate(db,await get('scan-level-'+mapId),'text',fail):null;
       if(!g||!g.published||g.deletedAt||g.studentLibrary===false)fail('Map unavailable.',404);
       map={id:mapId,title:g.title,passage:g.text,questions:g.targets.map(q=>({prompt:q.clue,format:'scan',start:q.start,end:q.end,quote:q.quote,meaning:q.meaningVi}))};
     }else if(kind==='decision'){
@@ -46,7 +47,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
       })};
     }else{
       if(!/^[a-zA-Z0-9_-]{1,100}$/.test(mapId))fail('Map unavailable.',404);
-      const g=mapId===readingSample.id?readingSample:await get('reading-test-'+mapId);
+      const g=mapId===readingSample.id?readingSample:await passages.hydrate(db,await get('reading-test-'+mapId),'passage',fail);
       if(!g||!g.published||g.deletedAt)fail('Map unavailable.',404);
       map={id:mapId,title:g.title,passage:g.passage,questions:g.questions.map(q=>{
         const group=(g.questionGroups||[]).find(item=>item.id===q.groupId);
@@ -64,11 +65,14 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
     const {prompt,context,original,format,options,image,limit}=q;
     return {prompt,context,original,format,options,image,limit,blankCount:format==='blanks'?q.answers.length:0};
   }
-  function graded(map,q,value){
+  function graded(map,q,value,previous=[]){
     if(q.format==='scan')return value?.start===q.start&&value?.end===q.end;
     const values=Array.isArray(value)?value:[value];
     if(!values.length||values.length>40||values.some(v=>typeof v!=='string'||v.length>2000))fail('Enter a valid answer.');
-    if(q.reading)return readingRules.correct(q.reading,values.join(','),q.groups);
+    if(q.reading){
+      if(!readingRules.correct(q.reading,values.join(','),q.groups))return false;
+      return !q.reading.pairGroup||!previous.some(item=>map.questions[item.index]?.reading?.pairGroup===q.reading.pairGroup&&item.correct&&normalize(item.value)===normalize(values.join(',')));
+    }
     if(map.kind==='decision')return values.length===q.answers.length&&q.answers.every((answers,i)=>answers.some(a=>normalize(a)===normalize(values[i])));
     return q.answers.length===new Set(values).size&&q.answers.every(answer=>values.includes(answer));
   }
@@ -179,7 +183,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
       if(typeof b.request!=='string'||!uuid.test(b.request))fail('Invalid answer.');
       if(me.lastRequest===b.request){feedback=me.lastFeedback;return false;}
       if(b.index!==me.index||!q)fail('Question changed. Refresh.',409);
-      const correct=graded(map,q,b.value),elapsed=now-(me.lastAt||room.startedAt);
+      const correct=graded(map,q,b.value,me.answers||[]),elapsed=now-(me.lastAt||room.startedAt);
       const points=correct?100+(me.hintIndex===me.index?0:Math.max(0,50-Math.floor(elapsed/200))):0;
       me.answers=[...(me.answers||[]),{index:me.index,correct,points,value:b.value}];
       me.score+=points;me.wrong+=Number(!correct);me.index++;me.lastAt=now;
