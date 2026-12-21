@@ -41,6 +41,18 @@ window.WhReading=(()=>{
     return marks;
   }
 
+  function reviewDetails(test,q={},item){
+    const marks=escapeHints(test,q);
+    const mark=marks.find(m=>m.color==='blue')||marks[0];
+    const evidence=mark?test.passage.slice(mark.start,mark.end):'';
+    const blocks=[];
+    if(evidence)blocks.push(button('🔎 Locate information','locate',item.number-1,'ghost')+'<div class="read-evidence"><mark>'+esc(evidence)+'</mark></div>');
+    if(q.explanation||item.explanation)blocks.push('<section class="read-explanation"><h4>Explanation</h4><p>'+esc(q.explanation||item.explanation)+'</p></section>');
+    if(q.paraphrases)blocks.push('<section class="read-paraphrases"><h4>Paraphrases &amp; synonyms</h4><p>'+esc(q.paraphrases)+'</p></section>');
+    if(q.distractors)blocks.push('<section class="read-distractors"><h4>Why other answers are incorrect</h4><p>'+esc(q.distractors)+'</p></section>');
+    return '<div class="read-review-details">'+blocks.join('')+'</div>';
+  }
+
   function mount(root,{api,user,mode,roomId,attemptId,historyView=false,copy,host=false}){
     dispose();
     const controller=new AbortController(),{signal}=controller;
@@ -91,7 +103,7 @@ window.WhReading=(()=>{
       <div class="read-test-grid">${tests.map(test=>{
         const editable=test.id!=='sample-garden'&&(user?.role==='admin'||!test.protected&&test.owner===(user?.sub||user?.sid));
         return `<article class="panel read-test" data-read-search-text="${esc((test.title+' '+(test.source||'')).toLowerCase())}">
-          ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:test.completedModes?.includes(mode)?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
+          ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.reviewRequired?'<span class="tag warn">Needs editorial review</span>':''}${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:test.completedModes?.includes(mode)?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
           <h3>${esc(test.title)}</h3><p>${esc(test.source||'IELTS Reading')}</p><p>${test.count} questions · ${test.minutes?test.minutes+' min':'Unlimited'}</p>
           <div class="row read-actions">${button(teacher?'Preview':mode==='escape'?'Play':'Start test','start',test.id,'primary')}
             ${teacher?button('Duplicate','duplicate',test.id)+
@@ -110,7 +122,7 @@ window.WhReading=(()=>{
           <div class="grid">${field('title','Test title',test.title||'','text','required')}${field('source','Source / Cambridge book',test.source||'')}${field('minutes','Time limit (minutes, 0 = unlimited)',test.minutes??20,'number','min="0" max="180" required')}</div>
           ${textarea('passage','Reading passage',test.passage||'',12)}
           ${field('chestMessage','Escape Room victory message',test.chestMessage||'')}
-          <h3>Questions & answer keys</h3><p>Enter alternative correct answers separated by |. For choice questions, enter the corresponding option letters.</p>
+          <h3>Questions & answer keys</h3>${test.reviewRequired?'<p class="read-hint">This imported test requires checking OCR, explanations and evidence before publishing.</p><label class="checkline"><input type="checkbox" name="reviewRequired" checked> Needs editorial review</label>':''}<p>Enter alternative correct answers separated by |. For choice questions, enter the corresponding option letters.</p>
           <div data-reading-questions>${test.questions.map(questionEditor).join('')}</div>
           <div class="row">${button('+ Add question','add-question')}${button('Download JSON','export')}</div>
           <details class="read-group-config" ${editorGroups.length?'open':''}><summary>Question groups (matching, summary, table, diagram)</summary><p>Choose a group type and use its ID in the questions below. For text and table completion, use blank markers such as [[1]].</p><div data-reading-groups>${editorGroups.map(groupEditor).join('')}</div>${button('+ Add question group','add-group')}</details>
@@ -124,7 +136,7 @@ window.WhReading=(()=>{
         ${field('groupId','Question group ID (optional)',q.groupId||'')}${field('slot','Group blank number',q.slot||0,'number','min="0" max="40"')}
       </div>${textarea('prompt','Question',q.prompt||'',2)}${textarea('options','Options (one per line)',(q.options||[]).join('\n'),3)}
       ${field('answers','Correct answer(s)',(q.answers||[]).join(' | '),'text','required')}
-      ${textarea('explanation','Explanation',q.explanation||'',2)}<div class="grid">${field('hintParagraphs','Hint paragraph(s)',q.hintParagraphs||'')}${field('hintSentence','Key sentence copied from passage',q.hintSentence||'')}</div>
+      ${textarea('explanation','Explanation',q.explanation||'',3)}${textarea('paraphrases','Question ↔ passage (one pair per line)',q.paraphrases||'',3)}${textarea('distractors','Why other options are incorrect',q.distractors||'',3)}<div class="grid">${field('hintParagraphs','Hint paragraph(s)',q.hintParagraphs||'')}${field('hintSentence','Key sentence copied from passage',q.hintSentence||'')}</div>
       ${button('Remove question','remove-question',i,'danger tiny')}</fieldset>`;
     }
     function groupEditor(group,index){
@@ -145,16 +157,26 @@ window.WhReading=(()=>{
         return {id:value('groupCode'),type:value('groupType'),options:value('groupOptions').split(/\r?\n/).map(o=>o.trim()).filter(Boolean),
           content:value('groupContent'),reuse:element.querySelector('[name="groupReuse"]').checked,image:value('groupImage')};
       });
-      return {...editor,title:String(data.get('title')),source:String(data.get('source')),minutes:Number(data.get('minutes')),passage:String(data.get('passage')),
+      return {...editor,reviewRequired:data.get('reviewRequired')==='on',title:String(data.get('title')),source:String(data.get('source')),minutes:Number(data.get('minutes')),passage:String(data.get('passage')),
         chestMessage:String(data.get('chestMessage')),questionGroups,
         questions:[...form.querySelectorAll('[data-reading-question]')].map((element,index)=>{
           const value=name=>element.querySelector('[name="'+name+'"]').value;
           return {...editor.questions[index],type:value('type'),room:value('room'),limit:Number(value('limit')),
             groupId:value('groupId'),slot:Number(value('slot')),prompt:value('prompt'),options:value('options').split(/\r?\n/).map(o=>o.trim()).filter(Boolean),
-            answers:value('answers').split('|').map(a=>a.trim()).filter(Boolean),explanation:value('explanation'),hintParagraphs:value('hintParagraphs'),hintSentence:value('hintSentence')};
+            answers:value('answers').split('|').map(a=>a.trim()).filter(Boolean),explanation:value('explanation'),paraphrases:value('paraphrases'),distractors:value('distractors'),hintParagraphs:value('hintParagraphs'),hintSentence:value('hintSentence')};
         })};
     }
-    function importTest(raw){
+    async function importTest(raw){
+      if(Array.isArray(raw.tests)){
+        if(user?.role!=='admin')throw Error('Only Admin can import a CAM collection.');
+        let created=0,existing=0;
+        for(let offset=0;offset<raw.tests.length;offset+=4){
+          const result=await call('readingImportCam',{tests:raw.tests.slice(offset,offset+4),publishVerified:raw.publishVerified===true});
+          created+=result.results.filter(r=>r.created).length;existing+=result.results.filter(r=>r.existing).length;
+          notice('Importing CAM tests: '+(offset+result.results.length)+' / '+raw.tests.length);
+        }
+        await library();notice('Imported '+created+' tests; '+existing+' already existed.');return;
+      }
       const test=raw.test||raw.lesson||raw;
       if(!test||!Array.isArray(test.questions)||!test.questions.length)throw Error('Import a single Reading Studio or Reading Escape Room test JSON.');
       const legacy={tf:'tfng',yn:'ynng',mc:'multiple-choice',fill:'sentence-completion',info:'matching-information',heading:'matching-headings'};
@@ -218,7 +240,7 @@ window.WhReading=(()=>{
             ${test.questions.map((q,i)=>{
               const group=test.questionGroups.find(g=>g.id===q.groupId);
               const prefix=group&&!displayedGroups.has(group.id)?(displayedGroups.add(group.id),groupHeader(group)):'';
-              return prefix+`<fieldset class="read-question" data-question-index="${i}"><legend>${i+1}. ${esc(labels[q.type]||q.type)}</legend><p>${esc(q.prompt)}</p>${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}${answerInput(q,i,answers[i])}</fieldset>`;
+              return prefix+`<fieldset class="read-question" data-question-index="${i}"><legend>${q.originalNumber||i+1}. ${esc(labels[q.type]||q.type)}</legend><p>${esc(q.prompt)}</p>${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}${answerInput(q,i,answers[i])}</fieldset>`;
             }).join('')}
             ${textarea('notes','Your notes',draft.notes,3)}${statusBox()}
             <button class="primary" type="submit">Submit test</button></form>
@@ -358,7 +380,7 @@ window.WhReading=(()=>{
       const {test,result,attempt}=state;
       show(`<section class="panel hero read-result"><div><span class="eyebrow">${mode==='escape'?'Escape Room':'Reading Studio'}</span><h2>${mode==='escape'&&result.score===result.total?'🏆 '+esc(test.chestMessage||'You escaped!'):'Test results'}</h2><p>${esc(test.title)} · ${time(result.seconds)} · ${result.wrong} wrong attempts</p></div><strong>${result.score} / ${result.total}</strong></section>
       ${state.room&&mode==='escape'?'<p role="status" data-reading-rank>Loading your ranking…</p>':''}<div class="row">${backButton()}${button('My Reading history','history')}</div>
-      <div class="read-review">${result.items.map(item=>`<article class="panel"><span class="tag ${item.correct?'':'warn'}">${item.correct?'✓ Correct':'✕ Incorrect'}</span><h3>${item.number}. ${esc(item.prompt)}</h3><p>Your answer: ${esc(item.answer||'—')}</p><p>Correct answer: <strong>${esc(item.expected.join(' / '))}</strong></p>${item.explanation?`<p>${esc(item.explanation)}</p>`:''}</article>`).join('')}</div>`);
+      <section class="panel" data-review-passage hidden><div class="sectionhead"><h3>Reading passage</h3>${button('Close','close-review-passage')}</div><div class="read-passage" data-review-passage-text></div></section><div class="read-review">${result.items.map(item=>`<article class="panel"><span class="tag ${item.correct?'':'warn'}">${item.correct?'✓ Correct':'✕ Incorrect'}</span><h3>${test.questions[item.number-1]?.originalNumber||item.number}. ${esc(item.prompt)}</h3><p>Your answer: ${esc(item.answer||'—')}</p><p>Correct answer: <strong>${esc(item.expected.join(' / '))}</strong></p>${test.questions[item.number-1]?.pairGroup?'<small>Either order; each option can score only once.</small>':''}${reviewDetails(test,test.questions[item.number-1],item)}</article>`).join('')}</div>`);
       if(state.room&&mode==='escape')void call('readingRank',ownBody()).then(rank=>{if(visible()&&screen==='result')root.querySelector('[data-reading-rank]').textContent='Your rank: #'+rank.rank+' / '+rank.total;}).catch(()=>{});
     }
     async function myHistory(){
@@ -481,7 +503,7 @@ window.WhReading=(()=>{
       }
       if(event.target.matches('[data-reading-import]')&&teacher&&event.target.files[0]){
         const file=event.target.files[0];
-        if(file.size>1_000_000){notice('JSON file is too large.');return;}
+        if(file.size>3_000_000){notice('JSON file is too large.');return;}
         void file.text().then(text=>importTest(JSON.parse(text))).catch(error=>notice(error.message,'error'));
       }
     },{signal});
@@ -551,6 +573,12 @@ window.WhReading=(()=>{
       busy=true;
       try{
         if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
+        else if(action==='locate'&&screen==='result'){
+          const panel=root.querySelector('[data-review-passage]'),text=panel.querySelector('[data-review-passage-text]');
+          const q=state.test.questions[Number(id)],marks=escapeHints(state.test,q);
+          text.innerHTML=marksHtml(state.test.passage,[],marks);panel.hidden=false;
+          (text.querySelector('.read-mark-blue')||text.querySelector('mark')||panel).scrollIntoView({behavior:'smooth',block:'center'});
+        }else if(action==='close-review-passage'&&screen==='result'){root.querySelector('[data-review-passage]').hidden=true;}
         else if(action==='history'){if(screen==='studio')await flush();await myHistory();}
         else if(action==='start'){enterFullscreen();await begin(id);}
         else if(action==='new')editorForm({title:'',passage:'',minutes:20,questions:[emptyQuestion()]});
