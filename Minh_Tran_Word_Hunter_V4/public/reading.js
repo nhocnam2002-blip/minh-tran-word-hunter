@@ -12,7 +12,7 @@ window.WhReading=(()=>{
   const emptyQuestion=()=>({type:'short-answer',prompt:'',answers:[],limit:0,options:[],room:'',explanation:'',hintParagraphs:'',hintSentence:''});
 
   function marksHtml(passage,personal=[],teacher=[]){
-    const marks=[...personal,...teacher.slice(0,200)].filter(mark=>mark.start>=0&&mark.end<=passage.length&&mark.end>mark.start);
+    const marks=[...personal,...teacher.slice(0,200)].filter(mark=>!mark.scope&&mark.start>=0&&mark.end<=passage.length&&mark.end>mark.start);
     const points=[...new Set([0,passage.length,...marks.flatMap(mark=>[mark.start,mark.end])])].sort((a,b)=>a-b);
     return points.slice(0,-1).map((start,i)=>{
       const end=points[i+1],mark=marks.findLast(item=>item.start<=start&&item.end>=end),text=esc(passage.slice(start,end));
@@ -194,9 +194,12 @@ window.WhReading=(()=>{
     function answerInput(q,index,value='',locked=false){
       const choices=q.choices||[],disabled=locked?'disabled':'';
       if(choices.length){
+        if(q.type.startsWith('matching-')&&state.test.questionGroups.some(g=>g.id===q.groupId&&g.options?.length)){
+          return `<select class="read-match-select" name="q${index}" aria-label="Answer ${q.originalNumber||index+1}" ${disabled}><option value="">Choose answer</option>${choices.map(choice=>`<option value="${esc(choice.value)}" ${choice.value===value?'selected':''} ${choice.value===q.eliminated?'disabled':''}>${esc(choice.value.toUpperCase())}</option>`).join('')}</select>`;
+        }
         const multiple=q.type==='multiple-answers';
         const selected=String(value).split(',');
-        return `<div class="read-options">${choices.map(choice=>`<label class="read-option"><input type="${multiple?'checkbox':'radio'}" name="q${index}" value="${esc(choice.value)}" ${selected.includes(choice.value)?'checked':''} ${disabled||choice.value===q.eliminated?'disabled':''}><span>${esc(choice.label)}</span></label>`).join('')}</div>`;
+        return `<div class="read-options">${choices.map(choice=>`<label class="read-option"><input type="${multiple?'checkbox':'radio'}" name="q${index}" value="${esc(choice.value)}" ${selected.includes(choice.value)?'checked':''} ${disabled||choice.value===q.eliminated?'disabled':''}><span>${markedText(choice.label,'q:'+index+':choice:'+choice.value)}</span></label>`).join('')}</div>`;
       }
       return `<input aria-label="Answer ${index+1}" name="q${index}" value="${esc(value)}" maxlength="2000" autocomplete="off" placeholder="Type your answer" ${disabled}>`;
     }
@@ -205,14 +208,45 @@ window.WhReading=(()=>{
         ${screen==='monitor'?button('Draw','draw')+button('Clear marks','clear-marks'):''}
       </div></div><div class="read-paper"><div class="read-passage" data-read-passage>${marksHtml(test.passage,personal,teacherMarks)}</div><svg data-reading-draw class="read-draw-layer" viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">${drawingsHtml(teacherMarks)}</svg></div></article>`;
     }
-    function groupHeader(group){
-      if(!group)return '';
-      let content=esc(group.content||'').replace(/\[\[(\d+)\]\]/g,(_,n)=>`<strong class="read-blank">(${n}) ______</strong>`);
+    function personalMarks(){return screen==='studio'?draft.annotations:screen==='escape'?state.annotations||[]:[];}
+    function markedText(text,scope){
+      const value=String(text||'');
+      const marks=personalMarks().filter(mark=>mark.scope===scope).map(({scope,...mark})=>mark);
+      return `<span data-read-text="${esc(scope)}">${marksHtml(value,marks)}</span>`;
+    }
+    function inlineBlank(q,index,value='',locked=false){
+      return `<label class="read-inline-blank" data-question-index="${index}"><b>${q.originalNumber||index+1}</b><input name="q${index}" aria-label="Answer ${q.originalNumber||index+1}" value="${esc(value)}" maxlength="2000" autocomplete="off" ${locked?'disabled':''}></label>`;
+    }
+    function groupHeader(group,test,answers=[],activeIndex=null,locked=false){
+      if(!group)return null;
+      const members=test.questions.map((q,i)=>({q,i})).filter(({q})=>q.groupId===group.id);
+      const inline=new Set();
+      const segment=(text,key)=>text.split(/(\[\[\d+\]\])/g).map((part,j)=>{
+        const match=part.match(/^\[\[(\d+)\]\]$/);
+        if(!match)return markedText(part,'g:'+group.id+':'+key+':'+j);
+        const member=members.find(({q,i})=>(q.originalNumber||i+1)===Number(match[1]));
+        if(!member||activeIndex!==null&&member.i!==activeIndex||inline.has(member.i))return `<strong class="read-blank">(${match[1]}) ____</strong>`;
+        inline.add(member.i);return inlineBlank(member.q,member.i,answers[member.i],locked);
+      }).join('');
+      let content=segment(group.content||'','content');
       if(group.type==='table-completion'&&group.content){
-        content='<table class="read-group-table"><tbody>'+group.content.split('\n').map(row=>'<tr>'+row.split('|').map(cell=>'<td>'+esc(cell.trim())+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+        inline.clear();
+        content='<div class="read-table-scroll"><table class="read-group-table"><tbody>'+group.content.split('\n').filter(row=>row.trim()).map((row,r)=>'<tr>'+row.split('|').map((cell,c)=>{const tag=r===0?'th':'td';return '<'+tag+'>'+segment(cell.trim(),r+':'+c)+'</'+tag+'>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
       }
-      return `<section class="read-group"><h4>${esc(labels[group.type]||group.type)}</h4>${content?`<div class="read-group-content">${content}</div>`:''}
-        ${group.image?`<img class="read-diagram" src="${esc(group.image)}" alt="Question diagram">`:''}</section>`;
+      const range=members.length?members.map(({q,i})=>q.originalNumber||i+1):[];
+      const options=group.options?.length?`<div class="read-group-options">${group.options.map((option,i)=>`<div>${markedText(option,'g:'+group.id+':option:'+i)}</div>`).join('')}</div>`:'';
+      return {inline,html:`<section class="read-group"><h4>Questions ${range.length>1?range[0]+'–'+range.at(-1):range[0]||''} · ${esc(labels[group.type]||group.type)}</h4>${content?`<div class="read-group-content">${content}</div>`:''}${options}
+        ${group.image?`<img class="read-diagram" src="${esc(group.image)}" alt="Question diagram">`:''}</section>`};
+    }
+    function questionPrompt(q,i,value='',locked=false){
+      const prompt=String(q.prompt||'');
+      const blank=(!q.choices?.length)&&/_{3,}/.test(prompt);
+      if(!blank)return {html:markedText(prompt,'q:'+i+':prompt'),inline:false};
+      const pieces=prompt.split(/(_{3,})/);let inserted=false;
+      return {html:pieces.map((part,j)=>{
+        if(/^_{3,}$/.test(part)&&!inserted){inserted=true;return inlineBlank(q,i,value,locked);}
+        return markedText(part,'q:'+i+':prompt:'+j);
+      }).join(''),inline:true};
     }
     function timerHead(title,detail){
       return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
@@ -231,7 +265,7 @@ window.WhReading=(()=>{
       screen='studio';
       const {test,answers,annotations,teacherMarks,teacherNote}=state;
       draft={answers:[...answers],annotations:[...annotations],notes:state.notes||'',currentQuestion:0};
-      const displayedGroups=new Set();
+      const displayedGroups=new Map();
       show(`${timerHead(test.title,'IELTS Reading · '+test.questions.length+' questions')}
         <div class="read-online-note" data-reading-note ${teacherNote?'':'hidden'}><strong>Teacher note</strong><p>${esc(teacherNote)}</p></div>
         ${state.room?'<div class="row"><button type="button" data-read="voice-play" hidden>Listen to teacher</button><button type="button" data-read="voice-request" hidden>Request microphone</button><span data-reading-voice-status role="status"></span></div>':''}
@@ -239,8 +273,11 @@ window.WhReading=(()=>{
           <section class="panel read-question-panel"><h3>Questions</h3><form data-studio-form>
             ${test.questions.map((q,i)=>{
               const group=test.questionGroups.find(g=>g.id===q.groupId);
-              const prefix=group&&!displayedGroups.has(group.id)?(displayedGroups.add(group.id),groupHeader(group)):'';
-              return prefix+`<fieldset class="read-question" data-question-index="${i}"><legend>${q.originalNumber||i+1}. ${esc(labels[q.type]||q.type)}</legend><p>${esc(q.prompt)}</p>${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}${answerInput(q,i,answers[i])}</fieldset>`;
+              let prefix='';
+              if(group&&!displayedGroups.has(group.id)){const rendered=groupHeader(group,test,answers);displayedGroups.set(group.id,rendered.inline);prefix=rendered.html;}
+              if(group&&displayedGroups.get(group.id)?.has(i))return prefix;
+              const prompt=questionPrompt(q,i,answers[i]);
+              return prefix+`<fieldset class="read-question" data-question-index="${i}"><legend>${q.originalNumber||i+1}</legend><p>${prompt.html}</p>${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}${prompt.inline?'':answerInput(q,i,answers[i])}</fieldset>`;
             }).join('')}
             ${textarea('notes','Your notes',draft.notes,3)}${statusBox()}
             <button class="primary" type="submit">Submit test</button></form>
@@ -254,13 +291,14 @@ window.WhReading=(()=>{
       if(!q){void refreshState();return;}
       const group=test.questionGroups.find(g=>g.id===q.groupId);
       const locked=lockedUntil>Date.now();
+      const header=groupHeader(group,test,[],index,locked),prompt=questionPrompt(q,index,'',locked);
       show(`${timerHead(test.title,mode==='escape'?'Reading Escape Room':'Reading Studio')}
         <reasy-music phase="play"></reasy-music>
         <div class="panel read-race-progress"><strong>🔑 ${index} / ${test.questions.length} rooms unlocked</strong><progress value="${index}" max="${test.questions.length}"></progress><span>${wrong} wrong attempts</span></div>
         <div class="read-workbench">${passagePanel(test,state.annotations||[],escapeHints(test,q))}
         <section class="panel read-escape-card"><span class="tag">Room ${index+1} / ${test.questions.length}</span><h2>🔒 ${esc(q.room||'Room '+(index+1))}</h2>
-          ${groupHeader(group)}<h3>${esc(labels[q.type]||q.type)}</h3><p>${esc(q.prompt)}</p>${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}
-          <form data-escape-form>${answerInput(q,index,'',locked)}<p data-read-lock ${locked?'':'hidden'}>Try again in <strong data-read-lock-clock></strong>s.</p><button type="submit" class="primary" ${locked?'disabled':''}>Unlock room</button></form>
+          ${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}
+          <form data-escape-form>${header?.html||''}${header?.inline.has(index)?'':`<p>${prompt.html}</p>${prompt.inline?'':answerInput(q,index,'',locked)}`}<p data-read-lock ${locked?'':'hidden'}>Try again in <strong data-read-lock-clock></strong>s.</p><button type="submit" class="primary" ${locked?'disabled':''}>Unlock room</button></form>
           ${q.hintParagraphs?`<p class="read-hint">🟩 Look at paragraph ${esc(q.hintParagraphs)}.</p>`:''}
           ${q.hintSentence?`<p class="read-hint">🔎 ${esc(q.hintSentence)}</p>`:''}
           <div class="row">${index>=3&&rewards.lens===undefined&&q.hasLens?button('🔎 Key sentence','reward','lens'):''}${index>=6&&rewards.cut===undefined&&q.choices?.length?button('Remove one wrong option','reward','cut'):''}</div>
@@ -276,7 +314,7 @@ window.WhReading=(()=>{
       if(lock&&!lock.hidden){
         const seconds=Math.max(0,Math.ceil((state.lockedUntil-Date.now())/1000));
         root.querySelector('[data-read-lock-clock]').textContent=seconds;
-        if(!seconds){lock.hidden=true;root.querySelectorAll('[data-escape-form] input,[data-escape-form] button').forEach(input=>{if(input.value!==state.test.questions[state.index].eliminated)input.disabled=false;});}
+        if(!seconds){lock.hidden=true;root.querySelectorAll('[data-escape-form] input,[data-escape-form] select,[data-escape-form] button').forEach(input=>{if(input.value!==state.test.questions[state.index].eliminated)input.disabled=false;});}
       }
       if(state.deadline&&Date.now()>=state.deadline&&!busy){clearInterval(clock);void refreshState();}
     }
@@ -323,13 +361,16 @@ window.WhReading=(()=>{
       try{await saving;}finally{saving=null;}
     }
     function selectionMark(){
-      const passage=root.querySelector('[data-read-passage]'),selected=window.getSelection();
-      if(!passage||!selected?.rangeCount||selected.isCollapsed)return null;
+      const selected=window.getSelection();
+      if(!selected?.rangeCount||selected.isCollapsed)return null;
       const range=selected.getRangeAt(0);
+      const origin=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+      const passage=origin?.closest(screen==='monitor'?'[data-read-passage]':'[data-read-passage],[data-read-text]');
+      if(!passage||!selected?.rangeCount||selected.isCollapsed)return null;
       if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return null;
       const before=range.cloneRange();before.selectNodeContents(passage);before.setEnd(range.startContainer,range.startOffset);
       const start=before.toString().length,end=start+range.toString().length;
-      return {start,end,color:'yellow'};
+      return {start,end,color:'yellow',...(passage.dataset.readText?{scope:passage.dataset.readText}:{})};
     }
     function updatePassage(){
       const passage=root.querySelector('[data-read-passage]');
@@ -337,13 +378,18 @@ window.WhReading=(()=>{
       if(screen==='monitor'){passage.innerHTML=marksHtml(room.monitor.test.passage,room.monitor.annotations,room.monitor.teacherMarks);layer.innerHTML=drawingsHtml(room.monitor.teacherMarks);return;}
       passage.innerHTML=marksHtml(state.test.passage,screen==='studio'?draft.annotations:state.annotations||[],screen==='escape'?escapeHints(state.test,state.test.questions[state.index]):state.teacherMarks||[]);
       layer.innerHTML=drawingsHtml(state.teacherMarks||[]);
+      for(const fragment of root.querySelectorAll('[data-read-text]')){
+        const marks=personalMarks().filter(mark=>mark.scope===fragment.dataset.readText).map(({scope,...mark})=>mark);
+        fragment.innerHTML=marksHtml(fragment.textContent,marks);
+      }
     }
     async function mark(action){
       const items=screen==='monitor'?room.monitor.teacherMarks:screen==='studio'?draft.annotations:state.annotations;
       if(action==='highlight'||action==='context-highlight'||action==='context-note'){
         const selected=action==='highlight'?selectionMark():contextMark;
-        if(!selected){notice('Select text in the passage first.');return;}
+        if(!selected){notice('Select text in the passage or question first.');return;}
         if(action==='context-note'){const value=prompt('Write a note for this selection');if(value===null||!value.trim())return;selected.note=value.trim().slice(0,1000);selected.color='blue';}
+        if(items.length>=200){notice('Highlight limit reached.');return;}
         items.push(selected);
       }else if(action==='clear-marks')items.length=0;
       else items.pop();
@@ -369,7 +415,7 @@ window.WhReading=(()=>{
       requestAnimationFrame(showMarkMenu);
     },{signal});
     root.addEventListener('contextmenu',event=>{
-      if(!event.target.closest('[data-read-passage]')||!selectionMark())return;
+      if(!event.target.closest('[data-read-passage],[data-read-text]')||!selectionMark())return;
       event.preventDefault();showMarkMenu();
     },{signal});
     document.addEventListener('pointerdown',event=>{if(!event.target.closest('[data-reading-mark-menu]'))closeMarkMenu();},{signal});
@@ -643,3 +689,4 @@ window.WhReading=(()=>{
   }
   return {mount,unmount:()=>dispose()};
 })();
+

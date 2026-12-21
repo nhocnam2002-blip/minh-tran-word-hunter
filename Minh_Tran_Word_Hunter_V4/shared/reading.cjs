@@ -478,7 +478,8 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         return {type:'draw',points:item.points,color:['yellow','blue','green','pink','red','purple'].includes(item.color)?item.color:'blue'};
       }
       if(!item||!Number.isInteger(item.start)||!Number.isInteger(item.end)||item.start<0||item.end<=item.start||item.end>65000)fail('Invalid highlight.');
-      return {start:item.start,end:item.end,color:['yellow','blue','green','pink','red','purple'].includes(item.color)?item.color:'yellow',note:String(item.note||'').slice(0,1000)};
+      if(item.scope!==undefined&&(typeof item.scope!=='string'||item.scope.length>200||!(/^[gq]:[^\x00-\x1f]+$/).test(item.scope)))fail('Invalid highlight scope.');
+      return {...(item.scope?{scope:item.scope}:{}),start:item.start,end:item.end,color:['yellow','blue','green','pink','red','purple'].includes(item.color)?item.color:'yellow',note:String(item.note||'').slice(0,1000)};
     });
   }
 };
