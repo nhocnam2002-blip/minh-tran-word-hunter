@@ -95,3 +95,19 @@
 .read-mark[title]:not([title=""]){text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 @media(min-width:951px){.read-question-panel,.read-escape-card{max-height:calc(100dvh - 30px);overflow:auto;overscroll-behavior:contain}.read-workbench{align-items:start}}
 @media(max-width:560px){.read-group-table{min-width:425px}.read-inline-blank input{width:92px}}
+/* Override shared dashboard table rules (white-space: nowrap). */
+#readingApp .read-group-table{width:100%;min-width:0;max-width:100%;table-layout:fixed;border-collapse:collapse}
+#readingApp .read-group-table th,#readingApp .read-group-table td{white-space:normal;overflow-wrap:anywhere;word-break:normal;max-width:0;line-height:1.5;padding:8px}
+#readingApp .read-group-table [data-read-text]{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#readingApp .read-group-table .read-inline-blank{min-width:0;width:100%;max-width:100%;margin:4px 0}
+#readingApp .read-group-table .read-inline-blank input{flex:1 1 0;width:0;min-width:0;max-width:100%}
+#readingApp:has(.read-question-nav){padding-bottom:92px}
+.read-question-nav{position:fixed;bottom:0;left:0;right:0;z-index:80;display:flex;align-items:center;gap:18px;background:#fff;border-top:1px solid #ccd8e9;box-shadow:0 -4px 18px #18345414;padding:12px clamp(12px,3vw,40px) calc(12px + env(safe-area-inset-bottom,0px))}
+.read-nav-count{flex:none;font-size:.9rem;font-weight:700;color:#355675}
+.read-nav-buttons{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:4px;scrollbar-width:thin;min-width:0}
+.read-nav-buttons button{flex:none;width:36px;height:36px;padding:0;font-weight:700;border:1px solid #d0dbe8;border-radius:6px;background:#f5f7fb;color:#203854;box-shadow:none}
+.read-nav-buttons button.answered{background:#d5f0e3;border-color:#85c9a5;color:#126044}
+.read-nav-buttons button.current{outline:2px solid #3d65c7;outline-offset:1px}
+#readingApp:has(.read-question-nav) [data-question-index]{scroll-margin-block:12px 95px}
+@media(min-width:951px){#readingApp:has(.read-question-nav) .read-question-panel,#readingApp:has(.read-question-nav) .read-passage-panel{max-height:calc(100dvh - 170px)}}
+@media(max-width:560px){.read-question-nav{gap:5px;align-items:flex-start;flex-direction:column}.read-nav-buttons{width:100%}.read-nav-buttons button{width:32px;height:32px}#readingApp:has(.read-question-nav){padding-bottom:110px}#readingApp .read-group-table td,#readingApp .read-group-table th{padding:5px;font-size:.87rem}}

@@ -261,10 +261,43 @@ window.WhReading=(()=>{
       updateClock();
       clock=setInterval(updateClock,250);
     }
+    function questionNavigation(test){
+      const buttons=test.questions.map((question,index)=>{
+        const number=question.originalNumber||index+1;
+        return `<button type="button" data-reading-jump="${index}" aria-label="Question ${number}">${number}</button>`;
+      }).join('');
+      return `<nav class="read-question-nav" aria-label="Question navigation"><span class="read-nav-count" data-reading-answered aria-live="polite"></span><div class="read-nav-buttons">${buttons}</div></nav>`;
+    }
+    function updateQuestionNavigation(){
+      if(screen!=='studio'||!draft)return;
+      let done=0;
+      for(const control of root.querySelectorAll('[data-reading-jump]')){
+        const index=Number(control.dataset.readingJump);
+        const answered=Boolean(String(draft.answers[index]||'').trim());
+        const current=index===draft.currentQuestion;
+        done+=Number(answered);
+        control.classList.toggle('answered',answered);
+        control.classList.toggle('current',current);
+        if(current)control.setAttribute('aria-current','step');else control.removeAttribute('aria-current');
+        const number=state.test.questions[index].originalNumber||index+1;
+        control.setAttribute('aria-label','Question '+number+(answered?', answered':', unanswered'));
+      }
+      const count=root.querySelector('[data-reading-answered]');
+      if(count)count.textContent=done+' / '+draft.answers.length+' answered';
+    }
+    function jumpToQuestion(index){
+      const target=root.querySelector('[data-question-index="'+index+'"]');
+      if(!target)return;
+      draft.currentQuestion=index;
+      updateQuestionNavigation();
+      target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
+      target.querySelector('input,select,textarea')?.focus({preventScroll:true});
+      scheduleSave();
+    }
     function renderStudio(){
       screen='studio';
       const {test,answers,annotations,teacherMarks,teacherNote}=state;
-      draft={answers:[...answers],annotations:[...annotations],notes:state.notes||'',currentQuestion:0};
+      draft={answers:[...answers],annotations:[...annotations],notes:state.notes||'',currentQuestion:Math.max(0,answers.findIndex(a=>!String(a||'').trim()))};
       const displayedGroups=new Map();
       show(`${timerHead(test.title,'IELTS Reading · '+test.questions.length+' questions')}
         <div class="read-online-note" data-reading-note ${teacherNote?'':'hidden'}><strong>Teacher note</strong><p>${esc(teacherNote)}</p></div>
@@ -279,9 +312,10 @@ window.WhReading=(()=>{
               const prompt=questionPrompt(q,i,answers[i]);
               return prefix+`<fieldset class="read-question" data-question-index="${i}"><legend>${q.originalNumber||i+1}</legend><p>${prompt.html}</p>${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}${prompt.inline?'':answerInput(q,i,answers[i])}</fieldset>`;
             }).join('')}
-            ${textarea('notes','Your notes',draft.notes,3)}${statusBox()}
+            ${statusBox()}
             <button class="primary" type="submit">Submit test</button></form>
-          </section></div>`);
+          </section></div>${questionNavigation(test)}`);
+      updateQuestionNavigation();
       if(state.room)poll=setInterval(()=>void liveFeedback(),2200);
     }
     function renderEscape(){
@@ -526,8 +560,9 @@ window.WhReading=(()=>{
       }else if(screen==='studio'&&event.target.closest('[data-studio-form]')){
         const form=root.querySelector('[data-studio-form]');
         draft.answers=readAnswers(form,state.test.questions.length);
-        draft.notes=form.elements.notes.value;
+
         draft.currentQuestion=Number(event.target.closest('[data-question-index]')?.dataset.questionIndex??draft.currentQuestion);
+        updateQuestionNavigation();
         scheduleSave();
       }
     },{signal});
@@ -535,7 +570,7 @@ window.WhReading=(()=>{
       if(screen!=='studio')return;
       const question=event.target.closest('[data-question-index]');
       if(question&&draft.currentQuestion!==Number(question.dataset.questionIndex)){
-        draft.currentQuestion=Number(question.dataset.questionIndex);scheduleSave();
+        draft.currentQuestion=Number(question.dataset.questionIndex);updateQuestionNavigation();scheduleSave();
       }
     },{signal});
     root.addEventListener('change',event=>{
@@ -613,6 +648,8 @@ window.WhReading=(()=>{
       finally{busy=false;if(submit?.isConnected)submit.disabled=false;}
     },{signal});
     root.addEventListener('click',async event=>{
+      const jump=event.target.closest('[data-reading-jump]');
+      if(jump&&screen==='studio'){jumpToQuestion(Number(jump.dataset.readingJump));return;}
       const control=event.target.closest('[data-read]');
       if(!control||busy)return;
       const action=control.dataset.read,id=control.dataset.id;
@@ -689,4 +726,5 @@ window.WhReading=(()=>{
   }
   return {mount,unmount:()=>dispose()};
 })();
+
 
