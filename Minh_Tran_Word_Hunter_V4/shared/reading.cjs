@@ -151,7 +151,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       }
     }
     return {attempt:meta,test:view,room:room?publicRoom(room):null,status:finished?'finished':status,deadline,serverNow:Date.now(),
-      answers:attempt.answers,index:attempt.index||0,wrong:attempt.wrong||0,questionWrong:attempt.questionWrong||0,lockedUntil:attempt.lockedUntil||0,
+      answers:attempt.answers,currentQuestion:attempt.currentQuestion??0,index:attempt.index||0,wrong:attempt.wrong||0,questionWrong:attempt.questionWrong||0,lockedUntil:attempt.lockedUntil||0,
       notes:attempt.notes||'',annotations:attempt.annotations||[],teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],
       rewards:attempt.rewards||{},result};
   }
@@ -305,6 +305,26 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       const rooms=await list('room');
       return {rooms:rooms.filter(room=>hostAllowed(room,user)).sort((a,b)=>b.createdAt-a.createdAt).map(publicRoom)};
     }
+    if(action==='readingLiveResults'){
+      requireTeacher();
+      const rooms=(await list('room','&data->>mode=eq.studio'+(user.role==='admin'?'':'&data->>owner=eq.'+encodeURIComponent(subject(user))))).filter(room=>room.mode==='studio'&&hostAllowed(room,user));
+      const roomMap=new Map(rooms.map(room=>[room.id,room]));
+      const results=[];
+      for(let offset=0;offset<rooms.length;offset+=30){
+        const ids=rooms.slice(offset,offset+30).map(room=>room.id).join(',');
+        const attempts=await list('attempt','&data->>roomId=in.('+ids+')&data->>mode=eq.studio');
+        for(const attempt of attempts){
+          const room=roomMap.get(attempt.roomId);
+          if(!room||attempt.removedAt||!attempt.userId||!attempt.submittedAt&&roomStatus(room)!=='finished')continue;
+          const test=await historical(room.testId,room.testRevision);
+          const end=attempt.submittedAt||deadlineFor(attempt,room)||room.expiresAt;
+          const result=resultFor(test,{...attempt,startedAt:room.startedAt||attempt.startedAt,submittedAt:end});
+          const meta=attemptMetadata(attempt);
+          results.push({...meta,submittedAt:end,score:result.score,accuracy:result.accuracy,seconds:result.seconds,wrong:meta.answered-result.score});
+        }
+      }
+      return {results:results.sort((a,b)=>b.submittedAt-a.submittedAt)};
+    }
     if(action==='readingRoomInfo')return {room:publicRoom(await requireRoom(b.roomId))};
     if(action==='readingJoin'){
       const room=await requireRoom(b.roomId);
@@ -321,6 +341,8 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         attempt=makeAttempt(test,user,room.mode,room,attemptId,user?undefined:b.name.trim());
         if(!await insert('attempt',attempt.id,attempt))attempt=await get('attempt',attemptId);
       }
+      if(attempt.removedAt)fail('Your teacher removed you from this room.',403);
+      if(!attempt.submittedAt&&roomStatus(room)==='finished')attempt=await finish(attempt,await historical(room.testId,room.testRevision),room);
       return {...await state(attempt,room),...(!user?{guestToken:tokenFor(attempt)}:{})};
     }
     if(['readingVoiceStart','readingVoiceHost','readingVoiceStop','readingVoiceConfig','readingVoiceAnswer','readingVoiceRequest','readingVoicePermission'].includes(action)){

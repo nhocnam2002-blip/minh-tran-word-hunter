@@ -386,8 +386,14 @@ window.WhReading=(()=>{
     }
     function renderStudio(){
       screen='studio';
-      const {test,answers,annotations,teacherMarks,teacherNote}=state;
-      draft={answers:[...answers],annotations:[...annotations],notes:state.notes||'',currentQuestion:Math.max(0,answers.findIndex(a=>!String(a||'').trim()))};
+      const {test,teacherMarks,teacherNote}=state;
+      let answers=state.answers,annotations=state.annotations;
+      draft={answers:[...answers],annotations:[...annotations],notes:state.notes||'',currentQuestion:state.currentQuestion??Math.max(0,answers.findIndex(a=>!String(a||'').trim()))};
+      const pending=readPending();
+      if(pending&&pending.base===state.attempt.updatedAt&&pending.draft.answers.length===test.questions.length){
+        draft=pending.draft;answers=draft.answers;annotations=draft.annotations;message='Recovered unsaved progress.';
+        scheduleSave();
+      }
       const displayedGroups=new Map();selectedCard=null;
       show(`${timerHead(test.title,'IELTS Reading · '+test.questions.length+' questions')}
         <div class="read-online-note" data-reading-note ${teacherNote?'':'hidden'}><strong>Teacher note</strong><p>${esc(teacherNote)}</p></div>
@@ -410,6 +416,7 @@ window.WhReading=(()=>{
             <button class="primary" type="submit">Submit test</button></form>
           </section></div>${questionNavigation(test)}`);
       updateQuestionNavigation();refreshCardGroups();
+      if(state.room&&draft.currentQuestion)root.querySelector('[data-question-index="'+draft.currentQuestion+'"]')?.scrollIntoView({block:'center'});
       if(state.room)poll=setInterval(()=>void liveFeedback(),2200);
     }
     function renderEscape(){
@@ -473,7 +480,11 @@ window.WhReading=(()=>{
     function readAnswers(form,questionCount){
       return Array.from({length:questionCount},(_,i)=>Array.from(form.querySelectorAll('[name="q'+i+'"]')).filter(input=>!['radio','checkbox'].includes(input.type)||input.checked).map(input=>input.value).join(','));
     }
+    function pendingKey(){return user&&state?.room&&mode==='studio'?'reasy-reading-draft-'+state.attempt.id:null;}
+    function readPending(){try{const key=pendingKey();return key?JSON.parse(localStorage.getItem(key)):null;}catch{return null;}}
+    function storePending(value){try{const key=pendingKey();if(key){if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);}}catch{}}
     function scheduleSave(){
+      if(draft&&state)storePending({base:state.attempt.updatedAt,draft});
       clearTimeout(saveTimer);
       saveTimer=setTimeout(()=>void flush().catch(error=>{if(visible()&&screen==='studio')notice(error.message,'error');}),650);
     }
@@ -483,8 +494,14 @@ window.WhReading=(()=>{
       if(!draft||!state||screen!=='studio')return;
       const current=draft,body={...ownBody(),answers:[...current.answers],annotations:[...current.annotations],notes:current.notes,currentQuestion:current.currentQuestion};
       saving=(async()=>{
-        try{await call('readingDraft',body);}
-        catch(error){if(error.status===409&&visible()&&screen==='studio')await call('readingDraft',body);else throw error;}
+        let result;
+        try{result=await call('readingDraft',body);}
+        catch(error){if(error.status===409&&visible()&&screen==='studio')result=await call('readingDraft',body);else throw error;}
+        if(state?.attempt.id===body.attemptId){
+          state.attempt=result.attempt;
+          const changed=JSON.stringify([draft.answers,draft.annotations,draft.notes,draft.currentQuestion])!==JSON.stringify([body.answers,body.annotations,body.notes,body.currentQuestion]);
+          storePending(changed?{base:result.attempt.updatedAt,draft}:null);
+        }
       })();
       try{await saving;}finally{saving=null;}
     }
@@ -704,6 +721,11 @@ window.WhReading=(()=>{
     async function joinRoom(id){
       screen='join';room=(await call('readingRoomInfo',{roomId:id})).room;
       if(room.mode!==mode)throw Error('Open the correct Reading mode.');
+      if(user){
+        state=await call('readingJoin',{roomId:room.id});
+        if(visible()){if(state.status==='active')enterFullscreen();renderState();}
+        return;
+      }
       const stored=sessionStorage.getItem('reasy-reading-guest-'+room.id);
       if(!user&&stored){
         try{const previous=JSON.parse(stored);guestToken=previous.token;state=await call('readingState',{attemptId:previous.id,guestToken});renderState();return;}catch{}
@@ -803,7 +825,7 @@ window.WhReading=(()=>{
         }else if(form.matches('[data-studio-form]')){
           draft.answers=readAnswers(form,state.test.questions.length);
           await flush();
-          state=await call('readingSubmit',{...ownBody(),...draft});renderState();
+          state=await call('readingSubmit',{...ownBody(),...draft});storePending(null);renderState();
         }else if(form.matches('[data-escape-form]')){
           window.WhAnswerSound?.unlock();
           const answer=readAnswers(form,state.test.questions.length)[state.index];
