@@ -97,7 +97,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     return test;
   }
   const roomStatus=room=>room.closed||Date.now()>=room.expiresAt||room.deadline&&Date.now()>=room.deadline?'finished':room.startedAt?'active':'waiting';
-  const publicRoom=room=>({id:room.id,title:room.title,mode:room.mode,status:roomStatus(room),count:room.count,deadline:room.deadline||0,startedAt:room.startedAt||0});
+  const publicRoom=room=>({id:room.id,title:room.title,mode:room.mode,status:roomStatus(room),count:room.count,minutes:room.minutes??0,deadline:room.deadline||0,startedAt:room.startedAt||0});
   async function requireRoom(roomId){
     const room=await get('room',roomId);
     if(!room)fail('Room not found.',404);
@@ -394,7 +394,9 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         if(roomStatus(room)==='finished')fail('Room already finished.',409);
         if(action==='readingRoomStart'&&room.startedAt)fail('Room already started.',409);
         const now=Date.now();
-        const next=await update('room',room.id,room,action==='readingRoomStart'?{...room,startedAt:now,deadline:room.minutes?now+room.minutes*60_000:0}:{...room,closed:now});
+        const minutes=action==='readingRoomStart'&&room.mode==='studio'&&b.minutes!==undefined?b.minutes:room.minutes;
+        if(action==='readingRoomStart'&&(!Number.isInteger(minutes)||minutes<0||minutes>180))fail('Choose a time limit from 0 to 180 minutes.',400);
+        const next=await update('room',room.id,room,action==='readingRoomStart'?{...room,minutes,startedAt:now,deadline:minutes?now+minutes*60_000:0}:{...room,closed:now});
         return {room:publicRoom(next)};
       }
       if(action==='readingBoard'){
