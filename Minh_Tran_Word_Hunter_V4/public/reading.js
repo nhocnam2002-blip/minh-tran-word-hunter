@@ -668,6 +668,7 @@ window.WhReading=(()=>{
       show(`<section class="panel read-room-head"><div class="sectionhead"><h2>${esc(room.title)}</h2>${button('← Rooms','rooms')}</div>
         <p><span class="tag" data-room-status>${esc(room.status)}</span></p>
         <label class="field"><span>Student room link</span><input readonly value="${esc(roomLink(room.id))}"></label>
+        ${mode==='studio'?`<label class="field" data-room-time><span>Time limit (minutes, 0 = unlimited)</span><input type="number" data-room-minutes min="0" max="180" step="1" required value="${esc(room.minutes??0)}" ${room.status==='waiting'?'':'disabled'}></label>`:''}
         <div class="row">${button('Copy link','copy-room')}${button('Fullscreen','fullscreen')}${button('Start','room-start','','primary')}${button('End room','room-end','','danger')}</div>
       </section>
       ${mode==='escape'&&room.status!=='finished'?'<reasy-music phase="'+(room.status==='waiting'?'lobby':'play')+'"></reasy-music>':''}
@@ -678,6 +679,8 @@ window.WhReading=(()=>{
       if(!visible()||screen!=='board')return;
       root.querySelector('[data-room-status]').textContent=room.status;
       root.querySelector('[data-read="room-start"]').hidden=room.status!=='waiting';
+      const minutesInput=root.querySelector('[data-room-minutes]');
+      if(minutesInput&&room.status!=='waiting'){minutesInput.value=room.minutes??0;minutesInput.disabled=true;}
       root.querySelector('[data-read="room-end"]').hidden=room.status==='finished';
       const music=root.querySelector('reasy-music');
       if(room.status==='finished')music?.remove();else music?.setAttribute('phase',room.status==='waiting'?'lobby':'play');
@@ -898,7 +901,13 @@ window.WhReading=(()=>{
         else if(action==='fullscreen'){if(document.fullscreenElement===root||root.classList.contains('read-fullscreen-fallback'))leaveFullscreen();else enterFullscreen();}
         else if(action==='room-start'||action==='room-end'){
           if(action==='room-end'&&!confirm('End this room for everyone?'))return;
-          room=(await call(action==='room-start'?'readingRoomStart':'readingRoomEnd',{roomId:room.id})).room;boardRows();
+          const body={roomId:room.id};
+          if(action==='room-start'&&mode==='studio'){
+            const input=root.querySelector('[data-room-minutes]');
+            if(!input.reportValidity())return;
+            body.minutes=input.valueAsNumber;
+          }
+          room=(await call(action==='room-start'?'readingRoomStart':'readingRoomEnd',body)).room;boardRows();
         }else if(action==='monitor')await monitor(id);
         else if(action==='voice')await voice.toggleTeacher(selectedAttempt);
         else if(action==='voice-play')await voice.togglePlayback();
