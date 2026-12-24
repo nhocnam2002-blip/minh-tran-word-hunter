@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "check": "node scripts/check-syntax.cjs",
-    "test": "node tests/backend-smoke.js"
+    "test": "node tests/backend-smoke.js && node --test tests/reading-room-analysis.cjs"
   },
   "engines": {
     "node": ">=20"

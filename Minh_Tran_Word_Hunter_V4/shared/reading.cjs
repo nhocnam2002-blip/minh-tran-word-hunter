@@ -167,6 +167,62 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     return update('attempt',attempt.id,attempt,{...attempt,score,correct:score,startedAt:room?.startedAt||attempt.startedAt,submittedAt:Math.min(Date.now(),deadlineFor(attempt,room)||Infinity),updatedAt:Date.now()});
   }
   const hostAllowed=(room,user)=>user&&user.role!=='student'&&(room.owner===subject(user)||user.role==='admin');
+  // Review a frozen test revision; never expose class data or answer keys while the room is active.
+  function reviewSource(test,scope){
+    const parts=typeof scope==='string'?scope.match(/^([qg]):(\d+):(prompt|content|option)(?::(\d+))?$/):null;
+    if(!parts)return null;
+    const [,kind,index,field,option]=parts,i=Number(index);
+    if(kind==='q'){
+      const q=test.questions[i];
+      if(!q)return null;
+      if(field==='prompt'&&option===undefined)return q.prompt;
+      if(field==='option'&&option!==undefined)return optionsFor(q,test.questionGroups)[Number(option)]?.label??null;
+    }else{
+      const group=test.questionGroups[i];
+      if(!group)return null;
+      if(field==='content'&&option===undefined)return group.content||'';
+      if(field==='option'&&option!==undefined)return group.options?.[Number(option)]??null;
+    }
+    return null;
+  }
+  function reviewRange(value,source){
+    if(!value||typeof source!=='string'||!Number.isInteger(value.start)||!Number.isInteger(value.end)||
+      value.start<0||value.end>source.length||value.end<=value.start||value.end-value.start>500||!source.slice(value.start,value.end).trim())fail('Select a valid phrase of up to 500 characters.',400);
+    return {start:value.start,end:value.end,text:source.slice(value.start,value.end)};
+  }
+  function parseReviewNotes(test,input){
+    if(!Array.isArray(input)||input.length>100)fail('A room can contain up to 100 vocabulary pairs.',400);
+    const ids=new Set();
+    return input.map(note=>{
+      if(!note||typeof note.id!=='string'||!identifier.test(note.id)||ids.has(note.id)||!Number.isInteger(note.color)||note.color<0||note.color>11)fail('Invalid vocabulary pair.',400);
+      ids.add(note.id);
+      const scope=note.question?.scope;
+      if(typeof note.vi!=='string'||note.vi.length>500||typeof scope!=='string'||scope.length>80)fail('Invalid vocabulary pair.',400);
+      return {id:note.id,color:note.color,question:{scope,...reviewRange(note.question,reviewSource(test,scope))},passage:reviewRange(note.passage,test.passage),vi:note.vi.trim()};
+    });
+  }
+  async function analyzeRoom(room,test){
+    const attempts=(await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id))).filter(attempt=>attempt.roomId===room.id&&attempt.mode==='studio'&&!attempt.removedAt&&attempt.userId);
+    const students=attempts.map(attempt=>{
+      const end=Math.min(attempt.submittedAt||Infinity,deadlineFor(attempt,room)||room.expiresAt);
+      const result=resultFor(test,{...attempt,startedAt:room.startedAt||attempt.startedAt,submittedAt:end});
+      const statuses=result.items.map(item=>item.correct?'correct':String(item.answer).trim()?'incorrect':'unanswered');
+      return {id:attempt.id,name:attempt.name,score:result.score,seconds:result.seconds,statuses,
+        answered:statuses.filter(status=>status!=='unanswered').length};
+    }).sort((a,b)=>b.score-a.score||a.seconds-b.seconds||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+    students.forEach((student,i)=>{student.rank=i&&students[i-1].score===student.score?students[i-1].rank:i+1;});
+    const total=students.length;
+    const questions=test.questions.map((q,index)=>{
+      const incorrect=students.filter(student=>student.statuses[index]==='incorrect').length;
+      const unanswered=students.filter(student=>student.statuses[index]==='unanswered').length;
+      const wrong=incorrect+unanswered;
+      return {index,number:q.originalNumber||index+1,total,correct:total-wrong,wrong,incorrect,unanswered,
+        rate:total?Math.round(wrong*10000/total)/100:null,
+        severity:!total?'empty':!wrong?'none':wrong*100>60*total?'high':wrong*100>30*total?'medium':'low'};
+    });
+    return {students,questions};
+  }
+
   const liveVoice=voice=>voice?.expiresAt>Date.now()?voice:null;
   async function voiceConfig(){
     if(env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN){
@@ -386,6 +442,20 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       if(!host)fail('Teacher access required.',403);
       if(voice.expiresAt-Date.now()<60_000)await update('voice',attempt.id,voice,{...voice,expiresAt:Date.now()+90_000});
       return {answer:voice.answer,requested:!!voice.requested,allowed:!!voice.allowed};
+    }
+    if(action==='readingRoomAnalysis'||action==='readingSaveReviewNotes'){
+      const room=await requireRoom(b.roomId);
+      if(!hostAllowed(room,user))fail('You do not manage this room.',403);
+      if(room.mode!=='studio')fail('Studio room required.',403);
+      if(roomStatus(room)!=='finished')fail('End the room before reviewing class results.',409);
+      const test=await historical(room.testId,room.testRevision);
+      if(action==='readingSaveReviewNotes'){
+        if(b.revision!==room.revision)fail('Room notes changed. Reopen class review and try again.',409);
+        const notes=parseReviewNotes(test,b.notes);
+        const saved=await update('room',room.id,room,{...room,reviewNotes:notes});
+        return {notes:saved.reviewNotes,revision:saved.revision};
+      }
+      return {room:publicRoom(room),test:testView(test,true),...await analyzeRoom(room,test),notes:room.reviewNotes||[],revision:room.revision};
     }
     if(['readingRoomStart','readingRoomEnd','readingBoard','readingMonitor','readingTeacherNote','readingTeacherMark','readingRemoveStudent'].includes(action)){
       const room=await requireRoom(b.roomId);
