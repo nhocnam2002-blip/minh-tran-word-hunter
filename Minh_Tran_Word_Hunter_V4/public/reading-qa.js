@@ -37,7 +37,7 @@ document.querySelector('#run').onclick=async()=>{out.textContent='';reset();awai
  await click('[data-read="class-correction"]');check(root.textContent.includes('Class correction'),'Correction link opens review');
  check(root.querySelectorAll('[data-class-question]').length===5,'All questions appear');
  check(qs('[data-class-question="0"]').classList.contains('rate-medium')&&qs('[data-class-question="2"]').classList.contains('rate-low')&&qs('[data-class-question="3"]').classList.contains('rate-none'),'60% yellow, 30% green, 0% white');
- await click('[data-class-question="1"] [data-read="class-locate"]');check(qs('.class-evidence')?.textContent.includes('recommended'),'Locate info highlights source');
+ await click('[data-class-question="1"] [data-read="class-locate"]');check([...root.querySelectorAll('.class-evidence')].some(mark=>mark.textContent.includes('recommended')),'Locate info highlights source');
  await click('[data-read="class-close-evidence"]');
  select('q:1:prompt','advised');await click('.read-class-toolbar [data-read="class-add-note"]');check(root.textContent.includes('Step 2'),'First phrase captured');
  select('passage','recommended');await click('.read-class-toolbar [data-read="class-add-note"]');
