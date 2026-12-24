@@ -4,6 +4,8 @@ const statuses=Array.from({length:10},(_,i)=>[i<6?'incorrect':'correct',i<7?'inc
 const students=statuses.map((statuses,i)=>({id:'mock-'+i,name:'Demo Student '+(i+1),statuses,score:statuses.filter(s=>s==='correct').length,seconds:100+i*10})).sort((a,b)=>b.score-a.score||a.seconds-b.seconds);
 students.forEach((s,i)=>s.rank=i&&s.score===students[i-1].score?students[i-1].rank:i+1);
 const questions=test.questions.map((q,index)=>{const incorrect=statuses.filter(s=>s[index]==='incorrect').length,unanswered=statuses.filter(s=>s[index]==='unanswered').length,wrong=incorrect+unanswered,rate=wrong*10;return {index,number:index+1,total:10,incorrect,unanswered,wrong,rate,severity:rate>60?'high':rate>30?'medium':rate>0?'low':'none'}});
+const mockReviewTest={...test,questions:test.questions.map(({answers,explanation,paraphrases,distractors,...q})=>q)};
+const commonAnswers=['FALSE','TRUE','TRUE','',''];questions.forEach((q,i)=>{q.commonWrong=commonAnswers[i]?[{answer:commonAnswers[i],count:q.incorrect}]:[];q.otherTiedWrong=0});
 let room,revision,notes,copied;
 function reset(){room={id:'qa-mock-room',title:test.title,mode:'studio',status:'active',count:5,minutes:12,startedAt:Date.now()};revision='mock-1';notes=[];copied='';history.replaceState({},'', '/reading-qa.html');mount();}
 window.WhReadingVoice={create:()=>({stop(){}})};
@@ -13,7 +15,7 @@ const api=async(action,body)=>{switch(action){
 case 'readingBoard':return {room,board:students.map(s=>({...s,count:5,correct:s.score,wrong:s.statuses.filter(x=>x==='incorrect').length,answered:s.statuses.filter(x=>x!=='unanswered').length,submittedAt:0}))};
 case 'readingRoomEnd':room.status='finished';return {room};
 case 'readingRooms':return {rooms:[room]};
-case 'readingRoomAnalysis':if(room.status!=='finished')throw Error('Room active');return {room,test,questions,students,notes:structuredClone(notes),revision};
+case 'readingRoomAnalysis':if(room.status!=='finished')throw Error('Room active');return {room,test:mockReviewTest,questions,students,notes:structuredClone(notes),revision};
 case 'readingSaveReviewNotes':if(body.revision!==revision)throw Error('Conflict');notes=structuredClone(body.notes);revision+='x';return {notes:structuredClone(notes),revision};
 default:throw Error('Mock action not allowed: '+action);
 }};
@@ -36,9 +38,16 @@ document.querySelector('#run').onclick=async()=>{out.textContent='';reset();awai
  const ranking=[...root.querySelectorAll('.read-class-table')][1].querySelectorAll('tbody tr');check(ranking[0].textContent.includes('5/5')&&ranking[9].textContent.includes('1/5'),'Ranking high to low');
  await click('[data-read="class-correction"]');check(root.textContent.includes('Class correction'),'Correction link opens review');
  check(root.querySelectorAll('[data-class-question]').length===5,'All questions appear');
+ check(!qs('.class-option-key')&&!qs('.read-class-answer')&&!root.textContent.includes('✓'),'No marked correct option or answer key');
+ check([...root.querySelectorAll('[data-class-mistakes]')].every(el=>el.hidden),'Common wrong answers are hidden initially');
+ await click('[data-class-question="0"] [data-read="class-toggle-mistake"]');
+ check(!qs('#class-mistake-0').hidden&&qs('#class-mistake-0').textContent.includes('FALSE')&&qs('#class-mistake-0').textContent.includes('6 students')&&qs('#class-mistake-1').hidden,'Reveal only this question’s top wrong answer and count');
+ await click('[data-class-question="0"] [data-read="class-toggle-mistake"]');check(qs('#class-mistake-0').hidden,'Common wrong answer can be hidden again');
+ check(!qs('[data-class-question="4"] [data-read="class-toggle-mistake"]'),'Blank-only question has no wrong response to reveal');
  check(qs('[data-class-question="0"]').classList.contains('rate-medium')&&qs('[data-class-question="2"]').classList.contains('rate-low')&&qs('[data-class-question="3"]').classList.contains('rate-none'),'60% yellow, 30% green, 0% white');
  await click('[data-class-question="1"] [data-read="class-locate"]');check([...root.querySelectorAll('.class-evidence')].some(mark=>mark.textContent.includes('recommended')),'Locate info highlights source');
- await click('[data-read="class-close-evidence"]');
+ check(!root.textContent.includes('He recommended lightweight containers.')&&!qs('[data-class-explanation]'),'Locate info does not show written solution');
+ await click('[data-class-question="1"] [data-read="class-locate"]');check(!qs('.class-evidence'),'Clear location removes highlight');
  select('q:1:prompt','advised');await click('.read-class-toolbar [data-read="class-add-note"]');check(root.textContent.includes('Step 2'),'First phrase captured');
  select('passage','recommended');await click('.read-class-toolbar [data-read="class-add-note"]');
  check(notes.length===1&&notes[0].question.text==='advised'&&notes[0].passage.text==='recommended','Matching phrases saved');

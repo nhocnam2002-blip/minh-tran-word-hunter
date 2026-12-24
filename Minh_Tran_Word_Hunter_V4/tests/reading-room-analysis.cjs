@@ -38,6 +38,9 @@ test('finished-room analysis uses the frozen test, unsubmitted attempts, and exa
   const {run,room}=fixture();
   const result=await run('readingRoomAnalysis',{roomId:room.id});
   assert.equal(result.students.length,10);assert.equal(result.test.passage,sample.passage);
+  assert.equal(result.test.questions[0].hintSentence,sample.questions[0].hintSentence);
+  for(const q of result.test.questions)for(const key of ['answers','explanation','paraphrases','distractors'])assert.ok(!(key in q),key+' must not be returned for class correction');
+  assert.deepEqual(result.questions.map(q=>q.commonWrong),[[{answer:'FALSE',count:6}],[{answer:'TRUE',count:7}],[{answer:'TRUE',count:3}],[],[]]);
   assert.deepEqual(result.questions.map(q=>[q.wrong,q.unanswered,q.rate,q.severity]),[[6,0,60,'medium'],[7,0,70,'high'],[3,0,30,'low'],[0,0,0,'none'],[1,1,10,'low']]);
   assert.ok(result.students.every((person,i)=>i===0||person.score<=result.students[i-1].score));
   assert.equal(result.students[0].rank,1);
@@ -47,6 +50,26 @@ test('finished-room analysis uses the frozen test, unsubmitted attempts, and exa
   assert.ok(!result.students.some(person=>'userId' in person||'answers' in person));
   const empty=await run('readingRoomAnalysis',{roomId:'empty'});
   assert.equal(empty.students.length,0);assert.ok(empty.questions.every(q=>q.rate===null&&q.severity==='empty'));
+});
+test('most common wrong responses use grading normalization, exclude blanks and correct answers, and preserve ties',async()=>{
+  const {run,room,rows}=fixture();
+  for(let i=0;i<10;i++){
+    const attempt=rows.get('reading-attempt-attempt-'+i).data;
+    if(i<3)attempt.answers[0]=['FALSE',' false ','False'][i];
+    else if(i<6)attempt.answers[0]=['not given','NOT GIVEN','not   given'][i-3];
+    if(i<3)attempt.answers[3]=['Tap water',' tap   water ','TAP WATER'][i];
+    else if(i===3)attempt.answers[3]='river water';
+    else if(i===4)attempt.answers[3]=' ';
+  }
+  let analysis=await run('readingRoomAnalysis',{roomId:room.id});
+  assert.deepEqual(analysis.questions[0].commonWrong,[{answer:'FALSE',count:3},{answer:'NOT GIVEN',count:3}]);
+  assert.deepEqual(analysis.questions[3].commonWrong,[{answer:'tap water',count:3}]);
+  assert.equal(analysis.questions[3].wrong,5);assert.equal(analysis.questions[3].unanswered,1);
+  for(let i=0;i<7;i++)rows.get('reading-attempt-attempt-'+i).data.answers[3]='response '+i;
+  analysis=await run('readingRoomAnalysis',{roomId:room.id});
+  assert.equal(analysis.questions[3].commonWrong.length,5);
+  assert.equal(analysis.questions[3].otherTiedWrong,2);
+  assert.ok(analysis.questions[3].commonWrong.every(item=>item.count===1));
 });
 test('analysis and notes are restricted to the owner/admin of a finished Studio room',async()=>{
   const {run,room,student,other,admin}=fixture();
