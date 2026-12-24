@@ -1,0 +1,143 @@
+/* Escape theme is scoped to the mounted reading root, including fullscreen and guest play. */
+#readingApp.escape-theme{
+  --gold:#f8d184;--brass:#9c7742;--ink:#f3e9d2;--muted:#c7bca1;--line:#675638;--paper:#171813;--green:#f6bd52;
+  color-scheme:dark;color:var(--ink);padding:clamp(14px,2.2vw,32px);border-radius:20px;
+  isolation:isolate;min-width:0;min-height:70dvh;
+  background:linear-gradient(180deg,#06090466,#070804c4 88%),url('/escape-gate.webp') center top/cover no-repeat #080a06;
+}
+#readingApp.escape-theme:fullscreen,#readingApp.escape-theme.read-fullscreen-fallback{min-height:100dvh;border-radius:0}
+#readingApp.escape-theme[data-escape-screen="escape"]{padding-inline:clamp(14px,4.7vw,76px);padding-top:clamp(12px,2.4vh,28px)}
+#readingApp.escape-theme :is(.panel,.read-mark-menu){background:#131511f7;border:1px solid #9b784780;box-shadow:0 9px 30px #0006,inset 0 0 0 3px #171913}
+#readingApp.escape-theme .panel{border-radius:14px}
+#readingApp.escape-theme :is(.read-intro,.hero,.escape-mast){
+  color:#fff1cf;background:linear-gradient(90deg,#090d09f5 5%,#0c0c09ac 38%,#0d0c080d 51%,#080b08c7 72%,#070a08dc),url('/escape-gate.webp') center 41%/cover;
+  border:1px solid #d8ac605e;border-radius:13px;box-shadow:0 4px 24px #0004;
+}
+#readingApp.escape-theme .read-intro{padding:32px 24px;gap:32px;min-height:165px}
+#readingApp.escape-theme .escape-mast{padding:20px 24px;margin:0 0 12px}
+#readingApp.escape-theme .read-play-head{margin:0;min-height:76px}
+#readingApp.escape-theme .read-play-head>div:first-child{display:flex;flex-direction:column-reverse;max-width:43%;gap:8px}
+#readingApp.escape-theme :is(.read-intro,.read-play-head,.hero) h2,
+#readingApp.escape-theme .escape-room-title h2,#readingApp.escape-theme .escape-prize h2{
+  font:600 clamp(23px,2.1vw,36px)/1.16 Georgia,'Times New Roman',serif;letter-spacing:-.015em;color:#ffedc3;margin:0;text-shadow:0 2px 7px #000;overflow-wrap:anywhere;
+}
+#readingApp.escape-theme .read-play-head p,#readingApp.escape-theme .escape-room-title span,
+#readingApp.escape-theme .eyebrow,#readingApp.escape-theme .read-passage-panel h3{
+  color:var(--gold);font-size:.78rem;line-height:1.35;letter-spacing:.15em;font-weight:700;text-transform:uppercase;text-shadow:0 1px 6px #000;
+}
+#readingApp.escape-theme .read-intro p{margin-top:8px}
+#readingApp.escape-theme [data-reading-clock]{color:var(--gold);letter-spacing:.04em;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #000;margin-right:5px}
+#readingApp.escape-theme :is(button,.button,.tag){
+  background:#211f17eb;color:#f1dbad;border:1px solid #826839;border-radius:9px;box-shadow:none;
+}
+#readingApp.escape-theme :is(button,.button):hover:not(:disabled){border-color:#f4ca75;filter:brightness(1.14)}
+#readingApp.escape-theme :is(button,input,textarea,select):focus-visible{outline:3px solid #f3c667;outline-offset:3px}
+#readingApp.escape-theme .primary{background:linear-gradient(165deg,#ffdf8c,#eeb650 72%,#dfa043);color:#251703;border:1px solid #ffe0a0;box-shadow:0 3px 0 #825515,0 6px 19px #df9a2620}
+#readingApp.escape-theme .danger{color:#ffbeb2;background:#3a1d19;border-color:#804237}
+#readingApp.escape-theme :is(input:not([type=checkbox]):not([type=radio]),textarea,select){
+  background:#0a0e0b;border-color:#846f49;color:#fff4d8;max-width:100%;
+}
+#readingApp.escape-theme :is(input,textarea)::placeholder{color:#b3ab98}
+#readingApp.escape-theme :is(input[type=checkbox],input[type=radio]){accent-color:#e9aa3e;width:18px;height:18px;flex:none}
+#readingApp.escape-theme :is(.read-search,.read-library-tabs){padding:9px 12px;background:#0e0f0bed;border-radius:10px}
+#readingApp.escape-theme .read-library-tabs{width:fit-content}
+#readingApp.escape-theme .read-search span{color:#efdab3}
+#readingApp.escape-theme .tag{color:var(--gold);font-size:.8rem}
+#readingApp.escape-theme :is(.read-question-edit,.read-group-options,.read-group-table td,.read-group-table th,td,th,.read-result-top){border-color:#5f533a}
+#readingApp.escape-theme :is(.read-group,.read-group-options,th,.read-group-table th,.read-group-table td){background:#201f17;color:#f7e2b9}
+#readingApp.escape-theme :is(.read-group,.read-question-edit){border-color:#a98648}
+#readingApp.escape-theme :is(.read-blank,.read-question-edit legend,.read-inline-blank b,.read-result-top strong,.read-status){color:var(--gold)}
+#readingApp.escape-theme :is(.read-live-table tr:hover,tbody tr:hover){background:#242319}
+#readingApp.escape-theme .read-status:empty{display:none}
+#readingApp.escape-theme .read-race-progress{padding:13px 20px;margin:0 0 16px;border-radius:10px;font-size:.92rem;background:#0d100df2}
+#readingApp.escape-theme .read-race-progress strong{color:var(--gold)}
+#readingApp.escape-theme .read-race-progress span{color:#dbcdb0}
+#readingApp.escape-theme progress{height:8px;border-radius:10px;overflow:hidden;border:0;background:#403922;accent-color:#f6b642}
+#readingApp.escape-theme progress::-webkit-progress-bar{background:#403922}
+#readingApp.escape-theme progress::-webkit-progress-value{background:linear-gradient(90deg,#b98227,#ffdd83);border-radius:8px}
+#readingApp.escape-theme .read-workbench{gap:18px;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr)}
+#readingApp.escape-theme .read-workbench>.panel{padding:clamp(17px,1.9vw,30px);scrollbar-color:#806944 #171913;scrollbar-width:thin}
+#readingApp.escape-theme .read-passage{font-size:clamp(16px,1.24vw,20px);line-height:1.76;letter-spacing:.004em;color:#eee5d1}
+#readingApp.escape-theme .read-passage-panel h3{margin:0}
+#readingApp.escape-theme .read-passage-panel .sectionhead{padding-bottom:15px;border-bottom:1px solid #b5985440;margin-bottom:16px}
+#readingApp.escape-theme .read-mark{color:#171509}
+#readingApp.escape-theme .read-escape-card{background:linear-gradient(145deg,#222016fc,#12140ffc 75%);border-color:#bb9254a3}
+#readingApp.escape-theme .escape-room-title{display:flex;gap:15px;align-items:center;margin-bottom:18px;padding-bottom:17px;border-bottom:1px solid #b5985440}
+#readingApp.escape-theme .escape-room-title h2{margin:5px 0 0;font-size:clamp(23px,2vw,30px);outline:none}
+#readingApp.escape-theme .escape-lock{
+  display:block;flex:0 0 56px;height:56px;background:url('/escape-gate.webp') 50% 38.6%/440% auto;
+  border-radius:50%;box-shadow:0 0 0 1px #bf994b,0 0 20px #cc913922;
+}
+#readingApp.escape-theme .escape-controls{margin:0;padding:0;border:none;min-width:0}
+#readingApp.escape-theme .escape-controls>p{font-size:1.12rem;font-weight:500;line-height:1.6;white-space:pre-wrap;margin:10px 0 19px}
+#readingApp.escape-theme .escape-controls .primary{min-height:46px;width:100%;margin:14px 0 4px}
+#readingApp.escape-theme .escape-controls:disabled .primary{box-shadow:none}
+#readingApp.escape-theme .read-option{padding:13px 15px;border:1px solid #685838;background:#10120f;align-items:center}
+#readingApp.escape-theme .read-option span{color:#f6e7c8;font-size:1rem;line-height:1.5;font-weight:500}
+#readingApp.escape-theme .read-option input{margin:0}
+#readingApp.escape-theme .read-option:has(input:checked){border-color:#e2b55b;background:#443316}
+#readingApp.escape-theme .read-option:has(input:enabled):hover{background:#302818;border-color:#bf964e}
+#readingApp.escape-theme .read-inline-blank input{width:clamp(90px,12vw,180px)}
+#readingApp.escape-theme [data-read-lock],#readingApp.escape-theme .read-hint{background:#322614;border:1px solid #886225;border-radius:9px;padding:12px;color:#ffdf8e;line-height:1.4}
+#readingApp.escape-theme [data-read-lock-clock]{font-variant-numeric:tabular-nums}
+#readingApp.escape-theme .read-hint{color:#c0edc7;background:#16291e;border-color:#47634b}
+#readingApp.escape-theme .read-status{line-height:1.5;white-space:pre-wrap;margin-bottom:0}
+#readingApp.escape-theme [data-read="reward"]{margin-top:12px}
+#readingApp.escape-theme .read-result-banner{background:linear-gradient(#080b06b3,#090b07bd),url('/escape-gate.webp') center/cover}
+#readingApp.escape-theme .read-result-banner p{color:#f3e2bb}
+#readingApp.escape-theme .read-result-donut>div{background:#131511}
+#readingApp.escape-theme .read-result-donut span{color:var(--muted)}
+#readingApp.escape-theme .read-review-workbench .panel{color:#183454;background:#fffdf5;box-shadow:none}
+#readingApp.escape-theme .read-review-workbench .read-passage{color:#302c21}
+#readingApp.escape-theme .read-review-heading{background:#131511ed;padding:16px;border-radius:12px}
+/* Symmetric double door. Both panels crop the same texture to keep the central seam aligned. */
+.escape-gate{position:fixed;inset:0;pointer-events:none;z-index:1100;overflow:hidden;perspective:1200px;animation:escape-step 1.28s ease-in both}
+.escape-gate-half{position:absolute;inset:0 50% 0 0;overflow:hidden;transform-origin:left;animation:escape-swing 1.1s .1s cubic-bezier(.53,0,.18,1) both;box-shadow:0 0 32px #ffcf67}
+.escape-gate-half::before{content:"";position:absolute;inset:0 -100% 0 0;background:#151207 url('/escape-gate.webp') center/cover}
+.escape-gate-half+.escape-gate-half{inset:0 0 0 50%;transform-origin:right;--swing:98deg}
+.escape-gate-half+.escape-gate-half::before{inset:0 0 0 -100%}
+@keyframes escape-step{0%{opacity:0;transform:scale(.97)}10%,60%{opacity:1}100%{opacity:0;transform:scale(1.24)}}
+@keyframes escape-swing{0%,12%{transform:rotateY(0)}100%{transform:rotateY(var(--swing,-98deg))}}
+#readingApp.escape-theme .escape-prize{
+  display:grid;place-items:center;align-content:center;text-align:center;gap:15px;
+  background:radial-gradient(ellipse at center,#342307 0%,#110f06 58%,#080b08 100%);min-width:0;overflow:hidden;
+}
+#readingApp.escape-theme .escape-chest{
+  position:relative;display:grid;justify-items:center;background:none;border:none;box-shadow:none;
+  width:min(100%,380px);padding:0;opacity:1;isolation:isolate;
+}
+#readingApp.escape-theme .escape-chest:disabled{cursor:default}
+.escape-chest-closed,.escape-chest-open{
+  grid-area:1/1;display:block;width:100%;aspect-ratio:1.5;
+  background:url('/escape-treasure.webp') center/100% auto no-repeat;mix-blend-mode:screen;
+}
+.escape-chest-closed{clip-path:inset(0 0 77%);transform:translateY(19%);transition:transform .7s ease}
+.escape-chest-open{clip-path:inset(50% 0 0);transform:translateY(-9%);transition:transform .7s ease,clip-path .7s ease}
+.escape-chest[aria-expanded="true"] .escape-chest-closed{transform:translateY(0)}
+.escape-chest[aria-expanded="true"] .escape-chest-open{clip-path:inset(22% 0 0);transform:translateY(0)}
+.escape-chest-label{font-weight:700;padding:10px 19px;border-radius:8px;background:#efbe5c;color:#281902}
+.escape-chest[aria-expanded="true"] .escape-chest-label{background:none;color:#f5cf84;padding:0}
+#escape-prize-message{font:1.28rem/1.6 Georgia,serif;color:#fff1c3;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;padding:12px 8px;border-top:1px solid #a9823c}
+@media(max-width:950px){
+  #readingApp.escape-theme .read-workbench,#readingApp.escape-theme:fullscreen .read-workbench{grid-template-columns:minmax(0,1fr);gap:12px}
+  #readingApp.escape-theme .read-passage-panel,#readingApp.escape-theme:fullscreen .read-passage-panel{max-height:47dvh;position:static;margin-bottom:0}
+  #readingApp.escape-theme .read-play-head>div:first-child{max-width:100%}
+  #readingApp.escape-theme .read-play-head{gap:14px}
+  #readingApp.escape-theme :is(.escape-mast,.read-intro,.hero){background-image:linear-gradient(90deg,#070a06eb,#070a0690),url('/escape-gate.webp')}
+}
+@media(max-width:600px){
+  #readingApp.escape-theme,#readingApp.escape-theme[data-escape-screen="escape"]{padding:10px}
+  #readingApp.escape-theme .escape-mast{padding:16px}
+  #readingApp.escape-theme .read-play-head .row{gap:6px}
+  #readingApp.escape-theme .read-play-head .row button{font-size:12px;padding:9px}
+  #readingApp.escape-theme .read-race-progress{padding:12px;gap:7px;font-size:.82rem;justify-content:space-between}
+  #readingApp.escape-theme .read-race-progress progress{order:3;flex-basis:100%}
+  #readingApp.escape-theme .read-workbench>.panel{padding:14px}
+  #readingApp.escape-theme .escape-room-title{gap:12px}
+  #readingApp.escape-theme .escape-lock{flex-basis:44px;height:44px}
+  #readingApp.escape-theme .read-result-summary{grid-template-columns:minmax(0,1fr);margin:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .escape-gate{display:none}
+  .escape-chest-closed,.escape-chest-open{transition:none}
+}
