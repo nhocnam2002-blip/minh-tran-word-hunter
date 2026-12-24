@@ -1,5 +1,5 @@
 'use strict';
-const {parseTest,correctAt,publicQuestion,optionsFor,normalize}=require('./reading-rules.cjs');
+const {parseTest,correctAt,publicQuestion,optionsFor,normalize,answerValue}=require('./reading-rules.cjs');
 const {clientIp}=require('./security.cjs');
 const passages=require('./passage-store.cjs');
 const {boardChanges}=require('./board-delta.cjs');
@@ -167,7 +167,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     return update('attempt',attempt.id,attempt,{...attempt,score,correct:score,startedAt:room?.startedAt||attempt.startedAt,submittedAt:Math.min(Date.now(),deadlineFor(attempt,room)||Infinity),updatedAt:Date.now()});
   }
   const hostAllowed=(room,user)=>user&&user.role!=='student'&&(room.owner===subject(user)||user.role==='admin');
-  // Review a frozen test revision; never expose class data or answer keys while the room is active.
+  // Review a frozen test revision; class correction never sends the answer key or written explanation.
   function reviewSource(test,scope){
     const parts=typeof scope==='string'?scope.match(/^([qg]):(\d+):(prompt|content|option)(?::(\d+))?$/):null;
     if(!parts)return null;
@@ -203,10 +203,18 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
   }
   async function analyzeRoom(room,test){
     const attempts=(await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id))).filter(attempt=>attempt.roomId===room.id&&attempt.mode==='studio'&&!attempt.removedAt&&attempt.userId);
+    const responseCounts=test.questions.map(()=>new Map());
     const students=attempts.map(attempt=>{
       const end=Math.min(attempt.submittedAt||Infinity,deadlineFor(attempt,room)||room.expiresAt);
       const result=resultFor(test,{...attempt,startedAt:room.startedAt||attempt.startedAt,submittedAt:end});
       const statuses=result.items.map(item=>item.correct?'correct':String(item.answer).trim()?'incorrect':'unanswered');
+      statuses.forEach((status,index)=>{
+        if(status!=='incorrect')return;
+        const q=test.questions[index],raw=result.items[index].answer;
+        const value=answerValue(q,raw,test.questionGroups)||normalize(raw);
+        const counts=responseCounts[index];
+        counts.set(value,(counts.get(value)||0)+1);
+      });
       return {id:attempt.id,name:attempt.name,score:result.score,seconds:result.seconds,statuses,
         answered:statuses.filter(status=>status!=='unanswered').length};
     }).sort((a,b)=>b.score-a.score||a.seconds-b.seconds||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
@@ -216,7 +224,12 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       const incorrect=students.filter(student=>student.statuses[index]==='incorrect').length;
       const unanswered=students.filter(student=>student.statuses[index]==='unanswered').length;
       const wrong=incorrect+unanswered;
-      return {index,number:q.originalNumber||index+1,total,correct:total-wrong,wrong,incorrect,unanswered,
+      const responses=[...responseCounts[index]].sort(([a,ac],[b,bc])=>bc-ac||a.localeCompare(b));
+      const tied=responses.filter(([,count])=>count===responses[0]?.[1]);
+      const choices=optionsFor(q,test.questionGroups);
+      const label=value=>q.type==='multiple-answers'?value.split(',').map(part=>choices.find(choice=>choice.value===part)?.label||part).join(' / '):choices.find(choice=>choice.value===value)?.label||value;
+      const commonWrong=tied.slice(0,5).map(([value,count])=>({answer:label(value),count}));
+      return {index,number:q.originalNumber||index+1,total,correct:total-wrong,wrong,incorrect,unanswered,commonWrong,otherTiedWrong:Math.max(0,tied.length-5),
         rate:total?Math.round(wrong*10000/total)/100:null,
         severity:!total?'empty':!wrong?'none':wrong*100>60*total?'high':wrong*100>30*total?'medium':'low'};
     });
@@ -455,7 +468,9 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         const saved=await update('room',room.id,room,{...room,reviewNotes:notes});
         return {notes:saved.reviewNotes,revision:saved.revision};
       }
-      return {room:publicRoom(room),test:testView(test,true),...await analyzeRoom(room,test),notes:room.reviewNotes||[],revision:room.revision};
+      const reviewTest=testView(test,false);
+      reviewTest.questions=reviewTest.questions.map((q,index)=>({...q,hintParagraphs:test.questions[index].hintParagraphs,hintSentence:test.questions[index].hintSentence}));
+      return {room:publicRoom(room),test:reviewTest,...await analyzeRoom(room,test),notes:room.reviewNotes||[],revision:room.revision};
     }
     if(['readingRoomStart','readingRoomEnd','readingBoard','readingMonitor','readingTeacherNote','readingTeacherMark','readingRemoveStudent'].includes(action)){
       const room=await requireRoom(b.roomId);

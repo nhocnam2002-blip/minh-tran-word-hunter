@@ -58,7 +58,7 @@ window.WhReading=(()=>{
     const controller=new AbortController(),{signal}=controller;
     let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null,contextMark=null;
     let boardCache,boardLoading=false,libraryCategory='orange';
-    let classData=null,classPending=null,classSelected=null,classEvidence=[],classSourceText=new Map();
+    let classData=null,classPending=null,classSelected=null,classEvidence=[],classEvidenceIndex=null,classSourceText=new Map();
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
     const visible=()=>!signal.aborted&&root.isConnected;
@@ -667,7 +667,7 @@ window.WhReading=(()=>{
       voice.stop();clearTimers();closeMarkMenu();
       const result=await call('readingRoomAnalysis',{roomId:id});
       if(!visible())return;
-      room=result.room;classData=result;classPending=null;classSelected=null;classEvidence=[];message='';
+      room=result.room;classData=result;classPending=null;classSelected=null;classEvidence=[];classEvidenceIndex=null;message='';
       if(correction)renderClassCorrection();else renderClassAnalysis();
     }
     function renderClassAnalysis(){
@@ -699,7 +699,7 @@ window.WhReading=(()=>{
     }
     function renderClassCorrection(){
       screen='class-review';route('/room/'+room.id,'?host=1&view=correction');
-      classSourceText=new Map();
+      classEvidence=[];classEvidenceIndex=null;classSourceText=new Map();
       const {test,questions,students}=classData,seen=new Set();
       const cards=test.questions.map((q,i)=>{
         const stat=questions[i],gi=test.questionGroups.findIndex(g=>g.id===q.groupId),group=test.questionGroups[gi];
@@ -711,15 +711,15 @@ window.WhReading=(()=>{
         return header+`<article class="read-class-question rate-${stat.severity}" data-class-question="${i}">
           <header><strong>Q${stat.number}</strong>${classBadge(stat)}<span class="read-class-count">${stat.wrong}/${stat.total} wrong${stat.unanswered?' · '+stat.unanswered+' blank':''}</span></header>
           <p>${classSource('q:'+i+':prompt',q.prompt)}</p>
-          ${q.choices?.length?`<div class="read-class-options">${q.choices.map((choice,j)=>`<div class="${q.answers.includes(choice.value)?'class-option-key':''}">${classSource('q:'+i+':option:'+j,choice.label)}${q.answers.includes(choice.value)?' ✓':''}</div>`).join('')}</div>`:''}
-          <div class="read-class-answer"><span>Answer: <strong>${esc(q.answers.map(value=>displayReviewAnswer(q,value)).join(' / '))}</strong></span>${button('Locate info','class-locate',i,'ghost tiny')}</div></article>`;
+          ${q.choices?.length?`<div class="read-class-options">${q.choices.map((choice,j)=>`<div>${classSource('q:'+i+':option:'+j,choice.label)}</div>`).join('')}</div>`:''}
+          <div class="read-class-actions"><button type="button" class="ghost tiny" data-read="class-locate" data-id="${i}" aria-pressed="false">Locate info</button>${stat.commonWrong?.length?`<button type="button" class="ghost tiny read-class-show-mistake" data-read="class-toggle-mistake" data-id="${i}" aria-expanded="false" aria-controls="class-mistake-${i}">Show common mistake</button>`:''}</div>
+          ${stat.commonWrong?.length?`<div class="read-class-mistakes" id="class-mistake-${i}" data-class-mistakes hidden><strong>Most common wrong ${stat.commonWrong.length>1?'answers':'answer'}</strong><ul>${stat.commonWrong.map(item=>`<li><span>${esc(item.answer)}</span><b>${item.count} ${item.count===1?'student':'students'}</b></li>`).join('')}</ul>${stat.otherTiedWrong?`<small>+${stat.otherTiedWrong} other equally common ${stat.otherTiedWrong===1?'response':'responses'}</small>`:''}</div>`:''}</article>`;
       }).join('');
       show(`<div class="read-review-heading"><div><h2>Class correction</h2><p>${esc(test.title)} · ${students.length} students</p></div><div class="row">${button('← Analysis','class-analysis')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>
         <details class="panel read-class-notes" data-class-notes open><summary>Synonyms &amp; paraphrases <span data-class-note-count></span></summary><div data-class-notes-list></div><div class="row">${button('Export Excel','class-export','','primary')}</div></details>
         <div class="read-class-toolbar"><div><strong data-class-note-instruction></strong><p data-reading-status role="status" aria-live="polite"></p></div><div class="row">${button('Take note','class-add-note','','primary')}${button('Cancel pair','class-cancel-note')}</div></div>
         <div class="read-class-review-workbench read-review-workbench"><article class="panel read-review-reading"><h3>Reading passage</h3>${classSource('passage',test.passage,'div','read-passage')}</article>
-        <div class="read-review-right"><section class="panel read-review-questions"><h3>Review questions</h3>${classLegend()}${cards}</section>
-        <section class="panel read-review-explanation" data-class-explanation hidden><div class="sectionhead"><h3 data-class-explanation-title></h3>${button('Close','class-close-evidence')}</div><div data-class-explanation-body></div></section></div></div>
+        <div class="read-review-right"><section class="panel read-review-questions"><h3>Review questions</h3>${classLegend()}${cards}</section></div></div>
         <nav class="read-review-nav read-class-nav" aria-label="Class question navigation">${questions.map(q=>`<button type="button" class="rate-${q.severity}" data-read="class-jump" data-id="${q.index}" title="Question ${q.number}: ${classRate(q)} wrong" aria-label="Question ${q.number}: ${classRate(q)} wrong">${q.number}</button>`).join('')}</nav>`);
       renderClassNotes();updateClassInstruction();
     }
@@ -801,12 +801,27 @@ window.WhReading=(()=>{
     }
     function locateClassQuestion(index){
       const q=classData.test.questions[index];if(!q)return;
-      classEvidence=escapeHints(classData.test,q);updateClassMarks();
-      const panel=root.querySelector('[data-class-explanation]');
-      panel.querySelector('[data-class-explanation-title]').textContent='Question '+classNumber(index)+' · Evidence & explanation';
-      panel.querySelector('[data-class-explanation-body]').innerHTML=(classEvidence.length?'':'<p>No verified passage location is available for this question.</p>')+reviewDetails(classData.test,q,{explanation:q.explanation});
-      panel.hidden=false;panel.scrollTop=0;jumpClassQuestion(index);
+      const wasLocated=classEvidenceIndex===index;
+      const hints=wasLocated?[]:escapeHints(classData.test,q);
+      const exact=hints.filter(mark=>mark.color==='blue');
+      classEvidence=exact.length?exact:hints;
+      classEvidenceIndex=classEvidence.length?index:null;
+      updateClassMarks();
+      for(const control of root.querySelectorAll('[data-read="class-locate"]')){
+        const active=Number(control.dataset.id)===classEvidenceIndex;
+        control.setAttribute('aria-pressed',String(active));
+        control.textContent=active?'Clear location':'Locate info';
+      }
+      if(!wasLocated&&!classEvidence.length){notice('No verified passage location is available for this question.');return;}
+      notice('');jumpClassQuestion(index);
       root.querySelector('.class-evidence')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
+    }
+    function toggleClassMistake(control){
+      const box=control.closest('[data-class-question]')?.querySelector('[data-class-mistakes]');
+      if(!box)return;
+      box.hidden=!box.hidden;
+      control.setAttribute('aria-expanded',String(!box.hidden));
+      control.textContent=box.hidden?'Show common mistake':'Hide common mistake';
     }
     async function exportClassNotes(){
       const notes=classNotesWithGlosses();
@@ -1069,10 +1084,10 @@ window.WhReading=(()=>{
         else if(action==='class-analysis'&&classData){closeMarkMenu();classPending=null;renderClassAnalysis();}
         else if(action==='class-correction'&&classData){event.preventDefault();renderClassCorrection();}
         else if(action==='copy-class-review')await copy(classReviewLink(room.id));
-        else if(action==='class-question'&&screen==='class-analysis'){renderClassCorrection();locateClassQuestion(Number(id));}
+        else if(action==='class-question'&&screen==='class-analysis'){renderClassCorrection();jumpClassQuestion(Number(id));}
         else if(action==='class-jump'&&screen==='class-review')jumpClassQuestion(Number(id));
         else if(action==='class-locate'&&screen==='class-review')locateClassQuestion(Number(id));
-        else if(action==='class-close-evidence'&&screen==='class-review'){classEvidence=[];updateClassMarks();root.querySelector('[data-class-explanation]').hidden=true;}
+        else if(action==='class-toggle-mistake'&&screen==='class-review')toggleClassMistake(control);
         else if(action==='class-add-note'&&screen==='class-review')await addClassNote();
         else if(action==='class-cancel-note'&&screen==='class-review'){classPending=null;classSelected=null;closeMarkMenu();updateClassMarks();updateClassInstruction();notice('Pair cancelled.');}
         else if(action==='class-remove-note'&&screen==='class-review'){if(confirm('Remove this vocabulary pair from the room?')){await persistClassNotes(classNotesWithGlosses().filter(note=>note.id!==id));notice('Vocabulary pair removed.');}}
