@@ -40,7 +40,7 @@ window.WhReadingVoice={create:()=>({stop(){}})};
 function start(host){
  initial();
  window.WhReading.mount(root,{api,user:{role:host?'teacher':'student',sub:'demo'},mode:'escape',...(host?{host:true,roomId:'demo'}:{attemptId:'demo'}),copy:async()=>{}});
- history.replaceState({},'', '/escape-demo');
+ setTimeout(()=>history.replaceState({},'', '/escape-demo'),0);
 }
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const find=selector=>root.querySelector(selector);
@@ -51,6 +51,11 @@ async function run(){
  const send=async()=>{find('button[type=submit]').click();await pause(70);};
  const input=()=>find('[data-escape-form] input');
  const set=async val=>{input().value=val;await send();};
+ const waitUntil=async condition=>{
+   const end=performance.now()+3500;
+   while(!condition()&&performance.now()<end)await pause(50);
+ };
+ const doorCleared=()=>!find('.escape-gate');
  const isUnlocked=()=>find('[data-escape-form] fieldset:enabled')&&find('[type=submit]:enabled');
  try{
   document.querySelectorAll('.demo button').forEach(b=>b.disabled=true);
@@ -58,25 +63,25 @@ async function run(){
   check(isUnlocked()&&input().matches(':enabled'),'Input initially enabled');
   await set('iron');
   check(input().matches(':disabled')&&find('[type=submit]:disabled')&&!find('.read-mark'),'First miss locks without hints');
-  await pause(650);
+  await waitUntil(isUnlocked);
   check(isUnlocked()&&input().matches(':enabled'),'Empty text box and submit unlock');
   await set('glass');
   check(find('.read-mark-green')&&!find('.read-mark-blue'),'Second miss highlights paragraph');
-  await pause(650);await set('wood');
+  await waitUntil(isUnlocked);await set('wood');
   check(find('.read-mark-blue')?.textContent===fields[0].hintSentence&&!find('.read-mark-green'),'Third miss highlights sentence');
-  await pause(650);await set('brass');
+  await waitUntil(isUnlocked);await set('brass');
   check(find('.escape-gate')||matchMedia('(prefers-reduced-motion: reduce)').matches,'Door opens on success');
   check(!find('.read-mark')&&!find('.escape-chest'),'Hints reset, treasure stays hidden');
-  await pause(1450);check(!find('.escape-gate'),'Door clears');
+  await waitUntil(doorCleared);check(!find('.escape-gate'),'Door clears');
   find('input[value=true]').click();await send();
   check(input().matches(':disabled'),'Radio choices lock');
-  await pause(650);check(isUnlocked()&&input().matches(':enabled'),'Radio choices unlock');
-  find('input[value=false]').click();await send();await pause(1400);
+  await waitUntil(isUnlocked);check(isUnlocked()&&input().matches(':enabled'),'Radio choices unlock');
+  find('input[value=false]').click();await send();await waitUntil(doorCleared);
   find('select').value='a';await send();check(find('select:disabled'),'Dropdown locks');
-  await pause(650);check(isUnlocked()&&find('select:enabled'),'Dropdown unlocks');
+  await waitUntil(isUnlocked);check(isUnlocked()&&find('select:enabled'),'Dropdown unlocks');
   find('select').value='c';await send();
   check(find('.escape-chest')&&find('#escape-prize-message').hidden,'Treasure appears closed after final room');
-  await pause(1450);find('.escape-chest').click();
+  await waitUntil(doorCleared);find('.escape-chest').click();
   check(!find('#escape-prize-message').hidden&&find('#escape-prize-message').textContent===(prize||test.chestMessage),'Treasure opens');
   check(document.documentElement.scrollWidth<=innerWidth+1,'Layout fits');
   output.textContent='All '+checks+' checks passed';
