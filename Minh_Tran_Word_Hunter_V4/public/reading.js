@@ -16,6 +16,11 @@ window.WhReading=(()=>{
     const points=[...new Set([0,passage.length,...marks.flatMap(mark=>[mark.start,mark.end])])].sort((a,b)=>a-b);
     return points.slice(0,-1).map((start,i)=>{
       const end=points[i+1],mark=marks.findLast(item=>item.start<=start&&item.end>=end),text=esc(passage.slice(start,end));
+      // Keep a student's own highlight visible inside a temporary Escape hint.
+      if(mark?.escapeHint){
+        const own=personal.findLast(item=>!item.scope&&item.start<=start&&item.end>=end);
+        if(own)return `<mark class="read-mark read-mark-${esc(mark.color)}"><mark class="read-mark read-mark-${esc(own.color)}" title="${esc(own.note||'')}">${text}</mark></mark>`;
+      }
       return mark?`<mark class="read-mark read-mark-${esc(mark.color)}" title="${esc(mark.note||'')}">${text}</mark>`:text;
     }).join('');
   }
@@ -66,7 +71,7 @@ window.WhReading=(()=>{
     const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(mode==='escape'&&!document.querySelector('link[data-escape-theme]')){
       const theme=document.createElement('link');
-      theme.rel='stylesheet';theme.href='/reading-escape.css?v=1';theme.dataset.escapeTheme='';
+      theme.rel='stylesheet';theme.href='/reading-escape.css?v=2';theme.dataset.escapeTheme='';
       document.head.append(theme);
     }
     root.classList.toggle('escape-theme',mode==='escape');
@@ -77,7 +82,10 @@ window.WhReading=(()=>{
     function route(suffix='',query=''){history.replaceState({},'',base+suffix+query);}
     function show(html){
       if(!visible())return;
-      if(mode==='escape')root.dataset.escapeScreen=screen;
+      if(mode==='escape'){
+        root.dataset.escapeScreen=screen;
+        if(screen!=='escape')root.classList.remove('escape-light');
+      }
       root.innerHTML=html;
     }
     function enterFullscreen(){
@@ -100,7 +108,7 @@ window.WhReading=(()=>{
       voice.stop();
       if(draft&&screen==='studio')void flush().catch(()=>{});
       clearTimers();controller.abort();
-      root.classList.remove('escape-theme');
+      root.classList.remove('escape-theme','escape-light');
       delete root.dataset.escapeScreen;
     }
     dispose=exit;
@@ -354,8 +362,9 @@ window.WhReading=(()=>{
         return markedText(part,'q:'+i+':prompt:'+j);
       }).join(''),inline:true};
     }
+    const paperLabel=()=>root.classList.contains('escape-light')?'Dark mode':'Light mode';
     function timerHead(title,detail){
-      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
+      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${screen==='escape'?button(paperLabel(),'escape-paper'):''}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
     }
     function renderState(){
       if(!visible())return;
@@ -446,7 +455,7 @@ window.WhReading=(()=>{
       if(!q||state.questionWrong<2)return [];
       const marks=escapeHints(state.test,q);
       const sentence=marks.filter(mark=>mark.color==='blue');
-      return state.questionWrong>=3&&sentence.length?sentence:marks.filter(mark=>mark.color==='green');
+      return (state.questionWrong>=3&&sentence.length?sentence:marks.filter(mark=>mark.color==='green')).map(mark=>({...mark,escapeHint:true}));
     }
     function renderEscape(){
       screen='escape';
@@ -611,7 +620,9 @@ window.WhReading=(()=>{
       closeMarkMenu();contextMark=selected;
       const menu=document.createElement('div');menu.dataset.readingMarkMenu='';menu.className='read-mark-menu';
       menu.innerHTML=button('Highlight','context-highlight')+button('Note','context-note');
-      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-110))+'px';root.append(menu);
+      if(screen==='escape'&&personalMarks().length)menu.innerHTML+=button('Undo highlight','undo-highlight');
+      const menuHeight=screen==='escape'&&personalMarks().length?165:110;
+      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-menuHeight))+'px';root.append(menu);
     }
     document.addEventListener('pointerup',event=>{
       if(event.button!==0||event.target.closest('[data-reading-mark-menu]'))return;
@@ -945,6 +956,10 @@ window.WhReading=(()=>{
       try{
         if(action==='collection'){libraryCategory=id;for(const tab of root.querySelectorAll('[data-read=collection]')){tab.className=tab.dataset.id===id?'primary':'ghost';}filterReadingLibrary();}
         else if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
+        else if(action==='escape-paper'&&screen==='escape'){
+          root.classList.toggle('escape-light');
+          control.textContent=paperLabel();
+        }
         else if(action==='open-treasure')revealTreasure(control);
         else if(action==='view-details'&&screen==='result'){enterFullscreen();renderReview();}
         else if(action==='result-summary'&&screen==='review'){renderResult();}

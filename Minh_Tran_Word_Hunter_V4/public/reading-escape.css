@@ -141,3 +141,30 @@
   .escape-gate{display:none}
   .escape-chest-closed,.escape-chest-open{transition:none}
 }
+
+/* Only change the two sheets. The temple and controls outside them keep their palette. */
+#readingApp.escape-theme .read-workbench :is([data-read-passage],[data-read-text]){user-select:text;cursor:text}
+#readingApp.escape-theme .read-mark-green>.read-mark{box-shadow:0 2px #31a782}
+#readingApp.escape-theme .read-mark-blue>.read-mark{box-shadow:0 2px #4088da}
+#readingApp.escape-theme.escape-light .read-workbench>.panel{
+  color-scheme:light;--ink:#21251e;--muted:#495044;--gold:#704800;
+  background:#fff;color:var(--ink);border-color:#bc9958;box-shadow:0 8px 28px #0005;
+  scrollbar-color:#aa9263 #f7f4ed;
+}
+#readingApp.escape-theme.escape-light .read-workbench :is(.read-passage,.escape-controls>p,.read-option span,.escape-room-title h2,.read-group h4){
+  color:var(--ink);text-shadow:none;
+}
+#readingApp.escape-theme.escape-light .read-workbench :is(.read-passage-panel h3,.escape-room-title span,.read-inline-blank b,.read-blank,.read-status){
+  color:var(--gold);text-shadow:none;
+}
+#readingApp.escape-theme.escape-light .read-workbench :is(.read-option,.read-group,.read-group-options,.read-group-table td,.read-group-table th){
+  color:var(--ink);background:#faf9f5;border-color:#c9bdab;
+}
+#readingApp.escape-theme.escape-light .read-workbench .read-option:has(input:checked),
+#readingApp.escape-theme.escape-light .read-workbench .read-option:has(input:enabled):hover{background:#fff2cc;border-color:#946110}
+#readingApp.escape-theme.escape-light .read-workbench :is(input:not([type=checkbox]):not([type=radio]),select){
+  background:white;color:var(--ink);border-color:#887858;
+}
+#readingApp.escape-theme.escape-light .read-workbench input::placeholder{color:#69675f}
+#readingApp.escape-theme.escape-light .read-workbench [data-read-lock]{background:#fff4d8;color:#684000;border-color:#dabe7b}
+#readingApp.escape-theme.escape-light .read-workbench .read-hint{background:#eaf9f0;color:#194934;border-color:#8ebca3}
