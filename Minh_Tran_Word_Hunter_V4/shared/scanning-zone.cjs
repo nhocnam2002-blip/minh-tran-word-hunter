@@ -1,5 +1,5 @@
 'use strict';
-const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
+const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut,matchesSelection}=require('./scanning-rules.cjs');
 const passages=require('./passage-store.cjs');
 
 const prefix='scan-level-';
@@ -229,7 +229,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
       if(previous&&previous.index!==state.index)fail('Câu hỏi đã thay đổi. Hãy mở lại lượt chơi.',409);
       if(timedOut(state.deadline))fail('Đã hết thời gian làm bài.',409);
       const {start,end}=b;
-      const correct=start===target.start&&end===target.end;
+      const correct=matchesSelection(level.text,target,start,end);
       const wrong=(previous?.wrong||0)+(correct?0:1);
       const index=state.index+Number(correct);
       const response={correct,wrong,...(correct?{...revealedTarget(target,state.index),cursor:cursor(user,b.id,level,index,state.run,state.deadline)}:{})};
