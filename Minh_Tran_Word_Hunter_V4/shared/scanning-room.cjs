@@ -1,6 +1,5 @@
 'use strict';
 const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut,matchesSelection}=require('./scanning-rules.cjs');
-const {boardChanges}=require('./board-delta.cjs');
 const {clientIp}=require('./security.cjs');
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -16,7 +15,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     return row.data;
   }
   const status=room=>Date.now()>=room.expiresAt||timedOut(room.deadline)?'finished':room.status;
-  const summary=room=>({title:room.title,count:room.count,status:status(room),deadline:room.deadline||0,serverNow:Date.now()});
+  const summary=room=>({title:room.title,count:room.count,status:status(room),deadline:room.deadline||0,serverNow:Date.now(),minutes:room.timeLimitMin||0,note:room.note||''});
   const tokenFor=(roomId,playerId)=>playerId+'.'+sign('scan-player:'+roomId+':'+playerId);
   async function participant(roomId,token){
     if(typeof token!=='string'||token.length>100)fail('Vui lòng tham gia phòng trước.',401);
@@ -25,6 +24,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     const key=playerPrefix(roomId)+playerId;
     const [row]=await db('wh_workspace','id=eq.'+key+'&select=data');
     if(!row?.data)fail('Không tìm thấy lượt chơi.',404);
+    if(row.data.removedAt)fail('Bạn đã bị loại khỏi phòng.',403);
     return {key,playerId,player:row.data};
   }
   async function levelFor(room){
@@ -37,10 +37,10 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     score:player.score,seconds:player.seconds});
   async function board(roomId){
     const results=[];
-    const columns='id,name:data->>name,index:data->index,wrong:data->wrong,score:data->score,seconds:data->seconds';
+    const columns='id,name:data->>name,index:data->index,wrong:data->wrong,score:data->score,seconds:data->seconds,removed:data->removedAt';
     for(let offset=0;;offset+=200){
       const rows=await db('wh_workspace','id=like.'+playerPrefix(roomId)+'*&select='+columns+'&order=id&limit=200&offset='+offset);
-      results.push(...rows.map(row=>({id:row.id,...scores(row)})));
+      results.push(...rows.filter(row=>!row.removed).map(row=>({id:row.id,...scores(row)})));
       if(rows.length<200)break;
     }
     return results.sort((a,b)=>b.score-a.score||b.done-a.done||b.accuracy-a.accuracy||a.seconds-b.seconds||a.id.localeCompare(b.id));
@@ -52,39 +52,58 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       const level=await rowById(b.id,false);
       const roomId=id();
       const data={owner:user.sub,levelId:b.id,levelRevision:level.playRevision||level.revision,title:level.title,
-        count:level.count,status:'waiting',startedAt:0,timeLimitMin:level.timeLimitMin||0,expiresAt:Date.now()+roomDuration};
+        count:level.count,status:'waiting',revision:id(),startedAt:0,timeLimitMin:level.timeLimitMin||0,expiresAt:Date.now()+roomDuration};
       await db('wh_workspace','','POST',{id:roomPrefix+roomId,data},true);
       return {id:roomId};
     }
     const room=await getRoom(b.room);
     if(action==='scanRoomInfo')return {room:summary(room)};
-    if(['scanRoomBoard','scanRoomStart','scanRoomEnd'].includes(action)){
+    if(['scanRoomBoard','scanRoomStart','scanRoomEnd','scanRoomTime','scanRoomRemove','scanRoomNote'].includes(action)){
       const host=await auth.requireUser(event,['teacher','admin']);
       if(room.owner!==host.sub&&host.role!=='admin')fail('Bạn không quản lý phòng này.',403);
       if(action==='scanRoomBoard'){
-        const delta=await boardChanges(db,'scan',b.room,b.versions);
-        if(delta)return {room:summary(room),versions:delta.versions,board:delta.changed.map(row=>({id:row.id,...scores(row)}))};
-        const list=await board(b.room);
-        return {room:summary(room),board:list.map(({id,...entry})=>entry)};
+        return {room:summary(room),board:await board(b.room)};
       }
       if(status(room)==='finished')fail('Phòng đã kết thúc.',409);
+      if(action==='scanRoomRemove'){
+        if(typeof b.player!=='string'||!b.player.startsWith(playerPrefix(b.room))||!uuid.test(b.player.slice(playerPrefix(b.room).length)))fail('Không tìm thấy học sinh.',404);
+        const [row]=await db('wh_workspace','id=eq.'+b.player+'&select=data');
+        if(!row?.data||row.data.removedAt)fail('Không tìm thấy học sinh.',404);
+        const removed=await db('wh_workspace','id=eq.'+b.player+'&data->>revision=eq.'+row.data.revision,'PATCH',{data:{...row.data,revision:id(),removedAt:Date.now()}});
+        if(!removed.length)fail('Trạng thái học sinh đã thay đổi. Thử lại.',409);
+        return {ok:true};
+      }
       const startedAt=Date.now();
-      const next=action==='scanRoomStart'
-        ?{...room,status:'active',startedAt,deadline:room.timeLimitMin?startedAt+room.timeLimitMin*60_000:0}
-        :{...room,status:'finished'};
+      let next={...room,revision:id()};
       if(action==='scanRoomStart'){
         if(room.status!=='waiting')fail('Phòng đã bắt đầu.',409);
         await levelFor(room);
+        next={...next,status:'active',startedAt,deadline:room.timeLimitMin?startedAt+room.timeLimitMin*60_000:0};
+      }else if(action==='scanRoomEnd')next.status='finished';
+      else if(action==='scanRoomTime'){
+        if(!Number.isInteger(b.minutes)||b.minutes<0||b.minutes>180)fail('Nhập thời gian từ 0–180 phút.');
+        next.timeLimitMin=b.minutes;if(room.status==='active')next.deadline=b.minutes?Date.now()+b.minutes*60_000:0;
+      }else if(action==='scanRoomNote'){
+        if(typeof b.note!=='string'||b.note.length>500)fail('Ghi chú quá dài.');
+        next.note=b.note.trim();
       }
-      const rows=await db('wh_workspace','id=eq.'+roomPrefix+b.room+'&data->>status=eq.'+room.status,'PATCH',{data:next});
+      const condition=room.revision?'&data->>revision=eq.'+room.revision:'&data->>status=eq.'+room.status;
+      const rows=await db('wh_workspace','id=eq.'+roomPrefix+b.room+condition,'PATCH',{data:next});
       if(!rows.length)fail('Trạng thái phòng đã thay đổi.',409);
       return {room:summary(next)};
     }
     if(action==='scanRoomJoin'){
-      const authorization=event.headers?.authorization||event.headers?.Authorization;
+      const authorization=event.headers?.authorization||event.headers?.Authorization||event.headers?.['x-reasy-session']||event.headers?.['X-Reasy-Session'];
       const user=authorization?await auth.requireUser(event,['teacher','admin','student']):null;
       const name=typeof b.name==='string'?b.name.trim().slice(0,60):'';
       if(!name)fail('Vui lòng nhập tên để vào phòng.');
+      if(user?.role==='student'){
+        const existing=await db('wh_workspace','id=like.'+playerPrefix(b.room)+'*&data->>userId=eq.'+encodeURIComponent(user.sub)+'&select=id,data&limit=1');
+        if(existing.length){
+          if(existing[0].data.removedAt)fail('Bạn đã bị loại khỏi phòng.',403);
+          return {token:tokenFor(b.room,existing[0].id.slice(playerPrefix(b.room).length))};
+        }
+      }
       if(status(room)!=='waiting')fail('Phòng đã bắt đầu hoặc kết thúc.',409);
       await consumeBudget('scan-join:'+b.room+':'+clientIp(event),600,300);
       await consumeBudget('scan-room-capacity:'+b.room,250,21600);
@@ -96,6 +115,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       return {token:tokenFor(b.room,playerId)};
     }
     const {key,playerId,player}=await participant(b.room,b.token);
+    if(action==='scanRoomPulse')return {room:summary(room)};
     if(action==='scanRoomState'){
       if(status(room)==='waiting')return {room:summary(room)};
       const level=await levelFor(room);
