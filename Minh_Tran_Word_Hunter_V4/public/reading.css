@@ -230,3 +230,5 @@
 .read-class-choice [data-class-source]{cursor:text;user-select:text}
 .read-class-choice:has(input:checked){background:#eef2ff;outline:1px solid #8495ca}
 .read-class-teacher-answer>input:not([type=radio]):not([type=checkbox]){width:100%;min-width:0}
+
+.read-room-head [data-room-time-actions][hidden]{display:none!important}

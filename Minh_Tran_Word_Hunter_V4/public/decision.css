@@ -25,3 +25,10 @@
 .decision-review-explanation{--section-bg:#e8f6ef;--section-accent:#236749}
 .decision-review-distractor{--section-bg:#fff0e6;--section-accent:#a04d22}
 .decision-review-strategy{--section-bg:#fff6d9;--section-accent:#856008}
+
+
+.decision-mark-toolbar{margin:14px 0;gap:8px;flex-wrap:wrap;align-items:center}
+.decision-mark-toolbar>span{font-size:.86rem;color:var(--muted)}
+.decision-mark-toolbar button[data-decision="highlight"]{background:#fff2a6;color:#4a3500;border-color:#e3c95b}
+.decision-mark-source{user-select:text;-webkit-user-select:text;white-space:pre-line}
+.decision-user-mark{background:#ffe477;color:#252014;border-radius:2px;padding:0}

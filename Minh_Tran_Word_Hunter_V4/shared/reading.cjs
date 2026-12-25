@@ -482,9 +482,20 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       reviewTest.questions=reviewTest.questions.map((q,index)=>({...q,hintParagraphs:test.questions[index].hintParagraphs,hintSentence:test.questions[index].hintSentence}));
       return {room:publicRoom(room),test:reviewTest,...await analyzeRoom(room,test),notes:room.reviewNotes||[],revision:room.revision};
     }
-    if(['readingRoomStart','readingRoomEnd','readingBoard','readingMonitor','readingTeacherNote','readingTeacherMark','readingRemoveStudent'].includes(action)){
+    if(['readingRoomStart','readingRoomEnd','readingRoomTime','readingBoard','readingMonitor','readingTeacherNote','readingTeacherMark','readingRemoveStudent'].includes(action)){
       const room=await requireRoom(b.roomId);
       if(!hostAllowed(room,user))fail('You do not manage this room.',403);
+      if(action==='readingRoomTime'){
+        if(room.mode!=='studio')fail('Studio room required.',403);
+        if(roomStatus(room)!=='active')fail('Only active rooms can change their time limit.',409);
+        const minutes=b.minutes;
+        if(!Number.isInteger(minutes)||minutes<0||minutes>180)fail('Choose a time limit from 0 to 180 minutes.',400);
+        const deadline=minutes?room.startedAt+minutes*60_000:0;
+        // Never silently finish a class by setting a deadline in the past.
+        if(deadline&&deadline<=Date.now())fail('The new total time must exceed the time already elapsed. Use End room to finish now.',400);
+        const next=await update('room',room.id,room,{...room,minutes,deadline});
+        return {room:publicRoom(next)};
+      }
       if(action==='readingRoomStart'||action==='readingRoomEnd'){
         if(roomStatus(room)==='finished')fail('Room already finished.',409);
         if(action==='readingRoomStart'&&room.startedAt)fail('Room already started.',409);
@@ -541,7 +552,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     if(action==='readingLive'){
       const status=attempt.submittedAt||expired||room&&roomStatus(room)==='finished'?'finished':room?roomStatus(room):'active';
       const voice=status==='active'&&room?.mode==='studio'?liveVoice(await get('voice',attempt.id)):null;
-      return {status,teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],deadline:deadlineFor(attempt,room),
+      return {status,serverNow:Date.now(),teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],deadline:deadlineFor(attempt,room),
         voice:voice?{sessionId:voice.sessionId,offer:voice.offer,requested:!!voice.requested,allowed:!!voice.allowed}:null};
     }
     if(action==='readingRank'){
