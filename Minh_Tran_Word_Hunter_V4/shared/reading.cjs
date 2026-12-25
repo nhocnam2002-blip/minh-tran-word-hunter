@@ -170,9 +170,9 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       startedAt:room?.startedAt||now,deadline:room?0:test.minutes?now+test.minutes*60_000:0,submittedAt:0,
       answers:Array(test.questions.length).fill(''),...(mode==='escape'?{missedQuestions:[]}:{}),index:0,correct:0,wrong:0,questionWrong:0,rewards:{},lockedUntil:0,annotations:[]};
   }
-  async function finish(attempt,test,room){
+  async function finish(attempt,test,room,reason='completed'){
     const score=resultFor(test,attempt).score;
-    return update('attempt',attempt.id,attempt,{...attempt,score,correct:score,startedAt:room?.startedAt||attempt.startedAt,submittedAt:Math.min(Date.now(),deadlineFor(attempt,room)||Infinity),updatedAt:Date.now()});
+    return update('attempt',attempt.id,attempt,{...attempt,score,correct:score,finishReason:reason,startedAt:room?.startedAt||attempt.startedAt,submittedAt:Math.min(Date.now(),deadlineFor(attempt,room)||Infinity),updatedAt:Date.now()});
   }
   const hostAllowed=(room,user)=>user&&user.role!=='student'&&(room.owner===subject(user)||user.role==='admin');
   // Review a frozen test revision; class correction never sends the answer key or written explanation.
@@ -261,7 +261,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
   }
   const validSdp=value=>typeof value==='string'&&value.startsWith('v=0')&&value.length<=128000;
   const publicActions=new Set(['readingRoomInfo','readingJoin','readingState','readingAnswer','readingReward','readingRank','readingLive','readingAnnotate']);
-  return async function reading(action,b,event){
+  return async function reading(action,b,event,classContext){
     const authorization=event.headers?.authorization||event.headers?.Authorization;
     const user=publicActions.has(action)&&!authorization?null:await auth.requireUser(event,['teacher','admin','student']);
     const teacher=Boolean(user&&user.role!=='student');
@@ -360,9 +360,10 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     }
     if(action==='readingStart'){
       if(!user||!modeValid(b.mode))fail('Choose a valid Reading mode.');
-      const test=await requireTest(b.id,user);
+      const currentTest=await requireTest(b.id,user);
+      const test=classContext&&classContext.revision!==currentTest.revision?await historical(b.id,classContext.revision):currentTest;
       await snapshot(test);
-      const attempt=makeAttempt(test,user,b.mode);
+      const attempt=makeAttempt(test,user,b.mode,null,classContext?.id||id());
       if(!await insert('attempt',attempt.id,attempt))fail('Could not start test.',409);
       return state(attempt,null,test);
     }
@@ -581,7 +582,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     const test=await historical(attempt.testId,attempt.testRevision);
     const expired=Boolean(deadlineFor(attempt,room)&&Date.now()>=deadlineFor(attempt,room));
     if(action==='readingState'){
-      if(!attempt.submittedAt&&(expired||room&&roomStatus(room)==='finished'))return state(await finish(attempt,test,room),room,test);
+      if(!attempt.submittedAt&&(expired||room&&roomStatus(room)==='finished'))return state(await finish(attempt,test,room,'timeout'),room,test);
       return state(attempt,room,test);
     }
     if(action==='readingLive'){

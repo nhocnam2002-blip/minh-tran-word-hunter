@@ -16,3 +16,15 @@
 #classroomApp .classroom-pager{justify-content:flex-end;margin-top:12px}
 #classroomApp textarea{resize:vertical}
 #classroomApp [hidden]{display:none!important}
+#classroomApp [data-class-learning]{display:grid;gap:16px;min-width:0}
+#classroomApp .classroom-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px}
+#classroomApp .classroom-metrics>div{padding:16px;border:1px solid #d9e2ed;border-radius:12px;display:grid;gap:6px}
+#classroomApp .classroom-metrics strong{font-size:1.75rem}
+#classroomApp .classroom-preline{white-space:pre-wrap;overflow-wrap:anywhere}
+#classroomApp .classroom-unread{display:inline-flex;min-width:20px;height:20px;justify-content:center;align-items:center;margin-left:6px;border-radius:999px;background:#b21f45;color:white;font-size:.72rem}
+#classroomApp .classroom-card .row{flex-wrap:wrap}
+#classroomApp .classroom-card a.button{display:inline-block;text-decoration:none}
+#classroomApp [data-class-learning] .tablewrap td{vertical-align:top;max-width:280px;overflow-wrap:anywhere}
+#classroomApp [data-class-learning] form .field{margin-top:12px}
+#classroomApp .classroom-result-filter{display:flex;gap:12px;flex-wrap:wrap}
+#classroomApp .classroom-result-filter .field{flex:1;min-width:min(100%,160px)}

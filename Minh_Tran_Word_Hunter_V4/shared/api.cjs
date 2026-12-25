@@ -19,6 +19,8 @@ const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E,consumeBud
 const decision=require('./decision.cjs')({db,auth,fail,id,consumeBudget});
 const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consumeBudget});
 const classroom=require('./classroom.cjs')({db,auth,fail,consumeBudget});
+const createClassroomLearning=require('./classroom-learning.cjs');
+const classroomLearning=createClassroomLearning({db,auth,fail,consumeBudget,published,publishedCards,dispatch:(action,body,event,context)=>handle({...body,action},event,context)});
 function stableValue(value){
   if(Array.isArray(value))return value.map(stableValue);
   if(!value||typeof value!=='object')return value;
@@ -349,18 +351,21 @@ function validateFeedbackImage(value) {
   return value;
 }
 
-async function handle(b,event){
+async function handle(b,event,classContext){
   const a=b.action;
   if(a==='config')return {online:online(),ai:ai()};
   if(!online())fail('Cloud not configured.',503);
+  if(typeof a==='string'&&/^classroom(?:Assignment|Results|Announcement|Live|Overview)/.test(a))return classroomLearning.run(a,b,event);
   if(typeof a==='string'&&a.startsWith('classroom'))return classroom(a,b,event);
+  if(b.classAssignmentId!==undefined)return classroomLearning.launch(a,b,event);
+  if(['joinRoom','readingJoin','scanRoomJoin','decisionRoomJoin','battleJoin'].includes(a))await classroomLearning.guardRoom(a,b,event);
   if(['vocabList','vocabSave','vocabRemove'].includes(a))return learningExtras.vocabulary(a,b,event);
   if(a==='modeProgress')return learningExtras.progress(b,event);
   if(['feedbackUnread','feedbackSeen'].includes(a))return learningExtras.feedback(a,b,event);
   if(typeof a==='string'&&a.startsWith('battle'))return battlefield(a,b,event);
-  if(typeof a==='string'&&a.startsWith('scan'))return scanningZone(a,b,event);
-  if(typeof a==='string'&&a.startsWith('reading'))return reading(a,b,event);
-  if(typeof a==='string'&&a.startsWith('decision'))return decision(a,b,event);
+  if(typeof a==='string'&&a.startsWith('scan'))return scanningZone(a,b,event,classContext);
+  if(typeof a==='string'&&a.startsWith('reading'))return reading(a,b,event,classContext);
+  if(typeof a==='string'&&a.startsWith('decision'))return decision(a,b,event,classContext);
   if(a==='signup'||a==='login'){
     const ip=security.clientIp(event),email=String(b.email||'').trim().toLowerCase().slice(0,254);
     await consumeBudget('auth-ip:'+ip,400,300);
@@ -685,6 +690,7 @@ if(['load','save','results','progress','onlineProgress','progressReview','delete
     await consumeBudget('word-room-capacity:'+room.id,250,21600);
   }
   const g=room?room.game:await published(b.id);
+  if(classContext&&createClassroomLearning.fingerprint(g)!==classContext.revision)fail('Assigned activity has changed.',409);
   const inviteName=room?null:await invited(b.invite,b.id);
   const accountName=user?.role==='student'?String(user.email||'').split('@')[0].trim().slice(0,80):'';
   const name=room?(accountName||String(b.name||'').trim().slice(0,80)):(inviteName||accountName||String(b.name||'').trim().slice(0,80));
@@ -707,7 +713,7 @@ if(['load','save','results','progress','onlineProgress','progressReview','delete
   }
   if(!qs.length)fail('No questions available.');
   const s={game:safeGame(g),questions:shuffle(qs),name,userId:user?.sub||null,...(room?{roomId:room.id,questionStarted:Date.now(),teacherId:room.ownerId||null}:{teacherId:g.ownerId||null}),retryPractice,studyMode:!room&&b.studyMode===true,index:0,total:qs.length,score:0,combo:0,longest:0,lives:g.lives||0,wrongCount:0,first:0,solved:0,attempts:0,review:[],wrong:[],badIds:[],correctIds:[],eliminated:[],rewards:{hint:0,freeze:0,eliminate:0,life:0,shield:0},shield:false,started:joining?0:Date.now(),status:joining?'waiting':'active'};
-  const sid=id();
+  const sid=classContext?.id||id();
   await db('wh_sessions','select=id','POST',{id:sid,state:s,version:0});
   rememberSession({id:sid,state:s,version:0});
    if(joining)return {session:sid,room:publicRoom(room),...(!user?{guestToken:wordGuestToken(sid,room.id)}:{})};

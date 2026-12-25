@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 Object.assign(process.env,{SUPABASE_URL:'https://test.invalid',SUPABASE_SERVICE_ROLE_KEY:'test-only',SESSION_SECRET:'test-session-secret',OPENAI_API_KEY:'test-ai-key',OPENAI_MODEL:'mock-model'});
-const tables={wh_workspace:new Map(),wh_sessions:new Map(),wh_results:new Map(),wh_invites:new Map(),wh_auth_sessions:new Map()};
+const tables={wh_workspace:new Map(),wh_sessions:new Map(),wh_results:new Map(),wh_invites:new Map(),wh_auth_sessions:new Map(),wh_classroom_live:new Map(),wh_classrooms:new Map(),wh_classroom_members:new Map(),wh_classroom_assignments:new Map(),wh_classroom_recipients:new Map(),wh_classroom_attempts:new Map()};
 const accounts={'teacher@example.invalid':{id:'10000000-0000-4000-8000-000000000001',email:'teacher@example.invalid',app_metadata:{role:'teacher'}},'student@example.invalid':{id:'10000000-0000-4000-8000-000000000002',email:'student@example.invalid',app_metadata:{role:'student'}}};
 accounts['admin@example.invalid']={id:'10000000-0000-4000-8000-000000000003',email:'admin@example.invalid',app_metadata:{role:'admin'}};
 accounts['student2@example.invalid']={id:'10000000-0000-4000-8000-000000000006',email:'student2@example.invalid',app_metadata:{role:'student'}};
@@ -48,6 +48,7 @@ global.fetch=async(url,o={})=>{
  }
  if(u.pathname.includes('/rpc/')){
    if(name==='wh_consume_security_budget')return json(true);
+   if(name==='wh_classroom_latest_attempts')return json(body.p_students.flatMap(student=>[...tables.wh_classroom_attempts.values()].filter(a=>a.assignment_id===body.p_assignment&&a.student_id===student).slice(-1)));
    if(name==='wh_game_lookup'){const data=tables.wh_workspace.get('main')?.data;return json({catalogVersion:data?.knowledgeCatalogVersion,game:data?.games?.find(g=>g.id===body.p_game_id)});}
    if(name==='wh_save_workspace_if_current'){
       const previous=tables.wh_workspace.get('main')?.data||null;
@@ -71,7 +72,7 @@ global.fetch=async(url,o={})=>{
  }
  const table=tables[name];if(!table)return new Response('missing',{status:404});
  let rows=[...table.values()].filter(row=>[...u.searchParams].every(([k,v])=>matches(row,k,v)));
- if(method==='POST'){const incoming=Array.isArray(body)?body:[body];rows=incoming.map(item=>({...table.get(item.id),...copy(item)}));rows.forEach(row=>table.set(row.id,row));}
+ if(method==='POST'){const incoming=Array.isArray(body)?body:[body];rows=incoming.map(item=>({...table.get(item.id),...copy(item),...(name.startsWith('wh_classroom_')&&!item.id?{id:require('node:crypto').randomUUID()}: {})}));rows.forEach(row=>table.set(row.id,row));}
  if(method==='PATCH'){rows=rows.map(row=>({...row,...copy(body)}));rows.forEach(row=>table.set(row.id,row));}
  if(method==='DELETE'){rows.forEach(row=>table.delete(row.id));}
  const select=u.searchParams.get('select');
@@ -223,6 +224,36 @@ battleRow.startedAt=Date.now()-1000;
 const correctBattle=await request('battleAnswer',{roomId:battleId,index:0,request:'00000000-0000-4000-8000-000000000010',value:'a'},firstCookie);
 assert.equal(correctBattle.statusCode,200,correctBattle.body);
 assert.equal(JSON.parse(correctBattle.body).feedback.correct,true);
+// Exercise the real native Reading and Word Hunter start/finish handlers with
+// classroom provenance and cookie auth, not a synthetic client result.
+const cid=require('node:crypto').randomUUID(),aid=require('node:crypto').randomUUID(),wid=require('node:crypto').randomUUID(),studentId=accounts['student@example.invalid'].id,teacherId=accounts['teacher@example.invalid'].id;
+tables.wh_classrooms.set(cid,{id:cid,owner_id:teacherId,archived:false});
+tables.wh_classroom_members.set('member',{classroom_id:cid,student_id:studentId,status:'active'});
+for(const [id,mode,content_id,content_revision,total] of [[aid,'studio','sample-garden','sample-1',5],[wid,'word','g',require('../shared/classroom-learning.cjs').fingerprint(workspaceRow.data.games.find(g=>g.id==='g')),1]]){
+  tables.wh_classroom_assignments.set(id,{id,classroom_id:cid,mode,content_id,content_revision,total,status:'published',allow_late:true});
+  tables.wh_classroom_recipients.set(id,{assignment_id:id,student_id:studentId,display_name:'Student',feedback:''});
+}
+const readStart=await request('readingStart',{id:'sample-garden',mode:'studio',classAssignmentId:aid},firstCookie);
+assert.equal(readStart.statusCode,200,readStart.body);
+const readAttempt=JSON.parse(readStart.body).attempt.id;
+assert.ok([...tables.wh_classroom_attempts.values()].some(x=>x.native_id===readAttempt&&x.assignment_id===aid));
+const submitted=await request('readingSubmit',{attemptId:readAttempt,answers:['true','false','not given','rainwater','workshop'],annotations:[]},firstCookie);
+assert.equal(submitted.statusCode,200,submitted.body);
+const classReadingResult=await request('classroomResults',{assignmentId:aid},teacherCookie);
+assert.equal(classReadingResult.statusCode,200,classReadingResult.body);assert.equal(JSON.parse(classReadingResult.body).rows[0].score,5);
+assert.equal((await request('classroomResults',{assignmentId:aid},otherCookie)).statusCode,404);
+const wordStart=await request('start',{id:'g',practice:'mixed',classAssignmentId:wid},firstCookie);
+assert.equal(wordStart.statusCode,200,wordStart.body);
+const wordSession=JSON.parse(wordStart.body).session;
+assert.ok([...tables.wh_classroom_attempts.values()].some(x=>x.native_id===wordSession&&x.assignment_id===wid));
+assert.equal((await request('start',{id:'g',practice:'mixed',classAssignmentId:wid},secondCookie)).statusCode,404);
+const createClassRoom=await request('classroomLiveCreate',{id:cid,mode:'word',contentId:'g'},teacherCookie);
+assert.equal(createClassRoom.statusCode,200,createClassRoom.body);
+const classRoom=JSON.parse(createClassRoom.body).roomId;
+assert.equal((await request('joinRoom',{roomId:classRoom,name:'guest'})).statusCode,401);
+assert.equal((await request('joinRoom',{roomId:classRoom,name:'outsider'},secondCookie)).statusCode,404);
+assert.equal((await request('joinRoom',{roomId:classRoom,name:'member'},firstCookie)).statusCode,200);
+console.log('PASS: Classroom native Reading submission, Word attempt provenance and private class room joins.');
 console.log('PASS: Battlefield authenticated room, participant pseudonym, host-only start and server grading.');
 console.log('PASS: staff invite role, email binding, single use, foreign teacher room denial, oversized image rejection.');
 console.log('PASS: cookie sessions, role isolation, guest token, retry validation, unsafe ID rejection, stale saves and request validation.');
