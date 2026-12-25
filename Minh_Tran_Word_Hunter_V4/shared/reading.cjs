@@ -141,12 +141,20 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     if(status==='waiting')return {attempt:meta,room:publicRoom(room),status};
     const activeQuestion=attempt.mode==='escape'?test.questions[attempt.index]:null;
     const view=testView(test,finished);
+    // The prize belongs to the completed run, never to a timeout or an early room closure.
+    const escaped=attempt.mode==='escape'&&finished&&test.questions.length>0&&attempt.index===test.questions.length&&result.score===test.questions.length;
+    view.chestMessage=escaped?(room?.chestMessage||test.chestMessage||'You escaped! Well done.'):'';
     if(attempt.mode==='escape'&&!finished){
       view.questions=view.questions.map((q,i)=>i<=attempt.index?q:{type:q.type,room:q.room});
       if(activeQuestion){
         const q=view.questions[attempt.index];
-        q.hintParagraphs=attempt.questionWrong>=1?activeQuestion.hintParagraphs:'';
-        q.hintSentence=attempt.questionWrong>=2||attempt.rewards?.lens===attempt.index?activeQuestion.hintSentence:'';
+        q.hintParagraphs=attempt.questionWrong>=2?activeQuestion.hintParagraphs||'':'';
+        q.hintSentence=attempt.questionWrong>=3?activeQuestion.hintSentence||'':'';
+        // For tests that only include a verified sentence, reveal its paragraph first.
+        if(attempt.questionWrong>=2&&!q.hintParagraphs&&activeQuestion.hintSentence){
+          const pos=test.passage.indexOf(activeQuestion.hintSentence);
+          if(pos>=0)q.hintBlock=test.passage.slice(0,pos).split(/\n\s*\n/).length-1;
+        }
         q.eliminated=attempt.rewards?.cut===attempt.index?attempt.rewards.cutOption:'';
       }
     }
@@ -481,7 +489,12 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         const now=Date.now();
         const minutes=action==='readingRoomStart'&&room.mode==='studio'&&b.minutes!==undefined?b.minutes:room.minutes;
         if(action==='readingRoomStart'&&(!Number.isInteger(minutes)||minutes<0||minutes>180))fail('Choose a time limit from 0 to 180 minutes.',400);
-        const next=await update('room',room.id,room,action==='readingRoomStart'?{...room,minutes,startedAt:now,deadline:minutes?now+minutes*60_000:0}:{...room,closed:now});
+        const start={...room,minutes,startedAt:now,deadline:minutes?now+minutes*60_000:0};
+        if(action==='readingRoomStart'&&room.mode==='escape'&&b.chestMessage!==undefined){
+          if(typeof b.chestMessage!=='string'||b.chestMessage.length>400)fail('Treasure message must be at most 400 characters.',400);
+          start.chestMessage=b.chestMessage.trim();
+        }
+        const next=await update('room',room.id,room,action==='readingRoomStart'?start:{...room,closed:now});
         return {room:publicRoom(next)};
       }
       if(action==='readingBoard'){
@@ -551,14 +564,11 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       return {attempt:attemptMetadata(saved),teacherNote:saved.teacherNote||'',teacherMarks:saved.teacherMarks||[]};
     }
     if(action==='readingReward'){
-      if(attempt.mode!=='escape'||!['lens','cut'].includes(b.reward)||attempt.rewards[b.reward]!==undefined||attempt.index<(b.reward==='lens'?3:6))fail('Reward unavailable.');
+      if(attempt.mode!=='escape'||b.reward!=='cut'||attempt.rewards.cut!==undefined||attempt.index<6)fail('Reward unavailable.');
       const question=test.questions[attempt.index],rewards={...attempt.rewards,[b.reward]:attempt.index};
-      if(b.reward==='lens'&&!question.hintSentence)fail('There is no key sentence for this room.');
-      if(b.reward==='cut'){
-        const wrong=optionsFor(question,test.questionGroups).find(option=>!question.answers.includes(option.value));
-        if(!wrong)fail('No option can be removed.');
-        rewards.cutOption=wrong.value;
-      }
+      const wrong=optionsFor(question,test.questionGroups).find(option=>!question.answers.some(answer=>answer.split(',').includes(option.value)));
+      if(!wrong)fail('No option can be removed.');
+      rewards.cutOption=wrong.value;
       return state(await update('attempt',attempt.id,attempt,{...attempt,rewards}),room,test);
     }
     if(action==='readingAnswer'){

@@ -16,6 +16,11 @@ window.WhReading=(()=>{
     const points=[...new Set([0,passage.length,...marks.flatMap(mark=>[mark.start,mark.end])])].sort((a,b)=>a-b);
     return points.slice(0,-1).map((start,i)=>{
       const end=points[i+1],mark=marks.findLast(item=>item.start<=start&&item.end>=end),text=esc(passage.slice(start,end));
+      // Keep a student's own highlight visible inside a temporary Escape hint.
+      if(mark?.escapeHint){
+        const own=personal.findLast(item=>!item.scope&&item.start<=start&&item.end>=end);
+        if(own)return `<mark class="read-mark read-mark-${esc(mark.color)}"><mark class="read-mark read-mark-${esc(own.color)}" title="${esc(own.note||'')}">${text}</mark></mark>`;
+      }
       return mark?`<mark class="read-mark read-mark-${esc(mark.color)}" title="${esc(mark.note||'')}">${text}</mark>`:text;
     }).join('');
   }
@@ -31,7 +36,7 @@ window.WhReading=(()=>{
       const end=match.index;
       const block=test.passage.slice(offset,end);
       const label=block.match(/^\s*([A-Z])(?:[.)]\s+|\n)/)?.[1]||String.fromCharCode(65+index);
-      if(block&&labels.includes(label))marks.push({start:offset,end,color:'green'});
+      if(block&&(labels.includes(label)||q.hintBlock===index))marks.push({start:offset,end,color:'green'});
       offset=end+match[0].length;index++;
     }
     if(q.hintSentence){
@@ -61,12 +66,29 @@ window.WhReading=(()=>{
     let classData=null,classPending=null,classSelected=null,classEvidence=[],classEvidenceIndex=null,classSourceText=new Map();
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
+    let escapeSync=0,escapeCountdownEnd=0;
+    const escapeNow=()=>escapeSync?escapeSync+performance.now():Date.now();
+    const lockSeconds=()=>Math.max(0,Math.ceil((escapeCountdownEnd-performance.now())/1000));
+    const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(mode==='escape'&&!document.querySelector('link[data-escape-theme]')){
+      const theme=document.createElement('link');
+      theme.rel='stylesheet';theme.href='/reading-escape.css?v=2';theme.dataset.escapeTheme='';
+      document.head.append(theme);
+    }
+    root.classList.toggle('escape-theme',mode==='escape');
     const visible=()=>!signal.aborted&&root.isConnected;
     const call=(action,body={})=>api(action,body,Boolean(user));
     const voice=window.WhReadingVoice.create({call,root});
     function clearTimers(){clearInterval(poll);clearInterval(clock);clearTimeout(saveTimer);}
     function route(suffix='',query=''){history.replaceState({},'',base+suffix+query);}
-    function show(html){if(visible())root.innerHTML=html;}
+    function show(html){
+      if(!visible())return;
+      if(mode==='escape'){
+        root.dataset.escapeScreen=screen;
+        if(screen!=='escape')root.classList.remove('escape-light');
+      }
+      root.innerHTML=html;
+    }
     function enterFullscreen(){
       if(document.fullscreenElement===root||root.classList.contains('read-fullscreen-fallback'))return;
       if(root.requestFullscreen)void root.requestFullscreen().catch(()=>{if(visible())root.classList.add('read-fullscreen-fallback');});
@@ -87,6 +109,8 @@ window.WhReading=(()=>{
       voice.stop();
       if(draft&&screen==='studio')void flush().catch(()=>{});
       clearTimers();controller.abort();
+      root.classList.remove('escape-theme','escape-light');
+      delete root.dataset.escapeScreen;
     }
     dispose=exit;
 
@@ -130,7 +154,7 @@ window.WhReading=(()=>{
         <form data-reading-editor>
           <div class="grid">${field('title','Test title',test.title||'','text','required')}${field('source','Source / Cambridge book',test.source||'')}${field('minutes','Time limit (minutes, 0 = unlimited)',test.minutes??20,'number','min="0" max="180" required')}</div>
           ${textarea('passage','Reading passage',test.passage||'',12)}
-          ${field('chestMessage','Escape Room victory message',test.chestMessage||'')}
+          <label class="field"><span>Escape Room · Treasure message (up to 400 characters)</span><textarea name="chestMessage" rows="3" maxlength="400" placeholder="Write a reward or a secret message for students who unlock every room.">${esc(test.chestMessage||'')}</textarea></label>
           <h3>Questions & answer keys</h3>${test.reviewRequired?'<p class="read-hint">This imported test requires checking OCR, explanations and evidence before publishing.</p><label class="checkline"><input type="checkbox" name="reviewRequired" checked> Needs editorial review</label>':''}<p>Enter alternative correct answers separated by |. For choice questions, enter the corresponding option letters.</p>
           <div data-reading-questions>${test.questions.map(questionEditor).join('')}</div>
           <div class="row">${button('+ Add question','add-question')}${button('Download JSON','export')}</div>
@@ -339,8 +363,9 @@ window.WhReading=(()=>{
         return markedText(part,'q:'+i+':prompt:'+j);
       }).join(''),inline:true};
     }
+    const paperLabel=()=>root.classList.contains('escape-light')?'Dark mode':'Light mode';
     function timerHead(title,detail){
-      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
+      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${screen==='escape'?button(paperLabel(),'escape-paper'):''}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
     }
     function renderState(){
       if(!visible())return;
@@ -348,7 +373,13 @@ window.WhReading=(()=>{
       if(state.status==='waiting'){screen='waiting';show(`<section class="panel hero"><h2>${esc(state.room.title)}</h2><p>Waiting for the teacher to start.</p>${mode==='escape'?'<reasy-music phase="lobby"></reasy-music>':''}${backButton()}</section>`);poll=setInterval(()=>void refreshState(),2000);return;}
       if(state.status==='finished'){renderResult();return;}
       if(mode==='studio')renderStudio();
-      else renderEscape();
+      else{
+        // A device may have a different wall clock. Count down the server's remaining time.
+        const received=performance.now(),serverNow=state.serverNow??Date.now();
+        escapeSync=serverNow-received;
+        escapeCountdownEnd=received+Math.max(0,(state.lockedUntil||0)-serverNow);
+        renderEscape();
+      }
       updateClock();
       clock=setInterval(updateClock,250);
     }
@@ -420,39 +451,75 @@ window.WhReading=(()=>{
       if(state.room&&draft.currentQuestion)root.querySelector('[data-question-index="'+draft.currentQuestion+'"]')?.scrollIntoView({block:'center'});
       if(state.room)poll=setInterval(()=>void liveFeedback(),2200);
     }
+    function currentEscapeHints(){
+      const q=state.test.questions[state.index];
+      if(!q||state.questionWrong<2)return [];
+      const marks=escapeHints(state.test,q);
+      const sentence=marks.filter(mark=>mark.color==='blue');
+      return (state.questionWrong>=3&&sentence.length?sentence:marks.filter(mark=>mark.color==='green')).map(mark=>({...mark,escapeHint:true}));
+    }
     function renderEscape(){
       screen='escape';
-      const {test,index,wrong,questionWrong,rewards,lockedUntil}=state;
+      const {test,index,wrong,questionWrong,rewards}=state;
       const q=test.questions[index];
       if(!q){void refreshState();return;}
       const group=test.questionGroups.find(g=>g.id===q.groupId);
-      const locked=lockedUntil>Date.now();
-      const header=groupHeader(group,test,[],index,locked),prompt=questionPrompt(q,index,'',locked);
-      show(`${timerHead(test.title,mode==='escape'?'Reading Escape Room':'Reading Studio')}
+      const locked=lockSeconds()>0;
+      const header=groupHeader(group,test,[],index),prompt=questionPrompt(q,index);
+      const hints=currentEscapeHints();
+      const sentence=hints.some(mark=>mark.color==='blue');
+      const hint=sentence?'Key sentence highlighted in the passage.':hints.length?
+        'Look at the highlighted paragraph'+(q.hintParagraphs?' · '+q.hintParagraphs:'')+'.':'';
+      const roomName=q.room&&q.room!=='Room '+(index+1)?q.room:'Room '+(index+1);
+      show(`<div class="escape-mast">${timerHead(test.title,'Reading Escape Room')}</div>
         <reasy-music phase="play"></reasy-music>
-        <div class="panel read-race-progress"><strong>🔑 ${index} / ${test.questions.length} rooms unlocked</strong><progress value="${index}" max="${test.questions.length}"></progress><span>${wrong} wrong attempts</span></div>
-        <div class="read-workbench">${passagePanel(test,state.annotations||[],escapeHints(test,q))}
-        <section class="panel read-escape-card"><span class="tag">Room ${index+1} / ${test.questions.length}</span><h2>🔒 ${esc(q.room||'Room '+(index+1))}</h2>
-          ${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}
-          <form data-escape-form>${header?.html||''}${header?.inline.has(index)?'':`<p>${prompt.html}</p>${prompt.inline?'':answerInput(q,index,'',locked)}`}<p data-read-lock ${locked?'':'hidden'}>Try again in <strong data-read-lock-clock></strong>s.</p><button type="submit" class="primary" ${locked?'disabled':''}>Unlock room</button></form>
-          ${q.hintParagraphs?`<p class="read-hint">🟩 Look at paragraph ${esc(q.hintParagraphs)}.</p>`:''}
-          ${q.hintSentence?`<p class="read-hint">🔎 ${esc(q.hintSentence)}</p>`:''}
-          <div class="row">${index>=3&&rewards.lens===undefined&&q.hasLens?button('🔎 Key sentence','reward','lens'):''}${index>=6&&rewards.cut===undefined&&q.choices?.length?button('Remove one wrong option','reward','cut'):''}</div>
+        <div class="panel read-race-progress"><strong>${index} / ${test.questions.length} rooms unlocked</strong><progress aria-label="Rooms unlocked" value="${index}" max="${test.questions.length}"></progress><span>${wrong} wrong ${wrong===1?'attempt':'attempts'}</span></div>
+        <div class="read-workbench">${passagePanel(test,state.annotations||[],hints)}
+        <section class="panel read-escape-card">
+          <div class="escape-room-title"><span class="escape-lock" aria-hidden="true"></span><div><span>${esc(labels[q.type]||'Reading')} · ${index+1} / ${test.questions.length}</span><h2 tabindex="-1">${esc(roomName)}</h2></div></div>
+          ${q.limit?`<small>Maximum ${q.limit} ${q.limit===1?'word':'words'}</small>`:''}
+          <form data-escape-form><fieldset class="escape-controls" ${locked?'disabled':''}>
+            ${header?.html||''}${header?.inline.has(index)?'':`<p>${prompt.html}</p>${prompt.inline?'':answerInput(q,index)}`}
+            <button type="submit" class="primary">Unlock room</button>
+          </fieldset>
+          <p data-read-lock ${locked?'':'hidden'}>Try again in <strong data-read-lock-clock></strong>s</p></form>
+          ${hint?`<p class="read-hint">${esc(hint)}</p>`:''}
+          ${index>=6&&rewards.cut===undefined&&q.choices?.length?button('Remove one wrong option','reward','cut'):''}
           ${statusBox()}
         </section></div>`);
+      if(questionWrong>=2&&hints.length){
+        const panel=root.querySelector('.read-passage-panel'),target=panel.querySelector('.read-mark-'+(sentence?'blue':'green'));
+        if(target)panel.scrollTop+=target.getBoundingClientRect().top-panel.getBoundingClientRect().top-60;
+      }
       if(state.room)poll=setInterval(()=>void liveFeedback(),2500);
+    }
+    function openEscapeDoor(){
+      if(!visible()||reducedMotion())return;
+      const overlay=document.createElement('div');
+      overlay.className='escape-gate';
+      overlay.setAttribute('aria-hidden','true');
+      overlay.innerHTML='<div class="escape-gate-half"></div><div class="escape-gate-half"></div>';
+      root.append(overlay);
+      overlay.addEventListener('animationend',event=>{if(event.target===overlay)overlay.remove();},{signal});
+      setTimeout(()=>overlay.remove(),1800);
     }
     function updateClock(){
       if(!visible()||!state)return;
+      const now=mode==='escape'?escapeNow():Date.now();
       const element=root.querySelector('[data-reading-clock]');
-      if(element){const seconds=state.deadline?Math.max(0,Math.ceil((state.deadline-Date.now())/1000)):Math.floor((Date.now()-(state.room?.startedAt||state.attempt.createdAt))/1000);element.textContent=time(Math.max(0,seconds));}
+      if(element){const seconds=state.deadline?Math.max(0,Math.ceil((state.deadline-now)/1000)):Math.floor((now-(state.room?.startedAt||state.attempt.createdAt))/1000);element.textContent=time(Math.max(0,seconds));}
       const lock=root.querySelector('[data-read-lock]');
       if(lock&&!lock.hidden){
-        const seconds=Math.max(0,Math.ceil((state.lockedUntil-Date.now())/1000));
+        const seconds=lockSeconds();
         root.querySelector('[data-read-lock-clock]').textContent=seconds;
-        if(!seconds){lock.hidden=true;root.querySelectorAll('[data-escape-form] input,[data-escape-form] select,[data-escape-form] button').forEach(input=>{if(input.value!==state.test.questions[state.index].eliminated)input.disabled=false;});}
+        if(!seconds){
+          lock.hidden=true;
+          // The fieldset owns the temporary lock. Eliminated options stay individually disabled.
+          root.querySelector('[data-escape-form] fieldset').disabled=false;
+          notice('You can try again now.');
+        }
       }
-      if(state.deadline&&Date.now()>=state.deadline&&!busy){clearInterval(clock);void refreshState();}
+      if(state.deadline&&now>=state.deadline&&!busy){clearInterval(clock);void refreshState();}
     }
     async function refreshState(){
       if(!visible()||busy||!state)return;
@@ -522,7 +589,7 @@ window.WhReading=(()=>{
       const passage=root.querySelector('[data-read-passage]');
       const layer=root.querySelector('[data-reading-draw]');
       if(screen==='monitor'){passage.innerHTML=marksHtml(room.monitor.test.passage,room.monitor.annotations,room.monitor.teacherMarks);layer.innerHTML=drawingsHtml(room.monitor.teacherMarks);return;}
-      passage.innerHTML=structuredPassage(state.test,screen==='studio'?draft.annotations:state.annotations||[],screen==='escape'?escapeHints(state.test,state.test.questions[state.index]):state.teacherMarks||[]);
+      passage.innerHTML=structuredPassage(state.test,screen==='studio'?draft.annotations:state.annotations||[],screen==='escape'?currentEscapeHints():state.teacherMarks||[]);
       layer.innerHTML=drawingsHtml(state.teacherMarks||[]);
       for(const fragment of root.querySelectorAll('[data-read-text]')){
         const marks=personalMarks().filter(mark=>mark.scope===fragment.dataset.readText).map(({scope,...mark})=>mark);
@@ -555,7 +622,9 @@ window.WhReading=(()=>{
       closeMarkMenu();contextMark=selected;
       const menu=document.createElement('div');menu.dataset.readingMarkMenu='';menu.className='read-mark-menu';
       menu.innerHTML=button('Highlight','context-highlight')+button('Note','context-note');
-      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-110))+'px';root.append(menu);
+      if(screen==='escape'&&personalMarks().length)menu.innerHTML+=button('Undo highlight','undo-highlight');
+      const menuHeight=screen==='escape'&&personalMarks().length?165:110;
+      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-menuHeight))+'px';root.append(menu);
     }
     document.addEventListener('pointerup',event=>{
       if(event.button!==0||event.target.closest('[data-reading-mark-menu]'))return;
@@ -568,13 +637,35 @@ window.WhReading=(()=>{
     document.addEventListener('pointerdown',event=>{if(!event.target.closest('[data-reading-mark-menu]'))closeMarkMenu();},{signal});
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMarkMenu();},{signal});
 
+    function treasurePanel(){
+      return `<section class="panel escape-prize">
+        <span class="eyebrow">Reading Escape Room</span>
+        <h2>All rooms unlocked!</h2>
+        <button type="button" class="escape-chest" data-read="open-treasure" aria-expanded="false" aria-controls="escape-prize-message">
+          <span class="escape-chest-closed" aria-hidden="true"></span>
+          <span class="escape-chest-open" aria-hidden="true"></span>
+          <span class="escape-chest-label">Open treasure chest</span>
+        </button>
+        <div id="escape-prize-message" role="status" hidden></div>
+      </section>`;
+    }
+    function revealTreasure(control){
+      if(mode!=='escape'||screen!=='result'||!state.test.chestMessage)return;
+      const prize=root.querySelector('#escape-prize-message');
+      prize.textContent=state.test.chestMessage;
+      prize.hidden=false;
+      control.setAttribute('aria-expanded','true');
+      control.querySelector('.escape-chest-label').textContent='Treasure unlocked';
+      control.disabled=true;
+    }
     function renderResult(){
       voice.stop();clearTimers();screen='result';
       const {test,result}=state;
       const count=result.items.length,skipped=result.items.filter(item=>!String(item.answer||'').trim()).length;
       const wrong=count-result.score-skipped,correctAngle=count?result.score/count*360:0,wrongAngle=count?(result.score+wrong)/count*360:0;
       const success=result.score===count;
-      show(`<div class="read-result-summary"><section class="panel read-result-banner"><span class="eyebrow">${mode==='escape'?'Reading Escape Room':'Reading Studio'}</span><h2>${success?'Great work!':'Practice complete'}</h2><p>${esc(test.title)}</p><div class="read-score-orbit" aria-hidden="true"><span>${result.accuracy}%</span></div><p>${success?'You answered every question correctly.':'Review your answers and learn from the evidence.'}</p></section>
+      const treasure=mode==='escape'&&success&&state.index===count&&test.chestMessage;
+      show(`<div class="read-result-summary">${treasure?treasurePanel():`<section class="panel read-result-banner"><span class="eyebrow">${mode==='escape'?'Reading Escape Room':'Reading Studio'}</span><h2>${success?'Great work!':'Practice complete'}</h2><p>${esc(test.title)}</p><div class="read-score-orbit" aria-hidden="true"><span>${result.accuracy}%</span></div><p>${success?'You answered every question correctly.':'Review your answers and learn from the evidence.'}</p></section>`}
         <section class="panel read-result-overview"><header class="read-result-top"><h2>Test results</h2><div><small>Time taken</small><strong>${time(result.seconds)}</strong></div></header>
         <div class="read-result-stats"><div class="read-result-donut" style="--correct-angle:${correctAngle}deg;--wrong-angle:${wrongAngle}deg" role="img" aria-label="${result.score} correct, ${wrong} incorrect, ${skipped} unanswered"><div><strong>${result.score}/${count}</strong><span>Correct answers</span></div></div>
         <dl class="read-result-legend"><div><dt><i class="is-correct"></i>Correct</dt><dd>${result.score}</dd></div><div><dt><i class="is-wrong"></i>Incorrect</dt><dd>${wrong}</dd></div><div><dt><i class="is-skipped"></i>Unanswered</dt><dd>${skipped}</dd></div></dl></div>
@@ -848,6 +939,7 @@ window.WhReading=(()=>{
       if(mode==='studio'&&room.status==='finished'){await showClassRoom(id);return;}
       show(`<section class="panel read-room-head"><div class="sectionhead"><h2>${esc(room.title)}</h2>${button('← Rooms','rooms')}</div>
         <p><span class="tag" data-room-status>${esc(room.status)}</span></p>
+        ${mode==='escape'&&room.status==='waiting'?`<label class="field" data-escape-prize-setup><span>Treasure message for this race (optional)</span><textarea maxlength="400" rows="3" data-room-treasure placeholder="Leave blank to use the test’s treasure message."></textarea></label>`:''}
         <label class="field"><span>Student room link</span><input readonly value="${esc(roomLink(room.id))}"></label>
         ${mode==='studio'?`<label class="field" data-room-time><span>Time limit (minutes, 0 = unlimited)</span><input type="number" data-room-minutes min="0" max="180" step="1" required value="${esc(room.minutes??0)}" ${room.status==='waiting'?'':'disabled'}></label>`:''}
         <div class="row">${button('Copy link','copy-room')}${button('Fullscreen','fullscreen')}${button('Start','room-start','','primary')}${button('End room','room-end','','danger')}</div>
@@ -860,6 +952,7 @@ window.WhReading=(()=>{
       if(!visible()||screen!=='board')return;
       root.querySelector('[data-room-status]').textContent=room.status;
       root.querySelector('[data-read="room-start"]').hidden=room.status!=='waiting';
+      if(room.status!=='waiting')root.querySelector('[data-escape-prize-setup]')?.remove();
       const minutesInput=root.querySelector('[data-room-minutes]');
       if(minutesInput&&room.status!=='waiting'){minutesInput.value=room.minutes??0;minutesInput.disabled=true;}
       root.querySelector('[data-read="room-end"]').hidden=room.status==='finished';
@@ -1012,10 +1105,18 @@ window.WhReading=(()=>{
           await flush();
           state=await call('readingSubmit',{...ownBody(),...draft});storePending(null);renderState();
         }else if(form.matches('[data-escape-form]')){
+          if(lockSeconds()>0)return;
           window.WhAnswerSound?.unlock();
           const answer=readAnswers(form,state.test.questions.length)[state.index];
           const result=await call('readingAnswer',{...ownBody(),index:state.index,answer,requestId:crypto.randomUUID()});
-          window.WhAnswerSound?.play(result.good);message=result.good?'✓ Room unlocked! '+(result.explanation||''):'Incorrect. Use the hint and try again.';
+          if(!visible())return;
+          window.WhAnswerSound?.play(result.good);
+          message=result.good?'Room unlocked! '+(result.explanation||''):'Incorrect answer.';
+          if(result.good)queueMicrotask(()=>{
+            if(!visible())return;
+            openEscapeDoor();
+            root.querySelector('.read-escape-card h2, .escape-chest')?.focus({preventScroll:true});
+          });
           state=result;renderState();
         }else if(form.matches('[data-class-gloss]')&&screen==='class-review'){
           await persistClassNotes(classNotesWithGlosses());notice('Vietnamese meanings saved.');
@@ -1039,6 +1140,11 @@ window.WhReading=(()=>{
       try{
         if(action==='collection'){libraryCategory=id;for(const tab of root.querySelectorAll('[data-read=collection]')){tab.className=tab.dataset.id===id?'primary':'ghost';}filterReadingLibrary();}
         else if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
+        else if(action==='escape-paper'&&screen==='escape'){
+          root.classList.toggle('escape-light');
+          control.textContent=paperLabel();
+        }
+        else if(action==='open-treasure')revealTreasure(control);
         else if(action==='view-details'&&screen==='result'){enterFullscreen();renderReview();}
         else if(action==='result-summary'&&screen==='review'){renderResult();}
         else if(action==='locate'&&screen==='review'){locateReview(Number(id));}
@@ -1097,6 +1203,7 @@ window.WhReading=(()=>{
         else if(action==='room-start'||action==='room-end'){
           if(action==='room-end'&&!confirm('End this room for everyone?'))return;
           const body={roomId:room.id};
+          if(action==='room-start'&&mode==='escape')body.chestMessage=root.querySelector('[data-room-treasure]')?.value.trim()||'';
           if(action==='room-start'&&mode==='studio'){
             const input=root.querySelector('[data-room-minutes]');
             if(!input.reportValidity())return;
