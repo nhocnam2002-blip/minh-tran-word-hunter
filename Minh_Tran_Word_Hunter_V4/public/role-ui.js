@@ -103,6 +103,10 @@ window.WhRoleUI = (() => {
   }
 
   const libraryIcons = {
+    hunter: icon('<path d="M5 3Q23 1 21 19M5 3l3 13 13 3M4 20 20 4m-6 0h6v6"/>'),
+    escape: icon('<circle cx="16" cy="8" r="5"/><path d="m12.5 11.5-9 9H2v-4l3-3h3v-3l4.5-4.5"/>'),
+    strike: icon('<path d="M5 12V7a2 2 0 0 1 4 0V5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v6c0 3-2 5-4 6v2H9v-4l-4-3a3 3 0 0 1 0-4l2-2a2 2 0 0 1 3 0l3 3"/><path d="M9 7v2m4-3v4m4-2v4"/>'),
+    books: icon('<rect x="4" y="3" width="16" height="5" rx="1"/><rect x="2" y="9.5" width="18" height="5" rx="1"/><rect x="5" y="16" width="17" height="5" rx="1"/><path d="M7 3v5m8 1.5v5m-7 1.5v5"/>'),
     exams: icon('<path d="M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 12l2 2 4-4"/><rect x="9" y="3" width="6" height="4" rx="1"/>'),
     knowledge: icon('<path d="M12 6v14m0-14c-3-2-6-3-10-2v14c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2z"/>'),
     history: icon('<path d="M3 3v5h5M3.8 8A9 9 0 1 1 3 14M12 7v5l3 2"/>'),
@@ -118,15 +122,15 @@ window.WhRoleUI = (() => {
   const searchText=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
     const pages=[
-      ['exams','studentlibrary',libraryIcons.exams,'Word Hunter'],
+      ['exams','studentlibrary',libraryIcons.hunter,'Word Hunter'],
       ['scanning','studentscanning',libraryIcons.scan,'Scanning Zone'],
       ['readingStudio','studentreadingstudio',libraryIcons.knowledge,'Reading Studio'],
-      ['readingEscape','studentreadingescape',libraryIcons.play,'Reading Escape Room'],
-      ['decision','studentdecision',libraryIcons.exams,'Critical Strike'],
+      ['readingEscape','studentreadingescape',libraryIcons.escape,'Reading Escape Room'],
+      ['decision','studentdecision',libraryIcons.strike,'Critical Strike'],
       ['battlefield','studentbattlefield','⚔ ','Battlefield'],
       ['classroom','studentclassroom','▣ ','My Classrooms'],
-      ['knowledge','studentknowledge',libraryIcons.knowledge,'Knowledge Library'],
-      ['starred','studentstars','★ ','Starred Questions'],
+      ['knowledge','studentknowledge',libraryIcons.books,'Knowledge Library'],
+      ['starred','studentstars','★ ','Starred Zone'],
       ['history','studenthistory',libraryIcons.history,'History'],
       ['feedback','studentfeedback',libraryIcons.feedback,'Feedback'],
     ];
