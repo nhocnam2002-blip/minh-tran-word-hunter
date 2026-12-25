@@ -4,7 +4,7 @@ window.WhScanningZone=(()=>{
   let dispose=()=>{};
   const base='/scanning-zone';
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-  const source=level=>'Cambridge IELTS '+level.book+' · Test '+level.test+' · Passage '+level.passage+(level.pdfPage?' · PDF '+level.pdfPage:'');
+  const source=level=>'Orange '+level.book+' · Test '+level.test+' · Passage '+level.passage+(level.pdfPage?' · PDF '+level.pdfPage:'');
   const newTarget=()=>({kind:'synonym',clue:'',quote:'',occurrence:1});
   const sentenceLimit=5;
   const answerLimit=2;
@@ -54,7 +54,7 @@ window.WhScanningZone=(()=>{
       </section>
       ${message?notice(message):''}
       <div class="scan-filters">
-        <label class="field"><span>Bộ Cambridge IELTS</span><select data-scan-book><option value="">Tất cả bộ CAM</option>${books.map(book=>`<option value="${book}" ${selectedBook===String(book)?'selected':''}>CAM ${book}</option>`).join('')}</select></label>
+        <label class="field"><span>Bộ Orange</span><select data-scan-book><option value="">Tất cả bộ Orange</option>${books.map(book=>`<option value="${book}" ${selectedBook===String(book)?'selected':''}>Orange ${book}</option>`).join('')}</select></label>
         <label class="field scan-search"><span>Tìm bài Scanning Zone</span><input type="search" data-scan-search value="${escape(search)}" placeholder="Tên bài, test hoặc thư mục"></label>
       </div>
       <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card" data-scan-book-number="${escape(level.book)}" data-scan-test-number="${escape(level.test)}" data-scan-passage-number="${escape(level.passage)}" data-scan-search-text="${escape(searchable(`${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
@@ -69,7 +69,7 @@ window.WhScanningZone=(()=>{
 
     function filterLevels(){
       const query=searchable(search);
-      const fields=[[/\b(?:cambridge(?:\s+ielts)?|cam)\s*(\d+)\b/g,'scanBookNumber'],
+      const fields=[[/\b(?:orange|cambridge(?:\s+ielts)?|cam)\s*(\d+)\b/g,'scanBookNumber'],
         [/\btest\s*(\d+)\b/g,'scanTestNumber'],[/\bpassage\s*(\d+)\b/g,'scanPassageNumber']];
       const filters=fields.flatMap(([pattern,key])=>[...query.matchAll(pattern)].map(match=>[key,String(Number(match[1]))]));
       const words=fields.reduce((text,[pattern])=>text.replace(pattern,' '),query).trim().split(/\s+/);
@@ -108,7 +108,7 @@ window.WhScanningZone=(()=>{
         <form data-scan-form>
           ${field('title','Tiêu đề',level.title,120,'required')}
           <div class="scan-source-fields">
-            ${choice('book','Bộ Cambridge IELTS',level.book,[10,11,12,13,14,15,16,17,18,19,20],n=>'Cambridge IELTS '+n)}
+            ${choice('book','Bộ Orange',level.book,[10,11,12,13,14,15,16,17,18,19,20],n=>'Orange '+n)}
             ${choice('test','Test',level.test,[1,2,3,4])}
             ${choice('passage','Reading Passage',level.passage,[1,2,3])}
             ${field('pdfPage','Trang PDF (tùy chọn)',level.pdfPage,4,'type="number" min="1" max="1000"')}

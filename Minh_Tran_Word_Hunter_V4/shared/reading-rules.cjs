@@ -74,7 +74,7 @@ function parseTest(input,fail){
     const group=pairs.get(question.pairGroup)||[];group.push(question);pairs.set(question.pairGroup,group);
   }
   for(const pair of pairs.values()){
-    if(pair.length!==2||pair.some(q=>q.type!=='multiple-choice'||q.answers.length!==2)||pair[0].answers.slice().sort().join(',')!==pair[1].answers.slice().sort().join(','))fail('A paired-choice question must have two distinct answer slots with the same two accepted options.');
+    if(pair.length!==2||pair.some(q=>!['multiple-choice','note-completion','sentence-completion','summary-completion'].includes(q.type)||q.type!==pair[0].type||q.answers.length!==2)||pair[0].answers.slice().sort().join(',')!==pair[1].answers.slice().sort().join(','))fail('A paired-choice question must have two distinct answer slots with the same two accepted options.');
   }
   return {title,passage,minutes,reviewRequired:input.reviewRequired===true,source:string(input.source,160),questionGroups,questions,count:questions.length,chestMessage:string(input.chestMessage,400)||'You escaped! Well done.'};
 }
