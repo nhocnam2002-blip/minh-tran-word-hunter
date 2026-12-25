@@ -8,7 +8,7 @@ const seg=R.segment(text),s=seg.sentences[0],answer=R.findSpan(text,'The city li
 const task={id:'test-subject',skill:'subject',type:'span',prompt:'Select subject',range:{start:s.start,end:s.end},source:{testId:'cam-test',passageRef:seg.ref,sentenceId:s.id},accepted:[answer],hintRange:answer,hints:['Find the verb','Look here'],feedback:'The subject comes before the main verb.'};
 const translate={...task,id:'test-translate',skill:'translation',type:'translate',reference:'Thư viện phục vụ gia đình địa phương.',accepted:undefined,hintRange:undefined};
 const fake={passages:{'cam-test':{status:'published',revision:'v1',passageRef:seg.ref,annotations:[{...s,range:task.range,backbone:[{role:'S',...answer},{role:'V',...verb}],tasks:[task,translate]}],discourse:[]}},lessons:[],patterns:[]};
-function fixture(enabled=true){
+function fixture(enabled=true,adminOnly=false){
  const student={role:'student',sub:crypto.randomUUID()},other={role:'student',sub:crypto.randomUUID()},teacher={role:'teacher',sub:crypto.randomUUID()};
  const rows=new Map([['reading-test-cam-test',{published:true,title:'Orange test',source:'Orange',passageRef:seg.ref}],['reading-passage-'+seg.ref,{text}]]);
  const auth={requireUser:async(e,roles)=>{if(!e.user)fail('Sign in',401);if(!roles.includes(e.user.role))fail('Forbidden',403);return e.user;}};
@@ -23,7 +23,7 @@ function fixture(enabled=true){
   const fields=p.get('select')?.split(',');if(fields)selected=selected.map(r=>Object.fromEntries(fields.map(f=>{const [alias,k]=f.split(':');return [alias,field(r,k||alias)];})));
   return structuredClone(selected.slice(Number(p.get('offset')||0),Number(p.get('offset')||0)+Number(p.get('limit')||1000)));
  };
- const service=create({db,auth,fail,enabled,content:fake});
+ const service=create({db,auth,fail,enabled,adminOnly,content:fake});
  const run=(a,b={},u=student,ctx)=>service.run(a,b,{user:u},ctx);
  const mutate=(a,v,answer,u)=>run('decoder'+a,{id:v.id,revision:v.revision,taskId:v.task.id,answer},u);
  return {run,mutate,rows,student,other,teacher,service};
@@ -72,3 +72,5 @@ test('feature flag, assignment mismatch and stale content fail closed',async()=>
  f.rows.get('reading-test-cam-test').passage='New version';
  await assert.rejects(f.run('decoderStart',{id:'cam-test'}),{status:409});
 });
+
+test('admin-only rollout denies student and teacher accounts',async()=>{const f=fixture(true,true);await assert.rejects(f.run('decoderCatalog'),{status:403});await assert.rejects(f.run('decoderCatalog',{},f.teacher),{status:403});const r=await f.run('decoderCatalog',{},{role:'admin',sub:crypto.randomUUID()});assert.equal(r.items.length,1);});

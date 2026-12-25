@@ -10,7 +10,7 @@ const {stable}=R;
 function taskIn(p,id){return p.annotations.flatMap(a=>a.tasks).concat(p.discourse.map(d=>d.task).filter(Boolean)).find(t=>t.id===id);}
 function countTask(p,level){return level==='passage'?p.discourse.filter(d=>d.task).length:p.annotations.reduce((n,a)=>n+a.tasks.length,0);}
 function classroomMetrics(a){const skills={};for(const r of a.rows){const k=r.skill||'other';(skills[k]??=[]).push(r);}return {skills:Object.fromEntries(Object.entries(skills).map(([k,v])=>[k,R.score(v)])),selfChecked:a.rows.filter(r=>r.correct===null).length,count:a.tasks.length,index:a.index,done:a.rows.length,correct:a.rows.filter(r=>r.correct===true&&!r.assisted).length,wrong:a.rows.filter(r=>r.correct===false&&!r.assisted).length,assisted:a.rows.filter(r=>r.assisted).length,completed:a.completed===true,completedAt:a.completedAt};}
-module.exports=function createDecoder({db,auth,fail,id=()=>crypto.randomUUID(),consumeBudget=async()=>{},enabled=true,content=null}){
+module.exports=function createDecoder({db,auth,fail,id=()=>crypto.randomUUID(),consumeBudget=async()=>{},enabled=true,adminOnly=false,content=null}){
  let bank=content,lessons=null,loading=null;
  const checkId=x=>{if(!R.validId(x))fail('Invalid Decoder identifier.');return x;};
  const get=async key=>(await db('wh_workspace','id=eq.'+q(key)+'&select=data'))[0]?.data;
@@ -131,6 +131,7 @@ module.exports=function createDecoder({db,auth,fail,id=()=>crypto.randomUUID(),c
   if(!enabled)fail('Decoding Lab is currently unavailable.',503);
   const u=await auth.requireUser(event,['student','teacher','admin']);
   if(!u.sub)fail('Invalid session.',401);
+  if(adminOnly&&u.role!=='admin')fail('Decoding Lab is not yet available for this account.',403);
   await ensureBank();
   if(action==='decoderTeacherProgress'){
    if(!['teacher','admin'].includes(u.role))fail('Teacher access required.',403);

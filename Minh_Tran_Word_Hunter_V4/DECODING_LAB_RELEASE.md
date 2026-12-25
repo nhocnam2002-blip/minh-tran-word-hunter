@@ -6,6 +6,6 @@ The Lab reads existing published Reading passages by immutable SHA-256; no Readi
 - Verify production content row exists, has 5 passages and 18 lessons/patterns, matches published hashes.
 - Apply additive classroom mode-check migration before enabling.
 - Run `npm test` and `npm run check`. The real-content test runs locally with private content; CI skips that test rather than exposing the answer bank.
-- Preview branch enables DECODER_ENABLED=1; production defaults to 0 until preview smoke. Set DECODER_ENABLED=1 in production only after verified authentication, UI, and classroom flow.
+- Preview branch enables DECODER_ENABLED=1; production first uses admin-only rollout because preview lacks cloud credentials. Set DECODER_ENABLED=1 in production only after verified authentication, UI, and classroom flow.
 - Rollback: set DECODER_ENABLED=0 and deploy. Keep private learning history, content, and expanded allowlist; do not delete assignments or attempts.
 - No paid AI calls, automatic translation grading, live rooms, or changes to existing game logic.

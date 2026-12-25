@@ -11,7 +11,7 @@ not_found_handling = "single-page-application"
 
 [vars]
 OPENAI_MODEL = "gpt-6.2-sol"
-DECODER_ENABLED = "0"
+DECODER_ENABLED = "admin"
 
 [previews.vars]
 OPENAI_MODEL = "gpt-6.2-sol"

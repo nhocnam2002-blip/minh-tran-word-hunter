@@ -21,7 +21,7 @@ const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consume
 const studentSettings=require('./student-settings.cjs')({db,auth,fail,consumeBudget});
 const classroom=require('./classroom.cjs')({db,auth,fail,consumeBudget});
 const createClassroomLearning=require('./classroom-learning.cjs');
-const decodingLab=require('./decoding-lab.cjs')({db,auth,fail,id,consumeBudget,enabled:E.DECODER_ENABLED==='1'});
+const decodingLab=require('./decoding-lab.cjs')({db,auth,fail,id,consumeBudget,enabled:['1','admin'].includes(E.DECODER_ENABLED),adminOnly:E.DECODER_ENABLED==='admin'});
 const classroomLearning=createClassroomLearning({db,auth,fail,consumeBudget,published,publishedCards,decoder:E.DECODER_ENABLED==='1'?decodingLab:null,dispatch:(action,body,event,context)=>handle({...body,action},event,context)});
 function stableValue(value){
   if(Array.isArray(value))return value.map(stableValue);
@@ -355,7 +355,7 @@ function validateFeedbackImage(value) {
 
 async function handle(b,event,classContext){
   const a=b.action;
-  if(a==='config')return {online:online(),ai:ai(),decoder:E.DECODER_ENABLED==='1'};
+  if(a==='config')return {online:online(),ai:ai(),decoder:['1','admin'].includes(E.DECODER_ENABLED),decoderAdminOnly:E.DECODER_ENABLED==='admin'};
   if(!online())fail('Cloud not configured.',503);
   if(typeof a==='string'&&/^classroom(?:Assignment|Results|Announcement|Live|Overview)/.test(a))return classroomLearning.run(a,b,event);
   if(typeof a==='string'&&a.startsWith('classroom'))return classroom(a,b,event);
