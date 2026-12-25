@@ -119,13 +119,15 @@ function scanningFixture(){
       const v=key==='id'?row.id:key.startsWith('data->>')?row.data[key.slice(7)]:undefined;
       if(value.startsWith('eq.'))return String(v)===value.slice(3);
       if(value==='is.null')return v==null;
+      if(value.startsWith('like.'))return String(v).startsWith(value.slice(5,-1));
       return true;
     }));
     if(method==='PATCH'){for(const row of found)rows.set(row.id,{id:row.id,data:structuredClone(body.data)});return found.map(row=>({id:row.id,data:structuredClone(body.data)}));}
-    return structuredClone(found);
+    const fields=params.get('select');
+    return structuredClone(fields?found.map(row=>Object.fromEntries(fields.split(',').map(f=>{const [alias,source=alias]=f.split(':');return [alias,source==='id'?row.id:source==='data'?row.data:row.data[source.split(/->>?/).at(-1)]];}))):found);
   }
   const service=require('../shared/scanning-zone.cjs')({db,auth,fail,id:()=>crypto.randomUUID(),sign:value=>crypto.createHash('sha256').update(value).digest('base64url'),eq:(a,b)=>a===b,consumeBudget:async()=>{}});
-  return {service,levelId,text,target,teacher,student,rows};
+  return {service,levelId,text,target,teacher,student,rows,db,auth,fail};
 }
 test('Scanning Zone accepts each whole-word occurrence and rejects partial words or extra text',()=>{
   const {rangesFor,matchesSelection}=require('../public/scanning-match.js');
@@ -184,4 +186,60 @@ test('Scanning Zone browser markup highlights every occurrence only after solvin
   assert.deepEqual(marks,['circuit','Circuit','circuit','circuit']);
   assert.equal(rendered.replace(/<\/?mark[^>]*>/g,''),text);
   assert.match(rendered,/Circuitry is different/);
+});
+
+test('Critical Strike Live Room waits for host, resumes a student, shows teacher-only details, updates time and closes',async()=>{
+  const {db,auth,fail,teacher,student}=scanningFixture();
+  const service=require('../shared/decision.cjs')({db,auth,fail,id:()=>crypto.randomUUID()});
+  const game=bank.games[0],q=bank.questions[game.questions[0]],other={user:{role:'teacher',sub:'other'}};
+  const {id:room}=await service('decisionRoomCreate',{gameId:game.id,minutes:10},teacher);
+  await assert.rejects(service('decisionRoomCreate',{gameId:game.id},student),{status:403});
+  const joined=await service('decisionRoomJoin',{room},student);
+  assert.equal(joined.room.status,'waiting');assert.equal(joined.question,undefined);
+  const attemptId=joined.attempt.id;
+  assert.equal((await service('decisionRoomJoin',{room},student)).attempt.id,attemptId);
+  await assert.rejects(service('decisionAnswer',{attemptId,index:0,values:['test']},student),{status:409});
+  await assert.rejects(service('decisionRoomBoard',{room},other),{status:403});
+  await service('decisionRoomStart',{room},teacher);
+  const active=await service('decisionState',{attemptId},student);
+  assert.equal(active.room.status,'active');assert.equal(active.question.answer,undefined);
+  const values=q.blanks.length?q.blanks.map(options=>options[0]):[q.answer];
+  const answer=await service('decisionAnswer',{attemptId,index:0,values},student);
+  assert.equal(answer.attempt.score,1);
+  const board=await service('decisionRoomBoard',{room},teacher);
+  assert.equal(board.board.length,1);assert.deepEqual(board.board[0].answers,[true]);assert.equal(board.board[0].chosen,undefined);
+  const detail=await service('decisionRoomDetail',{room,player:attemptId},teacher);
+  assert.deepEqual(detail.questions[0].chosen,values);assert.equal(detail.questions[0].correct,true);assert.equal(detail.questions[1].correct,null);
+  await assert.rejects(service('decisionRoomDetail',{room,player:attemptId},student),{status:403});
+  const time=await service('decisionRoomTime',{room,minutes:30},teacher);
+  assert.ok(time.room.deadline>active.room.deadline);
+  await service('decisionRoomNote',{room,note:'Check evidence'},teacher);
+  assert.equal((await service('decisionRoomPulse',{room},student)).room.note,'Check evidence');
+  await service('decisionRoomEnd',{room},teacher);
+  const final=await service('decisionState',{attemptId},student);assert.equal(final.room.status,'finished');assert.equal(final.question,undefined);assert.equal(final.review.length,1);
+  await assert.rejects(service('decisionAnswer',{attemptId,index:1,values:['test']},student),{status:409});
+});
+test('Live room teacher controls and removal are scoped to the host of each mode',async()=>{
+  const {service,levelId,teacher,student,db,auth,fail}=scanningFixture();
+  const other={user:{role:'teacher',sub:'other'}};
+  const {id:room}=await service('scanRoomCreate',{id:levelId},teacher);
+  const {token}=await service('scanRoomJoin',{room,name:'Learner'},student);
+  await assert.rejects(service('scanRoomTime',{room,minutes:15},other),{status:403});
+  await service('scanRoomTime',{room,minutes:15},teacher);
+  await service('scanRoomStart',{room},teacher);
+  const before=await service('scanRoomPulse',{room,token},student);
+  const after=await service('scanRoomTime',{room,minutes:30},teacher);
+  assert.ok(after.room.deadline>before.room.deadline);
+  await service('scanRoomNote',{room,note:'Read carefully'},teacher);
+  assert.equal((await service('scanRoomPulse',{room,token},student)).room.note,'Read carefully');
+  const board=await service('scanRoomBoard',{room},teacher);
+  assert.equal(board.board.length,1);
+  await service('scanRoomRemove',{room,player:board.board[0].id},teacher);
+  assert.equal((await service('scanRoomBoard',{room},teacher)).board.length,0);
+  await assert.rejects(service('scanRoomPulse',{room,token},student),{status:403});
+  const critical=require('../shared/decision.cjs')({db,auth,fail,id:()=>crypto.randomUUID()});
+  const {id:cr}=await critical('decisionRoomCreate',{gameId:bank.games[0].id},teacher);
+  const j=await critical('decisionRoomJoin',{room:cr},student);
+  await critical('decisionRoomRemove',{room:cr,player:j.attempt.id},teacher);
+  await assert.rejects(critical('decisionRoomJoin',{room:cr},student),{status:403});
 });

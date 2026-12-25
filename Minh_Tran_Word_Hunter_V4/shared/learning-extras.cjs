@@ -45,12 +45,12 @@ module.exports=function extras({db,auth,fail,hash,consumeBudget}){
     const admin=actor.role==='admin',offset=b.offset??0;
     if(!Number.isSafeInteger(offset)||offset<0||!['scanSolo','scanRoom','decision','battle'].includes(b.source))fail('Invalid progress page.');
     // Critical Strike and student-created tournaments are global activities with no teacher assignment.
-    if(b.source==='decision'&&!admin)return {attempts:[],next:null};
+
     const prefix={scanSolo:'scan-progress-',scanRoom:'scan-player-',decision:'decision-attempt-',battle:'battle-room-'}[b.source];
     const fields={
       scanSolo:'id,userId:data->>userId,name:data->>name,levelId:data->>levelId,index:data->index,wrong:data->wrong,completed:data->completed,createdAt:data->createdAt,deadline:data->deadline,cursor:data->response->>cursor',
-      scanRoom:'id,userId:data->>userId,name:data->>name,levelId:data->>levelId,index:data->index,wrong:data->wrong,completed:data->completed,createdAt:data->createdAt',
-      decision:'id,userId:data->>userId,actorRole:data->>actorRole,name:data->>name,gameId:data->>gameId,answers:data->answers,completed:data->completed,createdAt:data->>createdAt',
+      scanRoom:'id,removedAt:data->removedAt,userId:data->>userId,name:data->>name,levelId:data->>levelId,index:data->index,wrong:data->wrong,completed:data->completed,createdAt:data->createdAt',
+      decision:'id,roomId:data->>roomId,removedAt:data->removedAt,userId:data->>userId,actorRole:data->>actorRole,name:data->>name,gameId:data->>gameId,answers:data->answers,completed:data->completed,createdAt:data->>createdAt',
       battle:'id,room:data',
     }[b.source];
     const ownerFilter=b.source==='battle'&&!admin?'&data->>host=eq.'+encodeURIComponent(actor.sub):'';
@@ -74,13 +74,16 @@ module.exports=function extras({db,auth,fail,hash,consumeBudget}){
         }continue;
       }
       if(b.source==='decision'){
+        if(row.removedAt)continue;
+        let room=null;if(row.roomId){if(!safeId(row.roomId))continue;room=await meta('decision-room-'+row.roomId,'owner:data->>owner,startedAt:data->startedAt,deadline:data->deadline,expiresAt:data->expiresAt,status:data->>status');if(!room||!room.startedAt||!admin&&room.owner!==actor.sub)continue;}else if(!admin)continue;
         const game=games.get(row.gameId);if(!game||['admin','teacher'].includes(row.actorRole)||!row.actorRole&&['admin','teacher'].includes((await names()).get(row.userId)?.role))continue;
         const answers=Array.isArray(row.answers)?row.answers:[],done=answers.length,correct=answers.filter(a=>a.correct===true).length;
-        attempts.push({id:row.id,mode:'decision',gameId:'decision:'+game.id,title:game.title,name:await student(row),started:dateNumber(row.createdAt),total:game.questions.length,done,correct,wrong:done-correct,status:row.completed?'Completed':'In progress'});
+        attempts.push({id:row.id,mode:'decision',gameId:'decision:'+game.id,title:game.title,name:await student(row),started:dateNumber(row.createdAt),total:game.questions.length,done,correct,wrong:done-correct,status:row.completed?'Completed':room?.deadline&&Date.now()>=room.deadline?'Time expired':room&&(room.status==='finished'||Date.now()>=room.expiresAt)?'Ended':'In progress'});
         continue;
       }
       let room=null,levelId=row.levelId,deadline=Number(row.deadline)||0,started=dateNumber(row.createdAt);
       if(b.source==='scanRoom'){
+        if(row.removedAt)continue;
         const roomId=row.id.slice('scan-player-'.length,'scan-player-'.length+36);if(!safeId(roomId))continue;
         room=await meta('scan-room-'+roomId,'owner:data->>owner,levelId:data->>levelId,title:data->>title,count:data->count,startedAt:data->startedAt,deadline:data->deadline,expiresAt:data->expiresAt,status:data->>status');
         if(!room||!room.startedAt||!admin&&room.owner!==actor.sub)continue;

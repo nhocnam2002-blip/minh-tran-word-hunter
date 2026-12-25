@@ -16,7 +16,7 @@ const studentOrTeacher=event=>auth.requireUser(event,['teacher','student','admin
 const scanningZone=require('./scanning-zone.cjs')({db,auth,fail,id,sign,eq,consumeBudget});
 const battlefield=require('./battlefield.cjs')({db,auth,fail,id,gameCards:publishedCards,published,readingSample:require('./reading.cjs').sample,consumeBudget});
 const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E,consumeBudget});
-const decision=require('./decision.cjs')({db,auth,fail,id});
+const decision=require('./decision.cjs')({db,auth,fail,id,consumeBudget});
 const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consumeBudget});
 function stableValue(value){
   if(Array.isArray(value))return value.map(stableValue);

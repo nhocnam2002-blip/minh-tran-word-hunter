@@ -18,8 +18,7 @@ window.WhScanningZone=(()=>{
     dispose();
     window.WhAnswerSound?.resetDefault();
     const lifetime=new AbortController();
-    let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, playTimer, roomRefresh=false, lastBoard='', search='', selectedBook='', importRelease=false;
-    const boardCache=new window.ReasyBoard((a,b)=>b.score-a.score||b.done-a.done||b.accuracy-a.accuracy||a.seconds-b.seconds||a.id.localeCompare(b.id));
+    let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, playTimer, hostDeadline=0, roomRefresh=false, lastBoard='', search='', selectedBook='', importRelease=false;
     dispose=()=>{lifetime.abort();clearInterval(roomTimer);clearInterval(playTimer);};
     const {signal}=lifetime;
     const call=(action,body={})=>api(action,body,true);
@@ -196,11 +195,14 @@ window.WhScanningZone=(()=>{
     const localDeadline=(deadline,serverNow)=>deadline?Date.now()+Math.max(0,deadline-serverNow):0;
     function renderTick(){
       const state=playing;
-      if(!state?.deadline||!visible()||state.closed||state.completed.length===state.level.targets.length)return;
+      if(!state||!visible()||state.closed||state.completed.length===state.level.targets.length)return;
+      const target=root.querySelector('[data-scan-timer]');
+      if(!state.deadline){if(target)target.textContent='Unlimited';return;}
       const seconds=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));
       const timer=root.querySelector('[data-scan-timer]');
       if(timer)timer.textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
       if(seconds||busy)return;
+      if(roomId)return;
       state.closed=true;
       state.expired=true;
       clearInterval(playTimer);
@@ -210,7 +212,7 @@ window.WhScanningZone=(()=>{
     }
     function startPlayTimer(){
       clearInterval(playTimer);
-      if(playing?.deadline)playTimer=setInterval(renderTick,300);
+      if(playing?.deadline||roomId)playTimer=setInterval(renderTick,500);
     }
 
     function renderPlay(message='',tone=''){
@@ -226,7 +228,8 @@ window.WhScanningZone=(()=>{
       ${target?'<reasy-music phase="play"></reasy-music>':''}
       <div class="scan-play-grid">
         <div class="panel scan-clue-panel">
-          <div class="row scan-stats"><span class="tag">Số lần sai: ${state.wrong||0}</span>${state.deadline&&target?'<span class="tag">Còn lại <strong data-scan-timer></strong></span>':''}</div>
+          <div class="row scan-stats"><span class="tag">Số lần sai: ${state.wrong||0}</span>${(state.deadline||roomId)&&target?'<span class="tag">Còn lại <strong data-scan-timer></strong></span>':''}</div>
+          ${roomId?'<p data-scan-room-note role="status">'+escape(state.note?'Teacher: '+state.note:'')+'</p>':''}
           ${target?`<section class="scan-clue scan-color-${index}">
             <div class="row"><strong>Mục ${index+1} / ${level.targets.length}</strong><small>${clueType(target.kind)}</small></div>
             <h3>${escape(target.clue)}</h3>
@@ -295,9 +298,10 @@ window.WhScanningZone=(()=>{
     const playerRequest=(action,params={})=>roomRequest(action,{token:roomToken,...params},false);
 
     function renderBoard(result){
-      const room=result.room,board=boardCache.apply(result);
-      const snapshot=JSON.stringify([room.status,board]);
-      if(snapshot===lastBoard)return;
+      const room=result.room,board=result.board;
+      hostDeadline=localDeadline(room.deadline,room.serverNow);updateHostClock();
+      const snapshot=JSON.stringify([room.status,room.deadline,room.minutes,room.note,board]);
+      if(snapshot===lastBoard||root.contains(document.activeElement)&&document.activeElement.matches('[data-scan-room-input]'))return;
       lastBoard=snapshot;
       const link=raceUrl(roomId,false);
       show(`<section class="panel scan-room-head">
@@ -310,14 +314,19 @@ window.WhScanningZone=(()=>{
           ${room.status==='active'?button('Kết thúc cuộc đua','roomEnd'):''}
         </div>
         <input value="${escape(link)}" readonly aria-label="Link vào phòng">
+        ${room.status!=='finished'?`<div class="row"><label class="field"><span>${room.status==='active'?'Số phút còn lại (0 = không giới hạn)':'Thời gian (phút, 0 = không giới hạn)'}</span><input data-scan-room-input data-scan-room-minutes type="number" min="0" max="180" value="${room.status==='active'?(room.deadline?Math.max(1,Math.ceil((room.deadline-room.serverNow)/60000)):0):room.minutes}"></label>${button('Cập nhật thời gian','roomTime')}<span class="tag" data-scan-host-clock></span></div>
+        <div class="row"><label class="field"><span>Teacher note</span><input data-scan-room-input data-scan-room-note-input maxlength="500" value="${escape(room.note)}"></label>${button('Gửi note','roomNote')}${button('Xóa note','roomClearNote')}</div>`:''}
+        <p data-scan-error role="alert"></p>
       </section>
       ${room.status==='finished'?'':`<reasy-music phase="${room.status==='waiting'?'lobby':'play'}"></reasy-music>`}
       <section class="panel">
         <h2>Bảng xếp hạng</h2>
-        ${board.length?`<div class="tablewrap"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Tiến độ</th><th>Chính xác</th><th>Thời gian</th></tr></thead>
-          <tbody>${board.map((entry,index)=>`<tr><td>${index+1}</td><td>${escape(entry.name)}</td><td>${entry.score}</td><td>${entry.done}/${room.count}</td><td>${entry.accuracy}%</td><td>${entry.seconds}s</td></tr>`).join('')}</tbody></table></div>`:'<p>Chưa có ai vào phòng.</p>'}
+        ${board.length?`<div class="tablewrap"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Tiến độ</th><th>Chính xác</th><th>Thời gian</th>${room.status!=='finished'?'<th>Actions</th>':''}</tr></thead>
+          <tbody>${board.map((entry,index)=>`<tr><td>${index+1}</td><td>${escape(entry.name)}</td><td>${entry.score}</td><td>${entry.done}/${room.count}</td><td>${entry.accuracy}%</td><td>${entry.seconds}s</td>${room.status!=='finished'?'<td>'+button('Remove student','roomRemove','tiny ghost',entry.id)+'</td>':''}</tr>`).join('')}</tbody></table></div>`:'<p>Chưa có ai vào phòng.</p>'}
       </section>`);
+      updateHostClock();
     }
+    function updateHostClock(){const node=root.querySelector('[data-scan-host-clock]');if(node){const t=Math.max(0,Math.ceil((hostDeadline-Date.now())/1000));node.textContent=hostDeadline?'Còn lại '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'Không giới hạn';}}
 
     async function showRank(){
       const result=await playerRequest('scanRoomRank');
@@ -333,11 +342,12 @@ window.WhScanningZone=(()=>{
       roomRefresh=true;
       try{
         if(host){
-          const result=await roomRequest('scanRoomBoard',{versions:boardCache.versions});
+          const result=await roomRequest('scanRoomBoard');
           if(visible())renderBoard(result);
           if(result.room.status==='finished')clearInterval(roomTimer);
         }else if(playing){
-          const {room}=await roomRequest('scanRoomInfo');
+          const {room}=await playerRequest('scanRoomPulse');
+          if(visible()){playing.deadline=localDeadline(room.deadline,room.serverNow);playing.note=room.note;const note=root.querySelector('[data-scan-room-note]');if(note)note.textContent=room.note?'Teacher: '+room.note:'';}
           if(room.status==='finished'&&visible()){
             clearInterval(roomTimer);
             playing.closed=true;
@@ -350,24 +360,25 @@ window.WhScanningZone=(()=>{
           if(result.level){
             const {level,completed,remaining,hint,sentenceRemaining,sentenceHint,answerRemaining,answerHint,wrong}=result;
             playing={id:roomId,level,completed,remainingHints:remaining,hint,sentenceRemaining,sentenceHint,answerRemaining,answerHint,wrong,preview:false,closed:result.room.status==='finished',
-              deadline:localDeadline(result.room.deadline,result.room.serverNow)};
+              deadline:localDeadline(result.room.deadline,result.room.serverNow),note:result.room.note};
             clearInterval(roomTimer);
             roomTimer=setInterval(updateRoom,4000);
             renderPlay();
             startPlayTimer();
             if(playing.closed||completed.length===level.targets.length){clearInterval(roomTimer);await showRank();}
-          }else if(result.room.status!=='waiting'){
+          }else if(result.room.status==='waiting'){const note=root.querySelector('[data-scan-room-note]');if(note)note.textContent=result.room.note?'Teacher: '+result.room.note:'';}else if(result.room.status!=='waiting'){
             clearInterval(roomTimer);
             await showRank();
           }
         }
-      }catch(error){if(visible()){clearInterval(roomTimer);errorAtForm(error.message);}}
+      }catch(error){if(visible()){if(error.status===403||error.status===404){clearInterval(roomTimer);clearInterval(playTimer);show(`<section class="panel">${notice(error.message)}<a href="/scanning-zone">← Scanning Zone</a></section>`);}else if(host)errorAtForm(error.message);}}
       finally{roomRefresh=false;}
     }
 
     async function setupRoom(){
       if(host){
-        roomTimer=setInterval(updateRoom,2000);
+        playTimer=setInterval(updateHostClock,1000);
+        roomTimer=setInterval(updateRoom,3000);
         await updateRoom();
         return;
       }
@@ -375,8 +386,8 @@ window.WhScanningZone=(()=>{
       const {room}=await roomRequest('scanRoomInfo');
       if(!visible())return;
       if(roomToken){
-        show(`<section class="panel"><h1>${escape(room.title)}</h1><p role="status">Đang chờ giáo viên bắt đầu…</p>${room.status==='waiting'?'<reasy-music phase="lobby"></reasy-music>':''}</section>`);
-        roomTimer=setInterval(updateRoom,2000);
+        show(`<section class="panel"><h1>${escape(room.title)}</h1><p role="status">Đang chờ giáo viên bắt đầu…</p><p data-scan-room-note role="status"></p>${room.status==='waiting'?'<reasy-music phase="lobby"></reasy-music>':''}</section>`);
+        roomTimer=setInterval(updateRoom,3000);
         await updateRoom();
       }else{
         show(`<section class="panel"><span class="tag">Live Room</span><h1>${escape(room.title)}</h1>
@@ -669,10 +680,17 @@ window.WhScanningZone=(()=>{
             break;
           }
           case 'roomShare': await copy(raceUrl(roomId,false)); break;
-          case 'roomStart': case 'roomEnd':
-            await roomRequest(action==='roomStart'?'scanRoomStart':'scanRoomEnd');
-            renderBoard(await roomRequest('scanRoomBoard',{versions:boardCache.versions}));
+          case 'roomStart': case 'roomEnd': case 'roomTime': case 'roomNote': case 'roomClearNote': case 'roomRemove': {
+            if(action==='roomRemove'&&!confirm('Remove this student?'))break;
+            if(action==='roomEnd'&&!confirm('End the room?'))break;
+            const minutes=root.querySelector('[data-scan-room-minutes]'),note=root.querySelector('[data-scan-room-note-input]');
+            if(action==='roomTime'&&(!minutes.value.trim()||!minutes.checkValidity()))throw Error('Nhập thời gian từ 0–180 phút.');
+            const actions={roomStart:'Start',roomEnd:'End',roomTime:'Time',roomNote:'Note',roomClearNote:'Note',roomRemove:'Remove'};
+            const params=action==='roomTime'?{minutes:Number(minutes.value)}:action==='roomNote'?{note:note.value}:action==='roomClearNote'?{note:''}:action==='roomRemove'?{player:id}:{};
+            await roomRequest('scanRoom'+actions[action],params);
+            lastBoard='';renderBoard(await roomRequest('scanRoomBoard'));
             break;
+          }
           case 'rank': await showRank(); break;
           case 'add': case 'remove': case 'up': case 'down': {
             const values=editorValues(control.form);
