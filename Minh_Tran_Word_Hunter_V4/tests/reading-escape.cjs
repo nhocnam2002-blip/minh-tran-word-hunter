@@ -118,3 +118,24 @@ test('sentence-only test exposes a paragraph index on miss two and no early hint
   assert.equal(s.test.questions[0].hintBlock,1);assert.equal(s.test.questions[0].hintSentence,'');
   advance(30000);s=await answer(s,'false');assert.equal(s.test.questions[0].hintSentence,q.hintSentence);
 });
+
+test('passage and question highlights survive a locked retry without extending it or advancing hints',async t=>{
+  const {call,start,answer,advance}=fixture(t);
+  let s=await answer(await start(),'false');
+  const attemptId=s.attempt.id,unlock=s.lockedUntil;
+  const marks=[{start:0,end:7,color:'yellow',note:''},{scope:'q:0:prompt',start:4,end:12,color:'yellow',note:''}];
+  advance(12000);
+  await call('readingAnnotate',{attemptId,annotations:marks});
+  s=await call('readingState',{attemptId});
+  assert.deepEqual(s.annotations,marks);
+  assert.equal(s.lockedUntil,unlock);
+  assert.equal(s.test.questions[0].hintParagraphs,'');
+  advance(18000);
+  s=await answer(s,'false');
+  assert.deepEqual(s.annotations,marks);
+  assert.equal(s.test.questions[0].hintParagraphs,'A');
+  advance(30000);
+  s=await answer(s,'true');
+  assert.deepEqual(s.annotations,marks);
+  assert.equal(s.index,1);
+});
