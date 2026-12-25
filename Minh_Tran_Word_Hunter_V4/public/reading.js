@@ -67,7 +67,7 @@ window.WhReading=(()=>{
     const classTeacherAnswers=new Map();
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
-    let escapeSync=0,escapeCountdownEnd=0;
+    let escapeSync=0,escapeCountdownEnd=0,liveChecking=false;
     const escapeNow=()=>escapeSync?escapeSync+performance.now():Date.now();
     const lockSeconds=()=>Math.max(0,Math.ceil((escapeCountdownEnd-performance.now())/1000));
     const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -373,7 +373,7 @@ window.WhReading=(()=>{
       clearTimers();
       if(state.status==='waiting'){screen='waiting';show(`<section class="panel hero"><h2>${esc(state.room.title)}</h2><p>Waiting for the teacher to start.</p>${mode==='escape'?'<reasy-music phase="lobby"></reasy-music>':''}${backButton()}</section>`);poll=setInterval(()=>void refreshState(),2000);return;}
       if(state.status==='finished'){renderResult();return;}
-      if(mode==='studio')renderStudio();
+      if(mode==='studio'){escapeSync=(state.serverNow??Date.now())-performance.now();renderStudio();}
       else{
         // A device may have a different wall clock. Count down the server's remaining time.
         const received=performance.now(),serverNow=state.serverNow??Date.now();
@@ -506,7 +506,7 @@ window.WhReading=(()=>{
     }
     function updateClock(){
       if(!visible()||!state)return;
-      const now=mode==='escape'?escapeNow():Date.now();
+      const now=escapeNow();
       const element=root.querySelector('[data-reading-clock]');
       if(element){const seconds=state.deadline?Math.max(0,Math.ceil((state.deadline-now)/1000)):Math.floor((now-(state.room?.startedAt||state.attempt.createdAt))/1000);element.textContent=time(Math.max(0,seconds));}
       const lock=root.querySelector('[data-read-lock]');
@@ -520,7 +520,7 @@ window.WhReading=(()=>{
           notice('You can try again now.');
         }
       }
-      if(state.deadline&&now>=state.deadline&&!busy){clearInterval(clock);void refreshState();}
+      if(state.deadline&&now>=state.deadline&&!busy&&!state.room){clearInterval(clock);void refreshState();}
     }
     async function refreshState(){
       if(!visible()||busy||!state)return;
@@ -530,11 +530,19 @@ window.WhReading=(()=>{
       finally{busy=false;}
     }
     async function liveFeedback(){
-      if(!visible()||busy||!state)return;
+      if(!visible()||busy||!state||liveChecking)return;
+      liveChecking=true;
+      const id=state.attempt.id;
       try{
         const result=await call('readingLive',ownBody());
-        if(!visible())return;
+        if(!visible()||state?.attempt.id!==id||!['studio','escape'].includes(screen))return;
         if(result.status==='finished'){await refreshState();return;}
+        if(Number.isFinite(result.deadline)){
+          state.deadline=result.deadline;
+          if(state.room)state.room.deadline=result.deadline;
+        }
+        if(Number.isFinite(result.serverNow))escapeSync=result.serverNow-performance.now();
+        updateClock();
         if(screen==='studio'){
           const note=root.querySelector('[data-reading-note]');
           if(note){note.hidden=!result.teacherNote;note.querySelector('p').textContent=result.teacherNote;}
@@ -545,6 +553,7 @@ window.WhReading=(()=>{
           void voice.receive(state.attempt.id,result.voice);
         }
       }catch(error){if(error.status===403){voice.stop();clearTimers();show(`<section class="panel"><h2>Room unavailable</h2><p>${esc(error.message)}</p>${backButton()}</section>`);}}
+      finally{liveChecking=false;}
     }
     function readAnswers(form,questionCount){
       return Array.from({length:questionCount},(_,i)=>Array.from(form.querySelectorAll('[name="q'+i+'"]')).filter(input=>!['radio','checkbox'].includes(input.type)||input.checked).map(input=>input.value).join(','));
@@ -958,7 +967,7 @@ window.WhReading=(()=>{
         <p><span class="tag" data-room-status>${esc(room.status)}</span></p>
         ${mode==='escape'&&room.status==='waiting'?`<label class="field" data-escape-prize-setup><span>Treasure message for this race (optional)</span><textarea maxlength="400" rows="3" data-room-treasure placeholder="Leave blank to use the test’s treasure message."></textarea></label>`:''}
         <label class="field"><span>Student room link</span><input readonly value="${esc(roomLink(room.id))}"></label>
-        ${mode==='studio'?`<label class="field" data-room-time><span>Time limit (minutes, 0 = unlimited)</span><input type="number" data-room-minutes min="0" max="180" step="1" required value="${esc(room.minutes??0)}" ${room.status==='waiting'?'':'disabled'}></label>`:''}
+        ${mode==='studio'?`<label class="field" data-room-time><span>Total time limit (minutes, 0 = unlimited)</span><input type="number" data-room-minutes min="0" max="180" step="1" required value="${esc(room.minutes??0)}"></label><div class="row" data-room-time-actions ${room.status==='active'?'':'hidden'}><small data-room-remaining></small>${button('Apply time change','room-time','','primary')}</div>`:''}
         <div class="row">${button('Copy link','copy-room')}${button('Fullscreen','fullscreen')}${button('Start','room-start','','primary')}${button('End room','room-end','','danger')}</div>
       </section>
       ${mode==='escape'&&room.status!=='finished'?'<reasy-music phase="'+(room.status==='waiting'?'lobby':'play')+'"></reasy-music>':''}
@@ -972,7 +981,16 @@ window.WhReading=(()=>{
       root.querySelector('[data-read="room-start"]').hidden=room.status!=='waiting';
       if(room.status!=='waiting')root.querySelector('[data-escape-prize-setup]')?.remove();
       const minutesInput=root.querySelector('[data-room-minutes]');
-      if(minutesInput&&room.status!=='waiting'){minutesInput.value=room.minutes??0;minutesInput.disabled=true;}
+      if(minutesInput){
+        const previous=minutesInput.dataset.serverMinutes??String(room.minutes??0);
+        if(minutesInput.value===previous||!minutesInput.dataset.serverMinutes)minutesInput.value=room.minutes??0;
+        minutesInput.dataset.serverMinutes=String(room.minutes??0);
+        minutesInput.disabled=room.status==='finished';
+        const actions=root.querySelector('[data-room-time-actions]');
+        if(actions)actions.hidden=room.status!=='active';
+        const remaining=root.querySelector('[data-room-remaining]');
+        if(remaining)remaining.textContent=room.deadline?'Remaining: '+time(Math.max(0,Math.ceil((room.deadline-Date.now())/1000))):'Unlimited time';
+      }
       root.querySelector('[data-read="room-end"]').hidden=room.status==='finished';
       const music=root.querySelector('reasy-music');
       if(room.status==='finished')music?.remove();else music?.setAttribute('phase',room.status==='waiting'?'lobby':'play');
@@ -1250,6 +1268,12 @@ window.WhReading=(()=>{
           }
           room=(await call(action==='room-start'?'readingRoomStart':'readingRoomEnd',body)).room;
           if(mode==='studio'&&room.status==='finished')await showClassRoom(room.id);else boardRows();
+        }else if(action==='room-time'&&screen==='board'&&room.status==='active'){
+          const input=root.querySelector('[data-room-minutes]');
+          if(!input.reportValidity())return;
+          room=(await call('readingRoomTime',{roomId:room.id,minutes:input.valueAsNumber})).room;
+          input.value=room.minutes??0;input.dataset.serverMinutes=String(room.minutes??0);
+          boardRows();notice('Time limit updated for all students.');
         }else if(action==='monitor')await monitor(id);
         else if(action==='voice')await voice.toggleTeacher(selectedAttempt);
         else if(action==='voice-play')await voice.togglePlayback();

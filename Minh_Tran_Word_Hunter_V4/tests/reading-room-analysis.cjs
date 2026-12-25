@@ -142,3 +142,29 @@ test('teacher can send and delete a live note; student sees the empty note',asyn
   assert.equal(rows.get('reading-attempt-note-attempt').data.teacherNote,'');
   assert.equal((await run('readingState',bodyStudent,student)).teacherNote,'');
 });
+test('active Studio teacher can extend, shorten or remove the limit; student sees the authoritative deadline',async()=>{
+  const {run,rows,student,other,admin}=fixture();
+  const active=rows.get('reading-room-active').data;
+  const originalStart=Date.now()-120000;
+  active.startedAt=originalStart;active.minutes=12;active.deadline=originalStart+12*60000;
+  const studentAttempt=structuredClone(rows.get('reading-attempt-attempt-1').data);
+  Object.assign(studentAttempt,{id:'timed-student',roomId:'active',submittedAt:0,startedAt:originalStart});
+  rows.set('reading-attempt-timed-student',{id:'reading-attempt-timed-student',data:studentAttempt});
+  for(const user of [student,other])await assert.rejects(run('readingRoomTime',{roomId:'active',minutes:20},user),{status:403});
+  for(const minutes of [-1,181,1.5,'20',1])await assert.rejects(run('readingRoomTime',{roomId:'active',minutes}),{status:400});
+  for(const minutes of [20,5,0,10]){
+    const {room}=await run('readingRoomTime',{roomId:'active',minutes},admin);
+    assert.equal(room.status,'active');assert.equal(room.startedAt,originalStart);assert.equal(room.minutes,minutes);
+    assert.equal(room.deadline,minutes?originalStart+minutes*60000:0);
+    const live=await run('readingLive',{attemptId:'timed-student'},student);
+    assert.equal(live.deadline,room.deadline);assert.equal(live.status,'active');assert.ok(Number.isFinite(live.serverNow));
+    const state=await run('readingState',{attemptId:'timed-student'},student);
+    assert.deepEqual(state.answers,studentAttempt.answers);assert.equal(state.deadline,room.deadline);
+  }
+  assert.equal((await run('readingBoard',{roomId:'active'})).room.minutes,10);
+  await assert.rejects(run('readingRoomTime',{roomId:'finished-room',minutes:20}),{status:409});
+  await assert.rejects(run('readingRoomTime',{roomId:'escape',minutes:20}),{status:403});
+  active.startedAt=0;active.deadline=0;
+  const saved=rows.get('reading-room-active').data; saved.startedAt=0;saved.deadline=0;
+  await assert.rejects(run('readingRoomTime',{roomId:'active',minutes:20}),{status:409});
+});
