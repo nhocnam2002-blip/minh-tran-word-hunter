@@ -221,10 +221,10 @@ window.WhReading=(()=>{
         prompt:q.prompt||q.question,answers:Array.isArray(q.answers)?q.answers:String(q.answer||'').split('|')}))});
     }
 
-    async function begin(testId){
+    async function begin(testId,assignmentId){
       clearTimers();message='';screen='loading';
       show('<section class="panel">Opening test…</section>');
-      state=await call('readingStart',{id:testId,mode});
+      state=await call('readingStart',{id:testId,mode,...(assignmentId?{classAssignmentId:assignmentId}:{})});
       route('/attempt/'+state.attempt.id);
       renderState();
     }
@@ -1318,7 +1318,8 @@ window.WhReading=(()=>{
       finally{busy=false;}
     },{signal});
 
-    const launch=roomId?(host?(['correction','analysis'].includes(new URLSearchParams(location.search).get('view'))?showClassRoom(roomId,new URLSearchParams(location.search).get('view')==='correction'):showBoard(roomId)):joinRoom(roomId)):attemptId?resume(attemptId):historyView?myHistory():new URLSearchParams(location.search).get('view')==='rooms'&&teacher?rooms():library();
+    const assignmentParams=user?.role==='student'?new URLSearchParams(location.search):null,assignmentId=assignmentParams?.get('classAssignment'),assignmentContent=assignmentParams?.get('content');
+    const launch=roomId?(host?(['correction','analysis'].includes(new URLSearchParams(location.search).get('view'))?showClassRoom(roomId,new URLSearchParams(location.search).get('view')==='correction'):showBoard(roomId)):joinRoom(roomId)):attemptId?resume(attemptId):assignmentId&&assignmentContent&&user?.role==='student'?begin(assignmentContent,assignmentId):historyView?myHistory():new URLSearchParams(location.search).get('view')==='rooms'&&teacher?rooms():library();
     void launch.catch(error=>{if(visible())show(`<section class="panel"><h2>Reading unavailable</h2><p>${esc(error.message)}</p>${backButton()}</section>`);});
   }
   return {mount,unmount:()=>dispose()};

@@ -11,7 +11,7 @@ window.WhDecision=(()=>{
     <section class="decision-review-section decision-review-explanation"><h3>Explanation</h3><p>${esc(review.explanation)}</p></section><section class="decision-review-section decision-review-distractor"><h3>Distractor</h3><p>${esc(review.distractor)}</p></section><section class="decision-review-section decision-review-strategy"><h3>Test-taking strategy</h3><p>${esc(review.strategy)}</p></section>
   </article>`;
   let dispose=()=>{};
-  function mount(root,{api,user,roomId,host,copy}){
+  function mount(root,{api,user,roomId,host,copy,assignment,content}){
     dispose();const lifetime=new AbortController();let roomPoll,tick;dispose=()=>{lifetime.abort();clearInterval(roomPoll);clearInterval(tick);};
     const call=(action,body={})=>api(action,body,true),visible=()=>root.isConnected&&!lifetime.signal.aborted;
     let games=[],types=[],category='',query='',state=null,review=null,busy=false;
@@ -177,6 +177,7 @@ window.WhDecision=(()=>{
       try{const response=await call('decisionAnswer',{attemptId:state.attempt.id,index:state.attempt.answered,values:new FormData(event.target).getAll('answer')});state.attempt=response.attempt;review=response.review;window.WhAnswerSound?.play(review.correct);feedbackView();updateBanner();}
       catch(error){status(error.message);}finally{busy=false;event.submitter.disabled=false;}
     },{signal:lifetime.signal});
+    if(!roomId&&assignment&&content&&user?.role==='student'){show('<section class="panel">Opening assignment…</section>');void call('decisionStart',{gameId:content,classAssignmentId:assignment}).then(result=>{state=result;questionView();}).catch(error=>show('<section class="panel notice">'+esc(error.message)+'</section>'));return;}
     void (roomId?setupRoom():library()).catch(error=>show(`<div class="panel notice">${esc(error.message)}</div>${back()}`));
   }
   return {mount,unmount:()=>dispose()};

@@ -12,7 +12,7 @@ window.WhScanningZone=(()=>{
   const searchable=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   const button=(label,action,className='ghost',id='')=>`<button type="button" class="${className}" data-scan="${action}" data-scan-id="${escape(id)}">${label}</button>`;
   const notice=(message)=>`<p class="notice" role="status">${escape(message)}</p>`;
-  const changePath=(id,invite)=>history.replaceState({},'',base+(id?'/'+encodeURIComponent(id):'')+(invite?'?invite='+encodeURIComponent(invite):''));
+  const changePath=(id,invite,assignment)=>{const params=new URLSearchParams();if(invite)params.set('invite',invite);if(assignment)params.set('classAssignment',assignment);history.replaceState({},'',base+(id?'/'+encodeURIComponent(id):'')+(params.size?'?'+params.toString():''));};
 
   function mount(root,{api,user,teacher,isAdmin,levelId,roomId,host,copy,modal,script}){
     dispose();
@@ -21,6 +21,7 @@ window.WhScanningZone=(()=>{
     let playing=null, editing=null, selection=null, busy=false, levels=[], roomToken='', roomTimer, playTimer, hostDeadline=0, roomRefresh=false, lastBoard='', search='', selectedBook='', importRelease=false;
     dispose=()=>{lifetime.abort();clearInterval(roomTimer);clearInterval(playTimer);};
     const {signal}=lifetime;
+    let assignmentId=!teacher?new URLSearchParams(location.search).get('classAssignment'):null;
     const call=(action,body={})=>api(action,body,true);
     const visible=()=>!signal.aborted&&root.isConnected;
     const publishLabel=level=>level.published?'Unpublish':'Publish';
@@ -37,6 +38,7 @@ window.WhScanningZone=(()=>{
     const locked=level=>!isAdmin&&(level.adminOwned||level.ownerId&&level.ownerId!==user?.sub);
 
     async function showList(message=''){
+      assignmentId=null;
       clearInterval(playTimer);
       playing=null;
       editing=null;
@@ -259,9 +261,10 @@ window.WhScanningZone=(()=>{
       playing=null;
       editing=null;
       const invite=teacher?null:new URLSearchParams(location.search).get('invite');
-      changePath(id,invite);
+      const assignment=id===levelId?assignmentId:null;
+      changePath(id,invite,assignment);
       show(notice('Đang tải bài luyện…'));
-      const {level,cursor,previewHints,deadline,serverNow}=await call('scanOpen',{id,invite});
+      const {level,cursor,previewHints,deadline,serverNow}=await call('scanOpen',{id,invite,...(assignment?{classAssignmentId:assignment}:{})});
       if(!visible())return;
       if(teacher&&mode!=='preview'&&!locked(level)){
         editing={id,level,saved:level};

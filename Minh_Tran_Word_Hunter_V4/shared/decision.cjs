@@ -95,7 +95,7 @@ module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{
     if(row.data.removedAt)fail('You were removed from the room.',403);
     return row.data;
   }
-  return async function decision(action,b,event){
+  return async function decision(action,b,event,classContext){
     const user=await auth.requireUser(event,['student','teacher','admin']);
     if(action.startsWith('decisionRoom'))return roomAction(action,b,user);
     if(action==='decisionList'){
@@ -108,7 +108,7 @@ module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{
     }
     if(action==='decisionStart'){
       const game=gamesById.get(b.gameId);if(!game)fail('Activity not found.',404);
-      const attempt={id:id(),userId:user.sub,name:String(user.email||'').split('@')[0].slice(0,100),actorRole:user.role,gameId:game.id,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
+      const attempt={id:classContext?.id||id(),userId:user.sub,name:String(user.email||'').split('@')[0].slice(0,100),actorRole:user.role,gameId:game.id,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
       await db('wh_workspace','','POST',{id:attemptKey(attempt.id),data:attempt},true);
       return {attempt:summary(attempt),game:gameInfo(game),question:publicItem(item(game,0))};
     }
@@ -124,7 +124,7 @@ module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{
     const values=b.values.map(value=>value.trim());
     const correct=q.blanks.length?q.blanks.every((options,i)=>options.some(option=>normalize(option)===normalize(values[i]))):normalize(q.answer)===normalize(values[0]);
     const answer={values,correct};
-    const next={...attempt,revision:id(),answers:[...attempt.answers,answer],completed:index+1===game.questions.length};
+    const next={...attempt,revision:id(),answers:[...attempt.answers,answer],completed:index+1===game.questions.length,...(index+1===game.questions.length?{completedAt:Date.now()}: {})};
     const rows=await db('wh_workspace','id=eq.'+attemptKey(attempt.id)+'&data->>revision=eq.'+attempt.revision,'PATCH',{data:next});
     if(!rows.length)fail('Answer already processed. Please retry.',409);
     return {attempt:summary(next),review:review(q,answer)};
