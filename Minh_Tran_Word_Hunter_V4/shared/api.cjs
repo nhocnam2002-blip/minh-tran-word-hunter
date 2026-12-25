@@ -18,6 +18,7 @@ const battlefield=require('./battlefield.cjs')({db,auth,fail,id,gameCards:publis
 const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E,consumeBudget});
 const decision=require('./decision.cjs')({db,auth,fail,id,consumeBudget});
 const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consumeBudget});
+const classroom=require('./classroom.cjs')({db,auth,fail,consumeBudget});
 function stableValue(value){
   if(Array.isArray(value))return value.map(stableValue);
   if(!value||typeof value!=='object')return value;
@@ -352,6 +353,7 @@ async function handle(b,event){
   const a=b.action;
   if(a==='config')return {online:online(),ai:ai()};
   if(!online())fail('Cloud not configured.',503);
+  if(typeof a==='string'&&a.startsWith('classroom'))return classroom(a,b,event);
   if(['vocabList','vocabSave','vocabRemove'].includes(a))return learningExtras.vocabulary(a,b,event);
   if(a==='modeProgress')return learningExtras.progress(b,event);
   if(['feedbackUnread','feedbackSeen'].includes(a))return learningExtras.feedback(a,b,event);
