@@ -1,4 +1,5 @@
 'use strict';
+const {matchesSelection}=require('../public/scanning-match.js');
 const sentenceHintLimit=5;
 const answerHintLimit=2;
 function sentenceRange(text,target){
@@ -15,5 +16,5 @@ function revealedTarget(target,index){
 }
 const answerRange=(_text,target)=>({start:target.start,end:target.end});
 const timedOut=(deadline,now=Date.now())=>Boolean(deadline)&&now>=deadline;
-module.exports={sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut};
+module.exports={sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut,matchesSelection};
 

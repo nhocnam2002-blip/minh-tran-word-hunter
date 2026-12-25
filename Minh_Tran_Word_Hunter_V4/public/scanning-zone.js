@@ -131,7 +131,7 @@ window.WhScanningZone=(()=>{
             ${field('meaningVi','Nghĩa tiếng Việt sau khi trả lời đúng',item.meaningVi||'',450)}
             ${field('contrast','Từ trái nghĩa bổ sung (tùy chọn)',item.contrast||'',450)}
             <div class="row scan-editor-tools">
-              ${field('occurrence','Lần xuất hiện',item.occurrence,3,'type="number" min="1" max="100" required')}
+              ${field('occurrence','Lần xuất hiện (vị trí gợi ý)',item.occurrence,3,'type="number" min="1" max="100" required')}
               <div class="row">
                 ${index>0?button('↑ Lên','up','tiny ghost',index):''}
                 ${index<level.targets.length-1?button('↓ Xuống','down','tiny ghost',index):''}
@@ -179,11 +179,12 @@ window.WhScanningZone=(()=>{
     }
 
     function readingMarkup(level,completed,hint,sentenceHint,answerHint){
-      const boundaries=[...new Set([0,level.text.length,...[...completed,hint,sentenceHint,answerHint].filter(Boolean).flatMap(item=>[item.start,item.end])])].sort((a,b)=>a-b);
+      const highlights=completed.flatMap(item=>window.WhScanningMatch.rangesFor(level.text,item).map(range=>({...range,index:item.index})));
+      const boundaries=[...new Set([0,level.text.length,...[...highlights,hint,sentenceHint,answerHint].filter(Boolean).flatMap(item=>[item.start,item.end])])].sort((a,b)=>a-b);
       const covers=(range,start)=>range&&range.start<=start&&start<range.end;
       return boundaries.slice(0,-1).map((start,index)=>{
         const segment=escape(level.text.slice(start,boundaries[index+1]));
-        const done=completed.find(item=>covers(item,start));
+        const done=highlights.find(item=>covers(item,start));
         const content=done?`<mark class="scan-color-${done.index}">${segment}</mark>`:segment;
         const paragraph=covers(hint,start),sentence=covers(sentenceHint,start),answer=covers(answerHint,start);
         return paragraph||sentence||answer
@@ -422,7 +423,7 @@ window.WhScanningZone=(()=>{
       try{
         let response;
         if(state.preview){
-          const correct=area.start===target.start&&area.end===target.end;
+          const correct=window.WhScanningMatch.matchesSelection(state.level.text,target,area.start,area.end);
           response={correct,start:target.start,end:target.end,index,meaningVi:target.meaningVi,contrast:target.contrast,wrong:state.wrong+Number(!correct)};
         }else{
           if(state.pending?.start!==area.start||state.pending?.end!==area.end)state.pending={...area,request:crypto.randomUUID()};
@@ -445,7 +446,7 @@ window.WhScanningZone=(()=>{
         state.sentenceHint=null;
         state.answerHint=null;
         const restoreFocus=document.activeElement===confirm;
-        renderPlay('Đúng rồi! Vùng vừa tìm được đã lưu màu.','scan-correct');
+        renderPlay('Đúng rồi! Tất cả lần xuất hiện của đáp án đã được tô màu.','scan-correct');
         if(restoreFocus)root.querySelector('[data-scan-passage]').focus({preventScroll:true});
         if(state.completed.length===state.level.targets.length){
           clearInterval(playTimer);

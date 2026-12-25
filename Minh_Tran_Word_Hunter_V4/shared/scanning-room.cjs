@@ -1,5 +1,5 @@
 'use strict';
-const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut}=require('./scanning-rules.cjs');
+const {sentenceHintLimit,answerHintLimit,sentenceRange,answerRange,revealedTarget,timedOut,matchesSelection}=require('./scanning-rules.cjs');
 const {boardChanges}=require('./board-delta.cjs');
 const {clientIp}=require('./security.cjs');
 
@@ -135,7 +135,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       if(typeof b.request!=='string'||!uuid.test(b.request))fail('Lượt trả lời không hợp lệ.');
       const {start,end}=b;
       if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>level.text.length)fail('Chọn một vùng hợp lệ trong bài đọc.');
-      const correct=start===target.start&&end===target.end;
+      const correct=matchesSelection(level.text,target,start,end);
       const now=Date.now();
       const response={correct,index:player.index,wrong:player.wrong+Number(!correct),...(correct?revealedTarget(target,player.index):{})};
       const next={...player,revision:id(),lastRequest:b.request,lastResponse:response,

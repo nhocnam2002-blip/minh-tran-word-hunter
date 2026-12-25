@@ -99,3 +99,89 @@ test('sentence paraphrasing: every handbook option has a Vietnamese meaning, eve
   assert.equal(context.optionMeaning(questions[0],questions[0].options[1]),'Kỹ thuật này được sử dụng rộng rãi.');
   assert.equal(context.optionMeaning(questions[0],{...questions[0].options[0],vi:'Nghĩa tùy chỉnh'}),'Nghĩa tùy chỉnh');
 });
+
+function scanningFixture(){
+  const text='A circuit was designed. Circuit testing followed. That circuit worked. Circuitry is different. A new circuit was built.';
+  const word='circuit',start=text.indexOf('circuit worked'),target={kind:'synonym',clue:'closed electrical path',quote:word,start,end:start+word.length,meaningVi:'mạch điện'};
+  const levelId=crypto.randomUUID(),level={text,title:'Circuit example',book:20,test:1,passage:1,targets:[target],count:1,published:true,revision:crypto.randomUUID(),hintLimit:5};
+  const rows=new Map([['scan-level-'+levelId,{id:'scan-level-'+levelId,data:level}]]);
+  const teacher={user:{role:'teacher',sub:'owner',email:'teacher@example.test'}},student={user:{role:'student',sub:'learner',email:'learner@example.test'},headers:{authorization:'test'}};
+  const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
+  const auth={requireUser:async(event,roles)=>{if(!roles.includes(event.user?.role))fail('Forbidden',403);return event.user;}};
+  async function db(table,query='',method='GET',body){
+    assert.equal(table,'wh_workspace');
+    if(method==='POST'){
+      if(rows.has(body.id))return [];
+      rows.set(body.id,structuredClone(body));return [structuredClone(body)];
+    }
+    const params=new URLSearchParams(query);
+    const found=[...rows.values()].filter(row=>[...params].every(([key,value])=>{
+      const v=key==='id'?row.id:key.startsWith('data->>')?row.data[key.slice(7)]:undefined;
+      if(value.startsWith('eq.'))return String(v)===value.slice(3);
+      if(value==='is.null')return v==null;
+      return true;
+    }));
+    if(method==='PATCH'){for(const row of found)rows.set(row.id,{id:row.id,data:structuredClone(body.data)});return found.map(row=>({id:row.id,data:structuredClone(body.data)}));}
+    return structuredClone(found);
+  }
+  const service=require('../shared/scanning-zone.cjs')({db,auth,fail,id:()=>crypto.randomUUID(),sign:value=>crypto.createHash('sha256').update(value).digest('base64url'),eq:(a,b)=>a===b,consumeBudget:async()=>{}});
+  return {service,levelId,text,target,teacher,student,rows};
+}
+test('Scanning Zone accepts each whole-word occurrence and rejects partial words or extra text',()=>{
+  const {rangesFor,matchesSelection}=require('../public/scanning-match.js');
+  const {text,target}=scanningFixture();
+  assert.deepEqual(rangesFor(text,target).map(r=>text.slice(r.start,r.end)),['circuit','Circuit','circuit','circuit']);
+  for(const r of rangesFor(text,target))assert.ok(matchesSelection(text,target,r.start,r.end));
+  const partial=text.indexOf('Circuitry');
+  assert.equal(matchesSelection(text,target,partial,partial+7),false);
+  assert.equal(matchesSelection(text,target,2,8),false);
+  assert.equal(matchesSelection(text,target,2,10),false);
+  const phrases='A power supply, POWER\nSUPPLY and power   supply. Power supplier.';
+  const phrase={start:2,end:14};
+  assert.deepEqual(rangesFor(phrases,phrase).map(r=>phrases.slice(r.start,r.end)),['power supply','POWER\nSUPPLY','power   supply']);
+  const overlap='a a a';
+  assert.deepEqual(rangesFor(overlap,{start:0,end:3}),[{start:0,end:3},{start:2,end:5}]);
+  const symbols='C++ C++ C+';
+  assert.deepEqual(rangesFor(symbols,{start:0,end:3}),[{start:0,end:3},{start:4,end:7}]);
+});
+test('solo and live Scanning Zone grade the earlier repeat, keep canonical hints, and store one completed question',async()=>{
+  const {service,levelId,text,target,teacher,student,rows}=scanningFixture();
+  const first=text.indexOf('circuit'),partial=text.indexOf('Circuitry');
+  const solo=await service('scanOpen',{id:levelId},student);
+  assert.equal(solo.level.targets[0].start,undefined);
+  const wrong=await service('scanAnswer',{id:levelId,cursor:solo.cursor,start:partial,end:partial+7,request:crypto.randomUUID()},student);
+  assert.equal(wrong.correct,false);assert.equal(wrong.wrong,1);assert.equal(wrong.start,undefined);
+  const hint=await service('scanHint',{id:levelId,cursor:solo.cursor,kind:'answer'},student);
+  assert.deepEqual(hint.range,{start:target.start,end:target.end});
+  const good=await service('scanAnswer',{id:levelId,cursor:solo.cursor,start:first,end:first+7,request:crypto.randomUUID()},student);
+  assert.equal(good.correct,true);assert.equal(good.wrong,1);assert.equal(good.index,0);assert.equal(good.start,target.start);
+  const progress=[...rows.values()].find(r=>r.id.startsWith('scan-progress-')).data;
+  assert.equal(progress.index,1);assert.equal(progress.completed,true);
+  const room=(await service('scanRoomCreate',{id:levelId},teacher)).id;
+  const token=(await service('scanRoomJoin',{room,name:'Learner'},student)).token;
+  await service('scanRoomStart',{room},teacher);
+  const state=await service('scanRoomState',{room,token},student);
+  assert.equal(state.level.targets[0].start,undefined);
+  const request=crypto.randomUUID(),upper=text.indexOf('Circuit testing');
+  const payload={room,token,index:0,start:upper,end:upper+7,request};
+  const response=await service('scanRoomAnswer',payload,student);
+  assert.equal(response.correct,true);assert.equal(response.wrong,0);
+  assert.deepEqual(await service('scanRoomAnswer',payload,student),response);
+  const resumed=await service('scanRoomState',{room,token},student);
+  assert.equal(resumed.completed.length,1);assert.equal(resumed.completed[0].start,target.start);
+  assert.equal(resumed.wrong,0);
+});
+test('Scanning Zone browser markup highlights every occurrence only after solving and preserves text offsets',()=>{
+  const fs=require('node:fs'),vm=require('node:vm'),match=require('../public/scanning-match.js');
+  const script=fs.readFileSync(require.resolve('../public/scanning-zone.js'),'utf8');
+  const source=script.slice(script.indexOf('function readingMarkup('),script.indexOf('const localDeadline='));
+  const scope=vm.createContext({window:{WhScanningMatch:match},escape:s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])});
+  vm.runInContext(source,scope);
+  const {text,target}=scanningFixture(),level={text};
+  assert.equal(scope.readingMarkup(level,[],null,null,null),text);
+  const rendered=scope.readingMarkup(level,[{...target,index:0}],null,null,null);
+  const marks=[...rendered.matchAll(/<mark class="scan-color-0">([^<]+)<\/mark>/g)].map(m=>m[1]);
+  assert.deepEqual(marks,['circuit','Circuit','circuit','circuit']);
+  assert.equal(rendered.replace(/<\/?mark[^>]*>/g,''),text);
+  assert.match(rendered,/Circuitry is different/);
+});
