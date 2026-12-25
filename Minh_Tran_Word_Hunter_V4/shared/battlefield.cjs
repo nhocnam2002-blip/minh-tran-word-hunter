@@ -13,7 +13,7 @@ const publicPlayer=(roomId,{id,name,team,index,score,wrong,finishedAt})=>({id:pl
 const player=(id,name,team)=>({id,name,team,index:0,score:0,wrong:0});
 
 module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,readingSample,consumeBudget}){
-  const nameOf=user=>String(user.email||'Teacher').split('@')[0].slice(0,60);
+  const nameOf=user=>String(user.displayName||String(user.email||'Teacher').split('@')[0]).slice(0,60);
   const actor=user=>user.sub||user.sid;
   const get=async key=>(await db('wh_workspace','id=eq.'+encodeURIComponent(key)+'&select=data'))[0]?.data;
   const cache=new Map();

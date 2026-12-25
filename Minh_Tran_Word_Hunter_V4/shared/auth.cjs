@@ -6,6 +6,17 @@ const {sessionToken, hashedKey} = require('./security.cjs');
 module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBudget }) {
   const sessionCache = new Map();
   const staffRoleCache = new Map();
+  const profileCache=new Map();
+  const invalidateProfile=id=>profileCache.delete(id);
+  async function displayName(id,email){
+    let cached=profileCache.get(id);
+    if(!cached||cached.until<=Date.now()){
+      const [row]=await db("wh_student_profiles","student_id=eq."+encodeURIComponent(id)+"&select=display_name");
+      cached={name:row?.display_name||"",until:Date.now()+5000};
+      if(profileCache.size>=1024&&!profileCache.has(id))profileCache.delete(profileCache.keys().next().value);
+      profileCache.set(id,cached);
+    }return cached.name;
+  }
   const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
   const staffLifetime = 24 * 60 * 60 * 1000;
   function cacheSession(sid, value) {
@@ -95,7 +106,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
       if(current.mfaRequired&&claims.mfa!==true)fail('Two-step verification required. Sign in again.',401);
     }
     if (roles && !roles.includes(claims.role)) fail('You do not have permission to access this feature.', 403);
-    return { role: claims.role, email: claims.email || null, sub: claims.sub || null, exp: claims.exp, sid: claims.sid || null };
+    return { role: claims.role, email: claims.email || null, sub: claims.sub || null, exp: claims.exp, sid: claims.sid || null, ...(claims.role==='student'?{displayName:await displayName(claims.sub,claims.email)}:{}) };
   }
 
   async function issueSession(user, role, verified=false) {
@@ -229,6 +240,31 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     fail('Use an email and password account.', 401);
   }
 
+  async function changeStudentPassword(body,event){
+    const u=await requireUser(event,['student']);
+    await consumeBudget('password-change:'+u.sub,5,900);
+    if(typeof body.currentPassword!=='string'||!body.currentPassword||body.currentPassword.length>128||typeof body.newPassword!=='string'||body.newPassword.length<12||body.newPassword.length>128||body.newPassword===body.currentPassword)fail('Enter your current password and a different new password (12–128 characters).');
+    let verified;
+    try{verified=await supabase('token?grant_type=password','POST',{email:u.email,password:body.currentPassword});}catch(error){if(error.status===401)fail('Current password is incorrect.');throw error;}
+    if(verified.user?.id!==u.sub||!verified.access_token||(verified.user?.app_metadata?.role||'student')!=='student')fail('Account verification failed.',401);
+    let access=verified.access_token;
+    const account=await supabase('user','GET',undefined,false,access);
+    if(account.id!==u.sub)fail('Account verification failed.',401);
+    const factor=(account.factors||[]).find(f=>f.factor_type==='totp'&&f.status==='verified');
+    if(factor){
+      if(!/^\d{6}$/.test(String(body.code||'')))fail('Enter your six-digit authenticator code.');
+      const path='factors/'+encodeURIComponent(factor.id);
+      const challenge=await supabase(path+'/challenge','POST',{},false,access);
+      let result;try{result=await supabase(path+'/verify','POST',{challenge_id:challenge.id,code:String(body.code)},false,access);}catch(error){if(error.status===401)fail('Authenticator code is incorrect.');throw error;}
+      access=result.access_token;
+      if(!access)fail('Verification failed.',401);
+    }
+    await supabase('user','PUT',{password:body.newPassword},false,access);
+    await db('wh_auth_sessions','user_id=eq.'+encodeURIComponent(u.sub)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});
+    for(const [sid,session] of sessionCache)if(session.user_id===u.sub)sessionCache.delete(sid);
+    return {changed:true};
+  }
+
   async function logout(event) {
     const user = await requireUser(event);
     if (user.sid) {
@@ -238,5 +274,5 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     return { loggedOut: true };
   }
 
-  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, listUsers, createStaffInvite };
+  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, listUsers, createStaffInvite, changeStudentPassword, invalidateProfile };
 };

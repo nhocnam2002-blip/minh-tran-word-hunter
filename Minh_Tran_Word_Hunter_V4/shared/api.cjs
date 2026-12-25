@@ -18,6 +18,7 @@ const battlefield=require('./battlefield.cjs')({db,auth,fail,id,gameCards:publis
 const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E,consumeBudget});
 const decision=require('./decision.cjs')({db,auth,fail,id,consumeBudget});
 const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consumeBudget});
+const studentSettings=require('./student-settings.cjs')({db,auth,fail,consumeBudget});
 const classroom=require('./classroom.cjs')({db,auth,fail,consumeBudget});
 const createClassroomLearning=require('./classroom-learning.cjs');
 const classroomLearning=createClassroomLearning({db,auth,fail,consumeBudget,published,publishedCards,dispatch:(action,body,event,context)=>handle({...body,action},event,context)});
@@ -374,6 +375,8 @@ async function handle(b,event,classContext){
   }
   if(a==='createStaffInvite')return auth.createStaffInvite(b,event);
   if(a==='verifyMfa')return auth.verifyMfa(b);
+  if(a==='studentPasswordChange')return auth.changeStudentPassword(b,event);
+  if(['studentSettingsGet','studentSettingsSave','studentProfileView'].includes(a))return studentSettings(a,b,event);
   if(a==='me')return {user:await auth.requireUser(event)};
   if(a==='logout')return auth.logout(event);
   if(a==='studyExamples')return studyExamples(b,event);
@@ -692,8 +695,8 @@ if(['load','save','results','progress','onlineProgress','progressReview','delete
   const g=room?room.game:await published(b.id);
   if(classContext&&createClassroomLearning.fingerprint(g)!==classContext.revision)fail('Assigned activity has changed.',409);
   const inviteName=room?null:await invited(b.invite,b.id);
-  const accountName=user?.role==='student'?String(user.email||'').split('@')[0].trim().slice(0,80):'';
-  const name=room?(accountName||String(b.name||'').trim().slice(0,80)):(inviteName||accountName||String(b.name||'').trim().slice(0,80));
+  const accountName=user?.role==='student'?String(user.displayName||String(user.email||'').split('@')[0]).trim().slice(0,80):'';
+  const name=room?(accountName||String(b.name||'').trim().slice(0,80)):(user?.displayName||inviteName||accountName||String(b.name||'').trim().slice(0,80));
   if(!name)fail('Enter your name.');
   let qs=g.questions;
   const practice=room?'mixed':b.practice||'mixed';
@@ -755,7 +758,7 @@ exports.handler=async event=>{
       headers['Set-Cookie']=security.cookie(presented,true,Math.max(0,Math.floor((r.user.exp-Date.now())/1000)));
       return response(200,{...r,session:true});
     }
-    if(b.action==='logout')headers['Set-Cookie']=security.cookie('',false,0);
+    if(['logout','studentPasswordChange'].includes(b.action))headers['Set-Cookie']=security.cookie('',false,0);
     if(['createStaffInvite','deleteGames','setStudentAssignment','setGameProtection','deleteAttempt'].includes(b.action)){const actor=await auth.requireUser(event);console.info(JSON.stringify({event:'security_audit',action:b.action,actor:security.hashedKey(actor.sub),outcome:'success'}));}
     return response(200,r);
   }catch(err){

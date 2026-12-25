@@ -30,7 +30,7 @@ const testView=(test,review=false)=>({...titleInfo(test),passage:test.passage,qu
 module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBudget}){
   const historicalCache=new Map();
   const subject=user=>user.sub||user.sid;
-  const actorName=user=>String(user.email||'Teacher').split('@')[0].slice(0,100);
+  const actorName=user=>String(user.displayName||String(user.email||'Teacher').split('@')[0]).slice(0,100);
   const key=(kind,value)=>{
     if(typeof value!=='string'||!identifier.test(value))fail('Invalid Reading identifier.',400);
     return 'reading-'+kind+'-'+value;

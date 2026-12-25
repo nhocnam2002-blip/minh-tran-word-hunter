@@ -128,18 +128,17 @@ window.WhRoleUI = (() => {
       ['knowledge','studentknowledge',libraryIcons.knowledge,'Knowledge Library'],
       ['starred','studentstars','★ ','Starred Questions'],
       ['history','studenthistory',libraryIcons.history,'History'],
-      ['milestones','studentmilestones',libraryIcons.progress,'Streak & Achievements'],
       ['feedback','studentfeedback',libraryIcons.feedback,'Feedback'],
     ];
-    const content={classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
+    const content={classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
-        <div class="asidefoot">Signed in as Student<br>${esc(email || 'Student')}<br>
+        <div class="asidefoot"><button type="button" class="tiny ghost ${page==='settings'?'active':''}" style="color:white;width:100%;text-align:left" data-act="studentsettings">⚙ Settings</button><br><small>${esc(email || 'Student')}</small><br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
         </div>
       </aside>
-      <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${pages.find(([key])=>key===page)?.[3]||'Word Hunter'}</h1></div>
+      <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${pages.find(([key])=>key===page)?.[3]||(page==='settings'?'Settings':'Word Hunter')}</h1></div>
         ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
         <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>Tìm bài trong Word Hunter</span><input type="search" id="examSearch" placeholder="Tên bài, chủ đề hoặc thư mục"></label><div class="grid">${games.map(game => `<article class="panel exam-card"><div class="row"><span class="tag">Published</span>${game.completed?'<span class="tag completed-tag">✓ Completed</span>':''}</div>

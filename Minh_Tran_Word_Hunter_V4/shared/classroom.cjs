@@ -44,7 +44,7 @@ module.exports = ({db,auth,fail,consumeBudget}) => {
       await consumeBudget('class-join:'+u.sub,10,600);
       const invite=typeof b.code==='string'?b.code.trim().toUpperCase():'';
       if(!/^[A-F0-9]{16}$/.test(invite))fail('Invalid or unavailable classroom code.');
-      const name=String(u.email||'Student').split('@')[0].slice(0,100)||'Student';
+      const name=String(u.displayName||String(u.email||'Student').split('@')[0]).slice(0,100)||'Student';
       const id=await db('rpc/wh_classroom_join','','POST',{p_code:invite,p_student_id:u.sub,p_name:name});
       if(!id)fail('Invalid or unavailable classroom code.',404);
       const member=(await db('wh_classroom_members','classroom_id=eq.'+id+'&student_id=eq.'+q(u.sub)+'&select=status'))[0];
