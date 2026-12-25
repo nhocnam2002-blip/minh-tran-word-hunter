@@ -233,7 +233,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
       const wrong=(previous?.wrong||0)+(correct?0:1);
       const index=state.index+Number(correct);
       const response={correct,wrong,...(correct?{...revealedTarget(target,state.index),cursor:cursor(user,b.id,level,index,state.run,state.deadline)}:{})};
-      const data={...previous,index,wrong,response,request,revision:id(),userId:user.sub,name:String(user.email||'').split('@')[0].slice(0,100),levelId:b.id,deadline:state.deadline||0,completed:index===level.targets.length,...(index===level.targets.length?{completedAt:Date.now()}: {})};
+      const data={...previous,index,wrong,response,request,revision:id(),userId:user.sub,name:String(user.displayName||String(user.email||'').split('@')[0]).slice(0,100),levelId:b.id,deadline:state.deadline||0,completed:index===level.targets.length,...(index===level.targets.length?{completedAt:Date.now()}: {})};
       const updated=previous
         ?await db('wh_workspace',filter+'&data->>revision=eq.'+previous.revision,'PATCH',{data})
         :await db('wh_workspace','','POST',{id:key,data},true);
@@ -367,7 +367,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
       const deadline=timeLimitMin?serverNow+timeLimitMin*60_000:0;
       await consumeBudget('scan-open:'+user.sub,120,3600);
       const run=classContext?.id||id();
-      await db('wh_workspace','','POST',{id:'scan-progress-'+run,data:{index:0,wrong:0,userId:user.sub,name:String(user.email||'').split('@')[0].slice(0,100),levelId:b.id,completed:false,createdAt:serverNow,deadline,revision:id()}},true);
+      await db('wh_workspace','','POST',{id:'scan-progress-'+run,data:{index:0,wrong:0,userId:user.sub,name:String(user.displayName||String(user.email||'').split('@')[0]).slice(0,100),levelId:b.id,completed:false,createdAt:serverNow,deadline,revision:id()}},true);
       return {
         level:{title,book,test,passage,pdfPage,text,hintLimit,timeLimitMin,targets:targets.map(({kind,clue})=>({kind,clue}))},
         cursor:cursor(user,b.id,level,0,run,deadline),deadline,serverNow,

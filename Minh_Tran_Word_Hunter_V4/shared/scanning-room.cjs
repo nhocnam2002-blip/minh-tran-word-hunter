@@ -95,7 +95,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     if(action==='scanRoomJoin'){
       const authorization=event.headers?.authorization||event.headers?.Authorization||event.headers?.['x-reasy-session']||event.headers?.['X-Reasy-Session'];
       const user=authorization?await auth.requireUser(event,['teacher','admin','student']):null;
-      const name=typeof b.name==='string'?b.name.trim().slice(0,60):'';
+      const name=user?.role==='student'?String(user.displayName||String(user.email||'Student').split('@')[0]).slice(0,60):typeof b.name==='string'?b.name.trim().slice(0,60):'';
       if(!name)fail('Vui lòng nhập tên để vào phòng.');
       if(user?.role==='student'){
         const existing=await db('wh_workspace','id=like.'+playerPrefix(b.room)+'*&data->>userId=eq.'+encodeURIComponent(user.sub)+'&select=id,data&limit=1');

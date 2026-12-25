@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 Object.assign(process.env,{SUPABASE_URL:'https://test.invalid',SUPABASE_SERVICE_ROLE_KEY:'test-only',SESSION_SECRET:'test-session-secret',OPENAI_API_KEY:'test-ai-key',OPENAI_MODEL:'mock-model'});
-const tables={wh_workspace:new Map(),wh_sessions:new Map(),wh_results:new Map(),wh_invites:new Map(),wh_auth_sessions:new Map(),wh_classroom_live:new Map(),wh_classrooms:new Map(),wh_classroom_members:new Map(),wh_classroom_assignments:new Map(),wh_classroom_recipients:new Map(),wh_classroom_attempts:new Map()};
+const tables={wh_student_profiles:new Map(),wh_workspace:new Map(),wh_sessions:new Map(),wh_results:new Map(),wh_invites:new Map(),wh_auth_sessions:new Map(),wh_classroom_live:new Map(),wh_classrooms:new Map(),wh_classroom_members:new Map(),wh_classroom_assignments:new Map(),wh_classroom_recipients:new Map(),wh_classroom_attempts:new Map()};
 const accounts={'teacher@example.invalid':{id:'10000000-0000-4000-8000-000000000001',email:'teacher@example.invalid',app_metadata:{role:'teacher'}},'student@example.invalid':{id:'10000000-0000-4000-8000-000000000002',email:'student@example.invalid',app_metadata:{role:'student'}}};
 accounts['admin@example.invalid']={id:'10000000-0000-4000-8000-000000000003',email:'admin@example.invalid',app_metadata:{role:'admin'}};
 accounts['student2@example.invalid']={id:'10000000-0000-4000-8000-000000000006',email:'student2@example.invalid',app_metadata:{role:'student'}};
@@ -30,12 +30,12 @@ global.fetch=async(url,o={})=>{
  if(u.pathname.endsWith('/auth/v1/signup')){const user={id:'10000000-0000-4000-8000-000000000005',email:body.email,app_metadata:{}};accounts[body.email]=user;return json({user,access_token:'mock'});}
  if(u.pathname.includes('/auth/v1/admin/users/')&&method==='GET')return json(Object.values(accounts).find(a=>a.id===name));
  if(u.pathname.includes('/auth/v1/admin/users/')&&method==='PUT'){const user=Object.values(accounts).find(a=>a.id===name);Object.assign(user,body);return json(user);}
- if(u.pathname.includes('/auth/v1/token'))return accounts[body.email]?json({user:accounts[body.email],access_token:jwt(accounts[body.email])}):new Response('{}',{status:401});
+ if(u.pathname.includes('/auth/v1/token'))return accounts[body.email]&&body.password!=='wrong-password'?json({user:accounts[body.email],access_token:jwt(accounts[body.email])}):new Response('{}',{status:401});
  if(u.pathname.endsWith('/auth/v1/user')||u.pathname.includes('/auth/v1/factors')){
    const token=(o.headers.Authorization||'').split(' ')[1];
    const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString());
    const user=Object.values(accounts).find(a=>a.id===claims.sub);
-   if(u.pathname.endsWith('/user'))return json(user);
+   if(u.pathname.endsWith('/user')){if(method==='PUT')user.passwordChanged=true;return json(user);}
    if(u.pathname.endsWith('/factors')&&method==='POST'){
       const factor={id:require('node:crypto').randomUUID(),factor_type:'totp',status:'unverified',friendly_name:'Reasy'};
       user.factors=[...(user.factors||[]),factor];return json({...factor,totp:{secret:'MOCKSETUPKEY'}});
@@ -48,6 +48,12 @@ global.fetch=async(url,o={})=>{
  }
  if(u.pathname.includes('/rpc/')){
    if(name==='wh_consume_security_budget')return json(true);
+   if(name==='wh_student_profile_save'){
+     const profile={student_id:body.p_student,display_name:body.p_name,goal:body.p_goal,exam_date:body.p_exam};
+     tables.wh_student_profiles.set(body.p_student,profile);
+     for(const map of [tables.wh_classroom_members,tables.wh_classroom_recipients])for(const row of map.values())if(row.student_id===body.p_student)row.display_name=body.p_name;
+     return json(profile);
+   }
    if(name==='wh_classroom_latest_attempts')return json(body.p_students.flatMap(student=>[...tables.wh_classroom_attempts.values()].filter(a=>a.assignment_id===body.p_assignment&&a.student_id===student).slice(-1)));
    if(name==='wh_game_lookup'){const data=tables.wh_workspace.get('main')?.data;return json({catalogVersion:data?.knowledgeCatalogVersion,game:data?.games?.find(g=>g.id===body.p_game_id)});}
    if(name==='wh_save_workspace_if_current'){
@@ -257,4 +263,16 @@ console.log('PASS: Classroom native Reading submission, Word attempt provenance 
 console.log('PASS: Battlefield authenticated room, participant pseudonym, host-only start and server grading.');
 console.log('PASS: staff invite role, email binding, single use, foreign teacher room denial, oversized image rejection.');
 console.log('PASS: cookie sessions, role isolation, guest token, retry validation, unsafe ID rejection, stale saves and request validation.');
-console.log('PASS: practice-mode filtering, locked assignments, AI response validation (mock provider).');console.log('PASS: auth, publish, public question redaction, invite, grading, results, premature finish blocked (mock DB).')})().catch(e=>{console.error(e);process.exit(1)});
+console.log('PASS: practice-mode filtering, locked assignments, AI response validation (mock provider).');// Account settings: profile data is private, classroom access requires active membership.
+const profileStudentCookie=await login('student@example.invalid');
+const saveProfile=await request('studentSettingsSave',{displayName:'Minh learner',goal:'IELTS 8.0',examDate:'2027-06-30'},profileStudentCookie);
+assert.equal(saveProfile.statusCode,200,saveProfile.body);
+assert.equal(JSON.parse((await request('me',{},profileStudentCookie)).body).user.displayName,'Minh learner');
+assert.equal((await request('studentProfileView',{classroomId:cid,studentId},teacherCookie)).statusCode,200);
+assert.equal((await request('studentProfileView',{classroomId:cid,studentId},otherCookie)).statusCode,404);
+assert.equal((await request('studentProfileView',{classroomId:cid,studentId},profileStudentCookie)).statusCode,403);
+assert.equal((await request('studentSettingsSave',{displayName:'Invalid date',goal:'',examDate:'2027-02-30'},profileStudentCookie)).statusCode,400);
+assert.equal((await request('studentPasswordChange',{currentPassword:'wrong-password',newPassword:'new-password-123'},profileStudentCookie)).statusCode,400);
+assert.equal((await request('studentPasswordChange',{currentPassword:'test-password-123',newPassword:'new-password-123'},profileStudentCookie)).statusCode,200);
+assert.equal((await request('me',{},profileStudentCookie)).statusCode,401);
+console.log('PASS: auth, publish, public question redaction, invite, grading, results, premature finish blocked (mock DB).')})().catch(e=>{console.error(e);process.exit(1)});

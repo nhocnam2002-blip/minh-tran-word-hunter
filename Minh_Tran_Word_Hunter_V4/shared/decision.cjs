@@ -76,7 +76,7 @@ module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{
       if(!attempt){
         if(roomStatus(room)!=='waiting')fail('Room has already started or ended.',409);
         await consumeBudget('decision-room-capacity:'+room.id,250,21600);
-        attempt={id:playerId(room.id,user.sub),userId:user.sub,name:String(user.email||'Student').split('@')[0].slice(0,100),actorRole:user.role,roomId:room.id,gameId:room.gameId,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
+        attempt={id:playerId(room.id,user.sub),userId:user.sub,name:String(user.displayName||String(user.email||'Student').split('@')[0]).slice(0,100),actorRole:user.role,roomId:room.id,gameId:room.gameId,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
         await db('wh_workspace','','POST',{id:attemptKey(attempt.id),data:attempt},true);
         attempt=await roomPlayer(room,user);
       }
@@ -108,7 +108,7 @@ module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{
     }
     if(action==='decisionStart'){
       const game=gamesById.get(b.gameId);if(!game)fail('Activity not found.',404);
-      const attempt={id:classContext?.id||id(),userId:user.sub,name:String(user.email||'').split('@')[0].slice(0,100),actorRole:user.role,gameId:game.id,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
+      const attempt={id:classContext?.id||id(),userId:user.sub,name:String(user.displayName||String(user.email||'').split('@')[0]).slice(0,100),actorRole:user.role,gameId:game.id,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
       await db('wh_workspace','','POST',{id:attemptKey(attempt.id),data:attempt},true);
       return {attempt:summary(attempt),game:gameInfo(game),question:publicItem(item(game,0))};
     }
