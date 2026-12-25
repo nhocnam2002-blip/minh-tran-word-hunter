@@ -71,3 +71,31 @@ test('admin feedback starts unread, marking visible item clears only that admin�
   await assert.rejects(run('feedbackUnread',{},owner),{status:403});
   await assert.rejects(run('feedbackSeen',{id:feedbackId},second),{status:403});
 });
+
+test('sentence paraphrasing: every handbook option has a Vietnamese meaning, even in historical reviews',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const app=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
+  const dictionary=app.slice(app.indexOf('const translatedOptionMeanings='),app.indexOf('let studentStars='));
+  const context=vm.createContext({builtInOptionMeanings:{},esc:s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])});
+  vm.runInContext(dictionary,context);
+  const questions=require('../shared/knowledge-catalog.cjs').bank.filter(q=>q.id.startsWith('kl-ielts-reading-paraphrasing-'));
+  assert.equal(questions.length,440);
+  let options=0;
+  for(const q of questions){
+    assert.equal(q.options.length,4);
+    for(const o of q.options){
+      const vi=context.optionMeaning(q,o);
+      assert.ok(vi&&vi!==o.text&&/[ăâđêôơưạ-ỹ]/iu.test(vi),o.text);
+      options++;
+    }
+    const html=context.paraphraseAnswerMeanings(q);
+    assert.equal((html.match(/class="review-meaning"/g)||[]).length,4);
+    assert.match(html,/choice correct/);
+    assert.match(html,/choice wrong/);
+    assert.ok(!html.includes('Chưa có nghĩa tiếng Việt.'));
+  }
+  assert.equal(options,1760);
+  assert.equal(context.optionMeaning(questions[0],questions[0].options[0]),'Dân số giảm mạnh.');
+  assert.equal(context.optionMeaning(questions[0],questions[0].options[1]),'Kỹ thuật này được sử dụng rộng rãi.');
+  assert.equal(context.optionMeaning(questions[0],{...questions[0].options[0],vi:'Nghĩa tùy chỉnh'}),'Nghĩa tùy chỉnh');
+});
