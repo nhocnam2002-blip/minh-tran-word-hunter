@@ -90,7 +90,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       await consumeBudget('scan-room-capacity:'+b.room,250,21600);
       await levelFor(room);
       const playerId=id();
-      const data={name,revision:id(),index:0,correct:[],wrong:0,wrongAtStep:0,score:0,seconds:0,lastCorrectAt:0,
+      const data={name,createdAt:Date.now(),revision:id(),index:0,correct:[],wrong:0,wrongAtStep:0,score:0,seconds:0,lastCorrectAt:0,
         ...(user?.role==='student'?{userId:user.sub,levelId:room.levelId,completed:false}:{})};
       await db('wh_workspace','','POST',{id:playerPrefix(b.room)+playerId,data},true);
       return {token:tokenFor(b.room,playerId)};

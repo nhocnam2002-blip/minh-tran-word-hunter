@@ -165,7 +165,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
   }
   function makeAttempt(test,user,mode,room=null,attemptId=id(),name){
     const now=Date.now();
-    return {id:attemptId,revision:id(),userId:user?subject(user):null,name:name||actorName(user),mode,roomId:room?.id||null,
+    return {id:attemptId,revision:id(),userId:user?subject(user):null,actorRole:user?.role||'guest',name:name||actorName(user),mode,roomId:room?.id||null,
       testId:test.id,testRevision:test.revision,title:test.title,count:test.questions.length,createdAt:now,updatedAt:now,
       startedAt:room?.startedAt||now,deadline:room?0:test.minutes?now+test.minutes*60_000:0,submittedAt:0,
       answers:Array(test.questions.length).fill(''),index:0,correct:0,wrong:0,questionWrong:0,rewards:{},lockedUntil:0,annotations:[]};
@@ -383,6 +383,39 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       requireTeacher();
       const rooms=await list('room');
       return {rooms:rooms.filter(room=>hostAllowed(room,user)).sort((a,b)=>b.createdAt-a.createdAt).map(publicRoom)};
+    }
+    if(action==='readingProgressOverview'){
+      requireTeacher();
+      const offset=b.offset??0;
+      if(!modeValid(b.mode)||!Number.isSafeInteger(offset)||offset<0)fail('Invalid progress page.');
+      const fields='attemptId:data->>id,userId:data->>userId,actorRole:data->>actorRole,roomId:data->>roomId,testId:data->>testId,testRevision:data->>testRevision,title:data->>title,name:data->>name,count:data->count,createdAt:data->createdAt,startedAt:data->startedAt,submittedAt:data->submittedAt,deadline:data->deadline,answers:data->answers,index:data->index,wrong:data->wrong,removedAt:data->removedAt';
+      const rows=await db('wh_workspace','id=like.reading-attempt-*&data->>mode=eq.'+b.mode+'&select='+fields+'&order=id&limit=100&offset='+offset);
+      const attempts=[],roomCache=new Map(),testCache=new Map();
+      for(const a of rows){
+        if(a.removedAt||['teacher','admin'].includes(a.actorRole))continue;
+        let room=null;
+        if(a.roomId){
+          if(!roomCache.has(a.roomId))roomCache.set(a.roomId,await get('room',a.roomId));
+          room=roomCache.get(a.roomId);
+          if(!room||!hostAllowed(room,user)||!room.startedAt)continue;
+        }
+        let test;
+        try{
+          const key=a.testId+':'+a.testRevision;
+          if(!testCache.has(key))testCache.set(key,await historical(a.testId,a.testRevision));
+          test=testCache.get(key);
+        }catch{continue;}
+        if(!room&&user.role!=='admin'&&test.owner!==subject(user))continue;
+        const answers=Array.isArray(a.answers)?a.answers:[],total=test.questions.length;
+        const done=b.mode==='escape'?Math.min(total,Number(a.index)||0):answers.filter(value=>String(value||'').trim()).length;
+        const correct=b.mode==='escape'?done:test.questions.filter((q,i)=>answers[i]&&correctAt(test,answers,i)).length;
+        const deadline=deadlineFor(a,room),expired=deadline&&Date.now()>=deadline;
+        const status=b.mode==='escape'&&done===total?'Completed':
+          a.submittedAt?(deadline&&a.submittedAt>=deadline?(room?.closed?'Ended':'Time expired'):'Completed'):
+          expired?(room?.closed?'Ended':'Time expired'):room&&roomStatus(room)==='finished'?'Ended':'In progress';
+        attempts.push({id:a.attemptId,mode:b.mode,gameId:b.mode+':'+a.testId,title:a.title||test.title,name:a.name||'Guest',started:room?.startedAt||a.startedAt||a.createdAt,total,done,correct,wrong:b.mode==='escape'?Number(a.wrong)||0:Math.max(0,(status==='In progress'?done:total)-correct),status});
+      }
+      return {attempts,next:rows.length===100?offset+100:null};
     }
     if(action==='readingLiveResults'){
       requireTeacher();
