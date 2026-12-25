@@ -57,7 +57,7 @@ window.WhDecision=(()=>{
       else renderRoomState(await roomCall('Join'));
       roomPoll=setInterval(refreshRoom,3000);tick=setInterval(updateBanner,1000);
     }
-    const toolbar=()=>'<div class="row decision-mark-toolbar" role="group" aria-label="Text highlighting"><span>Select text in the question or passage:</span>'+button('Highlight','highlight')+button('Undo','undo-mark')+button('Clear highlights','clear-marks')+'<span data-decision-mark-status role="status"></span></div>';
+    const toolbar=()=>'<div class="row decision-mark-toolbar" role="group" aria-label="Text highlighting"><span>Select text to highlight automatically.</span>'+button('Undo','undo-mark')+button('Clear highlights','clear-marks')+'<span data-decision-mark-status role="status"></span></div>';
     const markup=(text,key,blank='')=>{
       const ranges=marks.filter(mark=>mark.key===key);
       const start=blank?text.indexOf(blank):-1;
@@ -73,6 +73,7 @@ window.WhDecision=(()=>{
     };
     function captureSelection(){
       const selected=window.getSelection();
+      selection=null;
       if(!selected?.rangeCount||selected.isCollapsed)return;
       const range=selected.getRangeAt(0);
       const container=n=>(n.nodeType===1?n:n.parentElement)?.closest('[data-decision-source]');
@@ -80,7 +81,7 @@ window.WhDecision=(()=>{
       if(!source||source!==container(range.endContainer)||!root.contains(source)){selection=null;return;}
       const prefix=document.createRange();prefix.selectNodeContents(source);prefix.setEnd(range.startContainer,range.startOffset);
       const start=prefix.toString().length,end=start+range.toString().length;
-      selection=start<end?{key:source.dataset.decisionSource,start,end}:null;
+      selection=start<end&&range.toString().trim()?{key:source.dataset.decisionSource,start,end}:null;
     }
     function redrawMarks(){
       for(const source of root.querySelectorAll('[data-decision-source]'))source.innerHTML=markup(source.textContent,source.dataset.decisionSource,source.dataset.blank);
@@ -91,7 +92,7 @@ window.WhDecision=(()=>{
       if(action==='highlight'){
         captureSelection();
         if(!selection){if(box)box.textContent='Select a phrase first.';return;}
-        marks.push(selection);
+        if(!marks.some(m=>m.key===selection.key&&m.start<=selection.start&&m.end>=selection.end))marks.push(selection);
       }else if(action==='undo-mark'){
         const keys=new Set([...root.querySelectorAll('[data-decision-source]')].map(el=>el.dataset.decisionSource));
         const index=marks.findLastIndex(m=>keys.has(m.key));if(index>=0)marks.splice(index,1);
@@ -101,8 +102,20 @@ window.WhDecision=(()=>{
       }
       redrawMarks();if(box)box.textContent=action==='highlight'?'Highlighted.':action==='undo-mark'?'Last highlight removed.':'Highlights cleared.';
     }
-    document.addEventListener('selectionchange',()=>{if(visible())captureSelection();},{signal:lifetime.signal});
-    root.addEventListener('pointerdown',event=>{if(event.target.closest('[data-decision="highlight"]')){captureSelection();event.preventDefault();}else if(!event.target.closest('.decision-mark-toolbar'))selection=null;},{signal:lifetime.signal});
+    let selecting=false,markTimer;
+    function autoHighlight(){if(!visible()||selecting)return;captureSelection();if(selection)markAction('highlight');}
+    document.addEventListener('selectionchange',()=>{
+      clearTimeout(markTimer);if(visible()&&!selecting)markTimer=setTimeout(autoHighlight,400);
+    },{signal:lifetime.signal});
+    root.addEventListener('pointerdown',event=>{
+      clearTimeout(markTimer);selecting=!!event.target.closest('[data-decision-source]');selection=null;
+    },{signal:lifetime.signal});
+    document.addEventListener('pointerup',event=>{
+      const wasSelecting=selecting;selecting=false;
+      if(wasSelecting&&event.button===0){clearTimeout(markTimer);if(event.pointerType==='mouse')requestAnimationFrame(autoHighlight);else markTimer=setTimeout(autoHighlight,500);}
+    },{signal:lifetime.signal});
+    document.addEventListener('pointercancel',()=>{selecting=false;},{signal:lifetime.signal});
+    lifetime.signal.addEventListener('abort',()=>clearTimeout(markTimer),{once:true});
     const show=html=>{if(visible())root.innerHTML=html;};
     const status=message=>{const el=root.querySelector('[data-decision-status]');if(el)el.textContent=message;};
     function cards(){

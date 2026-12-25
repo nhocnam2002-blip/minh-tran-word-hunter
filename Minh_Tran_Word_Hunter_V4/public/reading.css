@@ -232,3 +232,15 @@
 .read-class-teacher-answer>input:not([type=radio]):not([type=checkbox]){width:100%;min-width:0}
 
 .read-room-head [data-room-time-actions][hidden]{display:none!important}
+
+/* Corrections use the actual student workbench, with unobtrusive rate markers. */
+.rate-orange{--rate-bg:#ffe5ce;--rate-border:#edb179;--rate-text:#8b420e;--rate-strong:#dd8a35}
+.read-class-inline-tools{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;vertical-align:middle;margin:4px 6px;padding:3px 5px;border-left:3px solid var(--rate-strong);border-radius:5px;background:var(--rate-bg);color:var(--rate-text);line-height:1.2;font-size:.82rem;max-width:100%;white-space:normal}
+.read-class-inline-tools .read-class-rate{padding:2px 5px;border:0}
+.read-class-inline-tools button{white-space:nowrap;padding:4px 7px;font-size:.77rem}
+.read-class-scale{margin:0 0 10px;flex-wrap:wrap}
+.read-class-student-workbench .read-question:has(.read-class-inline-tools){border-bottom-color:#cdd7e3}
+.read-class-nav .read-nav-buttons button{background:var(--rate-bg);color:var(--rate-text);border-color:var(--rate-border)}
+.read-class-student-workbench [data-class-question]{scroll-margin-block:12px 80px}
+.read-class-student-workbench .read-passage .read-class-inline-tools{white-space:normal;line-height:1.2}
+.read-class-notes:not([open]){padding-block:10px}

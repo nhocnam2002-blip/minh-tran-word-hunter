@@ -44,7 +44,7 @@ test('finished-room analysis uses the frozen test, unsubmitted attempts, and exa
   assert.equal(result.test.questions[0].hintSentence,sample.questions[0].hintSentence);
   for(const q of result.test.questions)for(const key of ['answers','explanation','paraphrases','distractors'])assert.ok(!(key in q),key+' must not be returned for class correction');
   assert.deepEqual(result.questions.map(q=>q.commonWrong),[[{answer:'FALSE',count:6}],[{answer:'TRUE',count:7}],[{answer:'TRUE',count:3}],[],[]]);
-  assert.deepEqual(result.questions.map(q=>[q.wrong,q.unanswered,q.rate,q.severity]),[[6,0,60,'medium'],[7,0,70,'high'],[3,0,30,'low'],[0,0,0,'none'],[1,1,10,'low']]);
+  assert.deepEqual(result.questions.map(q=>[q.wrong,q.unanswered,q.rate,q.severity]),[[6,0,60,'orange'],[7,0,70,'orange'],[3,0,30,'medium'],[0,0,0,'low'],[1,1,10,'low']]);
   assert.ok(result.students.every((person,i)=>i===0||person.score<=result.students[i-1].score));
   assert.equal(result.students[0].rank,1);
   assert.equal(result.students.filter(person=>person.score===result.students[0].score).at(-1).rank,1);
@@ -74,14 +74,14 @@ test('most common wrong responses use grading normalization, exclude blanks and 
   assert.equal(analysis.questions[3].otherTiedWrong,2);
   assert.ok(analysis.questions[3].commonWrong.every(item=>item.count===1));
 });
-test('analysis and notes are restricted to the owner/admin of a finished Studio room',async()=>{
+test('analysis and notes are restricted to the owner/admin of a finished Reading room',async()=>{
   const {run,room,student,other,admin}=fixture();
   for(const user of [student,other])for(const action of ['readingRoomAnalysis','readingSaveReviewNotes']){
     await assert.rejects(run(action,{roomId:room.id,revision:room.revision,notes:[]},user),{status:403});
   }
   await assert.rejects(run('readingRoomAnalysis',{roomId:'active'}),{status:409});
   await assert.rejects(run('readingSaveReviewNotes',{roomId:'active',notes:[]}),{status:409});
-  await assert.rejects(run('readingRoomAnalysis',{roomId:'escape'}),{status:403});
+  assert.equal((await run('readingRoomAnalysis',{roomId:'escape'})).students.length,0);
   assert.equal((await run('readingRoomAnalysis',{roomId:room.id},admin)).students.length,10);
 });
 test('room-scoped vocabulary pairs validate exact source offsets, persist, and enforce revision conflicts',async()=>{
@@ -181,4 +181,72 @@ test('unified Reading progress includes completed/expired Studio, counts blanks 
   assert.ok(result.attempts.every(a=>!('answers' in a)&&!('userId' in a)));
   assert.equal((await run('readingProgressOverview',{mode:'studio'},other)).attempts.length,0);
   await assert.rejects(run('readingProgressOverview',{mode:'studio'},student),{status:403});
+});
+
+test('heatmap changes at exact 20%, 50% and 80%; 0% is green',async()=>{
+  const {run,room,rows}=fixture();
+  for(let i=0;i<10;i++){
+    const a=rows.get('reading-attempt-attempt-'+i).data;
+    a.answers=[i<2?'false':'true',i<5?'true':'false',i<8?'true':'not given','rainwater','workshop'];
+  }
+  const result=await run('readingRoomAnalysis',{roomId:room.id});
+  assert.deepEqual(result.questions.map(q=>[q.rate,q.severity]),[[20,'medium'],[50,'orange'],[80,'high'],[0,'low'],[0,'low']]);
+});
+test('Escape correction includes guest attempts, recovered mistakes and unanswered rooms',async()=>{
+  const {run,rows,student}=fixture();
+  const a=rows.get('reading-attempt-attempt-0').data;
+  rows.set('reading-attempt-escape-guest',{id:'reading-attempt-escape-guest',data:{...a,id:'escape-guest',roomId:'escape',mode:'escape',userId:null,actorRole:'guest',index:4,wrong:2,questionWrong:0,missedQuestions:[0,2],answers:['true','false','not given','rainwater','']}});
+  const result=await run('readingRoomAnalysis',{roomId:'escape'});
+  assert.equal(result.students.length,1);
+  assert.deepEqual(result.questions.map(q=>q.rate),[100,0,100,0,100]);
+  assert.equal(result.legacyEscape,false);
+  assert.ok(!('answers' in result.test.questions[0]));
+  await assert.rejects(run('readingRoomAnalysis',{roomId:'escape'},student),{status:403});
+  delete rows.get('reading-attempt-escape-guest').data.missedQuestions;
+  assert.equal((await run('readingRoomAnalysis',{roomId:'escape'})).legacyEscape,true);
+});
+
+test('teacher correction renders the same grouped controls as student Studio, and Escape uses one question per room',()=>{
+  const vm=require('node:vm'),fs=require('node:fs');
+  const groups=[{id:'match',type:'matching-information',content:'Which section contains the information?',options:['A','B']},{id:'summary',type:'summary-completion',content:'A device [[28]] makes it possible.',options:[]}];
+  const testData={title:'Layout test',passage:'A paragraph.\n\nB paragraph.',questionGroups:groups,questions:[
+    {type:'matching-information',groupId:'match',originalNumber:27,prompt:'Locate the information',choices:[{value:'a',label:'A'},{value:'b',label:'B'}]},
+    {type:'summary-completion',groupId:'summary',originalNumber:28,prompt:'A device',choices:[]},
+    {type:'short-answer',originalNumber:29,prompt:'A ____ example',choices:[]}
+  ]};
+  const data={room:{id:'layout'},test:testData,students:[],notes:[{color:2,question:{scope:'g:1:content',start:17,end:22},passage:{start:0,end:1}}],questions:testData.questions.map((q,index)=>({index,number:q.originalNumber,rate:50,severity:'orange',wrong:1,total:2}))};
+  const code=fs.readFileSync(require('node:path').join(__dirname,'../public/reading.js'),'utf8').replace('    const launch=roomId?',`    window.layoutTest={render(data){room=data.room;classData=data;renderClassCorrection();},student(test){screen='studio';draft={answers:test.questions.map(()=>''),annotations:[]};state={test};return studioQuestions(test,draft.answers);},jump(index){jumpClassQuestion(index);}};return;\n    const launch=roomId?`);
+  function mount(mode){
+    const root={innerHTML:'',isConnected:true,dataset:{},classList:{toggle(){},remove(){},contains(){return false}},querySelector(){return null},querySelectorAll(){return []},addEventListener(){}};
+    const context={window:{WhReadingVoice:{create(){return {stop(){}}}}},document:{querySelector(){return true},addEventListener(){}},history:{replaceState(){}},location:{origin:'https://example.test'},AbortController,crypto:{randomUUID},setTimeout,clearTimeout,setInterval,clearInterval};
+    vm.runInNewContext(code,context);context.window.WhReading.mount(root,{mode,user:{role:'teacher'},api:async()=>{},host:true});return {root,helpers:context.window.layoutTest};
+  }
+  const studio=mount('studio'),original=studio.helpers.student(testData);
+  assert.match(original,/read-match-matrix/);assert.match(original,/read-inline-blank/);
+  studio.helpers.render(data);
+  assert.match(studio.root.innerHTML,/read-workbench read-class-student-workbench/);
+  assert.match(studio.root.innerHTML,/read-match-matrix/);assert.match(studio.root.innerHTML,/read-inline-blank/);
+  assert.equal((studio.root.innerHTML.match(/data-read="class-locate"/g)||[]).length,3);
+  assert.match(studio.root.innerHTML,/name="q1"/);assert.match(studio.root.innerHTML,/data-class-source="g:1:content" data-class-offset="15"/);
+  const escape=mount('escape');escape.helpers.render(data);
+  assert.match(escape.root.innerHTML,/read-escape-card/);assert.match(escape.root.innerHTML,/Room 1/);
+  assert.equal((escape.root.innerHTML.match(/data-read="class-locate"/g)||[]).length,1);
+  escape.helpers.jump(1);assert.match(escape.root.innerHTML,/Room 2/);assert.match(escape.root.innerHTML,/name="q1"/);
+});
+
+test('Critical Strike automatically highlights a completed mouse selection, preserving undo',()=>{
+  const vm=require('node:vm'),fs=require('node:fs'),events={},rootEvents={};
+  const source={dataset:{decisionSource:'0:question',blank:''},textContent:'A useful phrase',innerHTML:''};
+  const node={nodeType:1,closest:()=>source};
+  const range={startContainer:node,endContainer:node,startOffset:2,toString:()=> 'useful'};
+  const selected={rangeCount:1,isCollapsed:false,getRangeAt:()=>range,removeAllRanges(){this.isCollapsed=true;}};
+  const root={isConnected:true,contains:()=>true,querySelector:()=>null,querySelectorAll:()=>[source],addEventListener:(name,fn)=>rootEvents[name]=fn};
+  const context={window:{getSelection:()=>selected},document:{createRange:()=>({selectNodeContents(){},setEnd(){},toString:()=> 'A '}),addEventListener:(name,fn)=>events[name]=fn},AbortController,requestAnimationFrame:fn=>fn(),setTimeout,clearTimeout,setInterval,clearInterval};
+  const code=fs.readFileSync(require('node:path').join(__dirname,'../public/decision.js'),'utf8').replace('    void (roomId?setupRoom():library())','    window.markTest={markAction};return;\n    void (roomId?setupRoom():library())');
+  vm.runInNewContext(code,context);context.window.WhDecision.mount(root,{api:async()=>{},user:{role:'student'}});
+  rootEvents.pointerdown({target:node});
+  events.pointerup({button:0,pointerType:'mouse'});
+  assert.equal(source.innerHTML,'A <mark class="decision-user-mark">useful</mark> phrase');
+  context.window.markTest.markAction('undo-mark');
+  assert.equal(source.innerHTML,'A useful phrase');
 });

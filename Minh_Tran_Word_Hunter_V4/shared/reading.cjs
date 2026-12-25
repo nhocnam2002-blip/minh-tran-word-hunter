@@ -168,7 +168,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     return {id:attemptId,revision:id(),userId:user?subject(user):null,actorRole:user?.role||'guest',name:name||actorName(user),mode,roomId:room?.id||null,
       testId:test.id,testRevision:test.revision,title:test.title,count:test.questions.length,createdAt:now,updatedAt:now,
       startedAt:room?.startedAt||now,deadline:room?0:test.minutes?now+test.minutes*60_000:0,submittedAt:0,
-      answers:Array(test.questions.length).fill(''),index:0,correct:0,wrong:0,questionWrong:0,rewards:{},lockedUntil:0,annotations:[]};
+      answers:Array(test.questions.length).fill(''),...(mode==='escape'?{missedQuestions:[]}:{}),index:0,correct:0,wrong:0,questionWrong:0,rewards:{},lockedUntil:0,annotations:[]};
   }
   async function finish(attempt,test,room){
     const score=resultFor(test,attempt).score;
@@ -210,14 +210,17 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     });
   }
   async function analyzeRoom(room,test){
-    const attempts=(await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id))).filter(attempt=>attempt.roomId===room.id&&attempt.mode==='studio'&&!attempt.removedAt&&attempt.userId);
+    const attempts=(await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id))).filter(attempt=>attempt.roomId===room.id&&attempt.mode===room.mode&&!attempt.removedAt&&(room.mode==='escape'||attempt.userId));
     const responseCounts=test.questions.map(()=>new Map());
     const students=attempts.map(attempt=>{
       const end=Math.min(attempt.submittedAt||Infinity,deadlineFor(attempt,room)||room.expiresAt);
       const result=resultFor(test,{...attempt,startedAt:room.startedAt||attempt.startedAt,submittedAt:end});
-      const statuses=result.items.map(item=>item.correct?'correct':String(item.answer).trim()?'incorrect':'unanswered');
+      const statuses=result.items.map((item,index)=>{
+        if(room.mode==='escape'&&(attempt.missedQuestions?.includes(index)||index===attempt.index&&attempt.questionWrong>0))return 'incorrect';
+        return item.correct?'correct':String(item.answer).trim()?'incorrect':'unanswered';
+      });
       statuses.forEach((status,index)=>{
-        if(status!=='incorrect')return;
+        if(status!=='incorrect'||room.mode==='escape')return;
         const q=test.questions[index],raw=result.items[index].answer;
         const value=answerValue(q,raw,test.questionGroups)||normalize(raw);
         const counts=responseCounts[index];
@@ -239,9 +242,9 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       const commonWrong=tied.slice(0,5).map(([value,count])=>({answer:label(value),count}));
       return {index,number:q.originalNumber||index+1,total,correct:total-wrong,wrong,incorrect,unanswered,commonWrong,otherTiedWrong:Math.max(0,tied.length-5),
         rate:total?Math.round(wrong*10000/total)/100:null,
-        severity:!total?'empty':!wrong?'none':wrong*100>60*total?'high':wrong*100>30*total?'medium':'low'};
+        severity:!total?'empty':wrong*100>=80*total?'high':wrong*100>=50*total?'orange':wrong*100>=20*total?'medium':'low'};
     });
-    return {students,questions};
+    return {students,questions,legacyEscape:room.mode==='escape'&&attempts.some(a=>!Array.isArray(a.missedQuestions)&&a.wrong>(a.questionWrong||0)||a.legacyMisses===true)};
   }
 
   const liveVoice=voice=>voice?.expiresAt>Date.now()?voice:null;
@@ -502,7 +505,6 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     if(action==='readingRoomAnalysis'||action==='readingSaveReviewNotes'){
       const room=await requireRoom(b.roomId);
       if(!hostAllowed(room,user))fail('You do not manage this room.',403);
-      if(room.mode!=='studio')fail('Studio room required.',403);
       if(roomStatus(room)!=='finished')fail('End the room before reviewing class results.',409);
       const test=await historical(room.testId,room.testRevision);
       if(action==='readingSaveReviewNotes'){
@@ -629,7 +631,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       const proposed=[...answers];proposed[attempt.index]=value;
       const good=correctAt(test,proposed,attempt.index);
       answers[attempt.index]=value;
-      const next={...attempt,answers,index:attempt.index+Number(good),correct:attempt.correct+Number(good),
+      const next={...attempt,answers,missedQuestions:[...new Set([...(attempt.missedQuestions||[]),...(!good||attempt.questionWrong>0?[attempt.index]:[])])],legacyMisses:attempt.legacyMisses||(!Array.isArray(attempt.missedQuestions)&&attempt.wrong>(attempt.questionWrong||0)),index:attempt.index+Number(good),correct:attempt.correct+Number(good),
         wrong:attempt.wrong+Number(!good),questionWrong:good?0:attempt.questionWrong+1,lockedUntil:good?0:now+30_000,
         updatedAt:now,lastRequest:b.requestId,lastGood:good,startedAt:room?.startedAt||attempt.startedAt};
       const saved=next.index===test.questions.length?await finish(next,test,room):await update('attempt',attempt.id,attempt,next);

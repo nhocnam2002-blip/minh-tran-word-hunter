@@ -63,7 +63,7 @@ window.WhReading=(()=>{
     const controller=new AbortController(),{signal}=controller;
     let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null,contextMark=null;
     let boardCache,boardLoading=false,libraryCategory='orange',boardQuestionNumbers=[];
-    let classData=null,classPending=null,classSelected=null,classEvidence=[],classEvidenceIndex=null,classSourceText=new Map();
+    let classData=null,classPending=null,classSelected=null,classEvidence=[],classEvidenceIndex=null,classSourceText=new Map(),classIndex=0;
     const classTeacherAnswers=new Map();
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
@@ -73,7 +73,7 @@ window.WhReading=(()=>{
     const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(mode==='escape'&&!document.querySelector('link[data-escape-theme]')){
       const theme=document.createElement('link');
-      theme.rel='stylesheet';theme.href='/reading-escape.css?v=2';theme.dataset.escapeTheme='';
+      theme.rel='stylesheet';theme.href='/reading-escape.css?v=correction-3';theme.dataset.escapeTheme='';
       document.head.append(theme);
     }
     root.classList.toggle('escape-theme',mode==='escape');
@@ -86,7 +86,7 @@ window.WhReading=(()=>{
       if(!visible())return;
       if(mode==='escape'){
         root.dataset.escapeScreen=screen;
-        if(screen!=='escape')root.classList.remove('escape-light');
+        if(screen!=='escape'&&screen!=='class-review')root.classList.remove('escape-light');
       }
       root.innerHTML=html;
     }
@@ -231,7 +231,7 @@ window.WhReading=(()=>{
     function answerInput(q,index,value='',locked=false){
       const choices=q.choices||[],disabled=locked?'disabled':'';
       if(choices.length){
-        if(q.type.startsWith('matching-')&&state.test.questionGroups.some(g=>g.id===q.groupId&&g.options?.length)){
+        if(q.type.startsWith('matching-')&&(screen==='class-review'?classData.test:state.test).questionGroups.some(g=>g.id===q.groupId&&g.options?.length)){
           return `<select class="read-match-select" name="q${index}" aria-label="Answer ${q.originalNumber||index+1}" ${disabled}><option value="">Choose answer</option>${choices.map(choice=>`<option value="${esc(choice.value)}" ${choice.value===value?'selected':''} ${choice.value===q.eliminated?'disabled':''}>${esc(choice.value.toUpperCase())}</option>`).join('')}</select>`;
         }
         const multiple=q.type==='multiple-answers';
@@ -255,16 +255,18 @@ window.WhReading=(()=>{
       }
       return result;
     }
+    const correctionStudio=()=>screen==='class-review'&&mode==='studio';
+    const classAnswers=()=>classData.test.questions.map((q,i)=>classTeacherAnswers.get(classAnswerKey(i))||'');
     function dropSlot(q,i,value='',locked=false){
       const choice=q.choices?.find(c=>c.value===value);
-      return `<button type="button" class="read-drop-slot" data-reading-drop="${i}" data-question-index="${i}" aria-label="Question ${q.originalNumber||i+1}: ${esc(choice?.label||'empty')}" ${locked?'disabled':''}><b>${q.originalNumber||i+1}</b><span>${esc(choice?.label||'Drop or select')}</span></button>`;
+      return `<button type="button" class="read-drop-slot" data-reading-drop="${i}" data-question-index="${i}" aria-label="Question ${q.originalNumber||i+1}: ${esc(choice?.label||'empty')}" ${locked?'disabled':''}><b>${q.originalNumber||i+1}</b><span>${esc(choice?.label||'Drop or select')}</span></button>${correctionStudio()?classTools(i):''}`;
     }
     function structuredPassage(test,personal,teacherMarks){
-      const slots=screen==='studio'?headingPositions(test):new Map();
-      if(!slots.size)return marksHtml(test.passage,personal,teacherMarks);
+      const slots=screen==='studio'||correctionStudio()?headingPositions(test):new Map();
+      if(!slots.size)return screen==='class-review'?classSource('passage',test.passage):marksHtml(test.passage,personal,teacherMarks);
       const points=[...new Set([0,...slots.keys(),test.passage.length])].sort((a,b)=>a-b);
       const scoped=(marks,start,end)=>marks.filter(m=>!m.scope&&m.start<end&&m.end>start).map(m=>({...m,start:Math.max(0,m.start-start),end:Math.min(end-start,m.end-start)}));
-      return points.slice(0,-1).map((start,n)=>{const end=points[n+1],i=slots.get(start);return (i===undefined?'':dropSlot(test.questions[i],i,draft.answers[i]))+`<span data-read-passage-fragment="${start}">${marksHtml(test.passage.slice(start,end),scoped(personal,start,end),scoped(teacherMarks,start,end))}</span>`;}).join('');
+      return points.slice(0,-1).map((start,n)=>{const end=points[n+1],i=slots.get(start);return (i===undefined?'':dropSlot(test.questions[i],i,correctionStudio()?classAnswers()[i]:draft.answers[i]))+`<span data-read-passage-fragment="${start}">${screen==='class-review'?classSource('passage',test.passage,'span','',start,end):marksHtml(test.passage.slice(start,end),scoped(personal,start,end),scoped(teacherMarks,start,end))}</span>`;}).join('');
     }
     function specialGroup(group,test,answers){
       const members=test.questions.map((q,i)=>({q,i})).filter(({q})=>q.groupId===group.id),range=members.map(({q,i})=>q.originalNumber||i+1);
@@ -279,7 +281,7 @@ window.WhReading=(()=>{
       }).join('');
       const head=`<section class="read-group"><h4>Questions ${range[0]}–${range.at(-1)} · ${esc(labels[group.type])}</h4><div class="read-group-content">${instruction}</div>`;
       if(group.type==='matching-information'){
-        const table=`<div class="read-table-scroll"><table class="read-match-matrix"><thead><tr><th scope="col">Statement</th>${choices.map(c=>`<th scope="col">${esc(c.value.toUpperCase())}</th>`).join('')}</tr></thead><tbody>${members.map(({q,i})=>`<tr data-question-index="${i}"><th scope="row"><b>${q.originalNumber||i+1}</b> ${markedText(q.prompt,'q:'+i+':prompt')}</th>${choices.map(c=>`<td><input type="radio" name="q${i}" value="${esc(c.value)}" aria-label="Question ${q.originalNumber||i+1}, ${esc(c.value.toUpperCase())}" ${answers[i]===c.value?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        const table=`<div class="read-table-scroll"><table class="read-match-matrix"><thead><tr><th scope="col">Statement</th>${choices.map(c=>`<th scope="col">${esc(c.value.toUpperCase())}</th>`).join('')}</tr></thead><tbody>${members.map(({q,i})=>`<tr data-question-index="${i}"><th scope="row"><b>${q.originalNumber||i+1}</b> ${markedText(q.prompt,'q:'+i+':prompt')}${correctionStudio()?classTools(i):''}</th>${choices.map(c=>`<td><input type="radio" name="q${i}" value="${esc(c.value)}" aria-label="Question ${q.originalNumber||i+1}, ${esc(c.value.toUpperCase())}" ${answers[i]===c.value?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
         return head+table+'</section>';
       }
       const positions=new Set(headingPositions(test).values());
@@ -295,29 +297,31 @@ window.WhReading=(()=>{
     }
     let selectedCard=null;
     function refreshCardGroups(){
+      const test=correctionStudio()?classData.test:state.test,answers=correctionStudio()?classAnswers():draft.answers;
       for(const slot of root.querySelectorAll('[data-reading-drop]')){
-        const i=Number(slot.dataset.readingDrop),q=state.test.questions[i],value=draft.answers[i],choice=q.choices.find(c=>c.value===value);
+        const i=Number(slot.dataset.readingDrop),q=test.questions[i],value=answers[i],choice=q.choices.find(c=>c.value===value);
         slot.querySelector('span').textContent=choice?.label||'Drop or select';
         slot.classList.toggle('filled',Boolean(choice));slot.setAttribute('aria-label','Question '+(q.originalNumber||i+1)+': '+(choice?.label||'empty'));
       }
       for(const card of root.querySelectorAll('[data-reading-card]')){
-        const group=state.test.questionGroups.find(g=>g.id===card.dataset.readingCardGroup);
-        const used=uniqueGroup(group)&&state.test.questions.some((q,i)=>q.groupId===group.id&&draft.answers[i]===card.dataset.readingCard);
+        const group=test.questionGroups.find(g=>g.id===card.dataset.readingCardGroup);
+        const used=uniqueGroup(group)&&test.questions.some((q,i)=>q.groupId===group.id&&answers[i]===card.dataset.readingCard);
         card.classList.toggle('used',used);card.classList.toggle('selected',selectedCard?.group===group.id&&selectedCard.value===card.dataset.readingCard);
         card.setAttribute('aria-pressed',String(selectedCard?.group===group.id&&selectedCard.value===card.dataset.readingCard));
       }
     }
     function assignCard(index,card){
-      if(screen!=='studio')return;
-      const q=state.test.questions[index],group=state.test.questionGroups.find(g=>g.id===q?.groupId);
+      if(screen!=='studio'&&!correctionStudio())return;
+      const test=correctionStudio()?classData.test:state.test,answers=correctionStudio()?classAnswers():draft.answers;
+      const q=test.questions[index],group=test.questionGroups.find(g=>g.id===q?.groupId);
       if(!group||!cardGroup(group)||card&&card.group!==group.id||card&&!q.choices.some(c=>c.value===card.value))return;
       const value=card?.value||'';
       if(value&&uniqueGroup(group)){
-        state.test.questions.forEach((other,i)=>{if(i!==index&&other.groupId===group.id&&draft.answers[i]===value){draft.answers[i]='';root.querySelector('input[type=hidden][name="q'+i+'"]').value='';}});
+        test.questions.forEach((other,i)=>{if(i!==index&&other.groupId===group.id&&answers[i]===value){answers[i]='';if(correctionStudio())classTeacherAnswers.delete(classAnswerKey(i));root.querySelector('input[type=hidden][name="q'+i+'"]').value='';}});
       }
-      draft.answers[index]=value;
+      answers[index]=value;if(correctionStudio())classTeacherAnswers.set(classAnswerKey(index),value);
       root.querySelector('input[type=hidden][name="q'+index+'"]').value=value;
-      draft.currentQuestion=index;selectedCard=null;refreshCardGroups();updateQuestionNavigation();scheduleSave();
+      selectedCard=null;refreshCardGroups();if(correctionStudio())return;draft.currentQuestion=index;updateQuestionNavigation();scheduleSave();
     }
     function passagePanel(test,personal=[],teacherMarks=[]){
       return `<article class="panel read-passage-panel"><div class="sectionhead"><h3>Reading passage</h3><div class="row">
@@ -327,11 +331,12 @@ window.WhReading=(()=>{
     function personalMarks(){return screen==='studio'?draft.annotations:screen==='escape'?state.annotations||[]:[];}
     function markedText(text,scope){
       const value=String(text||'');
+      if(screen==='class-review')return classMarkedText(value,scope);
       const marks=personalMarks().filter(mark=>mark.scope===scope).map(({scope,...mark})=>mark);
       return `<span data-read-text="${esc(scope)}">${marksHtml(value,marks)}</span>`;
     }
     function inlineBlank(q,index,value='',locked=false){
-      return `<label class="read-inline-blank" data-question-index="${index}"><b>${q.originalNumber||index+1}</b><input name="q${index}" aria-label="Answer ${q.originalNumber||index+1}" value="${esc(value)}" maxlength="2000" autocomplete="off" ${locked?'disabled':''}></label>`;
+      return `<label class="read-inline-blank" data-question-index="${index}"><b>${q.originalNumber||index+1}</b><input name="q${index}" aria-label="Answer ${q.originalNumber||index+1}" value="${esc(value)}" maxlength="2000" autocomplete="off" ${locked?'disabled':''}></label>${correctionStudio()?classTools(index):''}`;
     }
     function groupHeader(group,test,answers=[],activeIndex=null,locked=false){
       if(!group)return null;
@@ -417,6 +422,20 @@ window.WhReading=(()=>{
       (target.matches('button')?target:target.querySelector('input,select,textarea,button'))?.focus({preventScroll:true});
       scheduleSave();
     }
+    function studioQuestions(test,answers){
+      const displayedGroups=new Map();return test.questions.map((q,i)=>{
+              const group=test.questionGroups.find(g=>g.id===q.groupId);
+              let prefix='';
+              if(group&&(group.type==='matching-information'&&group.options?.length||cardGroup(group))&&q.choices?.length){
+                if(displayedGroups.has(group.id))return '';
+                displayedGroups.set(group.id,new Set());return specialGroup(group,test,answers);
+              }
+              if(group&&!displayedGroups.has(group.id)){const rendered=groupHeader(group,test,answers);displayedGroups.set(group.id,rendered.inline);prefix=rendered.html;}
+              if(group&&displayedGroups.get(group.id)?.has(i))return prefix;
+              const prompt=questionPrompt(q,i,answers[i]);
+              return prefix+`<fieldset class="read-question" data-question-index="${i}"><legend>${q.originalNumber||i+1}</legend><p>${prompt.html}</p>${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}${prompt.inline?'':answerInput(q,i,answers[i])}${correctionStudio()&&!prompt.inline?classTools(i):''}</fieldset>`;
+            }).join('');
+    }
     function renderStudio(){
       screen='studio';
       const {test,teacherMarks,teacherNote}=state;
@@ -427,24 +446,13 @@ window.WhReading=(()=>{
         draft=pending.draft;answers=draft.answers;annotations=draft.annotations;message='Recovered unsaved progress.';
         scheduleSave();
       }
-      const displayedGroups=new Map();selectedCard=null;
+      selectedCard=null;
       show(`${timerHead(test.title,'IELTS Reading · '+test.questions.length+' questions')}
         <div class="read-online-note" data-reading-note ${teacherNote?'':'hidden'}><strong>Teacher note</strong><p>${esc(teacherNote)}</p></div>
         ${state.room?'<div class="row"><button type="button" data-read="voice-play" hidden>Listen to teacher</button><button type="button" data-read="voice-request" hidden>Request microphone</button><span data-reading-voice-status role="status"></span></div>':''}
         <div class="read-workbench">${passagePanel(test,draft.annotations,teacherMarks)}
           <section class="panel read-question-panel"><h3>Questions</h3><form data-studio-form>
-            ${test.questions.map((q,i)=>{
-              const group=test.questionGroups.find(g=>g.id===q.groupId);
-              let prefix='';
-              if(group&&(group.type==='matching-information'&&group.options?.length||cardGroup(group))&&q.choices?.length){
-                if(displayedGroups.has(group.id))return '';
-                displayedGroups.set(group.id,new Set());return specialGroup(group,test,answers);
-              }
-              if(group&&!displayedGroups.has(group.id)){const rendered=groupHeader(group,test,answers);displayedGroups.set(group.id,rendered.inline);prefix=rendered.html;}
-              if(group&&displayedGroups.get(group.id)?.has(i))return prefix;
-              const prompt=questionPrompt(q,i,answers[i]);
-              return prefix+`<fieldset class="read-question" data-question-index="${i}"><legend>${q.originalNumber||i+1}</legend><p>${prompt.html}</p>${q.limit?`<small>Maximum ${q.limit} word(s)</small>`:''}${prompt.inline?'':answerInput(q,i,answers[i])}</fieldset>`;
-            }).join('')}
+            ${studioQuestions(test,answers)}
             ${statusBox()}
             <button class="primary" type="submit">Submit test</button></form>
           </section></div>${questionNavigation(test)}`);
@@ -760,7 +768,7 @@ window.WhReading=(()=>{
     const classNumber=index=>classData.questions[index].number;
     const classRate=q=>q.rate===null?'—':q.rate+'%';
     const classBadge=q=>`<span class="read-class-rate rate-${q.severity}" title="${q.wrong} of ${q.total} wrong">${classRate(q)}</span>`;
-    const classLegend=()=>'<div class="read-class-legend" aria-label="Wrong rate"><span class="rate-none">0%</span><span class="rate-low">&gt;0–30%</span><span class="rate-medium">&gt;30–60%</span><span class="rate-high">&gt;60%</span><span class="rate-empty">No students</span></div>';
+    const classLegend=()=>'<div class="read-class-legend" aria-label="Wrong rate"><span class="rate-low">0–&lt;20%</span><span class="rate-medium">20–&lt;50%</span><span class="rate-orange">50–&lt;80%</span><span class="rate-high">80–100%</span><span class="rate-empty">No students</span></div>';
     function classQuestionList(person,status){
       return person.statuses.map((value,i)=>(status==='wrong'?value!=='correct':value===status)?classNumber(i):null).filter(n=>n!==null).join(', ')||'—';
     }
@@ -768,7 +776,7 @@ window.WhReading=(()=>{
       voice.stop();clearTimers();closeMarkMenu();
       const result=await call('readingRoomAnalysis',{roomId:id});
       if(!visible())return;
-      room=result.room;classData=result;classPending=null;classSelected=null;classEvidence=[];classEvidenceIndex=null;message='';
+      room=result.room;classData=result;classPending=null;classSelected=null;classEvidence=[];classEvidenceIndex=null;classIndex=0;message='';
       if(correction)renderClassCorrection();else renderClassAnalysis();
     }
     function renderClassAnalysis(){
@@ -778,67 +786,89 @@ window.WhReading=(()=>{
       show(`<section class="panel read-class-header"><div class="sectionhead"><div><h2>Class analysis</h2><p>${esc(test.title)} · Live Room finished</p></div>${button('← Rooms','rooms')}</div>
         <div class="read-class-metrics"><div><span>Students</span><strong>${count}</strong></div><div><span>Average score</span><strong>${count?mean+'/'+max:'—'}</strong></div><div><span>Questions</span><strong>${max}</strong></div></div>
         <div class="row"><a class="primary read-class-link" data-read="class-correction" href="${esc(classReviewLink(room.id))}">Open class correction</a>${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div>${statusBox()}</section>
-        <section class="panel"><div class="sectionhead"><h2>Question analysis</h2>${classLegend()}</div><p>Wrong rate includes unanswered questions. ${count?count+' students in this room.':'No students joined this room.'}</p><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Question</th><th>Wrong (incl. blank)</th><th>Incorrect answers</th><th>Unanswered</th><th>Wrong rate</th><th>Review</th></tr></thead><tbody>${[...questions].sort((a,b)=>b.wrong-a.wrong||a.index-b.index).map(q=>`<tr><td><strong>Q${q.number}</strong></td><td>${q.wrong}/${q.total}</td><td>${q.incorrect}</td><td>${q.unanswered}</td><td>${classBadge(q)}</td><td>${button('Review','class-question',q.index,'ghost tiny')}</td></tr>`).join('')}</tbody></table></div></section>
+        <section class="panel"><div class="sectionhead"><h2>Question analysis</h2>${classLegend()}</div><p>${mode==='escape'?'Wrong rate includes students who made at least one mistake or left the room unanswered.':'Wrong rate includes unanswered questions.'} ${count?count+' students in this room.':'No students joined this room.'}</p><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Question</th><th>Wrong (incl. blank)</th><th>Incorrect answers</th><th>Unanswered</th><th>Wrong rate</th><th>Review</th></tr></thead><tbody>${[...questions].sort((a,b)=>b.wrong-a.wrong||a.index-b.index).map(q=>`<tr><td><strong>Q${q.number}</strong></td><td>${q.wrong}/${q.total}</td><td>${q.incorrect}</td><td>${q.unanswered}</td><td>${classBadge(q)}${q.commonWrong?.length?`<details><summary>Common mistake</summary>${q.commonWrong.map(item=>`<div>${esc(item.answer)} · ${item.count} students</div>`).join('')}</details>`:''}</td><td>${button('Review','class-question',q.index,'ghost tiny')}</td></tr>`).join('')}</tbody></table></div></section>
         <section class="panel"><h2>Student ranking</h2><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Rank</th><th>Student</th><th>Score</th><th>Wrong questions</th><th>Of which unanswered</th><th>Time</th></tr></thead><tbody>${students.map(student=>`<tr><td>#${student.rank}</td><td>${esc(student.name)}</td><td><strong>${student.score}/${max}</strong></td><td>${esc(classQuestionList(student,'wrong'))}</td><td>${esc(classQuestionList(student,'unanswered'))}</td><td>${time(student.seconds)}</td></tr>`).join('')||'<tr><td colspan="6">No students joined.</td></tr>'}</tbody></table></div></section>`);
     }
-    function classMarksHtml(source,scope){
+    function classMarksHtml(source,scope,offset=0){
       const pairs=[...classData.notes,...(classPending?[classPending]:[])].map(note=>{
         const range=scope==='passage'?note.passage:note.question?.scope===scope?note.question:null;
         return range?{...range,color:note.color}:null;
       }).filter(Boolean);
       const evidence=scope==='passage'?classEvidence:[];
-      const ranges=[...pairs,...evidence].filter(mark=>mark.start>=0&&mark.end<=source.length&&mark.end>mark.start);
+      const shift=mark=>({...mark,start:Math.max(0,mark.start-offset),end:Math.min(source.length,mark.end-offset)});
+      const ranges=[...pairs,...evidence].map(shift).filter(mark=>mark.end>mark.start);
       const points=[...new Set([0,source.length,...ranges.flatMap(mark=>[mark.start,mark.end])])].sort((a,b)=>a-b);
       return points.slice(0,-1).map((start,i)=>{
-        const end=points[i+1],pair=pairs.findLast(mark=>mark.start<=start&&mark.end>=end),found=evidence.some(mark=>mark.start<=start&&mark.end>=end),text=esc(source.slice(start,end)).replace(/\r/g,'&#13;');
+        const end=points[i+1],pair=pairs.map(shift).findLast(mark=>mark.start<=start&&mark.end>=end),found=evidence.map(shift).some(mark=>mark.start<=start&&mark.end>=end),text=esc(source.slice(start,end)).replace(/\r/g,'&#13;');
         return pair||found?`<mark class="read-class-mark${pair?' pair-color-'+pair.color:''}${found?' class-evidence':''}">${text}</mark>`:text;
       }).join('');
     }
-    function classSource(scope,source,tag='span',cls=''){
+    function classSource(scope,source,tag='span',cls='',start=0,end=String(source??'').length){
       const text=String(source??'');classSourceText.set(scope,text);
-      return `<${tag} class="${cls}" data-class-source="${esc(scope)}">${classMarksHtml(text,scope)}</${tag}>`;
+      return `<${tag} class="${cls}" data-class-source="${esc(scope)}" data-class-offset="${start}" data-class-end="${end}">${classMarksHtml(text.slice(start,end),scope,start)}</${tag}>`;
     }
-    // The correction answers are the teacher's own temporary entries, never graded or sent to students.
-    function classAnswerKey(index){return room.id+':'+index;}
-    function classTeacherAnswer(q,i,number){
-      const value=classTeacherAnswers.get(classAnswerKey(i))||'';
-      if(q.choices?.length){
-        const multiple=q.type==='multiple-answers',selected=value.split(',');
-        return `<fieldset class="read-class-teacher-answer"><legend>Teacher answer · Q${number}</legend><div class="read-class-options">${q.choices.map((choice,j)=>`<label class="read-class-choice"><input type="${multiple?'checkbox':'radio'}" name="class-answer-${i}" data-class-answer="${i}" value="${esc(choice.value)}" ${selected.includes(choice.value)?'checked':''} aria-label="Question ${number}: ${esc(choice.label)}"><span>${classSource('q:'+i+':option:'+j,choice.label)}</span></label>`).join('')}</div>${button('Clear answer','class-clear-answer',i,'ghost tiny')}</fieldset>`;
+    // Preserve persisted vocabulary-note offsets while using the student's split prompts/table cells.
+    function classMarkedText(text,scope){
+      const test=classData.test;
+      const prompt=scope.match(/^q:(\d+):prompt(?::(\d+))?$/);
+      if(prompt){
+        const i=Number(prompt[1]),raw=test.questions[i].prompt,part=prompt[2];
+        const start=part===undefined?0:raw.split(/(_{3,})/).slice(0,Number(part)).join('').length;
+        return classSource('q:'+i+':prompt',raw,'span','',start,start+text.length);
       }
-      return `<label class="field read-class-teacher-answer"><span>Teacher answer · Q${number}${q.limit?' · Maximum '+q.limit+' word(s)':''}</span><input type="text" data-class-answer="${i}" aria-label="Teacher answer ${number}" value="${esc(value)}" maxlength="2000" autocomplete="off" placeholder="Type your answer"></label>`;
-    }
-    function rememberClassAnswer(input){
-      const index=Number(input.dataset.classAnswer);
-      if(!Number.isInteger(index)||screen!=='class-review')return;
-      const controls=[...root.querySelectorAll('[data-class-answer="'+index+'"]')];
-      classTeacherAnswers.set(classAnswerKey(index),controls.filter(el=>!['radio','checkbox'].includes(el.type)||el.checked).map(el=>el.value).join(','));
-    }
-    function renderClassCorrection(){
-      screen='class-review';route('/room/'+room.id,'?host=1&view=correction');
-      classEvidence=[];classEvidenceIndex=null;classSourceText=new Map();
-      const {test,questions,students}=classData,seen=new Set();
-      const cards=test.questions.map((q,i)=>{
-        const stat=questions[i],gi=test.questionGroups.findIndex(g=>g.id===q.groupId),group=test.questionGroups[gi];
-        let header='';
-        if(group&&!seen.has(gi)){
-          seen.add(gi);
-          header=`<section class="read-review-group"><h4>${esc(labels[group.type]||group.type)}</h4>${group.content?classSource('g:'+gi+':content',group.content,'div','read-review-group-content'):''}${group.options?.length?`<div class="read-review-option-list">${group.options.map((option,j)=>classSource('g:'+gi+':option:'+j,option)).join('')}</div>`:''}${group.image?`<img class="read-diagram" src="${esc(group.image)}" alt="Question diagram">`:''}</section>`;
+      const choice=scope.match(/^q:(\d+):choice:(.*)$/);
+      if(choice){const i=Number(choice[1]),j=test.questions[i].choices.findIndex(c=>c.value===choice[2]);if(j>=0)return classSource('q:'+i+':option:'+j,text);}
+      const gi=test.questionGroups.findIndex(g=>scope.startsWith('g:'+g.id+':'));
+      if(gi>=0){
+        const g=test.questionGroups[gi],suffix=scope.slice(('g:'+g.id+':').length),raw=String(g.content||'');
+        const option=suffix.match(/^option:(\d+)$/);
+        if(option){const j=Number(option[1]),source=g.options[j];if(source===text)return classSource('g:'+gi+':option:'+j,source);const qi=test.questions.findIndex(q=>q.groupId===g.id);const ci=test.questions[qi]?.choices.findIndex(c=>c.label===text);if(ci>=0)return classSource('q:'+qi+':option:'+ci,text);}
+        const content=suffix.match(/^content:(\d+)$/),cell=suffix.match(/^(\d+):(\d+):(\d+)$/);
+        let offset=0,segment=raw,part;
+        if(content)part=Number(content[1]);
+        else if(cell){
+          const lines=raw.split('\n');const row=lines.map((line,i)=>({line,i})).filter(x=>x.line.trim())[Number(cell[1])];
+          if(!row)return esc(text);
+          offset=lines.slice(0,row.i).reduce((sum,line)=>sum+line.length+1,0);
+          const cells=row.line.split('|'),value=cells[Number(cell[2])]||'';
+          offset+=cells.slice(0,Number(cell[2])).reduce((sum,c)=>sum+c.length+1,0)+value.length-value.trimStart().length;
+          segment=value.trim();part=Number(cell[3]);
         }
-        return header+`<article class="read-class-question rate-${stat.severity}" data-class-question="${i}">
-          <header><strong>Q${stat.number}</strong>${classBadge(stat)}<span class="read-class-count">${stat.wrong}/${stat.total} wrong${stat.unanswered?' · '+stat.unanswered+' blank':''}</span></header>
-          <p>${classSource('q:'+i+':prompt',q.prompt)}</p>
-          ${classTeacherAnswer(q,i,stat.number)}
-          <div class="read-class-actions"><button type="button" class="ghost tiny" data-read="class-locate" data-id="${i}" aria-pressed="false">Locate info</button>${stat.commonWrong?.length?`<button type="button" class="ghost tiny read-class-show-mistake" data-read="class-toggle-mistake" data-id="${i}" aria-expanded="false" aria-controls="class-mistake-${i}">Show common mistake</button>`:''}</div>
-          ${stat.commonWrong?.length?`<div class="read-class-mistakes" id="class-mistake-${i}" data-class-mistakes hidden><strong>Most common wrong ${stat.commonWrong.length>1?'answers':'answer'}</strong><ul>${stat.commonWrong.map(item=>`<li><span>${esc(item.answer)}</span><b>${item.count} ${item.count===1?'student':'students'}</b></li>`).join('')}</ul>${stat.otherTiedWrong?`<small>+${stat.otherTiedWrong} other equally common ${stat.otherTiedWrong===1?'response':'responses'}</small>`:''}</div>`:''}</article>`;
-      }).join('');
-      show(`<div class="read-review-heading"><div><h2>Class correction</h2><p>${esc(test.title)} · ${students.length} students</p></div><div class="row">${button('← Analysis','class-analysis')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>
-        <details class="panel read-class-notes" data-class-notes open><summary>Synonyms &amp; paraphrases <span data-class-note-count></span></summary><div data-class-notes-list></div><div class="row">${button('Export Excel','class-export','','primary')}</div></details>
-        <div class="read-class-toolbar"><div><strong data-class-note-instruction></strong><p data-reading-status role="status" aria-live="polite"></p></div><div class="row">${button('Take note','class-add-note','','primary')}${button('Cancel pair','class-cancel-note')}</div></div>
-        <div class="read-class-review-workbench read-review-workbench"><article class="panel read-review-reading"><h3>Reading passage</h3>${classSource('passage',test.passage,'div','read-passage')}</article>
-        <div class="read-review-right"><section class="panel read-review-questions"><h3>Review questions</h3>${classLegend()}${cards}</section></div></div>
-        <nav class="read-review-nav read-class-nav" aria-label="Class question navigation">${questions.map(q=>`<button type="button" class="rate-${q.severity}" data-read="class-jump" data-id="${q.index}" title="Question ${q.number}: ${classRate(q)} wrong" aria-label="Question ${q.number}: ${classRate(q)} wrong">${q.number}</button>`).join('')}</nav>`);
-      renderClassNotes();updateClassInstruction();
+        if(part!==undefined){offset+=segment.split(/(\[\[\d+\]\])/g).slice(0,part).join('').length;return classSource('g:'+gi+':content',raw,'span','',offset,offset+text.length);}
+      }
+      return esc(text);
+    }
+    function classAnswerKey(index){return room.id+':'+index;}
+    function classTools(i){
+      const stat=classData.questions[i];if(!stat)return '';
+      return `<span class="read-class-inline-tools rate-${stat.severity}" data-class-question="${i}">${classBadge(stat)}<button type="button" class="ghost tiny" data-read="class-locate" data-id="${i}" aria-pressed="${classEvidenceIndex===i}">${classEvidenceIndex===i?'Clear location':'Locate info'}</button></span>`;
+    }
+    function rememberClassAnswers(){
+      if(screen!=='class-review')return;
+      const form=root.querySelector('[data-class-form]');if(!form)return;
+      const answers=readAnswers(form,classData.test.questions.length);
+      const indexes=mode==='escape'?[classIndex]:answers.map((_,i)=>i);
+      indexes.forEach(i=>classTeacherAnswers.set(classAnswerKey(i),answers[i]||''));
+    }
+    function renderClassCorrection(keepLocation=false){
+      const continuing=screen==='class-review';
+      screen='class-review';route('/room/'+room.id,'?host=1&view=correction');
+      if(!keepLocation){classEvidence=[];classEvidenceIndex=null;}classSourceText=new Map();
+      const {test,questions,students}=classData,answers=classAnswers();
+      selectedCard=null;
+      const head=`<div class="read-play-head"><div><h2>${esc(test.title)}</h2><p>Teacher correction · ${students.length} students</p></div><div class="row">${mode==='escape'?button(paperLabel(),'escape-paper'):''}${button('← Analysis','class-analysis')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>`;
+      const noteOpen=continuing&&root.querySelector('[data-class-notes]')?.open;
+      const notes=`<details class="panel read-class-notes" data-class-notes ${noteOpen?'open':''}><summary>Synonyms &amp; paraphrases <span data-class-note-count></span></summary><div class="read-class-toolbar"><div><strong data-class-note-instruction></strong></div><div class="row">${button('Take note','class-add-note','','primary')}${button('Cancel pair','class-cancel-note')}</div></div><div data-class-notes-list></div><div class="row">${button('Export Excel','class-export','','primary')}</div></details>`;
+      let right;
+      if(mode==='studio')right=`<section class="panel read-question-panel"><h3>Questions</h3><form data-class-form>${studioQuestions(test,answers)}</form></section>`;
+      else{
+        const i=classIndex,q=test.questions[i],group=test.questionGroups.find(g=>g.id===q.groupId),header=groupHeader(group,test,answers,i),prompt=questionPrompt(q,i,answers[i]);
+        const name=q.room&&q.room!=='Room '+(i+1)?q.room:'Room '+(i+1);
+        right=`<section class="panel read-escape-card"><div class="escape-room-title"><span class="escape-lock" aria-hidden="true"></span><div><span>${esc(labels[q.type]||'Reading')} · ${i+1} / ${test.questions.length}</span><h2>${esc(name)}</h2></div></div>${classTools(i)}${q.limit?`<small>Maximum ${q.limit} ${q.limit===1?'word':'words'}</small>`:''}<form data-class-form><fieldset class="escape-controls">${header?.html||''}${header?.inline.has(i)?'':`<p>${prompt.html}</p>${prompt.inline?'':answerInput(q,i,answers[i])}`}</fieldset></form><div class="row">${i>0?button('← Previous','class-jump',i-1):''}${i+1<test.questions.length?button('Next room →','class-jump',i+1,'primary'):''}</div></section>`;
+      }
+      show(`${mode==='escape'?'<div class="escape-mast">'+head+'</div>':head}${notes}<div class="row read-class-scale">${classLegend()}${statusBox()}</div>${classData.legacyEscape?'<p class="notice">Older Escape attempts lack full retry history. Some wrong rates may be lower than the actual rates.</p>':''}<div class="read-workbench read-class-student-workbench">${passagePanel(test,[],[])}${right}</div>
+        <nav class="read-question-nav read-class-nav" aria-label="Class question navigation"><span class="read-nav-count">Wrong rate</span><div class="read-nav-buttons">${questions.map(q=>`<button type="button" class="rate-${q.severity}" data-read="class-jump" data-id="${q.index}" title="Question ${q.number}: ${classRate(q)} wrong" aria-label="Question ${q.number}: ${classRate(q)} wrong">${q.number}</button>`).join('')}</div></nav>`);
+      renderClassNotes();updateClassInstruction();if(mode==='studio')refreshCardGroups();
     }
     function updateClassInstruction(){
       const label=root.querySelector('[data-class-note-instruction]');
@@ -864,7 +894,8 @@ window.WhReading=(()=>{
     function updateClassMarks(){
       for(const element of root.querySelectorAll('[data-class-source]')){
         const scope=element.dataset.classSource;
-        element.innerHTML=classMarksHtml(classSourceText.get(scope)||'',scope);
+        const start=Number(element.dataset.classOffset||0),end=Number(element.dataset.classEnd);
+        element.innerHTML=classMarksHtml((classSourceText.get(scope)||'').slice(start,end),scope,start);
       }
     }
     function classSelectionMark(){
@@ -874,7 +905,7 @@ window.WhReading=(()=>{
       const source=startNode?.closest('[data-class-source]');
       if(!source||!root.contains(source)||!source.contains(range.endContainer))return null;
       const before=range.cloneRange();before.selectNodeContents(source);before.setEnd(range.startContainer,range.startOffset);
-      let start=before.toString().length,end=start+range.toString().length;
+      let start=before.toString().length+Number(source.dataset.classOffset||0),end=start+range.toString().length;
       const raw=classSourceText.get(source.dataset.classSource)||'';
       while(start<end&&/\s/.test(raw[start]))start++;
       while(end>start&&/\s/.test(raw[end-1]))end--;
@@ -906,6 +937,7 @@ window.WhReading=(()=>{
         const counts=Array.from({length:12},(_,color)=>classData.notes.filter(note=>note.color===color).length);
         const color=counts.indexOf(Math.min(...counts));
         classPending={id:crypto.randomUUID(),color,question:selected,vi:''};
+        const notes=root.querySelector('[data-class-notes]');if(notes)notes.open=true;
         updateClassMarks();updateClassInstruction();notice('Question phrase selected. Now select its match in the passage.');
       }else{
         const {scope,...passage}=selected;
@@ -914,6 +946,7 @@ window.WhReading=(()=>{
       }
     }
     function jumpClassQuestion(index){
+      if(mode==='escape'&&classIndex!==index){classIndex=index;renderClassCorrection();return;}
       root.querySelector('[data-class-question="'+index+'"]')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
     }
     function locateClassQuestion(index){
@@ -932,13 +965,6 @@ window.WhReading=(()=>{
       if(!wasLocated&&!classEvidence.length){notice('No verified passage location is available for this question.');return;}
       notice('');jumpClassQuestion(index);
       root.querySelector('.class-evidence')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
-    }
-    function toggleClassMistake(control){
-      const box=control.closest('[data-class-question]')?.querySelector('[data-class-mistakes]');
-      if(!box)return;
-      box.hidden=!box.hidden;
-      control.setAttribute('aria-expanded',String(!box.hidden));
-      control.textContent=box.hidden?'Show common mistake':'Hide common mistake';
     }
     async function exportClassNotes(){
       const notes=classNotesWithGlosses();
@@ -968,7 +994,7 @@ window.WhReading=(()=>{
         ${mode==='escape'&&room.status==='waiting'?`<label class="field" data-escape-prize-setup><span>Treasure message for this race (optional)</span><textarea maxlength="400" rows="3" data-room-treasure placeholder="Leave blank to use the test’s treasure message."></textarea></label>`:''}
         <label class="field"><span>Student room link</span><input readonly value="${esc(roomLink(room.id))}"></label>
         ${mode==='studio'?`<label class="field" data-room-time><span>Total time limit (minutes, 0 = unlimited)</span><input type="number" data-room-minutes min="0" max="180" step="1" required value="${esc(room.minutes??0)}"></label><div class="row" data-room-time-actions ${room.status==='active'?'':'hidden'}><small data-room-remaining></small>${button('Apply time change','room-time','','primary')}</div>`:''}
-        <div class="row">${button('Copy link','copy-room')}${button('Fullscreen','fullscreen')}${button('Start','room-start','','primary')}${button('End room','room-end','','danger')}</div>
+        <div class="row">${button('Copy link','copy-room')}${button('Fullscreen','fullscreen')}${button('Start','room-start','','primary')}${button('End room','room-end','','danger')}${mode==='escape'?'<button type="button" class="ghost" data-read="open-class-review" hidden>Teacher correction</button>':''}</div>
       </section>
       ${mode==='escape'&&room.status!=='finished'?'<reasy-music phase="'+(room.status==='waiting'?'lobby':'play')+'"></reasy-music>':''}
       <section class="panel"><h2>${mode==='escape'?'Leaderboard':'Student progress'}</h2><div class="tablewrap"><table class="read-live-table"><thead><tr>${mode==='studio'?'<th>Students</th><th>Status</th><th>Current question</th><th>Answered</th><th>Live answers</th><th>Score</th><th>Actions</th>':'<th>Rank</th><th>Student</th><th>Progress</th><th>Correct</th><th>Wrong</th><th>Time</th><th>Status</th>'}</tr></thead><tbody data-reading-board></tbody></table></div>${statusBox()}</section>`);
@@ -992,6 +1018,7 @@ window.WhReading=(()=>{
         if(remaining)remaining.textContent=room.deadline?'Remaining: '+time(Math.max(0,Math.ceil((room.deadline-Date.now())/1000))):'Unlimited time';
       }
       root.querySelector('[data-read="room-end"]').hidden=room.status==='finished';
+      const correction=root.querySelector('[data-read="open-class-review"]');if(correction)correction.hidden=room.status!=='finished';
       const music=root.querySelector('reasy-music');
       if(room.status==='finished')music?.remove();else music?.setAttribute('phase',room.status==='waiting'?'lobby':'play');
       root.querySelector('[data-reading-board]').innerHTML=board.map((person,i)=>mode==='studio'?`<tr><td>${button(esc(person.name),'monitor',person.id,'read-student-link')}</td><td><span class="tag ${person.submittedAt?'completed-tag':''}">${person.submittedAt?'Submitted':room.status==='waiting'?'Waiting':'In progress'}</span></td><td>${person.submittedAt||room.status==='waiting'?'—':boardNumber(Math.max(0,Math.min(person.count-1,person.currentQuestion??0)))}</td><td>${person.answered}/${person.count}</td><td><div class="read-live-answers">${Array.from({length:person.count},(_,index)=>{const status=person.statuses?.[index]||'unanswered';return `<span class="read-live-answer ${status}" title="Question ${boardNumber(index)}: ${status}" aria-label="Question ${boardNumber(index)}: ${status}">${boardNumber(index)}</span>`;}).join('')}</div><small>${person.correct} correct · ${person.wrong} incorrect · ${person.count-person.answered} unanswered</small></td><td>${person.correct}/${person.count}</td><td><div class="read-board-actions">${button('View details','monitor',person.id,'ghost')}${button('Remove student','remove-student',person.id,'danger')}</div></td></tr>`:`<tr>${mode==='escape'?'<td>'+(i+1)+'</td>':''}<td>${esc(person.name)}</td>
@@ -1058,12 +1085,12 @@ window.WhReading=(()=>{
     }
 
     root.addEventListener('dragstart',event=>{
-      const card=event.target.closest('[data-reading-card]');if(!card||screen!=='studio')return;
+      const card=event.target.closest('[data-reading-card]');if(!card||screen!=='studio'&&!correctionStudio())return;
       event.dataTransfer.setData('application/x-reasy-card',JSON.stringify({group:card.dataset.readingCardGroup,value:card.dataset.readingCard}));event.dataTransfer.effectAllowed='copy';
     },{signal});
-    root.addEventListener('dragover',event=>{if(screen==='studio'&&event.target.closest('[data-reading-drop]'))event.preventDefault();},{signal});
+    root.addEventListener('dragover',event=>{if((screen==='studio'||correctionStudio())&&event.target.closest('[data-reading-drop]'))event.preventDefault();},{signal});
     root.addEventListener('drop',event=>{
-      const slot=event.target.closest('[data-reading-drop]');if(!slot||screen!=='studio')return;
+      const slot=event.target.closest('[data-reading-drop]');if(!slot||screen!=='studio'&&!correctionStudio())return;
       event.preventDefault();
       try{const card=JSON.parse(event.dataTransfer.getData('application/x-reasy-card'));assignCard(Number(slot.dataset.readingDrop),card);}catch{}
     },{signal});
@@ -1171,16 +1198,16 @@ window.WhReading=(()=>{
       finally{busy=false;if(submit?.isConnected)submit.disabled=false;}
     },{signal});
     root.addEventListener('input',event=>{
-      if(event.target.matches('[data-class-answer]'))rememberClassAnswer(event.target);
+      if(event.target.closest('[data-class-form]'))rememberClassAnswers();
     },{signal});
     root.addEventListener('change',event=>{
-      if(event.target.matches('[data-class-answer]'))rememberClassAnswer(event.target);
+      if(event.target.closest('[data-class-form]'))rememberClassAnswers();
     },{signal});
     root.addEventListener('click',async event=>{
       const card=event.target.closest('[data-reading-card]');
-      if(card&&screen==='studio'){selectedCard={group:card.dataset.readingCardGroup,value:card.dataset.readingCard};refreshCardGroups();return;}
+      if(card&&(screen==='studio'||correctionStudio())){selectedCard={group:card.dataset.readingCardGroup,value:card.dataset.readingCard};refreshCardGroups();return;}
       const slot=event.target.closest('[data-reading-drop]');
-      if(slot&&screen==='studio'){assignCard(Number(slot.dataset.readingDrop),selectedCard);return;}
+      if(slot&&(screen==='studio'||correctionStudio())){assignCard(Number(slot.dataset.readingDrop),selectedCard);return;}
       const jump=event.target.closest('[data-reading-jump]');
       if(jump&&screen==='studio'){jumpToQuestion(Number(jump.dataset.readingJump));return;}
       const control=event.target.closest('[data-read]');
@@ -1190,7 +1217,7 @@ window.WhReading=(()=>{
       try{
         if(action==='collection'){libraryCategory=id;for(const tab of root.querySelectorAll('[data-read=collection]')){tab.className=tab.dataset.id===id?'primary':'ghost';}filterReadingLibrary();}
         else if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
-        else if(action==='escape-paper'&&screen==='escape'){
+        else if(action==='escape-paper'&&(screen==='escape'||screen==='class-review')){
           root.classList.toggle('escape-light');
           control.textContent=paperLabel();
         }
@@ -1240,17 +1267,13 @@ window.WhReading=(()=>{
         else if(action==='delete-teacher-note'&&screen==='monitor'){
           await saveTeacherNote('');notice('Teacher note deleted.');
         }
+        else if(action==='open-class-review')await showClassRoom(room.id,true);
         else if(action==='class-analysis'&&classData){closeMarkMenu();classPending=null;renderClassAnalysis();}
         else if(action==='class-correction'&&classData){event.preventDefault();renderClassCorrection();}
         else if(action==='copy-class-review')await copy(classReviewLink(room.id));
-        else if(action==='class-question'&&screen==='class-analysis'){renderClassCorrection();jumpClassQuestion(Number(id));}
+        else if(action==='class-question'&&screen==='class-analysis'){classIndex=Number(id);renderClassCorrection();jumpClassQuestion(Number(id));}
         else if(action==='class-jump'&&screen==='class-review')jumpClassQuestion(Number(id));
         else if(action==='class-locate'&&screen==='class-review')locateClassQuestion(Number(id));
-        else if(action==='class-clear-answer'&&screen==='class-review'){
-          classTeacherAnswers.delete(classAnswerKey(Number(id)));
-          for(const input of root.querySelectorAll('[data-class-answer="'+Number(id)+'"]')){if(input.type==='radio'||input.type==='checkbox')input.checked=false;else input.value='';}
-        }
-        else if(action==='class-toggle-mistake'&&screen==='class-review')toggleClassMistake(control);
         else if(action==='class-add-note'&&screen==='class-review')await addClassNote();
         else if(action==='class-cancel-note'&&screen==='class-review'){classPending=null;classSelected=null;closeMarkMenu();updateClassMarks();updateClassInstruction();notice('Pair cancelled.');}
         else if(action==='class-remove-note'&&screen==='class-review'){if(confirm('Remove this vocabulary pair from the room?')){await persistClassNotes(classNotesWithGlosses().filter(note=>note.id!==id));notice('Vocabulary pair removed.');}}
@@ -1295,7 +1318,7 @@ window.WhReading=(()=>{
       finally{busy=false;}
     },{signal});
 
-    const launch=roomId?(host?(mode==='studio'&&new URLSearchParams(location.search).get('view')==='correction'?showClassRoom(roomId,true):showBoard(roomId)):joinRoom(roomId)):attemptId?resume(attemptId):historyView?myHistory():new URLSearchParams(location.search).get('view')==='rooms'&&teacher?rooms():library();
+    const launch=roomId?(host?(['correction','analysis'].includes(new URLSearchParams(location.search).get('view'))?showClassRoom(roomId,new URLSearchParams(location.search).get('view')==='correction'):showBoard(roomId)):joinRoom(roomId)):attemptId?resume(attemptId):historyView?myHistory():new URLSearchParams(location.search).get('view')==='rooms'&&teacher?rooms():library();
     void launch.catch(error=>{if(visible())show(`<section class="panel"><h2>Reading unavailable</h2><p>${esc(error.message)}</p>${backButton()}</section>`);});
   }
   return {mount,unmount:()=>dispose()};

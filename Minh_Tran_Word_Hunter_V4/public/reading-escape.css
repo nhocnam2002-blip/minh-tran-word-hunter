@@ -168,3 +168,10 @@
 #readingApp.escape-theme.escape-light .read-workbench input::placeholder{color:#69675f}
 #readingApp.escape-theme.escape-light .read-workbench [data-read-lock]{background:#fff4d8;color:#684000;border-color:#dabe7b}
 #readingApp.escape-theme.escape-light .read-workbench .read-hint{background:#eaf9f0;color:#194934;border-color:#8ebca3}
+
+#readingApp.escape-theme[data-escape-screen="class-review"]{padding-inline:clamp(14px,4.7vw,76px);padding-top:clamp(12px,2.4vh,28px)}
+#readingApp.escape-theme[data-escape-screen="class-review"] .read-question-nav{background:#171813;border-color:#9b7847;color:#f8d184}
+#readingApp.escape-theme[data-escape-screen="class-review"] .read-class-notes summary,#readingApp.escape-theme[data-escape-screen="class-review"] .read-class-note-controls label{color:#f8d184}
+#readingApp.escape-theme[data-escape-screen="class-review"] .read-class-toolbar{background:#232218;border-color:#9b7847;color:#f6e7c8}
+#readingApp.escape-theme[data-escape-screen="class-review"] .read-class-metrics span{color:#d4c3a0}
+#readingApp.escape-theme[data-escape-screen="class-review"] .read-class-inline-tools .ghost{background:#fffaf0;color:#46351b;border-color:#bda67e}
