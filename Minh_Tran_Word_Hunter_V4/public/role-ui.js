@@ -124,13 +124,14 @@ window.WhRoleUI = (() => {
       ['readingEscape','studentreadingescape',libraryIcons.play,'Reading Escape Room'],
       ['decision','studentdecision',libraryIcons.exams,'Critical Strike'],
       ['battlefield','studentbattlefield','⚔ ','Battlefield'],
+      ['classroom','studentclassroom','▣ ','My Classrooms'],
       ['knowledge','studentknowledge',libraryIcons.knowledge,'Knowledge Library'],
       ['starred','studentstars','★ ','Starred Questions'],
       ['history','studenthistory',libraryIcons.history,'History'],
       ['milestones','studentmilestones',libraryIcons.progress,'Streak & Achievements'],
       ['feedback','studentfeedback',libraryIcons.feedback,'Feedback'],
     ];
-    const content={knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
+    const content={classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,milestones:milestonesHtml,feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>

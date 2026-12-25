@@ -1,0 +1,18 @@
+/* Classroom only: existing Reasy styles remain unchanged. */
+#classroomApp{display:grid;gap:16px}
+#classroomApp .panel{margin:0}
+#classroomApp .classroom-intro{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+#classroomApp .classroom-intro h2{margin:6px 0}
+#classroomApp .classroom-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+#classroomApp .classroom-card{display:flex;flex-direction:column;gap:10px;min-width:0}
+#classroomApp .classroom-card h2,#classroomApp .classroom-card p{overflow-wrap:anywhere;margin:0}
+#classroomApp .classroom-card button{align-self:flex-start;margin-top:auto}
+#classroomApp .classroom-empty{grid-column:1/-1;text-align:center;padding:32px}
+#classroomApp .classroom-join{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+#classroomApp .classroom-join .field{flex:1;min-width:min(100%,230px);margin:0}
+#classroomApp .classroom-tabs,#classroomApp .classroom-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#classroomApp .classroom-code{margin:14px 0}
+#classroomApp .classroom-code code{font-size:1.15rem;letter-spacing:.05em;background:#eef4fb;padding:12px;border-radius:8px;overflow-wrap:anywhere;color:#173451}
+#classroomApp .classroom-pager{justify-content:flex-end;margin-top:12px}
+#classroomApp textarea{resize:vertical}
+#classroomApp [hidden]{display:none!important}
