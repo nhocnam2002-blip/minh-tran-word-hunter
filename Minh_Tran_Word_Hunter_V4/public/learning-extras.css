@@ -1,0 +1,11 @@
+.vocab-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin:0 0 10px;border:1px solid #e6cd78;border-radius:12px;background:#fff8dc;color:#4b3704;font-size:.86rem}
+.vocab-toolbar button,.vocab-direct{color:#795200!important;background:#fff5c9!important;border-color:#e5c36f!important;font-weight:800}
+.vocab-toolbar [data-vocab-status]{font-weight:600;overflow-wrap:anywhere}
+.vocab-direct{margin:4px 0 4px 8px;min-width:36px;min-height:32px}
+.vocab-context{color:var(--muted);font-size:.9rem}
+.vocab-card{margin:10px 0;overflow-wrap:anywhere}
+.star-mode-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.nav button.feedback-unread{animation:reasy-feedback-pulse 1.5s ease-in-out infinite;border:2px solid #f5bd3c!important;color:#fff!important}
+.feedback-unread::after{content:' NEW';font-size:.72rem;font-weight:800;color:#ffdc79;margin-left:6px}
+@keyframes reasy-feedback-pulse{0%,100%{box-shadow:0 0 0 0 #f5bd3c00}50%{box-shadow:0 0 0 4px #f5bd3c65;background:#694d1a}}
+@media(prefers-reduced-motion:reduce){.nav button.feedback-unread{animation:none}}

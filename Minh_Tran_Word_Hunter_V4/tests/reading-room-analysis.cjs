@@ -29,7 +29,9 @@ function fixture(){
       return true;
     }));
     if(method==='PATCH'){items.forEach(row=>rows.set(row.id,{id:row.id,...structuredClone(body)}));return items.map(row=>rows.get(row.id));}
-    return structuredClone(items.slice(Number(params.get('offset')||0),Number(params.get('offset')||0)+Number(params.get('limit')||200)));
+    const selected=items.slice(Number(params.get('offset')||0),Number(params.get('offset')||0)+Number(params.get('limit')||200));
+    if(params.get('select')?.startsWith('attemptId:'))return selected.map(row=>Object.fromEntries(params.get('select').split(',').map(field=>{const [alias,source]=field.split(':');return [alias,structuredClone(row.data[source.split(/->>?/).at(-1)])];})));
+    return structuredClone(selected);
   }
   const reading=createReading({db,auth:{requireUser:async event=>event.user||fail('Sign in.',401)},fail,id:randomUUID,sign:()=>'',eq:(a,b)=>a===b});
   const run=(action,body,user=teacher)=>reading(action,body,{user,headers:{authorization:'mock'}});
@@ -167,4 +169,16 @@ test('active Studio teacher can extend, shorten or remove the limit; student see
   active.startedAt=0;active.deadline=0;
   const saved=rows.get('reading-room-active').data; saved.startedAt=0;saved.deadline=0;
   await assert.rejects(run('readingRoomTime',{roomId:'active',minutes:20}),{status:409});
+});
+
+test('unified Reading progress includes completed/expired Studio, counts blanks wrong, isolates room ownership',async()=>{
+  const {run,other,student,rows}=fixture();
+  rows.delete('reading-attempt-foreign');
+  const result=await run('readingProgressOverview',{mode:'studio'});
+  assert.equal(result.attempts.length,10);
+  const a=result.attempts.find(a=>a.id==='attempt-0');
+  assert.equal(a.status,'Time expired');assert.equal(a.done,4);assert.equal(a.correct+a.wrong,5);
+  assert.ok(result.attempts.every(a=>!('answers' in a)&&!('userId' in a)));
+  assert.equal((await run('readingProgressOverview',{mode:'studio'},other)).attempts.length,0);
+  await assert.rejects(run('readingProgressOverview',{mode:'studio'},student),{status:403});
 });

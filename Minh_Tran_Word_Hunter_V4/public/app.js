@@ -65,6 +65,7 @@ function importAI(){syncForm();if(!text.trim())return notify('Paste a reading pa
 
 function csv(rows,name){const text=rows.map(row=>row.map(value=>{let cell=String(value??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function downloadJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='word-hunter-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+window.WhVocabulary.install(app,api,()=>currentUser);
 function teacher(){
   window.WhBattlefield?.unmount();window.WhDecision?.unmount();
   window.WhScanningZone.unmount();window.WhReading?.unmount();
@@ -73,13 +74,28 @@ function teacher(){
   const isAdmin=currentUser?.role==='admin';
   const nav=[...(isAdmin?[['admin','▦  Admin dashboard'],['feedback',window.WhRoleUI.libraryIcons.feedback+'Student Feedback']]:[]),['studio','✦  Teacher Studio'],['bank','▤  Knowledge Bank'],['library','▦  Word Hunter'],...(online?[['scanning',window.WhRoleUI.libraryIcons.scan+'Scanning Zone'],['readingStudio',window.WhRoleUI.libraryIcons.knowledge+'Reading Studio'],['readingEscape',window.WhRoleUI.libraryIcons.play+'Reading Escape Room'],['decision',window.WhRoleUI.libraryIcons.exams+'Critical Strike'],['battlefield','⚔  Battlefield']]:[]),['knowledge',window.WhRoleUI.libraryIcons.knowledge+'Knowledge Library'],['analytics','◫  Analytics'],...(online?[['progress','☷  Student progress']]:[])];
   const titles={battlefield:'Battlefield',scanning:'Scanning Zone',readingStudio:'Reading Studio',readingEscape:'Reading Escape Room',decision:'Critical Strike',admin:'Admin dashboard',feedback:'Student Feedback',studio:'Create a new hunt',bank:'Knowledge Bank',library:'Word Hunter',knowledge:'Knowledge Library',analytics:'Student analytics',progress:'Student progress'};
-  app.innerHTML=`<div class="layout"><aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div><div class="nav">${nav.map(([id,n])=>`<button data-act="nav" data-id="${id}" class="${page===id?'active':''}">${n}</button>`).join('')}</div><div class="asidefoot">${online?'● Cloud workspace':'● Local demo workspace'}<br>${ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">${isAdmin?'Admin workspace':'Teacher workspace'} <span class="tag">${isAdmin?'Admin':'Teacher'}</span></div><h1>${titles[page]||titles.studio}</h1></div>${['knowledge','admin','feedback','scanning','readingStudio','readingEscape','decision','battlefield'].includes(page)?'':'<button class="ghost" data-act="demo">▶ Play demo</button>'}</div>${!online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Cloudflare Pages configuration.</div>':''}<div id="content">${page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='scanning'?'<div id="scanningZone"></div>':['readingStudio','readingEscape'].includes(page)?'<div id="readingApp"></div>':page==='battlefield'?'<div id="battlefieldApp"></div>':page==='decision'?'<div id="decisionApp"></div>':page==='knowledge'?knowledgePage():page==='admin'?adminDashboard():page==='feedback'?window.WhEngagement.inbox(feedbackInbox,esc):page==='progress'?onlineProgressPage():analytics()}</div></main></div>`;
+  app.innerHTML=`<div class="layout"><aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div><div class="nav">${nav.map(([id,n])=>`<button data-act="nav" data-id="${id}" class="${page===id?'active':''} ${id==='feedback'&&feedbackUnread?'feedback-unread':''}">${n}</button>`).join('')}</div><div class="asidefoot">${online?'● Cloud workspace':'● Local demo workspace'}<br>${ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">${isAdmin?'Admin workspace':'Teacher workspace'} <span class="tag">${isAdmin?'Admin':'Teacher'}</span></div><h1>${titles[page]||titles.studio}</h1></div>${['knowledge','admin','feedback','scanning','readingStudio','readingEscape','decision','battlefield'].includes(page)?'':'<button class="ghost" data-act="demo">▶ Play demo</button>'}</div>${!online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Cloudflare Pages configuration.</div>':''}<div id="content">${page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='scanning'?'<div id="scanningZone"></div>':['readingStudio','readingEscape'].includes(page)?'<div id="readingApp"></div>':page==='battlefield'?'<div id="battlefieldApp"></div>':page==='decision'?'<div id="decisionApp"></div>':page==='knowledge'?knowledgePage():page==='admin'?adminDashboard():page==='feedback'?window.WhEngagement.inbox(feedbackInbox,esc):page==='progress'?onlineProgressPage():analytics()}</div></main></div>`;
+  paintFeedback();void pollFeedback();
 }
 
 function knowledgePage(){return window.WhKnowledgeLibrary.render()}
 let adminDashboardData=null;
 async function refreshAdminDashboard(){adminDashboardData=await api('adminDashboard',{},true);}
 let feedbackInbox={items:[],hasMore:false,loading:false,error:''};
+let feedbackUnread=false,feedbackChecking=false,feedbackLastCheck=0,feedbackOwner='';
+function paintFeedback(){
+  const nav=document.querySelector('[data-act="nav"][data-id="feedback"]');
+  if(nav){nav.classList.toggle('feedback-unread',feedbackUnread);nav.setAttribute('aria-label',feedbackUnread?'Student Feedback — new feedback':'Student Feedback');}
+}
+async function pollFeedback(force=false){
+  if(currentUser?.role!=='admin'||!document.querySelector('[data-act="nav"][data-id="feedback"]'))return;
+  const user=currentUser,key=user.email||'admin';
+  if(feedbackOwner!==key){feedbackOwner=key;feedbackLastCheck=0;feedbackUnread=false;}
+  if(feedbackChecking||!force&&Date.now()-feedbackLastCheck<18000)return;
+  feedbackChecking=true;feedbackLastCheck=Date.now();
+  try{const r=await api('feedbackUnread',{},true);if(currentUser===user){feedbackUnread=Boolean(r.unread);paintFeedback();}}catch{}finally{feedbackChecking=false;}
+}
+setInterval(()=>{if(!document.hidden)void pollFeedback();},20000);
 async function showFeedbackInbox(append=false){
   if(currentUser?.role!=='admin'||feedbackInbox.loading)return;
   const user=currentUser;
@@ -92,6 +108,9 @@ async function showFeedbackInbox(append=false){
     const response=await api('adminFeedback',{offset:inbox.items.length},true);
     inbox.items.push(...response.items);
     inbox.hasMore=response.hasMore;
+    if(!append&&response.items[0]&&currentUser===user&&page==='feedback'){
+      try{await api('feedbackSeen',{id:response.items[0].id},true);feedbackUnread=false;paintFeedback();feedbackLastCheck=0;void pollFeedback(true);}catch{}
+    }
   }catch(error){inbox.error=error.message;}
   finally{
     inbox.loading=false;
@@ -164,61 +183,65 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) clearProgressRefresh();
   else if (page === 'progress' && $('#progressRows')) void refreshOnlineProgress();
 });
-async function refreshOnlineProgress() {
-  clearProgressRefresh();
-  const request = ++progressRequest;
-  try {
-    const attempts = [];
-    let before;
-    do {
-      const batch = await api('onlineProgress',{before},true);
-      attempts.push(...batch.attempts);
-      before = batch.before;
-    } while (before && request === progressRequest && page === 'progress' && online && token);
-    if (request !== progressRequest || page !== 'progress' || !token) return;
-    onlineAttempts = attempts.sort((a,b)=>Number(b.started)-Number(a.started));
-    progressLoadedAt = new Date().toLocaleTimeString();
-    const game = $('#progressGame');
-    if (!game) return;
-    const currentGame = game.value;
-    const games = new Map(onlineAttempts.map(r=>[r.gameId,r.title]));
-    game.innerHTML = '<option value="">All games</option>'+[...games].sort((a,b)=>a[1].localeCompare(b[1])).map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('');
-    game.value = games.has(currentGame)?currentGame:'';
-    renderOnlineProgress();
-  } catch (error) {
-    const summary = $('#progressSummary');
-    if (request === progressRequest && page === 'progress' && summary) {
-      summary.textContent = progressLoadedAt
-        ? 'Could not refresh. Last updated '+progressLoadedAt+'. Retrying…'
-        : 'Could not load online attempts. Retrying…';
-    }
-  } finally {
-    if (request === progressRequest) scheduleProgressRefresh();
+const progressModes=window.WhVocabulary.modes;
+const progressSources={scan:['scanSolo','scanRoom'],decision:['decision'],battle:['battle']};
+const gameKey=row=>row.mode==='exam'?'exam:'+row.gameId:row.gameId;
+async function fetchProgressMode(mode,request){
+  const active=()=>request===progressRequest&&page==='progress'&&online&&token;
+  if(mode==='exam'){
+    const rows=[];let before;
+    do{const batch=await api('onlineProgress',{before},true);rows.push(...batch.attempts.map(r=>{
+      const expired=Number(r.minutes)>0&&Date.now()-Number(r.started)>=Number(r.minutes)*60000;
+      return {...r,mode:'exam',done:Math.min(Number(r.total),Number(r.index)+(r.status==='answered'?1:0)),correct:Number(r.attempts)-Number(r.wrong),status:r.status==='finished'?'Completed':expired?'Time expired':'In progress'};
+    }));before=batch.before;}while(before&&active());return rows;
   }
+  const sources=progressSources[mode]||[mode],groups=await Promise.all(sources.map(async source=>{
+    let offset=0;const rows=[];
+    do{const batch=await api(['studio','escape'].includes(mode)?'readingProgressOverview':'modeProgress',{mode,source,offset},true);rows.push(...batch.attempts);offset=batch.next;}while(offset!==null&&offset!==undefined&&active());
+    return rows;
+  }));return groups.flat();
 }
-function onlineProgressPage() {
-  return `<section class="panel"><div class="sectionhead"><div><h2>Online attempts</h2><p>Students appear after starting an online game. Updates automatically every 15 seconds.</p></div><button class="ghost" data-act="refreshprogress">Refresh</button></div>
+function updateProgressGames(){
+  const game=$('#progressGame');if(!game)return;
+  const currentGame=game.value,games=new Map(onlineAttempts.map(r=>[gameKey(r),r.title]));
+  game.innerHTML='<option value="">All games</option>'+[...games].sort((a,b)=>String(a[1]).localeCompare(String(b[1]))).map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('');
+  game.value=games.has(currentGame)?currentGame:'';
+}
+let progressFailures=[];
+async function refreshOnlineProgress(){
+  clearProgressRefresh();const request=++progressRequest;
+  const mode=$('#progressMode')?.value||'';
+  const modes=mode?[mode]:Object.keys(progressModes);
+  try{
+    const results=await Promise.allSettled(modes.map(m=>fetchProgressMode(m,request)));
+    if(request!==progressRequest||page!=='progress'||!token||!$('#progressRows'))return;
+    progressFailures=results.flatMap((r,i)=>r.status==='rejected'?[progressModes[modes[i]]]:[]);
+    onlineAttempts=results.flatMap(r=>r.status==='fulfilled'?r.value:[]).sort((a,b)=>Number(b.started||0)-Number(a.started||0));
+    progressLoadedAt=new Date().toLocaleTimeString();updateProgressGames();renderOnlineProgress();
+  }finally{if(request===progressRequest)scheduleProgressRefresh();}
+}
+function onlineProgressPage(){
+  return `<section class="panel"><div class="sectionhead"><div><h2>Online attempts</h2><p>Results across learning modes. Updates automatically every 15 seconds.</p></div><button class="ghost" data-act="refreshprogress">Refresh</button></div>
   <div class="grid">
     <label class="field"><span>Student name</span><input id="progressName" type="search" placeholder="Search by name"></label>
+    <label class="field"><span>Mode</span><select id="progressMode"><option value="">All modes</option>${Object.entries(progressModes).map(([id,name])=>`<option value="${id}">${esc(name)}</option>`).join('')}</select></label>
     <label class="field"><span>Game</span><select id="progressGame"><option value="">All games</option></select></label>
-    <label class="field"><span>Status</span><select id="progressStatus"><option value="">All statuses</option><option>In progress</option><option>Completed</option><option>Time expired</option></select></label>
+    <label class="field"><span>Status</span><select id="progressStatus"><option value="">All statuses</option><option>In progress</option><option>Completed</option><option>Time expired</option><option>Ended</option></select></label>
   </div><p id="progressSummary" role="status">Loading online attempts…</p>
-  <div class="tablewrap"><table><thead><tr><th>Student</th><th>Game</th><th>Status</th><th>Questions done</th><th>Correct picks</th><th>Wrong picks</th><th>Started</th><th>Actions</th></tr></thead><tbody id="progressRows"></tbody></table></div></section>${readingLivePanel()}`;
+  <div class="tablewrap"><table><thead><tr><th>Student</th><th>Mode</th><th>Game</th><th>Status</th><th>Questions done</th><th>Correct</th><th>Wrong</th><th>Started</th><th>Actions</th></tr></thead><tbody id="progressRows"></tbody></table></div></section><div id="readingProgressDetails">${readingLivePanel()}</div>`;
 }
-function renderOnlineProgress() {
-  const query = $('#progressName').value.trim().toLocaleLowerCase();
-  const game = $('#progressGame').value;
-  const status = $('#progressStatus').value;
-  const rows = onlineAttempts.flatMap(r=>{
-    const expired = Number(r.minutes)>0 && Date.now()-Number(r.started)>=Number(r.minutes)*60000;
-    const label = r.status==='finished'?'Completed':expired?'Time expired':'In progress';
-    if ((query&&!r.name.toLocaleLowerCase().includes(query)) || (game&&r.gameId!==game) || (status&&label!==status)) return [];
-    const done = Math.min(Number(r.total),Number(r.index)+(r.status==='answered'?1:0));
-    return [`<tr><td>${esc(r.name)}</td><td>${esc(r.title)}</td><td><span class="tag">${label}</span></td><td>${done} / ${Number(r.total)}</td><td>${Number(r.attempts)-Number(r.wrong)}</td><td>${Number(r.wrong)}</td><td>${esc(new Date(Number(r.started)).toLocaleString())}</td><td><button class="tiny" data-act="progressreview" data-id="${esc(r.id)}">Review</button> <button class="tiny danger" data-act="deleteattempt" data-id="${esc(r.id)}">Xóa lượt</button></td></tr>`];
-  });
-  $('#progressSummary').textContent = `${rows.length} of ${onlineAttempts.length} online attempts · Updated ${progressLoadedAt}`;
-  $('#progressRows').innerHTML = rows.join('') || '<tr><td colspan="8">No matching attempts.</td></tr>';
+function renderOnlineProgress(){
+  if(!$('#progressRows'))return;
+  const query=$('#progressName').value.trim().toLocaleLowerCase(),mode=$('#progressMode').value,game=$('#progressGame').value,status=$('#progressStatus').value;
+  const rows=onlineAttempts.filter(r=>(!query||String(r.name||'').toLocaleLowerCase().includes(query))&&(!mode||mode===r.mode)&&(!game||gameKey(r)===game)&&(!status||r.status===status)).map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(progressModes[r.mode])}</td><td>${esc(r.title)}</td><td><span class="tag">${esc(r.status)}</span></td><td>${Number(r.done)||0} / ${Number(r.total)||0}</td><td>${Number(r.correct)||0}</td><td>${Number(r.wrong)||0}</td><td>${r.started?esc(new Date(Number(r.started)).toLocaleString()):'—'}</td><td>${r.mode==='exam'?`<button class="tiny" data-act="progressreview" data-id="${esc(r.id)}">Review</button> <button class="tiny danger" data-act="deleteattempt" data-id="${esc(r.id)}">Xóa lượt</button>`:'—'}</td></tr>`);
+  $('#progressSummary').textContent=`${rows.length} of ${onlineAttempts.length} online attempts · Updated ${progressLoadedAt}`+(progressFailures.length?' · Could not load '+progressFailures.join(', ')+'; retrying…':'')+(currentUser?.role==='teacher'?' · Your own activities and rooms only.':'');
+  $('#progressRows').innerHTML=rows.join('')||'<tr><td colspan="9">No matching attempts.</td></tr>';
 }
+document.addEventListener('change',event=>{
+  if(event.target.id==='progressMode'){
+    const details=$('#readingProgressDetails');if(details)details.style.display=['','studio'].includes(event.target.value)?'':'none';onlineAttempts=[];progressFailures=[];$('#progressGame').innerHTML='<option value="">All games</option>';$('#progressRows').innerHTML='';$('#progressSummary').textContent='Loading online attempts…';void refreshOnlineProgress();
+  }
+});
 document.addEventListener('input', event=>{
   if (event.target.id === 'studentName' && event.target.value.trim()) {
     event.target.removeAttribute('aria-invalid');
@@ -3424,16 +3447,19 @@ const translatedOptionMeanings={
 function optionMeaning(question, option) {
   return (typeof option.vi==='string'&&option.vi.trim())||builtInOptionMeanings[question.context||question.prompt]?.[option.text.toLowerCase()]||(option.correct&&question.type==='synonym'?question.vi:'')||translatedOptionMeanings[option.text.trim().replace(/\s+/g,' ').toLowerCase()]||(/[ăâđêôơưạ-ỹ]/iu.test(option.text)?option.text:'');
 }
-let studentStars=[],studentStarsLoaded=false,starredExpanded=new Set();
+let studentStars=[],studentStarsLoaded=false,starredExpanded=new Set(),starMode='exam',studentStarsOwner=null;
+function resetStudentStarAccount(){const key=currentUser?.role==='student'?currentUser.email:null;if(key!==studentStarsOwner){studentStarsOwner=key;studentStars=[];studentStarsLoaded=false;starredExpanded.clear();starMode='exam';}}
 const studentStarPending=new Set();
 function isStarred(result,q){
+  resetStudentStarAccount();
   if(currentUser?.role!=='student'||!result.userId||result.preview)return Boolean(stars[q.id]);
   return studentStars.some(item=>item.gameId===result.gameId&&item.question.id===q.id);
 }
 async function loadStudentStars(){
+  resetStudentStarAccount();
   const user=currentUser;
   try{
-    const response=await api('studentStars',{},true);
+    const [response]=await Promise.all([api('studentStars',{},true),studentPage==='starred'?window.WhVocabulary.load().catch(error=>notify(error.message)):Promise.resolve()]);
     if(currentUser===user){
       studentStars=response.items||[];
       studentStarsLoaded=true;
@@ -3466,6 +3492,16 @@ async function prepareStudentReview(result){
   }
 }
 function starredPage(){
+  const words=window.WhVocabulary.items(),modes=window.WhVocabulary.modes;
+  const tabs='<div class="star-mode-tabs" role="group" aria-label="Saved by mode">'+Object.entries(modes).map(([id,label])=>{
+    const count=words.filter(w=>w.mode===id).length+(id==='exam'?studentStars.length:0);
+    return `<button class="${starMode===id?'primary':'ghost'}" data-act="starmode" data-id="${id}" aria-pressed="${starMode===id}">${esc(label)} (${count})</button>`;
+  }).join('')+'</div>';
+  const vocab=window.WhVocabulary.cards(starMode);
+  const content=starMode==='exam'?wordHunterStars()+vocab:vocab||(!window.WhVocabulary.loaded()?'<p>Chưa tải được từ đã lưu. <button class="ghost" data-act="studentstars">Thử lại</button></p>':'<div class="empty">Chưa có từ đã lưu ở chế độ này.</div>');
+  return tabs+content;
+}
+function wordHunterStars(){
   if(!studentStarsLoaded)return '<section class="panel"><p>Chưa tải được câu đã đánh dấu.</p><button class="ghost" data-act="studentstars">Thử lại</button></section>';
   if(!studentStars.length)return '<div class="empty">Bấm ngôi sao ở phần kết quả để lưu câu hỏi vào đây.</div>';
   return [...studentStars].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=>{
@@ -4541,7 +4577,7 @@ case'feedbackimage':{
     }
   }finally{b.disabled=false;}
   break;
-}case'studenthistory':{studentPage='history';history.replaceState({},'','/history');await showStudentHistory();break;}case'morehistory':await showStudentHistory(true);break;case'studentstars':{studentPage='starred';history.replaceState({},'','/starred-questions');student();await loadStudentStars();if(studentPage==='starred'&&currentUser?.role==='student')student();break;}case'unstarstudent':{const item=studentStars.find(item=>item.key===id);if(item){for(const el of document.querySelectorAll('[data-star-key]')){if(el.open)starredExpanded.add(el.dataset.starKey);else starredExpanded.delete(el.dataset.starKey);}b.disabled=true;try{await changeStudentStar(item,item.question,true);}finally{if(studentPage==='starred'&&currentUser?.role==='student')student();}}break;}case'studentknowledge':studentPage='knowledge';history.replaceState({},'','/knowledge-library');await window.WhKnowledgeLibrary.load();student();break;case'knowledge-book':await window.WhKnowledgeLibrary.openBook(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-books':window.WhKnowledgeLibrary.closeBook();if(currentUser?.role==='student')student();else teacher();break;case'knowledge-chapter':window.WhKnowledgeLibrary.setChapter(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-lesson':window.WhKnowledgeLibrary.setLesson(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-search':window.WhKnowledgeLibrary.setQuery($('#knowledgeSearch')?.value||'');if(currentUser?.role==='student')student();else teacher();break;case'knowledge-clear-search':window.WhKnowledgeLibrary.setQuery('');if(currentUser?.role==='student')student();else teacher();break;case'refreshprogress':await refreshOnlineProgress();break;case'staffinvite':{const email=prompt('Staff email');if(!email)break;const role=prompt('Role: teacher or admin','teacher');if(!role)break;const result=await api('createStaffInvite',{email,role},true);modal({title:'One-time invitation',body:'<p>Expires in 24 hours. Send privately to the intended staff member.</p><input readonly value="'+esc(result.code)+'">'});break;}case'refreshadmin':await refreshAdminDashboard();teacher();break;case'toggleadminowned':{
+}case'studenthistory':{studentPage='history';history.replaceState({},'','/history');await showStudentHistory();break;}case'morehistory':await showStudentHistory(true);break;case'studentstars':{studentPage='starred';history.replaceState({},'','/starred-questions');student();await loadStudentStars();if(studentPage==='starred'&&currentUser?.role==='student')student();break;}case'starmode':if(Object.hasOwn(window.WhVocabulary.modes,id)){starMode=id;student();}break;case'unstarvocab':{b.disabled=true;try{await window.WhVocabulary.remove(id);}finally{if(studentPage==='starred'&&currentUser?.role==='student')student();}break;}case'unstarstudent':{const item=studentStars.find(item=>item.key===id);if(item){for(const el of document.querySelectorAll('[data-star-key]')){if(el.open)starredExpanded.add(el.dataset.starKey);else starredExpanded.delete(el.dataset.starKey);}b.disabled=true;try{await changeStudentStar(item,item.question,true);}finally{if(studentPage==='starred'&&currentUser?.role==='student')student();}}break;}case'studentknowledge':studentPage='knowledge';history.replaceState({},'','/knowledge-library');await window.WhKnowledgeLibrary.load();student();break;case'knowledge-book':await window.WhKnowledgeLibrary.openBook(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-books':window.WhKnowledgeLibrary.closeBook();if(currentUser?.role==='student')student();else teacher();break;case'knowledge-chapter':window.WhKnowledgeLibrary.setChapter(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-lesson':window.WhKnowledgeLibrary.setLesson(id);if(currentUser?.role==='student')student();else teacher();break;case'knowledge-search':window.WhKnowledgeLibrary.setQuery($('#knowledgeSearch')?.value||'');if(currentUser?.role==='student')student();else teacher();break;case'knowledge-clear-search':window.WhKnowledgeLibrary.setQuery('');if(currentUser?.role==='student')student();else teacher();break;case'refreshprogress':await refreshOnlineProgress();break;case'staffinvite':{const email=prompt('Staff email');if(!email)break;const role=prompt('Role: teacher or admin','teacher');if(!role)break;const result=await api('createStaffInvite',{email,role},true);modal({title:'One-time invitation',body:'<p>Expires in 24 hours. Send privately to the intended staff member.</p><input readonly value="'+esc(result.code)+'">'});break;}case'refreshadmin':await refreshAdminDashboard();teacher();break;case'toggleadminowned':{
   if(currentUser?.role!=='admin')throw Error('Admin access required.');
   if(!g||pendingGameProtection.has(id))break;
   const previous=g.adminOwned===true;
@@ -4675,7 +4711,7 @@ case'sharegame':if(!g.published){g.published=true;await save();teacher()}await s
      finally{if(lastResult===result&&b.isConnected)reviewPage(result,starView);}
    }else{stars[id]=!stars[id];store('stars',stars);reviewPage(result,starView);}
    break;
- } case'starfilter':starView=!starView;reviewPage(lastResult,starView);break;case'replaywrong':await startGame(lastResult.review.filter(x=>x.wrong.length||!x.solved).map(x=>x.question.id));break;case'vocabexport':csv([['Target','Context','Correct','Vietnamese','Explanation'],...lastResult.review.map(x=>[x.question.prompt,x.question.context,x.question.options.filter(o=>o.correct).map(o=>o.text).join('; '),x.question.vi,x.question.explanation])],'word-hunter-vocabulary.csv');break;case'mistakeexport':csv([['Target','Wrong answer','Trap','Explanation'],...lastResult.review.flatMap(x=>x.wrong.map(o=>[x.question.prompt,o.text,o.trap,o.explanation]))],'word-hunter-mistakes.csv');break;case'refreshreadingresults':await loadReadingLiveResults();teacher();if(page==='progress')await refreshOnlineProgress();break;case'refreshresults':if(online)await loadAnalytics();teacher();break;case'exportresults':csv([['Student','Game','Date','Score','Accuracy','First attempt','Attempts','Seconds'],...results.map(r=>[r.name,r.title,r.date,r.score,r.accuracy,r.first,r.attempts,r.seconds])],'word-hunter-results.csv');break;case'deleteresult':{
+ } case'starfilter':starView=!starView;reviewPage(lastResult,starView);break;case'replaywrong':await startGame(lastResult.review.filter(x=>x.wrong.length||!x.solved).map(x=>x.question.id));break;case'vocabexport':csv([['Target','Context','Correct','Vietnamese','Explanation'],...lastResult.review.map(x=>[x.question.prompt,x.question.context,x.question.options.filter(o=>o.correct).map(o=>o.text).join('; '),x.question.vi,x.question.explanation])],'word-hunter-vocabulary.csv');break;case'mistakeexport':csv([['Target','Wrong answer','Trap','Explanation'],...lastResult.review.flatMap(x=>x.wrong.map(o=>[x.question.prompt,o.text,o.trap,o.explanation]))],'word-hunter-mistakes.csv');break;case'refreshreadingresults':await loadReadingLiveResults();if(page==='progress'&&$('#readingProgressDetails')){$('#readingProgressDetails').innerHTML=readingLivePanel();await refreshOnlineProgress();}else teacher();break;case'refreshresults':if(online)await loadAnalytics();teacher();break;case'exportresults':csv([['Student','Game','Date','Score','Accuracy','First attempt','Attempts','Seconds'],...results.map(r=>[r.name,r.title,r.date,r.score,r.accuracy,r.first,r.attempts,r.seconds])],'word-hunter-results.csv');break;case'deleteresult':{
   const result=results.find(r=>r.id===id);
   if(!result||!confirm('Xóa kết quả lượt làm bài của '+result.name+' trong bài '+result.title+'?')) break;
   b.disabled=true;
@@ -4740,6 +4776,7 @@ function historyPage(){
     </tr>`).join('')||'<tr><td colspan="5">No Reading attempts yet.</td></tr>'}</tbody></table></div></section>`;
 }
 function student(){
+  resetStudentStarAccount();
   window.WhBattlefield?.unmount();window.WhDecision?.unmount();
   window.WhScanningZone.unmount();window.WhReading?.unmount();
   clearProgressRefresh();
@@ -4782,7 +4819,7 @@ function showScanningZone(levelId){
   if(isTeacher){page='scanning';teacher();}
   else{studentPage='scanning';student();}
   window.WhScanningZone.mount($('#scanningZone'),{
-    api,teacher:isTeacher,isAdmin:currentUser.role==='admin',levelId,copy,modal,script,
+    api,user:currentUser,teacher:isTeacher,isAdmin:currentUser.role==='admin',levelId,copy,modal,script,
   });
 }
 function showBattlefield(roomId){if(!currentUser)return;history.replaceState({},'','/battlefield'+(roomId?'/'+roomId:''));if(currentUser.role==='student'){studentPage='battlefield';student();}else{page='battlefield';teacher();}window.WhBattlefield.mount(document.querySelector("#battlefieldApp"),{api,user:currentUser,roomId});}

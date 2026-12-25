@@ -29,7 +29,7 @@ module.exports=function createDecision({db,auth,fail,id}){
     }
     if(action==='decisionStart'){
       const game=gamesById.get(b.gameId);if(!game)fail('Activity not found.',404);
-      const attempt={id:id(),userId:user.sub,gameId:game.id,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
+      const attempt={id:id(),userId:user.sub,name:String(user.email||'').split('@')[0].slice(0,100),actorRole:user.role,gameId:game.id,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
       await db('wh_workspace','','POST',{id:attemptKey(attempt.id),data:attempt},true);
       return {attempt:summary(attempt),game:gameInfo(game),question:publicItem(item(game,0))};
     }

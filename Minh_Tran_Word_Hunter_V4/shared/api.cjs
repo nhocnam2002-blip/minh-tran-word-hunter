@@ -17,6 +17,7 @@ const scanningZone=require('./scanning-zone.cjs')({db,auth,fail,id,sign,eq,consu
 const battlefield=require('./battlefield.cjs')({db,auth,fail,id,gameCards:publishedCards,published,readingSample:require('./reading.cjs').sample,consumeBudget});
 const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E,consumeBudget});
 const decision=require('./decision.cjs')({db,auth,fail,id});
+const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consumeBudget});
 function stableValue(value){
   if(Array.isArray(value))return value.map(stableValue);
   if(!value||typeof value!=='object')return value;
@@ -351,6 +352,9 @@ async function handle(b,event){
   const a=b.action;
   if(a==='config')return {online:online(),ai:ai()};
   if(!online())fail('Cloud not configured.',503);
+  if(['vocabList','vocabSave','vocabRemove'].includes(a))return learningExtras.vocabulary(a,b,event);
+  if(a==='modeProgress')return learningExtras.progress(b,event);
+  if(['feedbackUnread','feedbackSeen'].includes(a))return learningExtras.feedback(a,b,event);
   if(typeof a==='string'&&a.startsWith('battle'))return battlefield(a,b,event);
   if(typeof a==='string'&&a.startsWith('scan'))return scanningZone(a,b,event);
   if(typeof a==='string'&&a.startsWith('reading'))return reading(a,b,event);
