@@ -58,6 +58,7 @@ window.WhReading=(()=>{
     const controller=new AbortController(),{signal}=controller;
     let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null,contextMark=null;
     let boardCache,boardLoading=false,libraryCategory='orange';
+    let classData=null,classPending=null,classSelected=null,classEvidence=[],classEvidenceIndex=null,classSourceText=new Map();
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
     const visible=()=>!signal.aborted&&root.isConnected;
@@ -547,6 +548,7 @@ window.WhReading=(()=>{
 
     function closeMarkMenu(){root.querySelector('[data-reading-mark-menu]')?.remove();contextMark=null;}
     function showMarkMenu(){
+      if(screen==='class-review'){showClassNoteMenu();return;}
       if(!visible()||!['studio','escape','monitor'].includes(screen)||drawing)return;
       const selected=selectionMark();if(!selected){closeMarkMenu();return;}
       const rect=window.getSelection().getRangeAt(0).getBoundingClientRect();
@@ -653,11 +655,189 @@ window.WhReading=(()=>{
       route('/attempt/'+id);
       renderState();
     }
+    const classReviewLink=id=>roomLink(id)+'?host=1&view=correction';
+    const classNumber=index=>classData.questions[index].number;
+    const classRate=q=>q.rate===null?'—':q.rate+'%';
+    const classBadge=q=>`<span class="read-class-rate rate-${q.severity}" title="${q.wrong} of ${q.total} wrong">${classRate(q)}</span>`;
+    const classLegend=()=>'<div class="read-class-legend" aria-label="Wrong rate"><span class="rate-none">0%</span><span class="rate-low">&gt;0–30%</span><span class="rate-medium">&gt;30–60%</span><span class="rate-high">&gt;60%</span><span class="rate-empty">No students</span></div>';
+    function classQuestionList(person,status){
+      return person.statuses.map((value,i)=>(status==='wrong'?value!=='correct':value===status)?classNumber(i):null).filter(n=>n!==null).join(', ')||'—';
+    }
+    async function showClassRoom(id,correction=false){
+      voice.stop();clearTimers();closeMarkMenu();
+      const result=await call('readingRoomAnalysis',{roomId:id});
+      if(!visible())return;
+      room=result.room;classData=result;classPending=null;classSelected=null;classEvidence=[];classEvidenceIndex=null;message='';
+      if(correction)renderClassCorrection();else renderClassAnalysis();
+    }
+    function renderClassAnalysis(){
+      screen='class-analysis';route('/room/'+room.id,'?host=1&view=analysis');
+      const {students,questions,test}=classData,count=students.length,max=questions.length;
+      const mean=count?Math.round(students.reduce((n,student)=>n+student.score,0)/count*10)/10:0;
+      show(`<section class="panel read-class-header"><div class="sectionhead"><div><h2>Class analysis</h2><p>${esc(test.title)} · Live Room finished</p></div>${button('← Rooms','rooms')}</div>
+        <div class="read-class-metrics"><div><span>Students</span><strong>${count}</strong></div><div><span>Average score</span><strong>${count?mean+'/'+max:'—'}</strong></div><div><span>Questions</span><strong>${max}</strong></div></div>
+        <div class="row"><a class="primary read-class-link" data-read="class-correction" href="${esc(classReviewLink(room.id))}">Open class correction</a>${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div>${statusBox()}</section>
+        <section class="panel"><div class="sectionhead"><h2>Question analysis</h2>${classLegend()}</div><p>Wrong rate includes unanswered questions. ${count?count+' students in this room.':'No students joined this room.'}</p><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Question</th><th>Wrong (incl. blank)</th><th>Incorrect answers</th><th>Unanswered</th><th>Wrong rate</th><th>Review</th></tr></thead><tbody>${[...questions].sort((a,b)=>b.wrong-a.wrong||a.index-b.index).map(q=>`<tr><td><strong>Q${q.number}</strong></td><td>${q.wrong}/${q.total}</td><td>${q.incorrect}</td><td>${q.unanswered}</td><td>${classBadge(q)}</td><td>${button('Review','class-question',q.index,'ghost tiny')}</td></tr>`).join('')}</tbody></table></div></section>
+        <section class="panel"><h2>Student ranking</h2><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Rank</th><th>Student</th><th>Score</th><th>Wrong questions</th><th>Of which unanswered</th><th>Time</th></tr></thead><tbody>${students.map(student=>`<tr><td>#${student.rank}</td><td>${esc(student.name)}</td><td><strong>${student.score}/${max}</strong></td><td>${esc(classQuestionList(student,'wrong'))}</td><td>${esc(classQuestionList(student,'unanswered'))}</td><td>${time(student.seconds)}</td></tr>`).join('')||'<tr><td colspan="6">No students joined.</td></tr>'}</tbody></table></div></section>`);
+    }
+    function classMarksHtml(source,scope){
+      const pairs=[...classData.notes,...(classPending?[classPending]:[])].map(note=>{
+        const range=scope==='passage'?note.passage:note.question?.scope===scope?note.question:null;
+        return range?{...range,color:note.color}:null;
+      }).filter(Boolean);
+      const evidence=scope==='passage'?classEvidence:[];
+      const ranges=[...pairs,...evidence].filter(mark=>mark.start>=0&&mark.end<=source.length&&mark.end>mark.start);
+      const points=[...new Set([0,source.length,...ranges.flatMap(mark=>[mark.start,mark.end])])].sort((a,b)=>a-b);
+      return points.slice(0,-1).map((start,i)=>{
+        const end=points[i+1],pair=pairs.findLast(mark=>mark.start<=start&&mark.end>=end),found=evidence.some(mark=>mark.start<=start&&mark.end>=end),text=esc(source.slice(start,end)).replace(/\r/g,'&#13;');
+        return pair||found?`<mark class="read-class-mark${pair?' pair-color-'+pair.color:''}${found?' class-evidence':''}">${text}</mark>`:text;
+      }).join('');
+    }
+    function classSource(scope,source,tag='span',cls=''){
+      const text=String(source??'');classSourceText.set(scope,text);
+      return `<${tag} class="${cls}" data-class-source="${esc(scope)}">${classMarksHtml(text,scope)}</${tag}>`;
+    }
+    function renderClassCorrection(){
+      screen='class-review';route('/room/'+room.id,'?host=1&view=correction');
+      classEvidence=[];classEvidenceIndex=null;classSourceText=new Map();
+      const {test,questions,students}=classData,seen=new Set();
+      const cards=test.questions.map((q,i)=>{
+        const stat=questions[i],gi=test.questionGroups.findIndex(g=>g.id===q.groupId),group=test.questionGroups[gi];
+        let header='';
+        if(group&&!seen.has(gi)){
+          seen.add(gi);
+          header=`<section class="read-review-group"><h4>${esc(labels[group.type]||group.type)}</h4>${group.content?classSource('g:'+gi+':content',group.content,'div','read-review-group-content'):''}${group.options?.length?`<div class="read-review-option-list">${group.options.map((option,j)=>classSource('g:'+gi+':option:'+j,option)).join('')}</div>`:''}${group.image?`<img class="read-diagram" src="${esc(group.image)}" alt="Question diagram">`:''}</section>`;
+        }
+        return header+`<article class="read-class-question rate-${stat.severity}" data-class-question="${i}">
+          <header><strong>Q${stat.number}</strong>${classBadge(stat)}<span class="read-class-count">${stat.wrong}/${stat.total} wrong${stat.unanswered?' · '+stat.unanswered+' blank':''}</span></header>
+          <p>${classSource('q:'+i+':prompt',q.prompt)}</p>
+          ${q.choices?.length?`<div class="read-class-options">${q.choices.map((choice,j)=>`<div>${classSource('q:'+i+':option:'+j,choice.label)}</div>`).join('')}</div>`:''}
+          <div class="read-class-actions"><button type="button" class="ghost tiny" data-read="class-locate" data-id="${i}" aria-pressed="false">Locate info</button>${stat.commonWrong?.length?`<button type="button" class="ghost tiny read-class-show-mistake" data-read="class-toggle-mistake" data-id="${i}" aria-expanded="false" aria-controls="class-mistake-${i}">Show common mistake</button>`:''}</div>
+          ${stat.commonWrong?.length?`<div class="read-class-mistakes" id="class-mistake-${i}" data-class-mistakes hidden><strong>Most common wrong ${stat.commonWrong.length>1?'answers':'answer'}</strong><ul>${stat.commonWrong.map(item=>`<li><span>${esc(item.answer)}</span><b>${item.count} ${item.count===1?'student':'students'}</b></li>`).join('')}</ul>${stat.otherTiedWrong?`<small>+${stat.otherTiedWrong} other equally common ${stat.otherTiedWrong===1?'response':'responses'}</small>`:''}</div>`:''}</article>`;
+      }).join('');
+      show(`<div class="read-review-heading"><div><h2>Class correction</h2><p>${esc(test.title)} · ${students.length} students</p></div><div class="row">${button('← Analysis','class-analysis')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>
+        <details class="panel read-class-notes" data-class-notes open><summary>Synonyms &amp; paraphrases <span data-class-note-count></span></summary><div data-class-notes-list></div><div class="row">${button('Export Excel','class-export','','primary')}</div></details>
+        <div class="read-class-toolbar"><div><strong data-class-note-instruction></strong><p data-reading-status role="status" aria-live="polite"></p></div><div class="row">${button('Take note','class-add-note','','primary')}${button('Cancel pair','class-cancel-note')}</div></div>
+        <div class="read-class-review-workbench read-review-workbench"><article class="panel read-review-reading"><h3>Reading passage</h3>${classSource('passage',test.passage,'div','read-passage')}</article>
+        <div class="read-review-right"><section class="panel read-review-questions"><h3>Review questions</h3>${classLegend()}${cards}</section></div></div>
+        <nav class="read-review-nav read-class-nav" aria-label="Class question navigation">${questions.map(q=>`<button type="button" class="rate-${q.severity}" data-read="class-jump" data-id="${q.index}" title="Question ${q.number}: ${classRate(q)} wrong" aria-label="Question ${q.number}: ${classRate(q)} wrong">${q.number}</button>`).join('')}</nav>`);
+      renderClassNotes();updateClassInstruction();
+    }
+    function updateClassInstruction(){
+      const label=root.querySelector('[data-class-note-instruction]');
+      if(!label)return;
+      label.textContent=classPending?'Step 2 · Select the matching phrase in the passage, then Take note.':'Step 1 · Select a phrase in a question, then Take note.';
+      root.querySelector('[data-read="class-cancel-note"]').hidden=!classPending;
+    }
+    function renderClassNotes(){
+      const list=root.querySelector('[data-class-notes-list]');if(!list)return;
+      root.querySelector('[data-class-note-count]').textContent='('+classData.notes.length+')';
+      root.querySelector('[data-read="class-export"]').disabled=!classData.notes.length;
+      list.innerHTML=classData.notes.length?classData.notes.map(note=>`<form class="read-class-note" data-class-gloss data-note-id="${esc(note.id)}"><div class="read-class-pair"><mark class="read-class-mark pair-color-${note.color}">${esc(note.question.text)}</mark><span aria-hidden="true">↔</span><mark class="read-class-mark pair-color-${note.color}">${esc(note.passage.text)}</mark></div><div class="read-class-note-controls"><label><span>Vietnamese meaning (optional)</span><input name="vi" maxlength="500" value="${esc(note.vi)}" placeholder="Nghĩa tiếng Việt"></label><button type="submit" class="ghost tiny">Save</button>${button('Remove','class-remove-note',note.id,'ghost tiny')}</div></form>`).join(''):'<p>No vocabulary pairs yet.</p>';
+    }
+    function classNotesWithGlosses(){
+      const values=new Map([...root.querySelectorAll('[data-class-gloss]')].map(form=>[form.dataset.noteId,form.elements.vi.value.trim()]));
+      return classData.notes.map(note=>({...note,vi:values.get(note.id)??note.vi}));
+    }
+    async function persistClassNotes(notes,completePair=false){
+      const result=await call('readingSaveReviewNotes',{roomId:room.id,revision:classData.revision,notes});
+      if(!visible()||screen!=='class-review')return;
+      classData.notes=result.notes;classData.revision=result.revision;if(completePair)classPending=null;renderClassNotes();updateClassMarks();updateClassInstruction();
+    }
+    function updateClassMarks(){
+      for(const element of root.querySelectorAll('[data-class-source]')){
+        const scope=element.dataset.classSource;
+        element.innerHTML=classMarksHtml(classSourceText.get(scope)||'',scope);
+      }
+    }
+    function classSelectionMark(){
+      const selected=window.getSelection();
+      if(!selected?.rangeCount||selected.isCollapsed)return null;
+      const range=selected.getRangeAt(0),startNode=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+      const source=startNode?.closest('[data-class-source]');
+      if(!source||!root.contains(source)||!source.contains(range.endContainer))return null;
+      const before=range.cloneRange();before.selectNodeContents(source);before.setEnd(range.startContainer,range.startOffset);
+      let start=before.toString().length,end=start+range.toString().length;
+      const raw=classSourceText.get(source.dataset.classSource)||'';
+      while(start<end&&/\s/.test(raw[start]))start++;
+      while(end>start&&/\s/.test(raw[end-1]))end--;
+      if(end<=start||end-start>500||end>raw.length)return null;
+      return {scope:source.dataset.classSource,start,end,text:raw.slice(start,end)};
+    }
+    function showClassNoteMenu(){
+      if(!visible()||screen!=='class-review')return;
+      const selected=classSelectionMark();if(!selected){closeMarkMenu();classSelected=null;return;}
+      const rect=window.getSelection().getRangeAt(0).getBoundingClientRect();
+      closeMarkMenu();classSelected=selected;
+      const menu=document.createElement('div');menu.dataset.readingMarkMenu='';menu.className='read-mark-menu';
+      menu.innerHTML=button('Take note','class-add-note','','primary');
+      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-160))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-90))+'px';root.append(menu);
+    }
+    async function addClassNote(){
+      const selected=classSelectionMark()||(root.querySelector('[data-reading-mark-menu]')?classSelected:null);classSelected=null;closeMarkMenu();
+      if(!selected){notice('Select text within a question or the passage first.');return;}
+      if(!classPending&&selected.scope==='passage'){notice('Select the question phrase first.');return;}
+      if(classPending&&selected.scope!=='passage'){notice('Select the matching phrase in the Reading passage.');return;}
+      const overlap=classData.notes.some(note=>{
+        const prior=selected.scope==='passage'?note.passage:note.question.scope===selected.scope?note.question:null;
+        return prior&&prior.start<selected.end&&prior.end>selected.start;
+      });
+      if(overlap){notice('This phrase already overlaps a saved pair. Choose another phrase or remove that pair.');return;}
+      window.getSelection()?.removeAllRanges();
+      if(!classPending){
+        if(classData.notes.length>=100){notice('The room has reached 100 pairs.');return;}
+        const counts=Array.from({length:12},(_,color)=>classData.notes.filter(note=>note.color===color).length);
+        const color=counts.indexOf(Math.min(...counts));
+        classPending={id:crypto.randomUUID(),color,question:selected,vi:''};
+        updateClassMarks();updateClassInstruction();notice('Question phrase selected. Now select its match in the passage.');
+      }else{
+        const {scope,...passage}=selected;
+        await persistClassNotes([...classNotesWithGlosses(),{...classPending,passage}],true);
+        notice('Vocabulary pair saved to this Live Room.');
+      }
+    }
+    function jumpClassQuestion(index){
+      root.querySelector('[data-class-question="'+index+'"]')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
+    }
+    function locateClassQuestion(index){
+      const q=classData.test.questions[index];if(!q)return;
+      const wasLocated=classEvidenceIndex===index;
+      const hints=wasLocated?[]:escapeHints(classData.test,q);
+      const exact=hints.filter(mark=>mark.color==='blue');
+      classEvidence=exact.length?exact:hints;
+      classEvidenceIndex=classEvidence.length?index:null;
+      updateClassMarks();
+      for(const control of root.querySelectorAll('[data-read="class-locate"]')){
+        const active=Number(control.dataset.id)===classEvidenceIndex;
+        control.setAttribute('aria-pressed',String(active));
+        control.textContent=active?'Clear location':'Locate info';
+      }
+      if(!wasLocated&&!classEvidence.length){notice('No verified passage location is available for this question.');return;}
+      notice('');jumpClassQuestion(index);
+      root.querySelector('.class-evidence')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
+    }
+    function toggleClassMistake(control){
+      const box=control.closest('[data-class-question]')?.querySelector('[data-class-mistakes]');
+      if(!box)return;
+      box.hidden=!box.hidden;
+      control.setAttribute('aria-expanded',String(!box.hidden));
+      control.textContent=box.hidden?'Show common mistake':'Hide common mistake';
+    }
+    async function exportClassNotes(){
+      const notes=classNotesWithGlosses();
+      if(!notes.length)return;
+      if(notes.some((note,i)=>note.vi!==classData.notes[i].vi))await persistClassNotes(notes);
+      const bytes=window.WhReadingNotesExport.workbook(classData.notes);
+      const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      const link=document.createElement('a');link.href=url;link.download=(classData.test.title.replace(/[\\/:*?"<>|]/g,'_').slice(0,80)||'Reading')+' - vocabulary.xlsx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      notice('Excel vocabulary file exported.');
+    }
+
     async function rooms(){
       voice.stop();clearTimers();screen='rooms';route('','?view=rooms');
       const {rooms}=await call('readingRooms');
       show(`<section class="panel"><div class="sectionhead"><h2>${mode==='studio'?'Online Reading rooms':'Escape Race rooms'}</h2>${backButton()}</div><div class="tablewrap"><table><thead><tr><th>Test</th><th>Status</th><th>Started</th><th></th></tr></thead><tbody>
-      ${rooms.filter(r=>r.mode===mode).map(r=>`<tr><td>${esc(r.title)}</td><td>${esc(r.status)}</td><td>${esc(when(r.startedAt))}</td><td>${button('Open dashboard','open-room',r.id)}</td></tr>`).join('')||'<tr><td colspan="4">No rooms yet.</td></tr>'}</tbody></table></div></section>`);
+      ${rooms.filter(r=>r.mode===mode).map(r=>`<tr><td>${esc(r.title)}</td><td>${esc(r.status)}</td><td>${esc(when(r.startedAt))}</td><td>${button(r.mode==='studio'&&r.status==='finished'?'Class analysis':'Open dashboard','open-room',r.id)}</td></tr>`).join('')||'<tr><td colspan="4">No rooms yet.</td></tr>'}</tbody></table></div></section>`);
     }
     async function showBoard(id){
       voice.stop();clearTimers();screen='board';
@@ -665,6 +845,7 @@ window.WhReading=(()=>{
       boardCache=new window.ReasyBoard(mode==='escape'?(a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt||a.id.localeCompare(b.id):(a,b)=>a.id.localeCompare(b.id));
       const result=await call('readingBoard',{roomId:id,versions:boardCache.versions});
       room=result.room;board=boardCache.apply(result);
+      if(mode==='studio'&&room.status==='finished'){await showClassRoom(id);return;}
       show(`<section class="panel read-room-head"><div class="sectionhead"><h2>${esc(room.title)}</h2>${button('← Rooms','rooms')}</div>
         <p><span class="tag" data-room-status>${esc(room.status)}</span></p>
         <label class="field"><span>Student room link</span><input readonly value="${esc(roomLink(room.id))}"></label>
@@ -694,6 +875,7 @@ window.WhReading=(()=>{
       const roomId=room.id;
       try{const result=await call('readingBoard',{roomId,versions:boardCache.versions});if(!visible()||screen!=='board'||room.id!==roomId)return;room=result.room;board=boardCache.apply(result);
         if(room.status==='active')for(const person of board)if(!person.submittedAt)person.seconds=Math.max(0,Math.floor((Date.now()-(room.startedAt||person.startedAt))/1000));
+        if(room.status==='finished'&&mode==='studio'){await showClassRoom(room.id);return;}
         boardRows();if(room.status==='finished')clearInterval(poll);}
       catch(error){notice(error.message,'error');}
       finally{boardLoading=false;}
@@ -783,7 +965,7 @@ window.WhReading=(()=>{
       }
     },{signal});
     root.addEventListener('pointerdown',event=>{
-      if(event.target.closest('[data-read="highlight"]'))event.preventDefault();
+      if(event.target.closest('[data-read="highlight"],[data-read="class-add-note"]'))event.preventDefault();
       const layer=event.target.closest('[data-reading-draw]');
       if(screen!=='monitor'||!drawing||!layer||busy)return;
       event.preventDefault();
@@ -835,6 +1017,8 @@ window.WhReading=(()=>{
           const result=await call('readingAnswer',{...ownBody(),index:state.index,answer,requestId:crypto.randomUUID()});
           window.WhAnswerSound?.play(result.good);message=result.good?'✓ Room unlocked! '+(result.explanation||''):'Incorrect. Use the hint and try again.';
           state=result;renderState();
+        }else if(form.matches('[data-class-gloss]')&&screen==='class-review'){
+          await persistClassNotes(classNotesWithGlosses());notice('Vietnamese meanings saved.');
         }else if(form.matches('[data-teacher-note]')){
           await call('readingTeacherNote',{roomId:room.id,attemptId:selectedAttempt,note:new FormData(form).get('note')});notice('Note sent.');
         }
@@ -897,6 +1081,17 @@ window.WhReading=(()=>{
         }else if(action==='rooms')await rooms();
         else if(action==='open-room')await showBoard(id);
         else if(action==='dashboard')await showBoard(room.id);
+        else if(action==='class-analysis'&&classData){closeMarkMenu();classPending=null;renderClassAnalysis();}
+        else if(action==='class-correction'&&classData){event.preventDefault();renderClassCorrection();}
+        else if(action==='copy-class-review')await copy(classReviewLink(room.id));
+        else if(action==='class-question'&&screen==='class-analysis'){renderClassCorrection();jumpClassQuestion(Number(id));}
+        else if(action==='class-jump'&&screen==='class-review')jumpClassQuestion(Number(id));
+        else if(action==='class-locate'&&screen==='class-review')locateClassQuestion(Number(id));
+        else if(action==='class-toggle-mistake'&&screen==='class-review')toggleClassMistake(control);
+        else if(action==='class-add-note'&&screen==='class-review')await addClassNote();
+        else if(action==='class-cancel-note'&&screen==='class-review'){classPending=null;classSelected=null;closeMarkMenu();updateClassMarks();updateClassInstruction();notice('Pair cancelled.');}
+        else if(action==='class-remove-note'&&screen==='class-review'){if(confirm('Remove this vocabulary pair from the room?')){await persistClassNotes(classNotesWithGlosses().filter(note=>note.id!==id));notice('Vocabulary pair removed.');}}
+        else if(action==='class-export'&&screen==='class-review')await exportClassNotes();
         else if(action==='copy-room')await copy(roomLink(room.id));
         else if(action==='fullscreen'){if(document.fullscreenElement===root||root.classList.contains('read-fullscreen-fallback'))leaveFullscreen();else enterFullscreen();}
         else if(action==='room-start'||action==='room-end'){
@@ -907,7 +1102,8 @@ window.WhReading=(()=>{
             if(!input.reportValidity())return;
             body.minutes=input.valueAsNumber;
           }
-          room=(await call(action==='room-start'?'readingRoomStart':'readingRoomEnd',body)).room;boardRows();
+          room=(await call(action==='room-start'?'readingRoomStart':'readingRoomEnd',body)).room;
+          if(mode==='studio'&&room.status==='finished')await showClassRoom(room.id);else boardRows();
         }else if(action==='monitor')await monitor(id);
         else if(action==='voice')await voice.toggleTeacher(selectedAttempt);
         else if(action==='voice-play')await voice.togglePlayback();
@@ -929,7 +1125,7 @@ window.WhReading=(()=>{
       finally{busy=false;}
     },{signal});
 
-    const launch=roomId?(host?showBoard(roomId):joinRoom(roomId)):attemptId?resume(attemptId):historyView?myHistory():new URLSearchParams(location.search).get('view')==='rooms'&&teacher?rooms():library();
+    const launch=roomId?(host?(mode==='studio'&&new URLSearchParams(location.search).get('view')==='correction'?showClassRoom(roomId,true):showBoard(roomId)):joinRoom(roomId)):attemptId?resume(attemptId):historyView?myHistory():new URLSearchParams(location.search).get('view')==='rooms'&&teacher?rooms():library();
     void launch.catch(error=>{if(visible())show(`<section class="panel"><h2>Reading unavailable</h2><p>${esc(error.message)}</p>${backButton()}</section>`);});
   }
   return {mount,unmount:()=>dispose()};

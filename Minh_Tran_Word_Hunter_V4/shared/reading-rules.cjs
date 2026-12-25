@@ -96,4 +96,4 @@ function correctAt(test,answers,index){
   return !test.questions.slice(0,index).some((previous,i)=>previous.pairGroup===question.pairGroup&&
     answerValue(previous,answers[i],test.questionGroups)===value);
 }
-module.exports={types,normalize,parseTest,correct,correctAt,publicQuestion,optionsFor};
+module.exports={types,normalize,parseTest,correct,correctAt,publicQuestion,optionsFor,answerValue};
