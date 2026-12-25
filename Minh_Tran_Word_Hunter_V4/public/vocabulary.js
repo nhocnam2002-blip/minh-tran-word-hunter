@@ -40,6 +40,8 @@ window.WhVocabulary=(()=>{
       if(read?.querySelector('.read-passage'))return {mode:location.pathname.startsWith('/reading-escape-room')?'escape':'studio',root:read,selector:'.read-passage,.read-question-panel p,.read-question-panel label,.read-review-choice,.read-group-content,.read-group-options,.read-review-item p,.read-review-group-content,.read-escape-card p,.read-review-explanation'};
       const decision=app.querySelector('#decisionApp');
       if(decision?.querySelector('[data-decision-source]'))return {mode:'decision',root:decision,selector:'[data-decision-source]'};
+      const decoder=app.querySelector('#decoderApp');
+      if(decoder?.querySelector('.decoder-paragraph,.decoder-task-text,.decoder-sentence'))return {mode:'decoder',root:decoder,selector:'.decoder-paragraph,.decoder-task-text,.decoder-sentence'};
       const battle=app.querySelector('#battlefieldApp');
       if(battle?.querySelector('.battle-play'))return {mode:'battle',root:battle,selector:'.battle-play h2,.battle-play p,[data-battle-passage]'};
       return null;

@@ -1,6 +1,6 @@
 'use strict';
 const crypto=require('node:crypto');
-const modes={word:'start',scan:'scanOpen',studio:'readingStart',escape:'readingStart',decision:'decisionStart'};
+const modes={word:'start',scan:'scanOpen',studio:'readingStart',escape:'readingStart',decision:'decisionStart',decoder:'decoderStart'};
 const roomActions={word:'createRoom',scan:'scanRoomCreate',studio:'readingCreateRoom',escape:'readingCreateRoom',decision:'decisionRoomCreate',battle:'battleCreate'};
 const joinActions={joinRoom:'roomId',readingJoin:'roomId',scanRoomJoin:'room',decisionRoomJoin:'room',battleJoin:'roomId'};
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -12,7 +12,7 @@ const decisionBank=require('./decision-bank.json');
 const decisionVersion=id=>{const game=decisionBank.games.find(g=>g.id===id);return game?fingerprint({game,questions:game.questions.map(k=>decisionBank.questions[k])}):null;};
 const readingSample=require('./reading.cjs').sample;
 const roomPrefix={word:'room-',scan:'scan-room-',studio:'reading-room-',escape:'reading-room-',decision:'decision-room-',battle:'battle-room-'};
-const nativePrefix={scan:'scan-progress-',studio:'reading-attempt-',escape:'reading-attempt-',decision:'decision-attempt-'};
+const nativePrefix={scan:'scan-progress-',studio:'reading-attempt-',escape:'reading-attempt-',decision:'decision-attempt-',decoder:'decoder-attempt-'};
 function metrics(mode,native,total,result){
   if(!native&&!result)return {status:'Unavailable',score:null,total,answered:null,wrong:null,completedAt:null};
   if(mode==='word'){
@@ -21,6 +21,7 @@ function metrics(mode,native,total,result){
     return {status:done?'Completed':expired?'Incomplete':'In progress',score:r?.solved??s.solved??0,total:r?.total??s.total??total,answered:s.index??r?.total??0,wrong:s.wrongCount??null,points:r?.score??s.score??null,completedAt:r?.date||null};
   }
   const n=native||{};
+  if(mode==='decoder')return {status:n.completed?'Completed':'In progress',score:n.correct??0,total:n.count??total,answered:n.done??n.index??0,wrong:n.wrong??0,assisted:n.assisted??0,completedAt:n.completedAt?new Date(n.completedAt).toISOString():null};
   const reading=mode==='studio'||mode==='escape';
   const submitted=reading?!!n.submittedAt:!!n.completed;
   const timeout=!!n.deadline&&Date.now()>=n.deadline;
@@ -29,7 +30,7 @@ function metrics(mode,native,total,result){
   const score=mode==='decision'?(n.answers||[]).filter(a=>a.correct===true).length:mode==='scan'?n.index||0:submitted?n.score??n.correct??0:mode==='escape'?n.index||0:null;
   return {status:completed?'Completed':submitted||timeout?'Incomplete':'In progress',score,total:n.count??total,answered,wrong:n.wrong??(mode==='decision'?answered-score:null),completedAt:reading?n.submittedAt?new Date(n.submittedAt).toISOString():null:n.completedAt?new Date(n.completedAt).toISOString():null};
 }
-module.exports=({db,auth,fail,consumeBudget,published,publishedCards,dispatch,newId=()=>crypto.randomUUID()})=>{
+module.exports=({db,auth,fail,consumeBudget,published,publishedCards,decoder=null,dispatch,newId=()=>crypto.randomUUID()})=>{
   const staff=u=>u.role==='teacher'||u.role==='admin';
   const id=v=>{if(typeof v!=='string'||!uuid.test(v))fail('Invalid classroom record.');return v;};
   const label=(v,max,required=false)=>{if(typeof v!=='string'||v.trim().length>max||required&&!v.trim())fail('Check the text fields.');return v.trim();};
@@ -58,6 +59,7 @@ module.exports=({db,auth,fail,consumeBudget,published,publishedCards,dispatch,ne
   }
   async function content(mode,cid,owner){
     if(typeof cid!=='string'||!cleanId.test(cid))fail('Invalid activity.');
+    if(mode==='decoder'&&decoder){const r=await decoder.resource(cid);return {title:r.title,revision:r.revision,total:r.tasks.length};}
     if(mode==='word'){const g=await published(cid);if(owner&&g.ownerId&&g.ownerId!==owner&&g.studentLibrary!==true)fail('Activity is not shared with you.',403);return {title:g.title,revision:fingerprint(g),total:g.questions.length};}
     if(mode==='decision'){const g=decisionBank.games.find(g=>g.id===cid);if(g)return {title:g.title,revision:decisionVersion(cid),total:g.questions.length};}
     if(mode==='scan'){const g=await ws('scan-level-'+cid);if(g?.published&&!g.deletedAt){if(owner&&g.ownerId&&g.ownerId!==owner&&g.studentLibrary===false)fail('Activity is not shared with you.',403);return {title:g.title,revision:g.playRevision||g.revision,total:g.count};}}
@@ -65,6 +67,7 @@ module.exports=({db,auth,fail,consumeBudget,published,publishedCards,dispatch,ne
     fail('Activity is unavailable or unpublished.',404);
   }
   async function catalog(mode,event,owner){
+    if(mode==='decoder'&&decoder)return decoder.assignmentCatalog({sub:owner});
     if(mode==='word')return db('rpc/wh_classroom_word_catalog','','POST',{p_owner:owner});
     if(mode==='scan')return (await dispatch('scanList',{},event)).levels.filter(g=>g.published&&(g.ownerId===owner||g.studentLibrary!==false||!g.ownerId)).map(g=>({id:g.id,title:g.title,count:g.count}));
     if(mode==='decision')return decisionBank.games.map(g=>({id:g.id,title:g.title,count:g.questions.length}));
@@ -83,12 +86,12 @@ module.exports=({db,auth,fail,consumeBudget,published,publishedCards,dispatch,ne
       for(const r of await db('wh_results',filter+'&select=id,userId:result->>userId,gameId:result->>gameId,completed:result->completed,solved:result->solved,total:result->total,score:result->score,date:result->>date'))final.set(r.id,r);
     }else if(ids.length){
       const prefix=nativePrefix[a.mode];
-      const columns='id,userId:data->>userId,levelId:data->>levelId,testId:data->>testId,testRevision:data->>testRevision,gameId:data->>gameId,mode:data->>mode,roomId:data->>roomId,count:data->count,score:data->score,correct:data->correct,index:data->index,wrong:data->wrong,answers:data->answers,deadline:data->deadline,submittedAt:data->submittedAt,finishReason:data->>finishReason,completed:data->completed,completedAt:data->completedAt,removedAt:data->removedAt';
+      const columns='id,userId:data->>userId,levelId:data->>levelId,testId:data->>testId,testRevision:data->>testRevision,gameId:data->>gameId,mode:data->>mode,roomId:data->>roomId,count:data->count,score:data->score,correct:data->correct,assisted:data->assisted,done:data->done,index:data->index,wrong:data->wrong,answers:data->answers,deadline:data->deadline,submittedAt:data->submittedAt,finishReason:data->>finishReason,completed:data->completed,completedAt:data->completedAt,removedAt:data->removedAt';
       for(const r of await db('wh_workspace','id=in.('+ids.map(v=>prefix+v).join(',')+')&select='+columns))native.set(r.id.slice(prefix.length),r);
     }
     return recipients.map(r=>{
       const link=links.find(l=>l.student_id===r.student_id),n=native.get(link?.native_id),f=final.get(link?.native_id);
-      const valid=(!n||n.userId===r.student_id&&(a.mode==='word'?n.game?.id:a.mode==='scan'?n.levelId:a.mode==='decision'?n.gameId:n.testId)===a.content_id&&(!['studio','escape'].includes(a.mode)||n.mode===a.mode&&n.testRevision===a.content_revision)&&!n.roomId&&!n.deletedAt&&!n.removedAt)&&(!f||f.userId===r.student_id&&f.gameId===a.content_id);
+      const valid=(!n||n.userId===r.student_id&&(a.mode==='word'?n.game?.id:a.mode==='scan'?n.levelId:a.mode==='decision'?n.gameId:n.testId)===a.content_id&&(!['studio','escape','decoder'].includes(a.mode)||n.mode===a.mode&&n.testRevision===a.content_revision)&&!n.roomId&&!n.deletedAt&&!n.removedAt)&&(!f||f.userId===r.student_id&&f.gameId===a.content_id);
       const m=link&&valid?metrics(a.mode,n,a.total,f):{status:'Not started',score:null,total:a.total,answered:null,wrong:null,completedAt:null};
       return {...r,...m,nativeId:link&&valid?link.native_id:null,late:!!(m.completedAt&&a.due_at&&Date.parse(m.completedAt)>Date.parse(a.due_at))};
     });
@@ -101,6 +104,11 @@ module.exports=({db,auth,fail,consumeBudget,published,publishedCards,dispatch,ne
     if(modes[a.mode]!==action)fail('This activity does not match the assignment.',403);
     const expectedId=a.mode==='decision'?b.gameId:b.id;
     if(expectedId!==a.content_id||b.roomId||b.only?.length||a.mode==='word'&&b.practice&&b.practice!=='mixed'||(a.mode==='studio'||a.mode==='escape')&&b.mode!==a.mode)fail('This activity does not match the assignment.',403);
+    if(a.mode==='decoder'&&decoder){
+      const links=await db('rpc/wh_classroom_latest_attempts','','POST',{p_assignment:a.id,p_students:[u.sub]});
+      const link=links.find(x=>x.student_id===u.sub&&uuid.test(x.native_id));
+      if(link){const n=await ws('decoder-attempt-'+link.native_id);if(n&&n.userId===u.sub&&n.assignmentId===a.id&&n.testId===a.content_id&&n.testRevision===a.content_revision&&!n.completed)return dispatch('decoderAttempt',{id:n.id},event);}
+    }
     const current=await content(a.mode,a.content_id);
     if(!['studio','escape'].includes(a.mode)&&current.revision!==a.content_revision)fail('This activity has changed. Ask your teacher to assign the new version.',409);
     await consumeBudget('class-start:'+u.sub,60,3600);
@@ -127,6 +135,7 @@ module.exports=({db,auth,fail,consumeBudget,published,publishedCards,dispatch,ne
     const u=await auth.requireUser(event,['teacher','admin','student']);
     if(action==='classroomOverview'){const c=await classRow(u,b.id);return db('rpc/wh_classroom_overview','','POST',{p_classroom:c.id,p_student:staff(u)?null:u.sub});}
     if(action==='classroomAssignmentCatalog'||action==='classroomLiveCatalog'){
+      if(action==='classroomLiveCatalog'&&b.mode==='decoder')fail('Decoding Lab is self-paced only.');
       await classRow(u,b.id,true);const items=await catalog(b.mode,event,u.sub);
       const needle=String(b.search||'').toLowerCase().slice(0,100);
       const matched=items.filter(x=>String(x.title).toLowerCase().includes(needle));
