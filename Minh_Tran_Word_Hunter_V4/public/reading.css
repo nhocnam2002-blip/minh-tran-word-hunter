@@ -220,3 +220,13 @@
 .pair-color-0{--pair-color:#bfddff}.pair-color-1{--pair-color:#e2ccff}.pair-color-2{--pair-color:#f8c8e1}.pair-color-3{--pair-color:#b9ece8}.pair-color-4{--pair-color:#ffddbd}.pair-color-5{--pair-color:#cbd7b8}.pair-color-6{--pair-color:#e9d4c4}.pair-color-7{--pair-color:#cae9ff}.pair-color-8{--pair-color:#e9c0cf}.pair-color-9{--pair-color:#d8d7f9}.pair-color-10{--pair-color:#cbe5d5}.pair-color-11{--pair-color:#f0e0a7}
 [data-class-source]{user-select:text;-webkit-user-select:text}
 @media(max-width:900px){.read-class-review-workbench{height:auto;min-height:0}.read-class-notes [data-class-notes-list]{max-height:36dvh}.read-class-metrics{gap:6px}.read-class-metrics>div{padding:9px}.read-class-metrics strong{font-size:1.25rem}}
+
+/* Teacher-entered answers stay visually neutral; no correct answer is preselected. */
+.read-class-teacher-answer{min-width:0;margin:10px 0;padding:9px 10px;border:1px solid #d0dce9;border-radius:8px;background:#fff;color:#183454}
+.read-class-teacher-answer legend,.read-class-teacher-answer>span{font-size:.82rem;font-weight:700;color:#425d78}
+.read-class-teacher-answer .read-class-options{margin:4px 0}
+.read-class-choice{display:flex;align-items:flex-start;gap:8px;padding:6px;border-radius:6px;cursor:pointer}
+.read-class-choice input{flex:none;width:18px;height:18px;margin:2px 0 0}
+.read-class-choice [data-class-source]{cursor:text;user-select:text}
+.read-class-choice:has(input:checked){background:#eef2ff;outline:1px solid #8495ca}
+.read-class-teacher-answer>input:not([type=radio]):not([type=checkbox]){width:100%;min-width:0}
