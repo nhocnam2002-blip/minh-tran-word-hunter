@@ -62,8 +62,9 @@ window.WhReading=(()=>{
     dispose();
     const controller=new AbortController(),{signal}=controller;
     let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null,contextMark=null;
-    let boardCache,boardLoading=false,libraryCategory='orange';
+    let boardCache,boardLoading=false,libraryCategory='orange',boardQuestionNumbers=[];
     let classData=null,classPending=null,classSelected=null,classEvidence=[],classEvidenceIndex=null,classSourceText=new Map();
+    const classTeacherAnswers=new Map();
     const teacher=Boolean(user&&user.role!=='student');
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
     let escapeSync=0,escapeCountdownEnd=0;
@@ -788,6 +789,22 @@ window.WhReading=(()=>{
       const text=String(source??'');classSourceText.set(scope,text);
       return `<${tag} class="${cls}" data-class-source="${esc(scope)}">${classMarksHtml(text,scope)}</${tag}>`;
     }
+    // The correction answers are the teacher's own temporary entries, never graded or sent to students.
+    function classAnswerKey(index){return room.id+':'+index;}
+    function classTeacherAnswer(q,i,number){
+      const value=classTeacherAnswers.get(classAnswerKey(i))||'';
+      if(q.choices?.length){
+        const multiple=q.type==='multiple-answers',selected=value.split(',');
+        return `<fieldset class="read-class-teacher-answer"><legend>Teacher answer · Q${number}</legend><div class="read-class-options">${q.choices.map((choice,j)=>`<label class="read-class-choice"><input type="${multiple?'checkbox':'radio'}" name="class-answer-${i}" data-class-answer="${i}" value="${esc(choice.value)}" ${selected.includes(choice.value)?'checked':''} aria-label="Question ${number}: ${esc(choice.label)}"><span>${classSource('q:'+i+':option:'+j,choice.label)}</span></label>`).join('')}</div>${button('Clear answer','class-clear-answer',i,'ghost tiny')}</fieldset>`;
+      }
+      return `<label class="field read-class-teacher-answer"><span>Teacher answer · Q${number}${q.limit?' · Maximum '+q.limit+' word(s)':''}</span><input type="text" data-class-answer="${i}" aria-label="Teacher answer ${number}" value="${esc(value)}" maxlength="2000" autocomplete="off" placeholder="Type your answer"></label>`;
+    }
+    function rememberClassAnswer(input){
+      const index=Number(input.dataset.classAnswer);
+      if(!Number.isInteger(index)||screen!=='class-review')return;
+      const controls=[...root.querySelectorAll('[data-class-answer="'+index+'"]')];
+      classTeacherAnswers.set(classAnswerKey(index),controls.filter(el=>!['radio','checkbox'].includes(el.type)||el.checked).map(el=>el.value).join(','));
+    }
     function renderClassCorrection(){
       screen='class-review';route('/room/'+room.id,'?host=1&view=correction');
       classEvidence=[];classEvidenceIndex=null;classSourceText=new Map();
@@ -802,7 +819,7 @@ window.WhReading=(()=>{
         return header+`<article class="read-class-question rate-${stat.severity}" data-class-question="${i}">
           <header><strong>Q${stat.number}</strong>${classBadge(stat)}<span class="read-class-count">${stat.wrong}/${stat.total} wrong${stat.unanswered?' · '+stat.unanswered+' blank':''}</span></header>
           <p>${classSource('q:'+i+':prompt',q.prompt)}</p>
-          ${q.choices?.length?`<div class="read-class-options">${q.choices.map((choice,j)=>`<div>${classSource('q:'+i+':option:'+j,choice.label)}</div>`).join('')}</div>`:''}
+          ${classTeacherAnswer(q,i,stat.number)}
           <div class="read-class-actions"><button type="button" class="ghost tiny" data-read="class-locate" data-id="${i}" aria-pressed="false">Locate info</button>${stat.commonWrong?.length?`<button type="button" class="ghost tiny read-class-show-mistake" data-read="class-toggle-mistake" data-id="${i}" aria-expanded="false" aria-controls="class-mistake-${i}">Show common mistake</button>`:''}</div>
           ${stat.commonWrong?.length?`<div class="read-class-mistakes" id="class-mistake-${i}" data-class-mistakes hidden><strong>Most common wrong ${stat.commonWrong.length>1?'answers':'answer'}</strong><ul>${stat.commonWrong.map(item=>`<li><span>${esc(item.answer)}</span><b>${item.count} ${item.count===1?'student':'students'}</b></li>`).join('')}</ul>${stat.otherTiedWrong?`<small>+${stat.otherTiedWrong} other equally common ${stat.otherTiedWrong===1?'response':'responses'}</small>`:''}</div>`:''}</article>`;
       }).join('');
@@ -935,7 +952,7 @@ window.WhReading=(()=>{
       route('/room/'+id,'?host=1');
       boardCache=new window.ReasyBoard(mode==='escape'?(a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt||a.id.localeCompare(b.id):(a,b)=>a.id.localeCompare(b.id));
       const result=await call('readingBoard',{roomId:id,versions:boardCache.versions});
-      room=result.room;board=boardCache.apply(result);
+      room=result.room;boardQuestionNumbers=result.questionNumbers||[];board=boardCache.apply(result);
       if(mode==='studio'&&room.status==='finished'){await showClassRoom(id);return;}
       show(`<section class="panel read-room-head"><div class="sectionhead"><h2>${esc(room.title)}</h2>${button('← Rooms','rooms')}</div>
         <p><span class="tag" data-room-status>${esc(room.status)}</span></p>
@@ -948,6 +965,7 @@ window.WhReading=(()=>{
       <section class="panel"><h2>${mode==='escape'?'Leaderboard':'Student progress'}</h2><div class="tablewrap"><table class="read-live-table"><thead><tr>${mode==='studio'?'<th>Students</th><th>Status</th><th>Current question</th><th>Answered</th><th>Live answers</th><th>Score</th><th>Actions</th>':'<th>Rank</th><th>Student</th><th>Progress</th><th>Correct</th><th>Wrong</th><th>Time</th><th>Status</th>'}</tr></thead><tbody data-reading-board></tbody></table></div>${statusBox()}</section>`);
       boardRows();poll=setInterval(()=>void refreshBoard(),2000);
     }
+    const boardNumber=index=>boardQuestionNumbers[index]??index+1;
     function boardRows(){
       if(!visible()||screen!=='board')return;
       root.querySelector('[data-room-status]').textContent=room.status;
@@ -958,7 +976,7 @@ window.WhReading=(()=>{
       root.querySelector('[data-read="room-end"]').hidden=room.status==='finished';
       const music=root.querySelector('reasy-music');
       if(room.status==='finished')music?.remove();else music?.setAttribute('phase',room.status==='waiting'?'lobby':'play');
-      root.querySelector('[data-reading-board]').innerHTML=board.map((person,i)=>mode==='studio'?`<tr><td>${button(esc(person.name),'monitor',person.id,'read-student-link')}</td><td><span class="tag ${person.submittedAt?'completed-tag':''}">${person.submittedAt?'Submitted':room.status==='waiting'?'Waiting':'In progress'}</span></td><td>${person.submittedAt||room.status==='waiting'?'—':Math.min(person.count,(person.currentQuestion??0)+1)}</td><td>${person.answered}/${person.count}</td><td><div class="read-live-answers">${Array.from({length:person.count},(_,index)=>{const status=person.statuses?.[index]||'unanswered';return `<span class="read-live-answer ${status}" title="Question ${index+1}: ${status}" aria-label="Question ${index+1}: ${status}">${index+1}</span>`;}).join('')}</div><small>${person.correct} correct · ${person.wrong} incorrect · ${person.count-person.answered} unanswered</small></td><td>${person.correct}/${person.count}</td><td><div class="read-board-actions">${button('View details','monitor',person.id,'ghost')}${button('Remove student','remove-student',person.id,'danger')}</div></td></tr>`:`<tr>${mode==='escape'?'<td>'+(i+1)+'</td>':''}<td>${esc(person.name)}</td>
+      root.querySelector('[data-reading-board]').innerHTML=board.map((person,i)=>mode==='studio'?`<tr><td>${button(esc(person.name),'monitor',person.id,'read-student-link')}</td><td><span class="tag ${person.submittedAt?'completed-tag':''}">${person.submittedAt?'Submitted':room.status==='waiting'?'Waiting':'In progress'}</span></td><td>${person.submittedAt||room.status==='waiting'?'—':boardNumber(Math.max(0,Math.min(person.count-1,person.currentQuestion??0)))}</td><td>${person.answered}/${person.count}</td><td><div class="read-live-answers">${Array.from({length:person.count},(_,index)=>{const status=person.statuses?.[index]||'unanswered';return `<span class="read-live-answer ${status}" title="Question ${boardNumber(index)}: ${status}" aria-label="Question ${boardNumber(index)}: ${status}">${boardNumber(index)}</span>`;}).join('')}</div><small>${person.correct} correct · ${person.wrong} incorrect · ${person.count-person.answered} unanswered</small></td><td>${person.correct}/${person.count}</td><td><div class="read-board-actions">${button('View details','monitor',person.id,'ghost')}${button('Remove student','remove-student',person.id,'danger')}</div></td></tr>`:`<tr>${mode==='escape'?'<td>'+(i+1)+'</td>':''}<td>${esc(person.name)}</td>
         <td>${mode==='escape'?person.cleared:person.answered}/${person.count}</td><td>${person.correct}</td><td>${person.wrong}</td><td>${time(person.seconds)}</td>
         <td>${person.submittedAt?'Completed':room.status==='waiting'?'Waiting':'In progress'}</td>${mode==='studio'?'<td>'+button('Monitor','monitor',person.id,'tiny ghost')+'</td>':''}</tr>`).join('')||'<tr><td colspan="8">Waiting for students…</td></tr>';
     }
@@ -966,7 +984,7 @@ window.WhReading=(()=>{
       if(!visible()||screen!=='board'||busy||boardLoading||document.hidden)return;
       boardLoading=true;
       const roomId=room.id;
-      try{const result=await call('readingBoard',{roomId,versions:boardCache.versions});if(!visible()||screen!=='board'||room.id!==roomId)return;room=result.room;board=boardCache.apply(result);
+      try{const result=await call('readingBoard',{roomId,versions:boardCache.versions});if(!visible()||screen!=='board'||room.id!==roomId)return;room=result.room;boardQuestionNumbers=result.questionNumbers||[];board=boardCache.apply(result);
         if(room.status==='active')for(const person of board)if(!person.submittedAt)person.seconds=Math.max(0,Math.floor((Date.now()-(room.startedAt||person.startedAt))/1000));
         if(room.status==='finished'&&mode==='studio'){await showClassRoom(room.id);return;}
         boardRows();if(room.status==='finished')clearInterval(poll);}
@@ -976,14 +994,22 @@ window.WhReading=(()=>{
     async function monitor(attemptId){
       voice.stop();clearInterval(poll);screen='monitor';selectedAttempt=attemptId;drawing=false;stroke=null;
       room.monitor=await call('readingMonitor',{roomId:room.id,attemptId});
-      show(`<section class="panel"><div class="sectionhead"><h2>Live · ${esc(room.monitor.attempt.name)}</h2><div class="row">${button('⛶ Fullscreen','fullscreen')}${button('← Dashboard','dashboard')}</div></div><div class="row">${button('Turn on microphone','voice')}<button type="button" data-read="voice-grant" hidden>Allow student microphone</button><span data-reading-voice-status role="status"></span></div><form data-teacher-note>${textarea('note','Send note to student',room.monitor.teacherNote,2)}<button type="submit" class="primary">Send note</button></form>${statusBox()}</section>
+      show(`<section class="panel"><div class="sectionhead"><h2>Live · ${esc(room.monitor.attempt.name)}</h2><div class="row">${button('⛶ Fullscreen','fullscreen')}${button('← Dashboard','dashboard')}</div></div><div class="row">${button('Turn on microphone','voice')}<button type="button" data-read="voice-grant" hidden>Allow student microphone</button><span data-reading-voice-status role="status"></span></div><form data-teacher-note>${textarea('note','Send note to student',room.monitor.teacherNote,2)}<div class="row"><button type="submit" class="primary">Send note</button>${button('Delete note','delete-teacher-note','','danger')}</div></form>${statusBox()}</section>
       <div class="read-workbench">${passagePanel(room.monitor.test,room.monitor.annotations,room.monitor.teacherMarks)}
       <section class="panel"><h3>Student answers</h3><div data-monitor-answers></div></section></div>`);
       monitorRows();poll=setInterval(()=>void refreshMonitor(),2000);
     }
+    async function saveTeacherNote(note){
+      const result=await call('readingTeacherNote',{roomId:room.id,attemptId:selectedAttempt,note});
+      if(!visible()||screen!=='monitor')return;
+      const saved=result.teacherNote??note;
+      room.monitor.teacherNote=saved;
+      const input=root.querySelector('[data-teacher-note] textarea[name="note"]');
+      if(input)input.value=saved;
+    }
     function monitorRows(){
       const monitor=room.monitor;
-      root.querySelector('[data-monitor-answers]').innerHTML=monitor.test.questions.map((q,i)=>`<article class="read-monitor-question ${monitor.statuses[i]} ${monitor.currentQuestion===i?'current':''}"><strong>${i+1}. ${esc(q.prompt)}</strong><p>Student: ${esc(monitor.answers[i]||'—')}</p><small>Key: ${esc(q.answers.join(' / '))}</small></article>`).join('');
+      root.querySelector('[data-monitor-answers]').innerHTML=monitor.test.questions.map((q,i)=>`<article class="read-monitor-question ${monitor.statuses[i]} ${monitor.currentQuestion===i?'current':''}"><strong>${q.originalNumber||i+1}. ${esc(q.prompt)}</strong><p>Student: ${esc(monitor.answers[i]||'—')}</p><small>Key: ${esc(q.answers.join(' / '))}</small></article>`).join('');
     }
     async function refreshMonitor(){
       if(!visible()||screen!=='monitor'||busy||stroke)return;
@@ -1121,10 +1147,16 @@ window.WhReading=(()=>{
         }else if(form.matches('[data-class-gloss]')&&screen==='class-review'){
           await persistClassNotes(classNotesWithGlosses());notice('Vietnamese meanings saved.');
         }else if(form.matches('[data-teacher-note]')){
-          await call('readingTeacherNote',{roomId:room.id,attemptId:selectedAttempt,note:new FormData(form).get('note')});notice('Note sent.');
+          await saveTeacherNote(String(new FormData(form).get('note')||''));notice('Note sent.');
         }
       }catch(error){notice(error.message,'error');}
       finally{busy=false;if(submit?.isConnected)submit.disabled=false;}
+    },{signal});
+    root.addEventListener('input',event=>{
+      if(event.target.matches('[data-class-answer]'))rememberClassAnswer(event.target);
+    },{signal});
+    root.addEventListener('change',event=>{
+      if(event.target.matches('[data-class-answer]'))rememberClassAnswer(event.target);
     },{signal});
     root.addEventListener('click',async event=>{
       const card=event.target.closest('[data-reading-card]');
@@ -1187,12 +1219,19 @@ window.WhReading=(()=>{
         }else if(action==='rooms')await rooms();
         else if(action==='open-room')await showBoard(id);
         else if(action==='dashboard')await showBoard(room.id);
+        else if(action==='delete-teacher-note'&&screen==='monitor'){
+          await saveTeacherNote('');notice('Teacher note deleted.');
+        }
         else if(action==='class-analysis'&&classData){closeMarkMenu();classPending=null;renderClassAnalysis();}
         else if(action==='class-correction'&&classData){event.preventDefault();renderClassCorrection();}
         else if(action==='copy-class-review')await copy(classReviewLink(room.id));
         else if(action==='class-question'&&screen==='class-analysis'){renderClassCorrection();jumpClassQuestion(Number(id));}
         else if(action==='class-jump'&&screen==='class-review')jumpClassQuestion(Number(id));
         else if(action==='class-locate'&&screen==='class-review')locateClassQuestion(Number(id));
+        else if(action==='class-clear-answer'&&screen==='class-review'){
+          classTeacherAnswers.delete(classAnswerKey(Number(id)));
+          for(const input of root.querySelectorAll('[data-class-answer="'+Number(id)+'"]')){if(input.type==='radio'||input.type==='checkbox')input.checked=false;else input.value='';}
+        }
         else if(action==='class-toggle-mistake'&&screen==='class-review')toggleClassMistake(control);
         else if(action==='class-add-note'&&screen==='class-review')await addClassNote();
         else if(action==='class-cancel-note'&&screen==='class-review'){classPending=null;classSelected=null;closeMarkMenu();updateClassMarks();updateClassInstruction();notice('Pair cancelled.');}

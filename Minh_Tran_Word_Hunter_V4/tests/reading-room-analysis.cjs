@@ -19,6 +19,7 @@ function fixture(){
   for(const [id,roomId,removedAt] of [['removed',room.id,now],['foreign','active',0]])put('attempt',{id,userId:id,roomId,mode:'studio',name:id,answers:['','','','',''],removedAt});
   const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
   async function db(table,query,method='GET',body){
+    if(table==='rpc/wh_room_board_changes')return {changed:[],versions:body.p_versions};
     assert.equal(table,'wh_workspace');
     const params=new URLSearchParams(query);
     const items=[...rows.values()].filter(row=>[...params].every(([key,value])=>{
@@ -31,7 +32,7 @@ function fixture(){
     return structuredClone(items.slice(Number(params.get('offset')||0),Number(params.get('offset')||0)+Number(params.get('limit')||200)));
   }
   const reading=createReading({db,auth:{requireUser:async event=>event.user||fail('Sign in.',401)},fail,id:randomUUID,sign:()=>'',eq:(a,b)=>a===b});
-  const run=(action,body,user=teacher)=>reading(action,body,{user});
+  const run=(action,body,user=teacher)=>reading(action,body,{user,headers:{authorization:'mock'}});
   return {run,room,teacher,other,student,admin,rows};
 }
 test('finished-room analysis uses the frozen test, unsubmitted attempts, and exact heatmap thresholds',async()=>{
@@ -106,4 +107,38 @@ test('Excel export creates a genuine ZIP workbook and keeps formula-looking inpu
   assert.ok(buffer.includes(Buffer.from('&lt;word&gt; &amp; phrase')));
   assert.ok(buffer.includes(Buffer.from('Nghĩa tiếng Việt')));
   assert.equal(buffer.readUInt32LE(buffer.length-22),0x06054b50);
+});
+
+test('live board uses immutable original question numbers even for delta updates or no students',async()=>{
+  const {run,rows,other}=fixture();
+  const room=rows.get('reading-room-active').data;
+  rows.delete('reading-attempt-foreign');
+  room.testId='numbered';room.testRevision='frozen';
+  const frozen={...sample,id:'numbered',revision:'frozen',questions:sample.questions.map((q,i)=>({...q,originalNumber:27+i}))};
+  rows.set('reading-revision-numbered-frozen',{id:'reading-revision-numbered-frozen',data:frozen});
+  const student={...rows.get('reading-attempt-attempt-0').data,id:'numbered-student',roomId:'active',testId:'numbered',testRevision:'frozen',revision:'attempt-v1',currentQuestion:2,answers:['true','','','','']};
+  rows.set('reading-attempt-numbered-student',{id:'reading-attempt-numbered-student',data:student});
+  const result=await run('readingBoard',{roomId:'active'});
+  assert.deepEqual(result.questionNumbers,[27,28,29,30,31]);
+  assert.equal(result.board.find(a=>a.id==='numbered-student').currentQuestion,2);
+  assert.deepEqual(result.board.find(a=>a.id==='numbered-student').statuses,['correct','unanswered','unanswered','unanswered','unanswered']);
+  assert.deepEqual((await run('readingBoard',{roomId:'active',versions:{}})).questionNumbers,[27,28,29,30,31]);
+  assert.deepEqual((await run('readingBoard',{roomId:'empty'})).questionNumbers,[1,2,3,4,5]);
+  await assert.rejects(run('readingBoard',{roomId:'active'},other),{status:403});
+});
+test('teacher can send and delete a live note; student sees the empty note',async()=>{
+  const {run,rows,student,other}=fixture();
+  const active=rows.get('reading-room-active').data;
+  const a={...rows.get('reading-attempt-attempt-0').data,id:'note-attempt',roomId:'active',mode:'studio',revision:'a1',userId:student.sub,startedAt:active.startedAt};
+  rows.set('reading-attempt-note-attempt',{id:'reading-attempt-note-attempt',data:a});
+  const body={roomId:'active',attemptId:a.id};
+  const bodyStudent={attemptId:a.id};
+  // Authenticated public live endpoint receives a verified user.
+  await assert.rejects(run('readingTeacherNote',{...body,note:'no'},other),{status:403});
+  assert.equal((await run('readingTeacherNote',{...body,note:'Check paragraph B'})).teacherNote,'Check paragraph B');
+  assert.equal((await run('readingMonitor',body)).teacherNote,'Check paragraph B');
+  assert.equal((await run('readingTeacherNote',{...body,note:''})).teacherNote,'');
+  assert.equal((await run('readingMonitor',body)).teacherNote,'');
+  assert.equal(rows.get('reading-attempt-note-attempt').data.teacherNote,'');
+  assert.equal((await run('readingState',bodyStudent,student)).teacherNote,'');
 });

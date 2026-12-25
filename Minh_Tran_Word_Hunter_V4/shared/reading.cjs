@@ -247,10 +247,12 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
   const liveVoice=voice=>voice?.expiresAt>Date.now()?voice:null;
   async function voiceConfig(){
     if(env.TURN_KEY_ID&&env.TURN_KEY_API_TOKEN){
-      const response=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(env.TURN_KEY_ID)+'/credentials/generate-ice-servers',{
-        method:'POST',headers:{Authorization:'Bearer '+env.TURN_KEY_API_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({ttl:3600})
-      });
-      if(response.ok)return response.json();
+      try{
+        const response=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(env.TURN_KEY_ID)+'/credentials/generate-ice-servers',{
+          method:'POST',headers:{Authorization:'Bearer '+env.TURN_KEY_API_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({ttl:3600})
+        });
+        if(response.ok){const config=await response.json();if(Array.isArray(config.iceServers)&&config.iceServers.length)return {iceServers:config.iceServers};}
+      }catch{} // Direct connections still work if the optional relay service is temporarily unavailable.
     }
     return {iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]};
   }
@@ -500,7 +502,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       if(action==='readingBoard'){
         const delta=await boardChanges(db,'reading',room.id,b.versions);
         const attempts=delta?delta.changed:await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id));
-        const test=attempts.length?await historical(room.testId,room.testRevision):null;
+        const test=room.mode==='studio'||attempts.length?await historical(room.testId,room.testRevision):null;
         const rows=attempts.filter(a=>a.roomId===room.id&&!a.removedAt).map(a=>{
           const result=resultFor(test,{...a,startedAt:room.startedAt||a.startedAt});
           const meta=attemptMetadata(a);
@@ -509,7 +511,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
             currentQuestion:a.currentQuestion??0,statuses:room.mode==='studio'?test.questions.map((q,i)=>a.answers[i]?correctAt(test,a.answers,i)?'correct':'incorrect':'unanswered'):undefined};
         });
         if(room.mode==='escape')rows.sort((a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt);
-        return {room:publicRoom(room),board:rows,...(delta?{versions:delta.versions}:{})};
+        return {room:publicRoom(room),board:rows,...(room.mode==='studio'?{questionNumbers:test.questions.map((q,i)=>q.originalNumber||i+1)}:{}),...(delta?{versions:delta.versions}:{})};
       }
       const test=await historical(room.testId,room.testRevision);
       const attempt=await get('attempt',b.attemptId);
@@ -523,10 +525,10 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         statuses:test.questions.map((q,i)=>attempt.answers[i]?correctAt(test,attempt.answers,i)?'correct':'incorrect':'unanswered'),
         annotations:attempt.annotations||[],teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],currentQuestion:attempt.currentQuestion||0};
       if(room.mode!=='studio'||attempt.submittedAt)fail('Feedback is available during active Studio attempts.',409);
-      const next=action==='readingTeacherNote'?{teacherNote:String(b.note??'').slice(0,1000)}
+      const next=action==='readingTeacherNote'?{teacherNote:String(b.note??'').trim().slice(0,1000)}
         :{teacherMarks:parseAnnotations(b.marks)};
       await update('attempt',attempt.id,attempt,{...attempt,...next});
-      return {ok:true};
+      return {ok:true,...(action==='readingTeacherNote'?{teacherNote:next.teacherNote}:{})};
     }
     const attempt=await ownAttempt(b,user);
     const room=attempt.roomId?await requireRoom(attempt.roomId):null;

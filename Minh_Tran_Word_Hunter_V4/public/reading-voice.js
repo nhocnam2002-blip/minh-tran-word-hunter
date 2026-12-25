@@ -9,11 +9,65 @@ window.WhReadingVoice=(()=>{
       pc.addEventListener('icegatheringstatechange',change);
     });
   }
+  // Browser-native WebRTC speech processing. Opus offers wideband speech and adapts to
+  // available bandwidth; preserve every supported fallback codec for older clients.
+  function preferSpeech(transceiver){
+    if(!transceiver?.setCodecPreferences)return;
+    try{
+      const codecs=window.RTCRtpReceiver?.getCapabilities?.('audio')?.codecs||[];
+      const opus=codecs.filter(c=>c.mimeType.toLowerCase()==='audio/opus');
+      if(opus.length)transceiver.setCodecPreferences([...opus,...codecs.filter(c=>!opus.includes(c))]);
+    }catch{} // Safari/older clients use their negotiated defaults.
+  }
+  async function tuneSender(sender){
+    if(!sender?.getParameters||!sender?.setParameters)return;
+    const apply=async highPriority=>{
+      const params=sender.getParameters();
+      if(!params.encodings?.length)return;
+      for(const encoding of params.encodings){
+        // A ceiling, not a fixed rate. Congestion control can reduce it on poor Wi-Fi.
+        encoding.maxBitrate=64000;
+        if(highPriority){encoding.priority='high';encoding.networkPriority='high';}
+      }
+      await sender.setParameters(params);
+    };
+    try{await apply(true);}catch{try{await apply(false);}catch{}}
+  }
   function create({call,root}){
     let active=null,generation=0,busy=false;
     const output=document.createElement('audio');
     output.autoplay=true;
-    const capture=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:{ideal:1}},video:false});
+    output.playsInline=true;
+    const capture=async()=>{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{
+        echoCancellation:true,noiseSuppression:true,autoGainControl:true,
+        channelCount:{ideal:1},sampleRate:{ideal:48000}
+      },video:false});
+      for(const track of stream.getAudioTracks())try{track.contentHint='speech';}catch{}
+      return stream;
+    };
+    const peerConfig=config=>({...config,bundlePolicy:'max-bundle',rtcpMuxPolicy:'require'});
+    function receiveTrack(voice,event){
+      if(active!==voice)return;
+      // Keep the browser's adaptive jitter buffer. Do not amplify the remote signal.
+      const stream=event.streams[0]||new MediaStream([event.track]);
+      if(output.srcObject!==stream)output.srcObject=stream;
+      if(voice.teacher){
+        output.muted=!voice.allowed;
+        if(voice.allowed)void output.play().catch(()=>{});
+      }else{
+        void output.play().then(()=>{status('Teacher is speaking privately.');caption();}).catch(()=>{status('Tap Listen to teacher to hear the audio.');caption();});
+      }
+    }
+    function connectionStatus(voice){
+      if(active!==voice)return;
+      const state=voice.pc.connectionState;
+      if(state==='connected'){
+        status(voice.teacher?'Microphone connected. Only this student can hear you.':output.paused?'Connected. Tap Listen to teacher.':'Teacher is speaking privately.');
+      }else if(state==='disconnected')status('Network interrupted. Reconnecting audio…');
+      else if(state==='failed')status('Audio connection failed. Restart the microphone; restrictive networks may need a relay.');
+      else if(state!=='closed')status('Connecting privately…');
+    }
     const status=text=>{const el=root.querySelector('[data-reading-voice-status]');if(el)el.textContent=text;};
     const caption=()=>{
       const button=root.querySelector('[data-read="voice"]');
@@ -54,12 +108,13 @@ window.WhReadingVoice=(()=>{
         voice.stream=stream;
         const config=await call('readingVoiceConfig',{attemptId});
         if(generation!==version)return;
-        const pc=new RTCPeerConnection(config);voice.pc=pc;
-        pc.addTransceiver(stream.getAudioTracks()[0],{direction:'sendrecv',streams:[stream]});
+        const pc=new RTCPeerConnection(peerConfig(config));voice.pc=pc;
+        const transceiver=pc.addTransceiver(stream.getAudioTracks()[0],{direction:'sendrecv',streams:[stream]});
+        voice.sender=transceiver.sender;preferSpeech(transceiver);
         output.muted=true;
-        pc.ontrack=event=>{if(active!==voice)return;output.srcObject=event.streams[0]||new MediaStream([event.track]);void output.play().catch(()=>{});};
-        pc.onconnectionstatechange=()=>{if(active===voice)status(pc.connectionState==='connected'?'Microphone connected. Only this student can hear you.':pc.connectionState==='failed'?'Audio connection failed. The network may require a relay.':'Connecting privately…');};
-        await pc.setLocalDescription(await pc.createOffer());await iceReady(pc);
+        pc.ontrack=event=>receiveTrack(voice,event);
+        pc.onconnectionstatechange=()=>connectionStatus(voice);
+        await pc.setLocalDescription(await pc.createOffer());await tuneSender(voice.sender);await iceReady(pc);
         if(generation!==version)return;
         const signal=await call('readingVoiceStart',{attemptId,offer:pc.localDescription.sdp});
         if(generation!==version){void call('readingVoiceStop',{attemptId,sessionId:signal.sessionId}).catch(()=>{});return;}
@@ -73,8 +128,8 @@ window.WhReadingVoice=(()=>{
       busy=true;
       try{
         const result=await call('readingVoiceHost',{attemptId:voice.attemptId,sessionId:voice.sessionId});
-        if(active===voice&&result.answer&&!voice.pc.remoteDescription)await voice.pc.setRemoteDescription({type:'answer',sdp:result.answer});
-        if(active===voice&&permissionVersion===(voice.permissionVersion||0)){voice.requested=!!result.requested;voice.allowed=!!result.allowed;output.muted=!voice.allowed;caption();}
+        if(active===voice&&result.answer&&!voice.pc.remoteDescription){await voice.pc.setRemoteDescription({type:'answer',sdp:result.answer});await tuneSender(voice.sender);}
+        if(active===voice&&permissionVersion===(voice.permissionVersion||0)){voice.requested=!!result.requested;const wasAllowed=voice.allowed;voice.allowed=!!result.allowed;output.muted=!voice.allowed;if(voice.allowed&&!wasAllowed&&output.srcObject)void output.play().catch(()=>{});caption();}
       }catch(error){if(active===voice&&[403,404,409].includes(error.status)){stop();status('Voice session ended.');}}
       finally{busy=false;}
     }
@@ -86,17 +141,13 @@ window.WhReadingVoice=(()=>{
       try{
         const config=await call('readingVoiceConfig',{attemptId});
         if(generation!==version)return;
-        const pc=new RTCPeerConnection(config);voice.pc=pc;
-        pc.ontrack=event=>{
-          if(active!==voice)return;
-          output.srcObject=event.streams[0]||new MediaStream([event.track]);
-          output.play().then(()=>{status('Teacher is speaking privately.');caption();}).catch(()=>{status('Tap Listen to teacher to hear the audio.');caption();});
-        };
-        pc.onconnectionstatechange=()=>{if(active===voice&&pc.connectionState==='failed')status('Audio connection failed.');};
+        const pc=new RTCPeerConnection(peerConfig(config));voice.pc=pc;
+        pc.ontrack=event=>receiveTrack(voice,event);
+        pc.onconnectionstatechange=()=>connectionStatus(voice);
         await pc.setRemoteDescription({type:'offer',sdp:offer.offer});
         const transceiver=pc.getTransceivers().find(t=>t.receiver.track.kind==='audio');
-        if(transceiver){transceiver.direction='sendrecv';voice.sender=transceiver.sender;}
-        await pc.setLocalDescription(await pc.createAnswer());await iceReady(pc);
+        if(transceiver){transceiver.direction='sendrecv';voice.sender=transceiver.sender;preferSpeech(transceiver);}
+        await pc.setLocalDescription(await pc.createAnswer());await tuneSender(voice.sender);await iceReady(pc);
         if(generation===version){await call('readingVoiceAnswer',{attemptId,sessionId:offer.sessionId,answer:pc.localDescription.sdp});studentPermission(voice,offer);}
       }catch(error){if(active===voice){stop();status(error.message);}}
     }
@@ -113,7 +164,7 @@ window.WhReadingVoice=(()=>{
       const stream=await capture();
       if(active!==voice||!voice.allowed){stream.getTracks().forEach(track=>track.stop());return;}
       voice.stream=stream;
-      try{await voice.sender.replaceTrack(stream.getAudioTracks()[0]);}catch(error){stopStudentMic(voice);throw error;}
+      try{await voice.sender.replaceTrack(stream.getAudioTracks()[0]);await tuneSender(voice.sender);}catch(error){stopStudentMic(voice);throw error;}
       caption();
     }
     async function grantStudent(){
