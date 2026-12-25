@@ -129,7 +129,7 @@ window.WhReading=(()=>{
       <label class="field read-search"><span>Search shared Reading Library</span><input type="search" data-reading-search placeholder="Title or source"></label>
       <div class="read-test-grid">${tests.map(test=>{
         const editable=test.id!=='sample-garden'&&(user?.role==='admin'||!test.protected&&test.owner===(user?.sub||user?.sid));
-        return `<article class="panel read-test" data-read-category="${/^VOL\s/i.test(test.source||test.title)?'vol':'orange'}" ${libraryCategory!==(/^VOL\s/i.test(test.source||test.title)?'vol':'orange')?'hidden':''} data-read-search-text="${esc((test.title+' '+(test.source||'')).toLowerCase())}">
+        return `<article class="panel read-test" data-read-category="${/^VOL\s/i.test(test.source||test.title)?'vol':'orange'}" ${libraryCategory!==(/^VOL\s/i.test(test.source||test.title)?'vol':'orange')?'hidden':''} data-read-search-text="${esc((test.title+' '+(test.source||'')+' '+(test.source||'').replace(/^Orange /i,'CAM ')).toLowerCase())}">
           ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.reviewRequired?'<span class="tag warn">Needs editorial review</span>':''}${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:test.completedModes?.includes(mode)?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
           <h3>${esc(test.title)}</h3><p>${esc(test.source||'IELTS Reading')}</p><p>${test.count} questions · ${test.minutes?test.minutes+' min':'Unlimited'}</p>
           <div class="row read-actions">${button(teacher?'Preview':mode==='escape'?'Play':'Start test','start',test.id,'primary')}
@@ -153,7 +153,7 @@ window.WhReading=(()=>{
       screen='editor';editor=test;editorGroups=test.questionGroups||[];
       show(`<section class="panel"><div class="sectionhead"><h2>${test.id?'Edit shared test':'Create shared test'}</h2>${backButton()}</div>
         <form data-reading-editor>
-          <div class="grid">${field('title','Test title',test.title||'','text','required')}${field('source','Source / Cambridge book',test.source||'')}${field('minutes','Time limit (minutes, 0 = unlimited)',test.minutes??20,'number','min="0" max="180" required')}</div>
+          <div class="grid">${field('title','Test title',test.title||'','text','required')}${field('source','Source / Orange book',test.source||'')}${field('minutes','Time limit (minutes, 0 = unlimited)',test.minutes??20,'number','min="0" max="180" required')}</div>
           ${textarea('passage','Reading passage',test.passage||'',12)}
           <label class="field"><span>Escape Room · Treasure message (up to 400 characters)</span><textarea name="chestMessage" rows="3" maxlength="400" placeholder="Write a reward or a secret message for students who unlock every room.">${esc(test.chestMessage||'')}</textarea></label>
           <h3>Questions & answer keys</h3>${test.reviewRequired?'<p class="read-hint">This imported test requires checking OCR, explanations and evidence before publishing.</p><label class="checkline"><input type="checkbox" name="reviewRequired" checked> Needs editorial review</label>':''}<p>Enter alternative correct answers separated by |. For choice questions, enter the corresponding option letters.</p>
@@ -730,7 +730,7 @@ window.WhReading=(()=>{
           const chosen=choice.value===item.answer,correct=item.expected.includes(choice.value);
           return `<div class="read-review-choice ${correct?'correct':chosen?'incorrect':''}">${esc(choice.label)}${correct?' ✓':chosen?' ✕':''}</div>`;
         }).join(''):'';
-        return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Choose two different options; either order.</small>':''}</article>`;
+        return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Enter two different answers; either order.</small>':''}</article>`;
       }).join('');
       show(`<div class="read-review-heading"><div><h2>${esc(test.title)}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
         <div class="read-review-workbench"><article class="panel read-review-reading"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>

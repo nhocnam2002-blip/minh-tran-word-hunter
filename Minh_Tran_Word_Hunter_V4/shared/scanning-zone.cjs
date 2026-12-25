@@ -41,7 +41,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
   async function releaseCatalog(){
     const marker='scan-catalog-cam20-v1';
     if((await db('wh_workspace','id=eq.'+marker+'&select=id')).length)return;
-    const catalog=require('./scanning-cam-catalog.json');
+    const catalog=require('./scanning-cam-catalog.json').map(level=>({...level,title:level.title.replace(/^CAM /i,'Orange '),folder:level.folder?.replace(/^Cambridge IELTS /i,'Orange ')}));
     const key=level=>[level.book,level.test,level.passage].join('-');
     const templates=new Map(catalog.map(level=>[key(level),level]));
     const existing=[];
@@ -131,7 +131,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
     if(!title||!text)fail('Nhập tiêu đề và nội dung bài đọc.');
     if(!Number.isInteger(book)||book<10||book>20||!Number.isInteger(test)||test<1||test>4||
       !Number.isInteger(passage)||passage<1||passage>3||
-      (pdfPage!==null&&(!Number.isInteger(pdfPage)||pdfPage<1||pdfPage>1000)))fail('Chọn nguồn Cambridge, test và passage hợp lệ.');
+      (pdfPage!==null&&(!Number.isInteger(pdfPage)||pdfPage<1||pdfPage>1000)))fail('Chọn bộ Orange, test và passage hợp lệ.');
     if(!Array.isArray(level.targets)||level.targets.length<1||level.targets.length>20)fail('Thêm từ 1 đến 20 mục tiêu cho mỗi bài.');
     const targets=level.targets.map((target,index)=>{
       const clue=validText(target?.clue,400);

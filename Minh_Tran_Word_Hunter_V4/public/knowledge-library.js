@@ -19,7 +19,7 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   async function load() {
-    if (!books) ({ books } = await readJson('/knowledge-books.json?v=6'));
+    if (!books) ({ books } = await readJson('/knowledge-books.json?v=orange-1'));
     return books;
   }
 
@@ -35,7 +35,7 @@ window.WhKnowledgeLibrary = (() => {
       contentCache.set(selected.file,content);
     }
     if (selection !== latestSelection) return;
-    book = content;
+    book = selected.id.startsWith('boost-cam') ? {...content,title:selected.title} : content;
     chapterId = book.chapters[0]?.id || '';
     lessonId = book.chapters[0]?.lessons[0]?.id || '';
     query = '';
