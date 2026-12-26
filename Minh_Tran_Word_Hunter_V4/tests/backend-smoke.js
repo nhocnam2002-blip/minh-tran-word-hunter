@@ -210,6 +210,15 @@ for(const cookie of [otherCookie,await login('student@example.invalid')]){
   assert.equal((await request('adventureAccess',{},cookie)).statusCode,403);
 }
 assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,200);
+const welcomeStudent=await login('student@example.invalid');
+assert.equal((await request('studentExperienceSave',{mode:'adventure',language:'vi'},welcomeStudent)).statusCode,403);
+assert.equal((await request('studentExperienceSave',{mode:'classic',language:'xx'},welcomeStudent)).statusCode,400);
+assert.equal((await request('studentExperienceSave',{mode:'classic',language:'vi'},welcomeStudent)).statusCode,200);
+assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.experience.language,'vi');
+assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.adventure,undefined);
+assert.equal((await request('studentExperienceSave',{mode:'classic',language:'en'},adminCookie)).statusCode,403);
+assert.equal((await request('adventureGuideSeen',{},welcomeStudent)).statusCode,403);
+
 const teacherTarget=accounts['other@example.invalid'].id;
 assert.equal((await request('setAdventureGrant',{userId:teacherTarget,enabled:true},adminCookie)).statusCode,403);
 tables.wh_workspace.set('adventure-grant-'+teacherTarget,{id:'adventure-grant-'+teacherTarget,data:{enabled:true}});
@@ -232,6 +241,18 @@ for(const email of ['student2@example.invalid']){
   accounts[email].app_metadata.role='student';
   const preference=async()=>JSON.parse((await request('me',{},viewer)).body).user.adventure?.active;
   assert.equal(await preference(),false);
+  assert.equal((await request('studentExperienceSave',{mode:'adventure',language:'en'},viewer)).statusCode,200);
+  let welcome=JSON.parse((await request('me',{},viewer)).body).user;
+  assert.equal(welcome.experience.language,'en');
+  assert.equal(welcome.adventure.active,true);
+  assert.equal(welcome.adventure.guideSeen,false);
+  assert.equal((await request('adventureGuideSeen',{},viewer)).statusCode,200);
+  welcome=JSON.parse((await request('me',{},viewer)).body).user;
+  assert.equal(welcome.adventure.guideSeen,true);
+  assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.experience.language,'vi');
+  assert.equal((await request('studentExperienceSave',{mode:'classic',language:'vi'},viewer)).statusCode,200);
+  assert.equal(await preference(),false);
+
   for(const active of [true,false,true]){
     assert.equal((await request('setAdventureView',{active},viewer)).statusCode,200);
     assert.equal(await preference(),active);

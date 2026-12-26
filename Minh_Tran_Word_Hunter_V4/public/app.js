@@ -69,6 +69,27 @@ window.WhVocabulary.install(app,api,()=>currentUser);
 window.WhStarredReview.install(app,api,()=>currentUser);
 let decoderEnabled=false,decoderAdminOnly=false;
 let closeAdventure=()=>{},restoreAdventure=false;
+const welcomeMarker='wh_student_welcome_pending';
+const studentLanguage=()=>window.WhStudentWelcome.language(currentUser);
+function showStudentWelcome(fromSettings=false){
+  const owner=currentUser;
+  if(owner?.role!=='student')return;
+  closeAdventure();
+  window.WhDecoder?.unmount();window.WhBattlefield?.unmount();window.WhDecision?.unmount();
+  window.WhScanningZone.unmount();window.WhReading?.unmount();clearProgressRefresh();stop();
+  window.WhStudentWelcome.mount(app,{user:owner,mascot:cat,
+    onBack:fromSettings?()=>student():null,
+    onSave:async choice=>{
+      const result=await api('studentExperienceSave',choice,true);
+      if(currentUser!==owner)return;
+      owner.experience={language:result.language};
+      if(owner.adventure)owner.adventure.active=result.mode==='adventure';
+      sessionStorage.removeItem(welcomeMarker);
+      if(fromSettings){studentPage='exams';history.replaceState({},'','/exams');}
+      await init();
+    }});
+}
+
 function paintAdventure(){
   const nav=app.querySelector('aside .nav');
   if(!nav)return;
@@ -80,7 +101,8 @@ function paintAdventure(){
     button.dataset.act='adventure';
     nav.prepend(button);
   }
-  button.textContent=currentUser.adventure.active?'↩ Back to map':'✦ Adventure';
+  const lang=currentUser.role==='student'?studentLanguage():'en',t=window.WhStudentWelcome.copy[lang];
+  button.textContent=currentUser.adventure.active?'↩ '+t.map:'✦ '+t.switchView;
   button.title=button.textContent;
   if(restoreAdventure){
     restoreAdventure=false;
@@ -107,12 +129,16 @@ async function openAdventure(trigger){
   trigger.disabled=true;
   const controller=new AbortController(), {signal}=controller;
   const dialog=document.createElement('dialog');
-  dialog.setAttribute('aria-label','Adventure map');
-  dialog.style.cssText='padding:0;border:0;border-radius:14px;width:min(98vw,158dvh);max-width:98vw;max-height:96dvh;background:#183a31';
+  const studentView=owner.role==='student',language=studentView?studentLanguage():'en',vi=language==='vi';
+  dialog.setAttribute('aria-label',vi?'Bản đồ phiêu lưu':'Adventure map');
+  dialog.style.cssText=studentView?'position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#183a31':'padding:0;border:0;border-radius:14px;width:min(98vw,158dvh);max-width:98vw;max-height:96dvh;background:#183a31';
+
   const shell=document.createElement('div');
+  if(studentView)shell.style.cssText='height:100%;width:100%;overflow:hidden';
   dialog.append(shell);
   const shadow=shell.attachShadow({mode:'open'});
   const target=document.createElement('div');
+  if(studentView)target.style.cssText='height:100%;width:100%';
   const css=document.createElement('link');
   css.rel='stylesheet';
   css.href='/api/adventure/map.css';
@@ -144,8 +170,9 @@ async function openAdventure(trigger){
     archive.style.cssText='padding:clamp(20px,5vw,64px);color:#f8e8ca;font:16px system-ui;min-height:260px';
     archive.innerHTML='<button class="ra-control">← Adventure</button><h2>Archive</h2><p>Preview · Student records are private.</p><div class="ra-controls"><button class="ra-control">History</button><button class="ra-control">★ Starred Zone</button></div><p aria-live="polite"></p>';
     const [back,...tabs]=archive.querySelectorAll('button');
+    if(vi){back.textContent='← Phiêu lưu';archive.querySelector('h2').textContent='Kho lưu trữ';tabs[0].textContent='Lịch sử';tabs[1].textContent='★ Mục đã lưu';}
     if(owner.role==='student'){
-      archive.querySelector('p').textContent='Review your attempts or revisit saved questions and vocabulary.';
+      archive.querySelector('p').textContent=vi?'Xem lại bài đã làm, các câu hỏi và từ vựng đã lưu.':'Review your attempts or revisit saved questions and vocabulary.';
       tabs.forEach((tab,i)=>tab.onclick=async()=>{
         if(!(await authorize()).allowed)return;
         const button=app.querySelector(i?'aside [data-act="studentstars"]':'aside [data-act="studenthistory"]');
@@ -193,7 +220,10 @@ async function openAdventure(trigger){
     shadow.append(css,target);
     document.body.append(dialog);
     const [{mountAdventureMap}]=await Promise.all([import('/api/adventure/map.js'),ready]);
-    await mountAdventureMap(target,{signal,authorize,onExit:classic,isAvailable:id=>id==='archive'||!!destination(id),
+    await mountAdventureMap(target,{signal,authorize,onExit:classic,language,fullscreen:studentView,
+      autoGuide:studentView&&!owner.adventure.guideSeen,
+      onGuideSeen:studentView?async()=>{if(currentUser!==owner||owner.adventure?.guideSeen)return;await api('adventureGuideSeen',{},true);if(currentUser===owner&&owner.adventure)owner.adventure.guideSeen=true;}:undefined,
+      isAvailable:id=>id==='archive'||!!destination(id),
       navigate(id){if(id==='archive')return showArchive();const button=destination(id);exit();button?.click();}});
     await target.querySelector('img').decode();
     if(signal.aborted)return;
@@ -203,7 +233,7 @@ async function openAdventure(trigger){
     timer=setInterval(authorize,30000);
     window.addEventListener('focus',authorize,{signal});
   }catch{
-    if(!signal.aborted){exit();notify('Adventure map unavailable. Please try again.');}
+    if(!signal.aborted){exit();notify(vi?'Không tải được bản đồ. Vui lòng thử lại.':'Adventure map unavailable. Please try again.');}
   }
 }
 
@@ -5139,7 +5169,7 @@ function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.f
 async function copy(t){try{await navigator.clipboard.writeText(t);notify('Link copied.')}catch{prompt('Copy this link:',t)}}
 app.addEventListener('input',e=>{if(e.target.id==='searchGames'){search=e.target.value;const pos=e.target.selectionStart;$('#content').innerHTML=library();$('#searchGames').focus();$('#searchGames').setSelectionRange(pos,pos)}else syncForm()});
 app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!==undefined){draft[+el.dataset.include].include=el.checked;teacher()}if(el.dataset.form==='difficulty'){form.difficulty=el.value;form.distractors=el.value==='Easy'?3:el.value==='Medium'?5:7;teacher()}if(el.id==='bankFiles'||el.id==='customFile'){const fs=[...el.files];for(const f of fs){try{notify('Extracting '+f.name);const t=await extractFile(f);if(el.id==='bankFiles')addSource(f.name,t,$('#sourceTopic')?.value,$('#sourceLevel')?.value);else{text=t;title=f.name}}catch(err){notify(f.name+': '+err.message)}}teacher()} });
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'adventuregrant':await toggleAdventureGrant(b);break;case'adventure':await openAdventure(b);break;case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();break}if(id==='settings'){page='settings';history.replaceState({},'','/settings');teacher();break;}if(id==='classroom'){page='classroom';history.replaceState({},'','/classroom');teacher();break;}if(id==='decoder'){showDecoder();break;}if(id==='battlefield'){showBattlefield();break;}if(id==='decision'){showDecision();break;}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');break;}if(id==='scanning'){
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'adventuregrant':await toggleAdventureGrant(b);break;case'adventure':await openAdventure(b);break;case'studentexperience':showStudentWelcome(true);break;case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();break}if(id==='settings'){page='settings';history.replaceState({},'','/settings');teacher();break;}if(id==='classroom'){page='classroom';history.replaceState({},'','/classroom');teacher();break;}if(id==='decoder'){showDecoder();break;}if(id==='battlefield'){showBattlefield();break;}if(id==='decision'){showDecision();break;}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');break;}if(id==='scanning'){
   showScanningZone();
   break;
 }if(id==='feedback'){
@@ -5313,7 +5343,7 @@ case'confirmreveal':{
   break;
 }case'hidepodium':$('#roomPodium').hidden=true;$('[data-act=revealroom]').focus();break;
 case'copyroom':await copy(roomLink(teacherRoomId));break;
-case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'studentlibrary':studentPage='exams';history.replaceState({},'','/exams');await loadStudentLibrary();break;case'takeactivity':location.href='/exams/'+encodeURIComponent(id)+'/take';break;case'logout':{closeAdventure();feedbackInbox={items:[],hasMore:false,loading:false,error:''};milestonesData=null;milestonesError='';historyAttempts=[];readingHistoryAttempts=[];historyHasMore=false;historyError='';studentStars=[];studentStarsLoaded=false;starredExpanded.clear();try{if(token)await api('logout',{},true)}catch{}progressRequest++;onlineAttempts=[];token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');data=seed();results=[];history.replaceState({},'','/login');authNotice='';login();break}case'backteacher':if(['teacher','admin'].includes(currentUser?.role))teacher();else{authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student()}break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':{
+case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'studentlibrary':studentPage='exams';history.replaceState({},'','/exams');await loadStudentLibrary();break;case'takeactivity':location.href='/exams/'+encodeURIComponent(id)+'/take';break;case'logout':{sessionStorage.removeItem(welcomeMarker);closeAdventure();feedbackInbox={items:[],hasMore:false,loading:false,error:''};milestonesData=null;milestonesError='';historyAttempts=[];readingHistoryAttempts=[];historyHasMore=false;historyError='';studentStars=[];studentStarsLoaded=false;starredExpanded.clear();try{if(token)await api('logout',{},true)}catch{}progressRequest++;onlineAttempts=[];token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');data=seed();results=[];history.replaceState({},'','/login');authNotice='';login();break}case'backteacher':if(['teacher','admin'].includes(currentUser?.role))teacher();else{authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student()}break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':{
    const result=lastResult,q=result?.review?.find(entry=>entry.question.id===id)?.question;
    if(!q)break;
    if(currentUser?.role==='student'&&result.userId){
@@ -5337,7 +5367,7 @@ case'sharegame':if(!g.published){g.published=true;await save();teacher()}await s
 }case'resultreview':{const r=results[+id];modal({title:esc(r.name+' · '+r.title),body:questionActivity(r.review)});break}case'remake':{const r=results[+id];draft=r.review.filter(x=>x.wrong.length||!x.solved).map(x=>clone(x.question));editing=null;form={...defaults,title:r.name+' – Mistake review'};page='studio';teacher();break}}}catch(err){notify(err.message)}});
 let starView=false;
 const inviteCode=()=>new URLSearchParams(location.search).get('invite');
-function login(){restoreAdventure=false;closeAdventure();window.WhDecoder?.unmount();window.WhBattlefield?.unmount();window.WhDecision?.unmount();window.WhScanningZone.unmount();window.WhReading?.unmount();window.WhRoleUI.login({app,cat,api,notify,notice:esc(authNotice),onAuthenticated:async result=>{token='cookie';currentUser=result.user;authNotice='';const destination=sessionStorage.getItem('wh_return_to');if(destination){history.replaceState({},'',destination);sessionStorage.removeItem('wh_return_to')}await init()}})}
+function login(){restoreAdventure=false;closeAdventure();window.WhDecoder?.unmount();window.WhBattlefield?.unmount();window.WhDecision?.unmount();window.WhScanningZone.unmount();window.WhReading?.unmount();window.WhRoleUI.login({app,cat,api,notify,notice:esc(authNotice),onAuthenticated:async result=>{token='cookie';currentUser=result.user;authNotice='';if(currentUser?.role==='student')sessionStorage.setItem(welcomeMarker,currentUser.email||currentUser.sub);else sessionStorage.removeItem(welcomeMarker);const destination=sessionStorage.getItem('wh_return_to');if(destination){history.replaceState({},'',destination);sessionStorage.removeItem('wh_return_to')}await init()}})}
 let historyAttempts=[],readingHistoryAttempts=[],historyHasMore=false,historyError='',historyLoading=false;
 let milestonesData=null,milestonesError='';
 async function showStudentMilestones(){
@@ -5398,12 +5428,13 @@ function student(){
   window.WhRoleUI.student({
     app,
     email:esc(currentUser?.email||''),
+    language:studentLanguage(),
     decoderEnabled,
     games:studentGames.filter(game=>gameMatchesCategory(game,examLibraryCategory)).map(game=>({
       ...game, title:esc(game.title), type:esc(kinds[game.type]||'Learning activity'), level:esc(game.level||'')
     })),
     categoryHtml:libraryCategoryButtons(examLibraryCategory),
-    emptyMessage:studentGames.length?'No assigned activities in this category.':'No activities have been assigned by your teacher yet.',
+    emptyMessage:studentLanguage()==='vi'?(studentGames.length?'Chưa có hoạt động được giao trong danh mục này.':'Giáo viên chưa giao hoạt động nào.'):(studentGames.length?'No assigned activities in this category.':'No activities have been assigned by your teacher yet.'),
     notice:esc(authNotice),
     page:studentPage,
     knowledgeHtml:studentPage==='knowledge'?knowledgePage():'',
@@ -5478,7 +5509,7 @@ function workspaceUnavailable(error){
   gameShell(`<section class="panel"><h2>Không tải được dữ liệu Reasy</h2><p>${esc(error.message)}</p><button id="retryWorkspace" class="primary">Thử lại</button></section>`);
   $('#retryWorkspace').onclick=()=>void init();
 }
-async function init(){if(location.protocol!=='file:'){try{const r=await api('config');online=r.online;ai=r.ai;decoderEnabled=r.decoder===true;decoderAdminOnly=r.decoderAdminOnly===true;}catch{}}if(online){if(token){try{currentUser=(await api('me',{},true)).user;restoreAdventure=!!currentUser.adventure?.active&&['/','/login','/admin'].includes(location.pathname)&&!location.search}catch(error){if(error.status!==401){workspaceUnavailable(error);return}token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session')}}decoderEnabled=decoderEnabled&&(!decoderAdminOnly||currentUser?.role==='admin');window.WhDecoderEnabled=decoderEnabled&&!decoderAdminOnly;if(decoderEnabled)window.WhVocabulary.modes.decoder='Decoding Lab';else delete window.WhVocabulary.modes.decoder;const path=location.pathname.replace(/\/$/,'')||'/';const classWordHost=new URLSearchParams(location.search).get('classWordHost');if(classWordHost&&currentUser?.role!=='student'&&currentUser){try{await loadCloud();page='classroom';history.replaceState({},'','/');teacher();const {room}=await api('roomInfo',{id:classWordHost},true);openRoomBoard(room);}catch(error){workspaceUnavailable(error);}return;}if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}if(decisionRoomRoute()&&currentUser){showDecisionRoom(decisionRoomRoute());return}if(currentUser&&/^\/battlefield(?:\/[a-f0-9-]{36})?$/.test(path)){showBattlefield(path.split('/')[2]);return}if(path==='/decoding-lab'&&currentUser&&decoderEnabled){if(currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecoder(true);return}if(path==='/decision-making'&&currentUser){if(currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecision();return}const readingPath=readingRoute();if(readingPath&&(currentUser||readingPath[1]==='reading-escape-room'&&readingPath[2]==='room'&&new URLSearchParams(location.search).get('host')!=='1')){if(currentUser&&currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}} const query=new URLSearchParams(location.search);showReading(readingPath[1]==='reading-studio'?'studio':'escape',{roomId:readingPath[2]==='room'?readingPath[3]:undefined,attemptId:readingPath[2]==='attempt'?readingPath[3]:undefined,host:query.get('host')==='1',historyView:query.get('view')==='history'});return}if(!currentUser&&!roomRoute()){if(path!=='/login'){sessionStorage.setItem('wh_return_to',location.pathname+location.search);history.replaceState({},'','/login'+location.search)}login();return}if(currentUser?.role==='student'&&path==='/classroom'){studentPage='classroom';student();return}if(currentUser?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/settings','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');authNotice='Students only have permission to access the Word Hunter and Knowledge Library and take activities.'}if(currentUser?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(currentUser?.role==='student'&&path==='/starred-questions')studentPage='starred';if(currentUser?.role==='student'&&path==='/history')studentPage='history';if(currentUser?.role==='student'&&(path==='/learning-progress'||path==='/settings'))studentPage='settings';if(currentUser?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
+async function init(){if(location.protocol!=='file:'){try{const r=await api('config');online=r.online;ai=r.ai;decoderEnabled=r.decoder===true;decoderAdminOnly=r.decoderAdminOnly===true;}catch{}}if(online){if(token){try{currentUser=(await api('me',{},true)).user;restoreAdventure=!!currentUser.adventure?.active&&['/','/login','/admin','/exams','/exam-library'].includes(location.pathname)&&!location.search}catch(error){if(error.status!==401){workspaceUnavailable(error);return}token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session')}}decoderEnabled=decoderEnabled&&(!decoderAdminOnly||currentUser?.role==='admin');window.WhDecoderEnabled=decoderEnabled&&!decoderAdminOnly;if(decoderEnabled)window.WhVocabulary.modes.decoder='Decoding Lab';else delete window.WhVocabulary.modes.decoder;const path=location.pathname.replace(/\/$/,'')||'/';if(currentUser?.role==='student'&&sessionStorage.getItem(welcomeMarker)===(currentUser.email||currentUser.sub)){showStudentWelcome();return;}if(currentUser?.role==='student'&&['/','/login','/exams','/exam-library'].includes(path))studentPage='exams';const classWordHost=new URLSearchParams(location.search).get('classWordHost');if(classWordHost&&currentUser?.role!=='student'&&currentUser){try{await loadCloud();page='classroom';history.replaceState({},'','/');teacher();const {room}=await api('roomInfo',{id:classWordHost},true);openRoomBoard(room);}catch(error){workspaceUnavailable(error);}return;}if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}if(decisionRoomRoute()&&currentUser){showDecisionRoom(decisionRoomRoute());return}if(currentUser&&/^\/battlefield(?:\/[a-f0-9-]{36})?$/.test(path)){showBattlefield(path.split('/')[2]);return}if(path==='/decoding-lab'&&currentUser&&decoderEnabled){if(currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecoder(true);return}if(path==='/decision-making'&&currentUser){if(currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecision();return}const readingPath=readingRoute();if(readingPath&&(currentUser||readingPath[1]==='reading-escape-room'&&readingPath[2]==='room'&&new URLSearchParams(location.search).get('host')!=='1')){if(currentUser&&currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}} const query=new URLSearchParams(location.search);showReading(readingPath[1]==='reading-studio'?'studio':'escape',{roomId:readingPath[2]==='room'?readingPath[3]:undefined,attemptId:readingPath[2]==='attempt'?readingPath[3]:undefined,host:query.get('host')==='1',historyView:query.get('view')==='history'});return}if(!currentUser&&!roomRoute()){if(path!=='/login'){sessionStorage.setItem('wh_return_to',location.pathname+location.search);history.replaceState({},'','/login'+location.search)}login();return}if(currentUser?.role==='student'&&path==='/classroom'){studentPage='classroom';student();return}if(currentUser?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/settings','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');authNotice='Students only have permission to access the Word Hunter and Knowledge Library and take activities.'}if(currentUser?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(currentUser?.role==='student'&&path==='/starred-questions')studentPage='starred';if(currentUser?.role==='student'&&path==='/history')studentPage='history';if(currentUser?.role==='student'&&(path==='/learning-progress'||path==='/settings'))studentPage='settings';if(currentUser?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
   try{if(!online)throw Error('Live Room cần kết nối online.');const {room}=await api('roomInfo',{id:roomRoute()},Boolean(token));roomLobby(room);}
   catch(error){gameShell(`<div class="panel"><h2>Không vào được phòng</h2><p>${esc(error.message)}</p></div>`);}
   return;

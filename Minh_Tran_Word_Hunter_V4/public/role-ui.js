@@ -115,7 +115,8 @@ window.WhRoleUI = (() => {
   }
   let examQuery='';
   const searchText=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', decoderEnabled=false, knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
+  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', language='en', decoderEnabled=false, knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
+    const vi=language==='vi',t={classroom:vi?'Lớp học của tôi':'My Classrooms',history:vi?'Lịch sử':'History',feedback:vi?'Phản hồi':'Feedback',settings:vi?'Cài đặt':'Settings',workspace:vi?'Không gian học tập':'Student workspace',student:vi?'Học sinh':'Student',logout:vi?'Đăng xuất':'Sign out',refresh:vi?'Làm mới':'Refresh',display:vi?'Giao diện & ngôn ngữ':'Display & language',search:vi?'Tìm bài trong Word Hunter':'Search Word Hunter',placeholder:vi?'Tên bài, chủ đề hoặc thư mục':'Activity, topic or folder',noMatch:vi?'Không tìm thấy bài phù hợp.':'No matching activities.',published:vi?'Đã phát hành':'Published',completed:vi?'✓ Hoàn thành':'✓ Completed',questions:vi?'câu hỏi':'questions',play:vi?'Bắt đầu':'Play'};
     const pages=[
       ['exams','studentlibrary',libraryIcons.hunter,'Word Hunter'],
       ['scanning','studentscanning',libraryIcons.scan,'Scanning Zone'],
@@ -124,26 +125,26 @@ window.WhRoleUI = (() => {
       ['decision','studentdecision',libraryIcons.strike,'Critical Strike'],
       ['battlefield','studentbattlefield','⚔ ','Battlefield'],
       ...(decoderEnabled?[['decoder','studentdecoder','⌕ ','Decoding Lab']]:[]),
-      ['classroom','studentclassroom','▣ ','My Classrooms'],
+      ['classroom','studentclassroom','▣ ',t.classroom],
       ['knowledge','studentknowledge',libraryIcons.books,'Knowledge Library'],
       ['starred','studentstars','★ ','Starred Zone'],
-      ['history','studenthistory',libraryIcons.history,'History'],
-      ['feedback','studentfeedback',libraryIcons.feedback,'Feedback'],
+      ['history','studenthistory',libraryIcons.history,t.history],
+      ['feedback','studentfeedback',libraryIcons.feedback,t.feedback],
     ];
     const content={decoder:'<div id="decoderApp"></div>',classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
-    app.innerHTML = `<div class="layout">
+    app.innerHTML = `<div class="layout" lang="${vi?'vi':'en'}">
       <aside>${window.WhDashboard.toggleButton()}<div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
-        <div class="asidefoot"><button type="button" class="tiny ghost ${page==='settings'?'active':''}" style="color:white;width:100%;text-align:left" data-act="studentsettings">⚙ Settings</button><br><small>${esc(email || 'Student')}</small><br>
-          <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
+        <div class="asidefoot"><button type="button" class="tiny ghost ${page==='settings'?'active':''}" style="color:white;width:100%;text-align:left" data-act="studentsettings">⚙ ${t.settings}</button><br><small>${esc(email || 'Student')}</small><br>
+          <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">${t.logout}</button>
         </div>
       </aside>
-      <main class="main"><div class="top"><div><div class="eyebrow">Student workspace <span class="tag">Student</span></div><h1>${pages.find(([key])=>key===page)?.[3]||(page==='settings'?'Settings':'Word Hunter')}</h1></div>
-        ${page === 'exams' ? '<button class="ghost" data-act="studentlibrary">Refresh</button>' : ''}</div>
+      <main class="main"><div class="top"><div><div class="eyebrow">${t.workspace} <span class="tag">${t.student}</span></div><h1>${pages.find(([key])=>key===page)?.[3]||(page==='settings'?t.settings:'Word Hunter')}</h1></div>
+        ${page==='exams'?`<button class="ghost" data-act="studentlibrary">${t.refresh}</button>`:page==='settings'?`<button class="ghost" data-act="studentexperience">${t.display}</button>`:''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
-        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>Tìm bài trong Word Hunter</span><input type="search" id="examSearch" placeholder="Tên bài, chủ đề hoặc thư mục"></label><div class="grid">${games.map(game => `<article class="panel exam-card"><div class="row"><span class="tag">Published</span>${game.completed?'<span class="tag completed-tag">✓ Completed</span>':''}</div>
-          <h2 style="margin:13px 0 7px">${esc(String(game.title||'').replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(game.type)} · ${Number(game.count)||0} questions · ${esc(game.level || '')}</p>
-          <button class="primary" data-act="takeactivity" data-id="${esc(game.id)}">${libraryIcons.play}Play</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div><p class="empty" data-exam-no-match hidden role="status">Không tìm thấy bài phù hợp.</p>`}</div>
+        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>${t.search}</span><input type="search" id="examSearch" placeholder="${t.placeholder}"></label><div class="grid">${games.map(game => `<article class="panel exam-card"><div class="row"><span class="tag">${t.published}</span>${game.completed?`<span class="tag completed-tag">${t.completed}</span>`:''}</div>
+          <h2 style="margin:13px 0 7px">${esc(String(game.title||'').replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(game.type)} · ${Number(game.count)||0} ${t.questions} · ${esc(game.level || '')}</p>
+          <button class="primary" data-act="takeactivity" data-id="${esc(game.id)}">${libraryIcons.play}${t.play}</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div><p class="empty" data-exam-no-match hidden role="status">${t.noMatch}</p>`}</div>
       </main>
     </div>`;
     if(page==='exams'){

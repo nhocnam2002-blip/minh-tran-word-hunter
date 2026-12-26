@@ -1,0 +1,30 @@
+body:has(.reasy-welcome){background:#eef4ed}
+body:has(.reasy-welcome) .designer-credit{display:none}
+.reasy-welcome{min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,4vw,54px);background:radial-gradient(ellipse at 15% 10%,#e3f3d4 0,transparent 50%),radial-gradient(ellipse at 85% 90%,#f6e6c5 0,transparent 55%),#eef3ef;color:#233c32}
+.reasy-welcome-card{width:min(760px,100%);background:#fffdf6;border:1px solid #e8ddbf;box-shadow:0 22px 70px #28493426;border-radius:24px;overflow:hidden}
+.reasy-welcome-header{display:flex;align-items:center;gap:24px;padding:clamp(20px,4vw,38px);background:linear-gradient(125deg,#e7f1db,#f9ebcc);border-bottom:1px solid #e4d9b9}
+.reasy-welcome-mascot{width:clamp(78px,14vw,125px);flex-shrink:0}
+.reasy-welcome-mascot svg,.reasy-welcome-mascot img{width:100%;height:auto;display:block}
+.reasy-welcome-logo{width:105px;height:auto;border-radius:7px;margin-bottom:10px}
+.reasy-welcome-header h1{font-size:clamp(1.5rem,4.4vw,2.65rem);overflow-wrap:anywhere;margin:0 0 7px;line-height:1.15}
+.reasy-welcome-header p{margin:0;color:#536856;font-size:.98rem;line-height:1.5}
+.reasy-welcome-body{padding:clamp(20px,4vw,34px)}
+.reasy-welcome fieldset{border:0;margin:0 0 22px;padding:0;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.reasy-welcome legend{font-weight:700;margin-bottom:10px;font-size:.94rem;color:#415943}
+.reasy-choice{position:relative;display:flex;align-items:center;gap:10px;border:2px solid #e5e7d9;border-radius:13px;padding:13px;background:white;cursor:pointer;min-width:0;transition:border-color .15s,background .15s}
+.reasy-choice:has(input:checked){border-color:#587b49;background:#edf5e3}
+.reasy-choice:focus-within{outline:2px solid #75985c;outline-offset:3px}
+.reasy-choice input{flex-shrink:0;accent-color:#537b45;margin:0;width:18px;height:18px}
+.reasy-choice.mode{align-items:flex-start;padding:16px;min-height:140px;flex-wrap:wrap}
+.reasy-choice.mode input{position:absolute;right:12px;top:14px}
+.reasy-mode-icon{display:grid;place-items:center;width:34px;height:34px;color:#49683c;background:#edebd6;border-radius:9px;font-size:1.3rem}
+.reasy-choice.mode>span:last-child{width:100%}
+.reasy-choice strong{font-size:1rem;display:block;margin-bottom:5px}
+.reasy-choice small{display:block;color:#66756a;font-size:.83rem;line-height:1.5}
+.reasy-choice.is-locked{cursor:not-allowed;background:#f2f2eb;opacity:.78}
+.reasy-choice .reasy-lock{color:#875517;margin-top:9px;font-size:.75rem}
+.reasy-welcome-actions{display:flex;gap:12px;justify-content:flex-end}
+.reasy-welcome-actions .primary{background:#38643f;border:1px solid #38643f;color:#fff;min-width:180px;min-height:48px;box-shadow:0 3px 0 #23472f}
+.reasy-welcome-error{color:#9b253b;background:#fff1f2;padding:10px;border-radius:8px}
+@media(max-width:560px){.reasy-welcome-modes{grid-template-columns:1fr!important}.reasy-choice.mode{min-height:0}.reasy-welcome-header{gap:13px}.reasy-welcome-actions .primary{flex:1}}
+@media(prefers-reduced-motion:reduce){.reasy-choice{transition:none}}
