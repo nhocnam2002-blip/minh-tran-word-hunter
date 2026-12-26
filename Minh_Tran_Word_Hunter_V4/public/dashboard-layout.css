@@ -1,0 +1,25 @@
+/* Dashboard-only presentation mode. The rest of the app keeps its existing layout. */
+.layout > aside > .sidebar-toggle{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;padding:7px 6px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:9px;font-size:12px;font-weight:600;line-height:1.2;box-shadow:none}
+.layout > aside > .sidebar-toggle:hover,.layout > aside > .sidebar-toggle:focus-visible{background:rgba(255,255,255,.2);outline-offset:3px}
+.reasy-sidebar-collapsed .layout > aside > :not(.sidebar-toggle){display:none}
+.reasy-sidebar-collapsed .layout > aside{padding:12px 6px;overflow:hidden;gap:0}
+.reasy-sidebar-collapsed .layout > aside .sidebar-toggle > span{display:none}
+.reasy-sidebar-collapsed .sidebar-chevron{transform:rotate(180deg);transform-origin:15px 12px}
+@media(min-width:751px){
+  .reasy-sidebar-collapsed .layout{grid-template-columns:48px minmax(0,1fr)}
+  .reasy-sidebar-collapsed .layout > .main{max-width:none;padding-inline:clamp(12px,2vw,30px)}
+}
+@media(max-width:750px){
+  .reasy-sidebar-collapsed .layout > aside{position:sticky;top:0;z-index:10;height:auto;padding:5px 10px}
+  .reasy-sidebar-collapsed .layout > aside > .sidebar-toggle{width:38px;margin:0;min-height:34px}
+}
+.login{margin:clamp(18px,5vh,56px) auto}
+.login .login-welcome{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;padding:22px 20px 24px}
+.login .login-mascot{display:grid;place-items:center;width:100%;margin-bottom:6px}
+.login .login-mascot .cat{width:110px;height:110px;display:block}
+.login .login-welcome .login-logo{width:min(58%,180px);height:auto;margin:0 auto 12px;border-radius:9px}
+.login .login-welcome h1{margin:0 0 5px}
+.login .login-welcome p{margin:0;line-height:1.5;font-weight:500}
+.staff-settings{max-width:650px}
+.staff-settings hr{border:0;border-top:1px solid #dbe3f0;margin:24px 0}
+.staff-settings #staffUpgradeStatus{color:#a52c45}

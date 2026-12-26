@@ -34,7 +34,7 @@ module.exports=function createMfa({env,fail,supabase,consumeBudget}){
       factor=enrolled;
       setup={secret:enrolled.totp.secret,qrCode:enrolled.totp.qr_code||''};
     }
-    return {mfaRequired:true,pending:seal({accessToken:result.access_token,userId:user.id,role,factorId:factor.id,adminKey:body.adminKey||'',remember:body.remember!==false,expires:Date.now()+300000}),setup};
+    return {mfaRequired:true,pending:seal({accessToken:result.access_token,userId:user.id,role,factorId:factor.id,remember:body.remember!==false,expires:Date.now()+300000}),setup};
   }
   async function verify(body){
     const pending=open(body.pending);

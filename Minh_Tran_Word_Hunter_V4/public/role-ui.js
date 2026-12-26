@@ -7,8 +7,8 @@ window.WhRoleUI = (() => {
   function login({ app, cat, api, notify, onAuthenticated, notice = '' }) {
     const signup = authView === 'signup';
     app.innerHTML = `<main class="login">
-      <div class="panel hero" style="display:block"><img class="reasy-logo login-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291">
-        <h1>Welcome.</h1><p>Students can join the Word Hunter. Teachers have full access.</p>
+      <div class="panel hero login-welcome"><div class="login-mascot">${cat}</div><img class="reasy-logo login-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291">
+        <h1>Welcome.</h1><p>Your Journey to Become a Reading Warrior</p>
       </div>
       <div class="panel">
         <div class="row" style="margin-bottom:14px">
@@ -20,13 +20,11 @@ window.WhRoleUI = (() => {
           <label class="field"><span>Email</span><input type="email" id="accountEmail" autocomplete="email" maxlength="254" required></label>
           <label class="field"><span>Password</span><input type="password" id="accountPassword" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" ${signup ? 'placeholder="At least 12 characters"' : ''} required></label>
           ${signup ? `<label class="field"><span>Confirm password</span><input type="password" id="confirmPassword" autocomplete="new-password" minlength="12" maxlength="128" required></label>
-            <label class="field"><span>Account role</span><select id="signupRole"><option value="student">Student</option><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label>
-            <label class="field" id="teacherCodeField" hidden><span>Teacher invitation code</span><input type="password" id="teacherCode" autocomplete="off"></label>
-            <label class="field" id="adminCodeField" hidden><span>Admin invitation code</span><input type="password" id="adminCode" autocomplete="off"></label>` : `<details style="margin-top:10px"><summary>Upgrade a Teacher account to Admin</summary><label class="field"><span>Admin invitation code</span><input type="password" id="upgradeAdminCode" autocomplete="off"></label></details>`}
+            <label class="field"><span>Account role</span><select id="signupRole"><option value="student">Student</option><option value="teacher">Teacher</option></select></label>
+            <label class="field" id="teacherCodeField" hidden><span>Teacher invitation code</span><input type="password" id="teacherCode" autocomplete="off"></label>` : ''}
           <label class="checkline"><input type="checkbox" id="remember" checked> Remember this device</label>
           <button class="primary" style="width:100%;margin-top:12px">${signup ? 'Create account' : 'Sign in'}</button>
         </form>
-        <p class="muted" style="margin-top:12px">Teacher and Admin accounts require their one-time invitation codes. Never share them with students.</p>
       </div>
     </main>`;
 
@@ -35,11 +33,8 @@ window.WhRoleUI = (() => {
     const role = document.querySelector('#signupRole');
     if (role) role.onchange = () => {
       const teacher = role.value === 'teacher';
-      const admin = role.value === 'admin';
       document.querySelector('#teacherCodeField').hidden = !teacher;
       document.querySelector('#teacherCode').required = teacher;
-      document.querySelector('#adminCodeField').hidden = !admin;
-      document.querySelector('#adminCode').required = admin;
     };
     document.querySelector('#accountForm').onsubmit = async event => {
       event.preventDefault();
@@ -48,7 +43,7 @@ window.WhRoleUI = (() => {
       const payload = {
         email: document.querySelector('#accountEmail').value.trim(),
         password,
-        ...(signup ? { role: role.value, teacherKey: document.querySelector('#teacherCode')?.value || '', adminKey: document.querySelector('#adminCode')?.value || '' } : { adminKey: document.querySelector('#upgradeAdminCode')?.value || '' }),
+        ...(signup ? { role: role.value, teacherKey: document.querySelector('#teacherCode')?.value || '' } : {}),
       };
       const button = event.submitter;
       button.disabled = true;
@@ -137,7 +132,7 @@ window.WhRoleUI = (() => {
     ];
     const content={decoder:'<div id="decoderApp"></div>',classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
     app.innerHTML = `<div class="layout">
-      <aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
+      <aside>${window.WhDashboard.toggleButton()}<div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
         <div class="asidefoot"><button type="button" class="tiny ghost ${page==='settings'?'active':''}" style="color:white;width:100%;text-align:left" data-act="studentsettings">⚙ Settings</button><br><small>${esc(email || 'Student')}</small><br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>
