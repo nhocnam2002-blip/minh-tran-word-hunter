@@ -40,3 +40,47 @@ test('login marker uses the same account identity before and after /me',()=>{
   assert.match(app,/sessionStorage\.getItem\(welcomeMarker\)===\(currentUser\.email\|\|currentUser\.sub\)/);
   assert.match(app,/sessionStorage\.removeItem\(welcomeMarker\);\s+if\(fromSettings\)/);
 });
+
+const appSource=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
+function archiveFixture({vi=false,student=true,allowed=true}={}){
+  let section,exitCount=0,restored=false;
+  const routes=[];
+  const back={focus(){}},status={hidden:true},tabs=Array.from({length:2},()=>({disabled:false,classList:{toggle(){}},setAttribute(){}}));
+  const target={hidden:false,querySelector:()=>({focus(){restored=true;}})};
+  const document={createElement(){section={isConnected:false,setAttribute(){},querySelector(selector){return selector.includes('back')?back:status;},querySelectorAll(){return tabs;},remove(){this.isConnected=false;}};return section;}};
+  const context=vm.createContext({document,studentView:student,owner:{role:student?'student':'admin'},vi,language:vi?'vi':'en',target,
+    shadow:{append(node){node.isConnected=true;}},authorize:async()=>({allowed}),app:{querySelector(selector){return{click(){routes.push(selector);}};}},exit(){exitCount++;section.isConnected=false;}});
+  const start=appSource.indexOf('  function showArchive(){'),end=appSource.indexOf('  async function authorize(){',start);
+  vm.runInContext(appSource.slice(start,end)+'\nshowArchive();',context);
+  return{section,back,status,tabs,target,routes,get exitCount(){return exitCount;},get restored(){return restored;}};
+}
+test('Adventure Archive displays two centered, labelled cards and routes students to their real records',async()=>{
+  for(const vi of [false,true]){
+    const history=archiveFixture({vi});
+    assert.match(history.section.className,/ra-archive-fullscreen/);
+    assert.equal(history.target.hidden,true);
+    assert.match(history.section.innerHTML,vi?/<h2>Kho lưu trữ<\/h2>/:/<h2>Archive<\/h2>/);
+    assert.match(history.section.innerHTML,new RegExp('ra-card-title">'+(vi?'Lịch sử':'History')+'</span>'));
+    assert.match(history.section.innerHTML,new RegExp('ra-card-title">'+(vi?'Mục đã lưu':'Starred Zone')+'</span>'));
+    assert.equal((history.section.innerHTML.match(/data-archive-choice=/g)||[]).length,2);
+    await history.tabs[0].onclick();assert.equal(history.exitCount,1);assert.deepEqual(history.routes,['aside [data-act="studenthistory"]']);
+    const saved=archiveFixture({vi});await saved.tabs[1].onclick();assert.deepEqual(saved.routes,['aside [data-act="studentstars"]']);
+  }
+  const denied=archiveFixture({allowed:false});await denied.tabs[0].onclick();assert.equal(denied.routes.length,0);
+  const back=archiveFixture();back.back.onclick();assert.equal(back.target.hidden,false);assert.equal(back.restored,true);
+  const preview=archiveFixture({student:false});preview.tabs[1].onclick();assert.match(preview.status.textContent,/signed in as a student/);assert.equal(preview.routes.length,0);
+});
+test('only active student Adventure uses sidebar-free feature layout; map and utility actions stay reachable',()=>{
+  const start=appSource.indexOf('function paintAdventure(){'),end=appSource.indexOf('async function toggleAdventureGrant',start);
+  let active=false,actions,navButton;
+  const main={querySelector:()=>actions,prepend(node){actions=node;}};
+  const layout={querySelector:()=>main,classList:{toggle(name,value){assert.equal(name,'reasy-adventure-feature');active=value;}}};
+  const nav={closest:()=>layout,querySelector:()=>navButton,prepend(node){navButton=node;}};
+  const document={createElement(){return{dataset:{},remove(){if(this===actions)actions=null;if(this===navButton)navButton=null;}};}};
+  const context=vm.createContext({app:{querySelector:()=>nav},document,currentUser:{role:'student',adventure:{active:true}},studentLanguage:()=> 'en',window:{WhStudentWelcome:{copy:{en:{map:'Back to map',switchView:'Adventure view'}}}},restoreAdventure:false});
+  vm.runInContext(appSource.slice(start,end)+'\npaintAdventure();',context);
+  assert.equal(active,true);assert.match(actions.innerHTML,/data-act="adventure"/);assert.match(actions.innerHTML,/data-act="studentfeedback"/);assert.match(actions.innerHTML,/data-act="logout"/);
+  context.currentUser.adventure.active=false;vm.runInContext('paintAdventure();',context);assert.equal(active,false);assert.equal(actions,null);
+  context.currentUser={role:'admin',adventure:{active:true}};vm.runInContext('paintAdventure();',context);assert.equal(active,false);
+  context.currentUser={role:'student'};vm.runInContext('paintAdventure();',context);assert.equal(active,false);assert.equal(navButton,null);
+});

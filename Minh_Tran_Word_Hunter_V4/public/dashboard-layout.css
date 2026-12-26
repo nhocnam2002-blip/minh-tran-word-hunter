@@ -23,3 +23,13 @@
 .staff-settings{max-width:650px}
 .staff-settings hr{border:0;border-top:1px solid #dbe3f0;margin:24px 0}
 .staff-settings #staffUpgradeStatus{color:#a52c45}
+
+/* Student Adventure areas use the whole viewport, independent of the Classic sidebar preference.
+   Keep navigation actions in the DOM for the Adventure map's existing routing logic. */
+.layout.reasy-adventure-feature,.reasy-sidebar-collapsed .layout.reasy-adventure-feature{grid-template-columns:minmax(0,1fr);width:100%;max-width:none;min-height:100dvh}
+.layout.reasy-adventure-feature > aside,.reasy-sidebar-collapsed .layout.reasy-adventure-feature > aside{display:none}
+.layout.reasy-adventure-feature > .main,.reasy-sidebar-collapsed .layout.reasy-adventure-feature > .main{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin:0;padding-inline:clamp(12px,2vw,30px)}
+.adventure-feature-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.adventure-feature-actions .ghost{font-size:.82rem;padding:7px 12px;min-height:36px}
+.adventure-feature-actions .adventure-feature-map{background:#245044;border-color:#9b814d;color:#fff0cf;font-weight:700}
+.adventure-feature-utilities{display:flex;gap:6px;align-items:center;flex-wrap:wrap}

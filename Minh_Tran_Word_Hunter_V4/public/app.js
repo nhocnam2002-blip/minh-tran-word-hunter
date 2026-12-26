@@ -93,6 +93,11 @@ function showStudentWelcome(fromSettings=false){
 function paintAdventure(){
   const nav=app.querySelector('aside .nav');
   if(!nav)return;
+  const layout=nav.closest('.layout'),main=layout?.querySelector(':scope > .main');
+  const full=currentUser?.role==='student'&&currentUser.adventure?.active===true;
+  layout?.classList.toggle('reasy-adventure-feature',!!full);
+  let actions=main?.querySelector('.adventure-feature-actions');
+  if(!full){actions?.remove();actions=null;}
   let button=nav.querySelector('[data-act="adventure"]');
   if(!currentUser?.adventure||currentUser.role==='teacher'){button?.remove();return;}
   if(!button){
@@ -104,9 +109,16 @@ function paintAdventure(){
   const lang=currentUser.role==='student'?studentLanguage():'en',t=window.WhStudentWelcome.copy[lang];
   button.textContent=currentUser.adventure.active?'↩ '+t.map:'✦ '+t.switchView;
   button.title=button.textContent;
+  if(full&&main&&!actions){
+    actions=document.createElement('div');
+    actions.className='adventure-feature-actions';
+    actions.innerHTML=`<button type="button" class="ghost adventure-feature-map" data-act="adventure">↩ ${t.map}</button><div class="adventure-feature-utilities"><button type="button" class="ghost" data-act="studentfeedback">${lang==='vi'?'Phản hồi':'Feedback'}</button><button type="button" class="ghost" data-act="logout">${lang==='vi'?'Đăng xuất':'Sign out'}</button></div>`;
+    main.prepend(actions);
+  }
   if(restoreAdventure){
     restoreAdventure=false;
-    queueMicrotask(()=>{if(button.isConnected)void openAdventure(button);});
+    const trigger=actions?.querySelector('[data-act="adventure"]')||button;
+    queueMicrotask(()=>{if(trigger.isConnected)void openAdventure(trigger);});
   }
 }
 async function toggleAdventureGrant(button){
@@ -167,31 +179,58 @@ async function openAdventure(trigger){
   const destination=id=>owner.role==='student'?app.querySelector('aside [data-act="'+studentActions[id]+'"]'):app.querySelector('.nav [data-act="nav"][data-id="'+routes[id]+'"]');
   function showArchive(){
     const archive=document.createElement('section');
-    archive.style.cssText='padding:clamp(20px,5vw,64px);color:#f8e8ca;font:16px system-ui;min-height:260px';
-    archive.innerHTML='<button class="ra-control">← Adventure</button><h2>Archive</h2><p>Preview · Student records are private.</p><div class="ra-controls"><button class="ra-control">History</button><button class="ra-control">★ Starred Zone</button></div><p aria-live="polite"></p>';
-    const [back,...tabs]=archive.querySelectorAll('button');
-    if(vi){back.textContent='← Phiêu lưu';archive.querySelector('h2').textContent='Kho lưu trữ';tabs[0].textContent='Lịch sử';tabs[1].textContent='★ Mục đã lưu';}
+    archive.className='ra-archive'+(studentView?' ra-archive-fullscreen':'');
+    archive.lang=language;
+    archive.setAttribute('aria-label',vi?'Kho lưu trữ':'Archive');
+    const title=vi?'Kho lưu trữ':'Archive';
+    const intro=owner.role==='student'
+      ?(vi?'Xem lại bài đã làm, các câu hỏi và từ vựng đã lưu.':'Review your attempts or revisit saved questions and vocabulary.')
+      :(vi?'Xem trước kho lưu trữ. Dữ liệu học sinh được bảo mật.':'Preview · Student records are private.');
+    const historyLabel=vi?'Lịch sử':'History',starLabel=vi?'Mục đã lưu':'Starred Zone';
+    archive.innerHTML=`<header class="ra-archive-top"><button type="button" class="ra-control ra-archive-back">← ${vi?'Phiêu lưu':'Adventure'}</button></header>
+      <main class="ra-archive-main"><div class="ra-archive-heading"><h2>${title}</h2><p>${intro}</p></div>
+        <div class="ra-archive-deck" role="group" aria-label="${title}">
+          <button type="button" class="ra-archive-card ra-archive-history" data-archive-choice="history" aria-label="${historyLabel}">
+            <span class="ra-card-title">${historyLabel}</span>
+            <span class="ra-card-art" aria-hidden="true"><span class="ra-clock"><i></i></span></span>
+            <span class="ra-card-caption">${vi?'Xem lại những bài đã làm':'Revisit your past attempts'}</span>
+          </button>
+          <button type="button" class="ra-archive-card ra-archive-starred" data-archive-choice="starred" aria-label="${starLabel}">
+            <span class="ra-card-title">${starLabel}</span>
+            <span class="ra-card-art" aria-hidden="true"><span class="ra-star">★</span></span>
+            <span class="ra-card-caption">${vi?'Ôn lại từ và câu hỏi đã lưu':'Review your saved words and questions'}</span>
+          </button>
+        </div><p class="ra-archive-status" role="status" aria-live="polite" hidden></p>
+      </main>`;
+    const back=archive.querySelector('.ra-archive-back');
+    const tabs=[...archive.querySelectorAll('[data-archive-choice]')];
+    const status=archive.querySelector('.ra-archive-status');
+    back.onclick=()=>{archive.remove();target.hidden=false;target.querySelector('[data-area="archive"]')?.focus();};
     if(owner.role==='student'){
-      archive.querySelector('p').textContent=vi?'Xem lại bài đã làm, các câu hỏi và từ vựng đã lưu.':'Review your attempts or revisit saved questions and vocabulary.';
+      let opening=false;
       tabs.forEach((tab,i)=>tab.onclick=async()=>{
-        if(!(await authorize()).allowed)return;
-        const button=app.querySelector(i?'aside [data-act="studentstars"]':'aside [data-act="studenthistory"]');
-        exit();button?.click();
+        if(opening)return;
+        opening=true;
+        tabs.forEach(b=>b.disabled=true);
+        try{
+          if(!(await authorize()).allowed||!archive.isConnected)return;
+          const button=app.querySelector(i?'aside [data-act="studentstars"]':'aside [data-act="studenthistory"]');
+          if(!button){
+            status.hidden=false;status.textContent=vi?'Khu vực này chưa khả dụng.':'This area is not available yet.';return;
+          }
+          exit();button.click();
+        }finally{opening=false;tabs.forEach(b=>b.disabled=false);}
       });
-      target.hidden=true;shadow.append(archive);
-      back.onclick=()=>{archive.remove();target.hidden=false;target.querySelector('[data-area="archive"]').focus();};
-      back.focus();return;
+    }else{
+      function select(index){
+        tabs.forEach((tab,i)=>{tab.classList.toggle('ra-card-selected',index===i);tab.setAttribute('aria-pressed',String(i===index));});
+        status.hidden=false;
+        status.textContent=index===0?'Your previous attempts and results appear here when signed in as a student.':'Your starred questions and saved vocabulary appear here when signed in as a student.';
+      }
+      tabs.forEach((tab,i)=>tab.onclick=()=>select(i));
+      select(0);
     }
-    function select(index){
-      tabs.forEach((tab,i)=>{tab.classList.toggle('ra-exit',index===i);tab.setAttribute('aria-pressed',String(i===index));});
-      archive.lastElementChild.textContent=index===0?'Your previous attempts and results appear here when signed in as a student.':'Your starred questions and saved vocabulary appear here when signed in as a student.';
-    }
-    tabs.forEach((tab,i)=>tab.onclick=()=>select(i));
-    back.onclick=()=>{archive.remove();target.hidden=false;target.querySelector('[data-area="archive"]').focus();};
-    target.hidden=true;
-    shadow.append(archive);
-    select(0);
-    back.focus();
+    target.hidden=true;shadow.append(archive);back.focus();
   }
   async function authorize(){
     try{
@@ -210,7 +249,7 @@ async function openAdventure(trigger){
   }
   async function classic(){
     exit();
-    try{await remember(false);}catch{notify('Could not save Classic view. Please try again.');}
+    try{await remember(false);if(studentView)app.querySelector('aside [data-act="adventure"]')?.focus();}catch{notify('Could not save Classic view. Please try again.');}
   }
   dialog.addEventListener('cancel',exit,{signal});
   for(const event of ['popstate','pagehide'])window.addEventListener(event,exit,{signal});

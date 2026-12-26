@@ -92,3 +92,48 @@
 .ra-guide-speaker{display:flex;align-items:center;gap:10px;min-width:0}
 .ra-guide-speaker strong,.ra-guide-speaker .ra-guide-progress{display:block;line-height:1.35}
 .ra-guide-avatar{height:52px;width:52px;flex:0 0 52px;border-radius:50%;border:2px solid #b39360;background-color:#e9d8b3;background-image:var(--ra-map);background-size:960% auto;background-position:25.4% 79%;box-shadow:0 2px 6px #6e4a2733}
+
+/* Archive: two collectible-style cards, isolated from Classic and the map. */
+.ra-archive,.ra-archive *{box-sizing:border-box}
+.ra-archive{position:relative;min-height:min(84dvh,740px);width:100%;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;padding:clamp(18px,3.5vw,56px);color:#fff0cf;font-family:inherit;background:radial-gradient(ellipse at 50% 48%,#315c45 0%,#20493b 35%,#183a31 71%);}
+.ra-archive-fullscreen{height:100%;min-height:0}
+.ra-archive-top{display:flex;justify-content:flex-start;align-items:center;flex:0 0 auto}
+.ra-archive-back{font-size:clamp(.84rem,1vw,1rem);padding:11px 16px;border-color:#d8bd82;border-radius:10px}
+.ra-archive-main{width:min(100%,940px);margin:0 auto;flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(24px,4vh,44px) 0;gap:clamp(24px,4.2vh,40px);text-align:center}
+.ra-archive-heading{width:100%;max-width:790px}
+.ra-archive-heading h2{color:#fff1cf;font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:clamp(2.45rem,4.3vw,4.6rem);letter-spacing:.025em;line-height:1.08;margin:0 0 12px;text-shadow:0 3px 1px #102b22}
+.ra-archive-heading p{color:#e4dec6;font-size:clamp(1rem,1.35vw,1.25rem);line-height:1.5;margin:0 auto;max-width:650px}
+.ra-archive-deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,4vw,68px);width:min(100%,710px);align-items:stretch}
+.ra-archive-card{--card-gold:#d5ba79;--card-fg:#fff0cf;--card-inner:#255247;position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:center;gap:12px;width:100%;aspect-ratio:3/4;min-height:280px;max-height:420px;background:radial-gradient(ellipse at center,#33776a 0%,#235246 54%,#142f2a 100%);padding:clamp(22px,3vw,32px);border:3px solid var(--card-gold);border-radius:24px;box-shadow:0 0 0 4px #102e26,0 0 0 5px #947c49,0 16px 32px #0a201caa,inset 0 0 38px #091c1b88;color:var(--card-fg);font:inherit;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,filter .2s;overflow:hidden;text-align:center}
+.ra-archive-card::before{content:'';position:absolute;inset:9px;border:1px solid #d6bd84aa;border-radius:15px;pointer-events:none}
+.ra-archive-card::after{content:'';position:absolute;inset:15px;z-index:-1;pointer-events:none;background:radial-gradient(circle at 0 0,#e6c885 0 2px,transparent 3px),radial-gradient(circle at 100% 0,#e6c885 0 2px,transparent 3px),radial-gradient(circle at 0 100%,#e6c885 0 2px,transparent 3px),radial-gradient(circle at 100% 100%,#e6c885 0 2px,transparent 3px)}
+.ra-archive-starred{--card-gold:#f4d58a;--card-fg:#fff2cf;--card-inner:#765521;background:radial-gradient(ellipse at center,#997143 0%,#6b4927 54%,#38291f 100%)}
+.ra-card-title{display:block;color:var(--card-fg);font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.4rem,2.4vw,2.5rem);line-height:1.1;font-weight:700;text-shadow:0 2px 2px #0006;overflow-wrap:anywhere}
+.ra-card-art{position:relative;display:grid;place-items:center;aspect-ratio:1;width:min(100%,188px);border-radius:50%;border:2px solid #d5ba79;box-shadow:0 0 0 6px #d5ba792b,inset 0 0 0 6px #211c1640,0 0 34px #f0d08225;background:radial-gradient(circle,#213a30,#142b27);color:#e7cf90}
+.ra-archive-starred .ra-card-art{background:radial-gradient(circle,#684c24,#3a2a1b);border-color:#f0d28d;box-shadow:0 0 0 6px #f0d28d30,inset 0 0 0 6px #2719094a,0 0 34px #f0d08238}
+.ra-clock{width:70%;aspect-ratio:1;position:relative;display:grid;place-items:center;border-radius:50%;border:3px solid #e8ce92;background:repeating-conic-gradient(from 0deg,#d8bb7b 0deg 2deg,transparent 2deg 30deg);box-shadow:0 2px 10px #070d09a8}
+.ra-clock::before{content:'';position:absolute;inset:9%;border-radius:50%;background:#25443a;border:1px solid #d8bb7b5c}
+.ra-clock::after{content:'';position:absolute;width:8%;height:8%;border-radius:50%;background:#f6d998;box-shadow:0 0 3px #f6d998}
+.ra-clock i{position:absolute;width:100%;height:100%}
+.ra-clock i::before,.ra-clock i::after{content:'';position:absolute;left:calc(50% - 2px);bottom:50%;width:4px;height:29%;border-radius:3px;background:#f0d494;transform-origin:bottom center;transform:rotate(35deg)}
+.ra-clock i::after{height:21%;transform:rotate(290deg);background:#f5dfad}
+.ra-star{font-size:clamp(4rem,7vw,7.3rem);font-family:Georgia,'Times New Roman',serif;line-height:1;color:#f6d593;text-shadow:0 3px 0 #b38843,0 6px 10px #25170cbb,0 0 25px #ffda7b45}
+.ra-card-caption{display:block;font-size:clamp(.85rem,1.15vw,1.02rem);color:#f0e1bf;font-weight:600;line-height:1.35;max-width:210px}
+.ra-archive-card:hover,.ra-archive-card:focus-visible{transform:translateY(-8px);filter:brightness(1.09);box-shadow:0 0 0 4px #102e26,0 0 0 6px #e8c981,0 24px 40px #091d18b0,0 0 32px #e7ca7340}
+.ra-archive-card:focus-visible{outline:3px solid #fff2cc;outline-offset:7px}
+.ra-archive-card:disabled{cursor:wait;opacity:.78;transform:none}
+.ra-archive-card.ra-card-selected{box-shadow:0 0 0 4px #102e26,0 0 0 6px #e8c981,0 20px 38px #091d18b0}
+.ra-archive-status{color:#eadbb7;font-size:.94rem;line-height:1.5;margin:0;max-width:680px}
+.ra-archive-status[hidden]{display:none}
+@media(max-width:650px){
+  .ra-archive{padding:18px}
+  .ra-archive-main{gap:23px;padding:24px 0}
+  .ra-archive-deck{gap:16px;width:min(100%,480px)}
+  .ra-archive-card{min-height:210px;border-radius:17px;padding:19px 12px;gap:9px}
+  .ra-card-title{font-size:clamp(1.15rem,3.8vw,1.65rem)}
+  .ra-card-art{width:min(100%,120px)}
+  .ra-star{font-size:clamp(3.2rem,13vw,5rem)}
+  .ra-card-caption{font-size:.78rem}
+}
+@media(max-width:350px){.ra-archive-deck{grid-template-columns:1fr;width:min(100%,210px)}.ra-archive-card{aspect-ratio:4/5;min-height:215px}}
+@media(prefers-reduced-motion:reduce){.ra-archive-card{transition:none}.ra-archive-card:hover,.ra-archive-card:focus-visible{transform:none}}
