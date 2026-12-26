@@ -1,0 +1,201 @@
+/**
+ * Reasy adventure UI — drop-in presentation module.
+ * The host MUST authorize via its existing server-side Admin session check.
+ * This client module is not an authentication or authorization boundary.
+ */
+const buildings = Object.freeze([
+  { id:'home', title:'Home', description:'Your starting point. Manage preferences, profile and feedback.', at:[13,76], polygon:'5% 56%, 11% 59%, 16% 60%, 22% 74%, 21% 91%, 2% 94%, 1% 74%' },
+  { id:'library', title:'Library', description:'Explore reading strategies, theory, vocabulary and learning resources.', at:[21,43], polygon:'11% 32%, 28% 31%, 33% 40%, 32% 54%, 28% 59%, 10% 60%, 8% 50%, 8% 41%' },
+  { id:'hunting-area', title:'Hunting Area', description:'Hunt for synonyms, antonyms and paraphrases to sharpen your vocabulary.', at:[19,18], polygon:'10% 7%, 26% 6%, 26% 29%, 23% 32%, 11% 31%, 9% 23%' },
+  { id:'scanning-zone', title:'Scanning Zone', description:'Practise skimming and scanning to find information quickly.', at:[39,19], polygon:'33% 5%, 48% 5%, 47% 19%, 45% 30%, 35% 31%, 32% 25%, 32% 15%' },
+  { id:'decoding-lab', title:'Decoding Lab', description:'Break down complex sentences, clauses and paragraph relationships.', at:[61,18], polygon:'54% 3%, 71% 2%, 72% 17%, 73% 29%, 51% 30%, 49% 23%, 50% 12%' },
+  { id:'critical-strike', title:'Critical Strike', description:'Train your decision-making and identify IELTS Reading traps.', at:[86,18], polygon:'80% 4%, 95% 4%, 96% 14%, 96% 28%, 91% 31%, 76% 29%, 76% 15%' },
+  { id:'training-ground', title:'Training Ground', description:'Practise IELTS Reading passages, question types and complete tests.', at:[80,46], polygon:'72% 31%, 88% 31%, 90% 38%, 92% 53%, 87% 59%, 69% 60%, 66% 49%, 68% 40%' },
+  { id:'escape-room', title:'Escape Room', description:'Solve reading puzzles and challenges to escape the room.', at:[87,77], polygon:'81% 63%, 93% 63%, 98% 72%, 99% 84%, 95% 94%, 78% 94%, 73% 84%, 75% 74%' },
+  { id:'archive', title:'Archive', description:'Review your attempts in History and saved items in Starred Zone.', at:[63,77], polygon:'59% 63%, 69% 65%, 72% 73%, 73% 90%, 67% 93%, 53% 92%, 52% 73%' },
+  { id:'battlefield', title:'Battlefield', description:'Compete in reading challenges and track your rank.', at:[51,43], polygon:'40% 31%, 60% 30%, 64% 38%, 65% 48%, 62% 57%, 56% 62%, 43% 61%, 38% 55%, 37% 44%' },
+  { id:'mastery-hub', title:'Mastery Hub', description:'Manage learning support, classes, assignments and progress.', at:[41,77], polygon:'33% 62%, 47% 61%, 51% 72%, 51% 89%, 48% 93%, 32% 93%, 30% 80%, 31% 72%' },
+]);
+
+function el(tag, className, label) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (label !== undefined) node.textContent = label;
+  return node;
+}
+
+function validAuth(auth) {
+  return auth?.allowed === true && auth?.role === 'admin';
+}
+function abortError() {
+  return new DOMException('Adventure preview cancelled', 'AbortError');
+}
+
+/**
+ * @param {HTMLElement} target - Dedicated preview container, not the classic UI.
+ * @param {object} options
+ * @param {()=>Promise<{allowed:boolean,role:string}>} options.authorize - Server-validated session + feature flag, no client-only role.
+ * @param {(id:string)=>void|Promise<void>} options.navigate - Existing Reasy route dispatcher, not a new routing system.
+ * @param {()=>void|Promise<void>} options.onExit - Return to existing classic UI.
+ * @param {(id:string)=>boolean} [options.isAvailable] - Use existing feature/role availability for each landmark.
+ * @param {string} [options.mapUrl] - Same-origin asset URL; defaults to sibling map.webp.
+ * @param {AbortSignal} [options.signal] - Abort on logout or navigation.
+ * @returns {Promise<{dispose:()=>void, setMotion:(enabled:boolean)=>void}>}
+ */
+export async function mountAdventureMap(target, options = {}) {
+  if (!(target instanceof HTMLElement) || typeof options.authorize !== 'function' ||
+      typeof options.navigate !== 'function' || typeof options.onExit !== 'function') {
+    throw new TypeError('Reasy preview requires a container, server authorization, navigation and classic exit adapters.');
+  }
+  const { authorize, navigate, onExit, signal } = options;
+  if (signal?.aborted) throw abortError();
+  if (!validAuth(await authorize())) throw new Error('Admin preview unavailable.');
+  if (signal?.aborted) throw abortError();
+  const url = new URL(options.mapUrl || './map.webp', import.meta.url);
+  if (url.origin !== location.origin || !['https:', 'http:'].includes(url.protocol)) throw new Error('Map asset must be same-origin.');
+  const root = el('section', 'ra-root');
+  root.setAttribute('aria-label', 'Reasy adventure map — Admin preview');
+  const header = el('header', 'ra-toolbar');
+  const title = el('span', 'ra-preview-label', 'Adventure · Admin preview');
+  const controls = el('div', 'ra-controls');
+  const motionButton = el('button', 'ra-control', 'Pause effects');
+  motionButton.type = 'button';
+  const exit = el('button', 'ra-control ra-exit', 'Classic view');
+  exit.type = 'button';
+  controls.append(motionButton, exit); header.append(title, controls);
+  const stage = el('div', 'ra-stage');
+  stage.style.setProperty('--ra-map', 'url("' + url.href.replace(/["\\\n\r]/g, '') + '")');
+  const image = el('img', 'ra-map-image');
+  image.src = url.href; image.alt = ''; image.width = 1671; image.height = 941; image.decoding = 'async';
+  image.draggable = false;
+  stage.append(image);
+
+  const scenery = el('div', 'ra-scenery');
+  scenery.setAttribute('aria-hidden','true');
+  for (const [cls, x, y] of [
+    ['ra-fountain',34.5,57.7], ['ra-smoke',6.1,54.5], ['ra-torch',77.7,79.0], ['ra-torch',90.6,79.2],
+    ['ra-flag',41.9,32.4], ['ra-flag',61.8,33.4], ['ra-water',35,4.7], ['ra-water',75,5.6],
+    ['ra-water',97,58], ['ra-water',97,74], ['ra-water',94,97], ['ra-water',1.5,98],
+    ['ra-leaf',12,12], ['ra-leaf',28,18], ['ra-leaf',53,8], ['ra-leaf',77,13], ['ra-leaf',97,32],
+    ['ra-leaf',4,36], ['ra-leaf',69,69],
+  ]) {
+    const fx = el('i', 'ra-fx ' + cls);
+    fx.style.setProperty('--x',x+'%'); fx.style.setProperty('--y',y+'%');
+    fx.style.setProperty('--d',(-((x+y)%7))+'s');
+    scenery.append(fx);
+  }
+  stage.append(scenery);
+  const tooltip = el('div', 'ra-tooltip');
+  tooltip.id = 'ra-tooltip-' + Math.random().toString(36).slice(2);
+  tooltip.setAttribute('role','tooltip'); tooltip.hidden = true;
+  const tooltipTitle = el('strong','ra-tooltip-title');
+  const tooltipText = el('p','ra-tooltip-copy');
+  const tooltipHint = el('small','ra-tooltip-hint');
+  tooltip.append(tooltipTitle, tooltipText, tooltipHint);
+  const status = el('p','ra-sr');
+  status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
+  const byId = new Map();
+  let current = null, disposed = false, busy = false, tapId = null;
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let motion = !media.matches;
+  const available = id => options.isAvailable?.(id) !== false;
+
+  function show(b, button) {
+    if (disposed) return;
+    if (current) {
+      current.classList.remove('ra-active');
+      current.removeAttribute('aria-describedby');
+    }
+    current = button;
+    button.classList.add('ra-active');
+    button.setAttribute('aria-describedby', tooltip.id);
+    tooltipTitle.textContent = b.title;
+    tooltipText.textContent = b.description;
+    tooltipHint.textContent = available(b.id) ? 'Open area' : 'Not available yet';
+    tooltip.hidden = false;
+    position(b);
+  }
+  function position(b) {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+    const x = Math.max(8,Math.min(w-tw-8,w*b.at[0]/100-tw/2));
+    const cy = h*b.at[1]/100;
+    const y = Math.max(8,Math.min(h-th-8, cy - th - 20 < 8 ? cy + 18 : cy - th - 20));
+    tooltip.style.left = x+'px'; tooltip.style.top = y+'px';
+  }
+  function hide() {
+    current?.classList.remove('ra-active'); current?.removeAttribute('aria-describedby');
+    current = null; tooltip.hidden = true; tapId = null;
+  }
+  async function activate(b, button, e) {
+    if (disposed || busy) return;
+    show(b,button);
+    if (e?.pointerType === 'touch' && tapId !== b.id) {
+      tapId = b.id; status.textContent = b.description + ' Tap again to open.'; return;
+    }
+    if (!available(b.id)) { status.textContent = b.title + ' is not available yet.'; return; }
+    busy = true; button.setAttribute('aria-busy','true');
+    try {
+      if (!validAuth(await authorize())) {
+        status.textContent = 'Admin preview no longer available.';
+        dispose(); await onExit(); return;
+      }
+      if (disposed) return;
+      await navigate(b.id);
+      if (!disposed) hide();
+    } catch {
+      status.textContent = 'Could not open this area. Please try again.';
+    } finally { busy = false; button.removeAttribute('aria-busy'); }
+  }
+  for (const b of buildings) {
+    const button = el('button','ra-building');
+    button.type = 'button'; button.setAttribute('aria-label',b.title);
+    button.dataset.area = b.id;
+    button.style.setProperty('--shape', b.polygon);
+    button.addEventListener('pointerenter', e => {if(e.pointerType !== 'touch') show(b,button);});
+    button.addEventListener('pointerleave', e => {if(e.pointerType !== 'touch' && document.activeElement !== button) hide();});
+    button.addEventListener('focus', () => show(b,button));
+    button.addEventListener('blur', () => {if(tapId !== b.id) hide();});
+    let lastPointer = '';
+    button.addEventListener('pointerdown', e => {lastPointer = e.pointerType;});
+    button.addEventListener('click', e => {
+      const pointerType = e.detail === 0 ? '' : (e.pointerType || lastPointer);
+      lastPointer = '';
+      activate(b,button,{pointerType});
+    });
+    stage.append(button); byId.set(b.id,button);
+  }
+  stage.append(tooltip,status);
+  root.append(header,stage);
+  const resize = new ResizeObserver(() => {
+    if(current) position(buildings.find(b=>b.id===current.dataset.area));
+  });
+  function setMotion(enabled) {
+    motion = !!enabled && !media.matches;
+    root.classList.toggle('ra-motion-off',!motion);
+    motionButton.textContent = motion ? 'Pause effects' : 'Resume effects';
+    motionButton.setAttribute('aria-pressed',String(!motion));
+    motionButton.disabled = media.matches;
+  }
+  function onPreference() {setMotion(!media.matches);}
+  function dispose() {
+    if(disposed) return;
+    disposed = true; resize.disconnect(); media.removeEventListener('change',onPreference);
+    signal?.removeEventListener('abort',dispose); root.remove();
+  }
+  motionButton.addEventListener('click',()=>setMotion(!motion));
+  exit.addEventListener('click',async()=>{dispose(); await onExit();});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape') {hide();}});
+  stage.addEventListener('click',e=>{if(e.target===stage||e.target===image)hide();});
+  image.addEventListener('error',()=> {
+    status.textContent='Map could not load. Use Classic view to return.';
+    root.classList.add('ra-image-error');
+    hide();
+  });
+  target.append(root); resize.observe(stage); media.addEventListener('change',onPreference);
+  signal?.addEventListener('abort',dispose,{once:true});
+  setMotion(motion);
+  return {dispose,setMotion};
+}
+
+export const ADVENTURE_AREA_IDS = Object.freeze(buildings.map(b=>b.id));

@@ -201,6 +201,15 @@ assert.equal((await request('me',{},studentCookie)).statusCode,401);
 
 const adminCookie=await login('admin@example.invalid');
 const otherCookie=await login('other@example.invalid');
+process.env.ADVENTURE_PREVIEW='0';
+assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,403);
+process.env.ADVENTURE_PREVIEW='1';
+assert.equal((await request('adventureAccess')).statusCode,401);
+for(const cookie of [otherCookie,await login('student@example.invalid')]){
+  assert.equal((await request('adventureAccess',{},cookie)).statusCode,403);
+}
+assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,200);
+delete process.env.ADVENTURE_PREVIEW;
 assert.equal((await request('roomBoard',{id:room.id},otherCookie)).statusCode,403);
 assert.equal((await request('createStaffInvite',{email:'new@example.invalid',role:'teacher'},otherCookie)).statusCode,403);
 const inviteResponse=await request('createStaffInvite',{email:'new@example.invalid',role:'teacher'},adminCookie);

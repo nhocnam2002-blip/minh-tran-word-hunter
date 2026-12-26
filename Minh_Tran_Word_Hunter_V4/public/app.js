@@ -67,7 +67,87 @@ function csv(rows,name){const text=rows.map(row=>row.map(value=>{let cell=String
 function downloadJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='word-hunter-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 window.WhVocabulary.install(app,api,()=>currentUser);
 let decoderEnabled=false,decoderAdminOnly=false;
+let closeAdventure=()=>{};
+async function openAdventure(trigger){
+  if(currentUser?.role!=='admin'||!adminDashboardData?.adventurePreview||trigger.disabled)return;
+  closeAdventure();
+  trigger.disabled=true;
+  const controller=new AbortController(), {signal}=controller;
+  const dialog=document.createElement('dialog');
+  dialog.setAttribute('aria-label','Adventure map');
+  dialog.style.cssText='padding:0;border:0;border-radius:14px;width:min(98vw,158dvh);max-width:98vw;max-height:96dvh;background:#183a31';
+  const shell=document.createElement('div');
+  dialog.append(shell);
+  const shadow=shell.attachShadow({mode:'open'});
+  const target=document.createElement('div');
+  const css=document.createElement('link');
+  css.rel='stylesheet';
+  css.href='/api/adventure/map.css';
+  const observer=new MutationObserver(()=>{if(!trigger.isConnected)exit();});
+  observer.observe(app,{childList:true,subtree:true});
+  let timer;
+  function exit(){
+    if(signal.aborted)return;
+    controller.abort();
+    observer.disconnect();
+    clearInterval(timer);
+    dialog.close();
+    dialog.remove();
+    trigger.disabled=false;
+    if(trigger.isConnected)trigger.focus();
+    closeAdventure=()=>{};
+  }
+  closeAdventure=exit;
+  const routes={home:'admin',library:'knowledge','hunting-area':'library','scanning-zone':'scanning',
+    'decoding-lab':'decoder','critical-strike':'decision','training-ground':'readingStudio',
+    'escape-room':'readingEscape',battlefield:'battlefield','mastery-hub':'classroom'};
+  const destination=id=>app.querySelector('.nav [data-act="nav"][data-id="'+routes[id]+'"]');
+  function showArchive(){
+    const archive=document.createElement('section');
+    archive.style.cssText='padding:clamp(20px,5vw,64px);color:#f8e8ca;font:16px system-ui;min-height:260px';
+    archive.innerHTML='<button class="ra-control">← Adventure</button><h2>Archive</h2><p>Admin preview · Student records are private.</p><div class="ra-controls"><button class="ra-control">History</button><button class="ra-control">★ Starred Zone</button></div><p aria-live="polite"></p>';
+    const [back,...tabs]=archive.querySelectorAll('button');
+    function select(index){
+      tabs.forEach((tab,i)=>{tab.classList.toggle('ra-exit',index===i);tab.setAttribute('aria-pressed',String(i===index));});
+      archive.lastElementChild.textContent=index===0?'Your previous attempts and results appear here when signed in as a student.':'Your starred questions and saved vocabulary appear here when signed in as a student.';
+    }
+    tabs.forEach((tab,i)=>tab.onclick=()=>select(i));
+    back.onclick=()=>{archive.remove();target.hidden=false;target.querySelector('[data-area="archive"]').focus();};
+    target.hidden=true;
+    shadow.append(archive);
+    select(0);
+    back.focus();
+  }
+  async function authorize(){
+    try{
+      const access=await api('adventureAccess',{},true);
+      if(access.allowed&&access.role==='admin'&&!signal.aborted)return access;
+    }catch{}
+    exit();
+    return {allowed:false};
+  }
+  dialog.addEventListener('cancel',exit,{signal});
+  for(const event of ['popstate','pagehide'])window.addEventListener(event,exit,{signal});
+  try{
+    if(!(await authorize()).allowed)return;
+    const ready=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject;});
+    shadow.append(css,target);
+    document.body.append(dialog);
+    const [{mountAdventureMap}]=await Promise.all([import('/api/adventure/map.js'),ready]);
+    await mountAdventureMap(target,{signal,authorize,onExit:exit,isAvailable:id=>id==='archive'||!!destination(id),
+      navigate(id){if(id==='archive')return showArchive();const button=destination(id);exit();button?.click();}});
+    await target.querySelector('img').decode();
+    if(signal.aborted)return;
+    dialog.showModal();
+    timer=setInterval(authorize,30000);
+    window.addEventListener('focus',authorize,{signal});
+  }catch{
+    if(!signal.aborted){exit();notify('Adventure map unavailable. Please try again.');}
+  }
+}
+
 function teacher(){
+  closeAdventure();
   window.WhDecoder?.unmount();
   window.WhBattlefield?.unmount();window.WhDecision?.unmount();
   window.WhScanningZone.unmount();window.WhReading?.unmount();
@@ -147,7 +227,7 @@ function adminDashboard(){
   const users=[...(d.users||[])].sort((a,b)=>(roleOrder[a.role]??3)-(roleOrder[b.role]??3));
   const max=Math.max(1,...growth.map(m=>m.admin+m.teacher+m.student));
   const chart=growth.map((m,index)=>{const x=42+index*55,scale=140/max,hS=m.student*scale,hT=m.teacher*scale,hA=m.admin*scale,y=180-hS-hT-hA,label=m.month.slice(5);return `<g><rect x="${x}" y="${y+hT+hA}" width="28" height="${hS}" rx="3" fill="#315fda"><title>${m.month}: ${m.student} students</title></rect><rect x="${x}" y="${y+hA}" width="28" height="${hT}" rx="3" fill="#31a88a"><title>${m.month}: ${m.teacher} teachers</title></rect><rect x="${x}" y="${y}" width="28" height="${hA}" rx="3" fill="#8c55d8"><title>${m.month}: ${m.admin} admins</title></rect><text x="${x+14}" y="199" text-anchor="middle" font-size="10" fill="#526581">${label}</text></g>`}).join('');
-  return `<section class="admin-dashboard"><div class="grid admin-stats"><article class="panel stat"><small>Student accounts</small><strong>${counts.student||0}</strong></article><article class="panel stat"><small>Teacher accounts</small><strong>${counts.teacher||0}</strong></article><article class="panel stat"><small>Admin accounts</small><strong>${counts.admin||0}</strong></article><article class="panel stat"><small>Total accounts</small><strong>${d.total||0}</strong></article></div><article class="panel"><div class="sectionhead"><h2>Email tài khoản đã đăng ký · ${users.length}</h2><button class="tiny ghost" data-act="staffinvite">Create staff invitation</button><button class="tiny ghost" data-act="refreshadmin">Cập nhật</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Registered</th><th>Last sign-in</th><th>Profile</th></tr></thead><tbody>${users.map(user=>`<tr><td>${esc(user.email||'—')}</td><td><span class="tag">${esc(user.role)}</span></td><td>${user.createdAt?esc(new Date(user.createdAt).toLocaleDateString()):'—'}</td><td>${user.lastSignInAt?esc(new Date(user.lastSignInAt).toLocaleDateString()):'—'}</td><td>${user.role==='student'?'<button class="tiny ghost" data-act="studentprofile" data-id="'+esc(user.id)+'">View profile</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="4">No accounts found.</td></tr>'}</tbody></table></div></article><article class="panel"><div class="sectionhead"><h2>Account growth · last 12 months</h2></div><div class="admin-chart-legend"><span><i style="background:#315fda"></i>Students</span><span><i style="background:#31a88a"></i>Teachers</span><span><i style="background:#8c55d8"></i>Admins</span></div><svg viewBox="0 0 720 215" role="img" aria-label="Monthly account registrations over the last 12 months" class="admin-growth-chart"><line x1="35" y1="180" x2="705" y2="180" stroke="#cdd9ea"/><line x1="35" y1="40" x2="35" y2="180" stroke="#cdd9ea"/>${chart}</svg></article></section>`;
+  return `<section class="admin-dashboard">${d.adventurePreview?'<button type="button" data-act="adventure">✦ Explore Adventure map</button>':''}<div class="grid admin-stats"><article class="panel stat"><small>Student accounts</small><strong>${counts.student||0}</strong></article><article class="panel stat"><small>Teacher accounts</small><strong>${counts.teacher||0}</strong></article><article class="panel stat"><small>Admin accounts</small><strong>${counts.admin||0}</strong></article><article class="panel stat"><small>Total accounts</small><strong>${d.total||0}</strong></article></div><article class="panel"><div class="sectionhead"><h2>Email tài khoản đã đăng ký · ${users.length}</h2><button class="tiny ghost" data-act="staffinvite">Create staff invitation</button><button class="tiny ghost" data-act="refreshadmin">Cập nhật</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Registered</th><th>Last sign-in</th><th>Profile</th></tr></thead><tbody>${users.map(user=>`<tr><td>${esc(user.email||'—')}</td><td><span class="tag">${esc(user.role)}</span></td><td>${user.createdAt?esc(new Date(user.createdAt).toLocaleDateString()):'—'}</td><td>${user.lastSignInAt?esc(new Date(user.lastSignInAt).toLocaleDateString()):'—'}</td><td>${user.role==='student'?'<button class="tiny ghost" data-act="studentprofile" data-id="'+esc(user.id)+'">View profile</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="4">No accounts found.</td></tr>'}</tbody></table></div></article><article class="panel"><div class="sectionhead"><h2>Account growth · last 12 months</h2></div><div class="admin-chart-legend"><span><i style="background:#315fda"></i>Students</span><span><i style="background:#31a88a"></i>Teachers</span><span><i style="background:#8c55d8"></i>Admins</span></div><svg viewBox="0 0 720 215" role="img" aria-label="Monthly account registrations over the last 12 months" class="admin-growth-chart"><line x1="35" y1="180" x2="705" y2="180" stroke="#cdd9ea"/><line x1="35" y1="40" x2="35" y2="180" stroke="#cdd9ea"/>${chart}</svg></article></section>`;
 }
 
 
@@ -4996,7 +5076,7 @@ function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.f
 async function copy(t){try{await navigator.clipboard.writeText(t);notify('Link copied.')}catch{prompt('Copy this link:',t)}}
 app.addEventListener('input',e=>{if(e.target.id==='searchGames'){search=e.target.value;const pos=e.target.selectionStart;$('#content').innerHTML=library();$('#searchGames').focus();$('#searchGames').setSelectionRange(pos,pos)}else syncForm()});
 app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!==undefined){draft[+el.dataset.include].include=el.checked;teacher()}if(el.dataset.form==='difficulty'){form.difficulty=el.value;form.distractors=el.value==='Easy'?3:el.value==='Medium'?5:7;teacher()}if(el.id==='bankFiles'||el.id==='customFile'){const fs=[...el.files];for(const f of fs){try{notify('Extracting '+f.name);const t=await extractFile(f);if(el.id==='bankFiles')addSource(f.name,t,$('#sourceTopic')?.value,$('#sourceLevel')?.value);else{text=t;title=f.name}}catch(err){notify(f.name+': '+err.message)}}teacher()} });
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();break}if(id==='settings'){page='settings';history.replaceState({},'','/settings');teacher();break;}if(id==='classroom'){page='classroom';history.replaceState({},'','/classroom');teacher();break;}if(id==='decoder'){showDecoder();break;}if(id==='battlefield'){showBattlefield();break;}if(id==='decision'){showDecision();break;}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');break;}if(id==='scanning'){
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'adventure':await openAdventure(b);break;case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();break}if(id==='settings'){page='settings';history.replaceState({},'','/settings');teacher();break;}if(id==='classroom'){page='classroom';history.replaceState({},'','/classroom');teacher();break;}if(id==='decoder'){showDecoder();break;}if(id==='battlefield'){showBattlefield();break;}if(id==='decision'){showDecision();break;}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');break;}if(id==='scanning'){
   showScanningZone();
   break;
 }if(id==='feedback'){
@@ -5170,7 +5250,7 @@ case'confirmreveal':{
   break;
 }case'hidepodium':$('#roomPodium').hidden=true;$('[data-act=revealroom]').focus();break;
 case'copyroom':await copy(roomLink(teacherRoomId));break;
-case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'studentlibrary':studentPage='exams';history.replaceState({},'','/exams');await loadStudentLibrary();break;case'takeactivity':location.href='/exams/'+encodeURIComponent(id)+'/take';break;case'logout':{feedbackInbox={items:[],hasMore:false,loading:false,error:''};milestonesData=null;milestonesError='';historyAttempts=[];readingHistoryAttempts=[];historyHasMore=false;historyError='';studentStars=[];studentStarsLoaded=false;starredExpanded.clear();try{if(token)await api('logout',{},true)}catch{}progressRequest++;onlineAttempts=[];token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');data=seed();results=[];history.replaceState({},'','/login');authNotice='';login();break}case'backteacher':if(['teacher','admin'].includes(currentUser?.role))teacher();else{authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student()}break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':{
+case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'studentlibrary':studentPage='exams';history.replaceState({},'','/exams');await loadStudentLibrary();break;case'takeactivity':location.href='/exams/'+encodeURIComponent(id)+'/take';break;case'logout':{closeAdventure();feedbackInbox={items:[],hasMore:false,loading:false,error:''};milestonesData=null;milestonesError='';historyAttempts=[];readingHistoryAttempts=[];historyHasMore=false;historyError='';studentStars=[];studentStarsLoaded=false;starredExpanded.clear();try{if(token)await api('logout',{},true)}catch{}progressRequest++;onlineAttempts=[];token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');data=seed();results=[];history.replaceState({},'','/login');authNotice='';login();break}case'backteacher':if(['teacher','admin'].includes(currentUser?.role))teacher();else{authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student()}break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':{
    const result=lastResult,q=result?.review?.find(entry=>entry.question.id===id)?.question;
    if(!q)break;
    if(currentUser?.role==='student'&&result.userId){
