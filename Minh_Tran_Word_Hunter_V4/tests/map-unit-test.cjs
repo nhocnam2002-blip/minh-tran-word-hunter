@@ -1,0 +1,43 @@
+/* Isolated Node tests for client mount/orchestration with mock DOM and mock auth.
+   This suite is not a browser rendering test, and does not validate production security. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+class MockElement {
+  constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this.events={};this.dataset={};this.style={setProperty:(k,v)=>this.style[k]=v};this.className='';this.hidden=false;this.clientWidth=1440;this.clientHeight=811;this.offsetWidth=250;this.offsetHeight=110;this.classList={add:(c)=>{if(!this.className.split(' ').includes(c))this.className+=' '+c;},remove:c=>{this.className=this.className.split(' ').filter(x=>x!==c).join(' ')},toggle:(c,on)=>on?this.classList.add(c):this.classList.remove(c)};}
+  append(...children){for(const child of children){child.parent=this;this.children.push(child)}}
+  remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this)}
+  addEventListener(n,fn){(this.events[n]??=[]).push(fn)}
+  setAttribute(k,v){this.attrs[k]=String(v)}
+  removeAttribute(k){delete this.attrs[k]}
+  emit(n,e={}){for(const f of this.events[n]||[])f(e)}
+}
+const find=(root,cls)=>[...(root.className.split(' ').includes(cls)?[root]:[]),...root.children.flatMap(c=>find(c,cls))];
+global.HTMLElement=MockElement;global.document={createElement:t=>new MockElement(t),activeElement:null};
+global.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
+global.ResizeObserver=class{observe(){}disconnect(){}};
+global.location={origin:'https://reasy.example'};
+const flush=()=>new Promise(r=>setImmediate(r));
+(async()=>{
+  const source=fs.readFileSync(path.resolve(__dirname,'../reasy-adventure/map.js.txt'),'utf8');
+  const {mountAdventureMap,ADVENTURE_AREA_IDS}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+  assert.equal(new Set(ADVENTURE_AREA_IDS).size,11);
+  const target=new MockElement('div');const actions=[];let role='student',flag=true;
+  const opts={authorize:async()=>({allowed:flag,role}),navigate:async id=>actions.push(id),onExit:()=>actions.push('classic'),mapUrl:'https://reasy.example/map.webp',isAvailable:id=>id!=='escape-room'};
+  for(const r of ['student','teacher','guest']){role=r;await assert.rejects(mountAdventureMap(target,opts),/unavailable/);assert.equal(target.children.length,0);}
+  role='admin';flag=false;await assert.rejects(mountAdventureMap(target,opts));flag=true;
+  await assert.rejects(mountAdventureMap(target,{...opts,mapUrl:'https://external.example/map.webp'}),/same-origin/);
+  const handle=await mountAdventureMap(target,opts);
+  const buttons=find(target,'ra-building');assert.equal(buttons.length,11);
+  for(const button of buttons){button.emit('pointerenter',{pointerType:'mouse'});assert.equal(find(target,'ra-active').length,1);assert.equal(find(target,'ra-tooltip-title')[0].textContent,button.attrs['aria-label']);assert.equal(find(target,'ra-tooltip')[0].hidden,false);button.emit('pointerleave',{pointerType:'mouse'});assert.equal(find(target,'ra-tooltip')[0].hidden,true);}
+  const area=id=>buttons.find(b=>b.dataset.area===id);
+  area('decoding-lab').emit('click',{detail:1,pointerType:'mouse'});await flush();assert.equal(actions.at(-1),'decoding-lab');
+  area('escape-room').emit('click',{detail:1,pointerType:'mouse'});await flush();assert(!actions.includes('escape-room'));
+  area('hunting-area').emit('pointerdown',{pointerType:'touch'});area('hunting-area').emit('click',{detail:1,pointerType:'touch'});await flush();assert(!actions.includes('hunting-area'));
+  area('hunting-area').emit('click',{detail:1,pointerType:'touch'});await flush();assert(actions.includes('hunting-area'));
+  handle.setMotion(false);assert.equal(find(target,'ra-motion-off').length,1);
+  role='teacher';area('home').emit('click',{detail:0});await flush();assert.equal(target.children.length,0);assert.equal(actions.at(-1),'classic');
+  role='admin';const ac=new AbortController();await mountAdventureMap(target,{...opts,signal:ac.signal});ac.abort();assert.equal(target.children.length,0);
+  console.log('PASS: 11 landmark descriptors, denied non-admin/disabled flag, same-origin asset, hover state, touch state, navigation callbacks, unavailable area, motion toggle, role loss, abort cleanup (mock DOM).');
+})().catch(e=>{console.error(e);process.exitCode=1});
+

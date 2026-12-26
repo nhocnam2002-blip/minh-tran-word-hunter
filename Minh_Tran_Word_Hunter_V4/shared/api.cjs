@@ -420,6 +420,11 @@ async function handle(b,event,classContext){
     if(updated!==true)fail('Game not found.',404);
     return {protected:b.protected};
   }
+  if(a==='adventureAccess'){
+    await auth.requireUser(event,['admin']);
+    if(E.ADVENTURE_PREVIEW!=='1')fail('Preview disabled.',403);
+    return {allowed:true,role:'admin'};
+  }
   if(a==='adminDashboard'){
     await auth.requireUser(event,['admin']);
     const users=await auth.listUsers();
@@ -440,7 +445,7 @@ async function handle(b,event,classContext){
       const key=`${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}`;
       growth.push(monthly[key]||{month:key,admin:0,teacher:0,student:0});
     }
-    return {counts,total:users.length,growth,users:users.sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))};
+    return {adventurePreview:E.ADVENTURE_PREVIEW==='1',counts,total:users.length,growth,users:users.sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))};
   }
   if(a==='studentMilestones'){
     const user=await auth.requireUser(event,['student']);

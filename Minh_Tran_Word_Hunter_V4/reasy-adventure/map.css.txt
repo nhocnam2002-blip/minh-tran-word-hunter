@@ -1,0 +1,58 @@
+/* Styles intentionally scoped to the Reasy adventure module. */
+.ra-root { --ra-ink:#f8e8ca; --ra-dark:#30271d; color:var(--ra-ink); background:#183a31; border-radius:14px; overflow:hidden; font-family:inherit; width:100%; }
+.ra-root *, .ra-root *::before, .ra-root *::after { box-sizing:border-box; }
+.ra-toolbar { min-height:44px; padding:8px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#203d31; }
+.ra-preview-label { font-size:13px; font-weight:700; letter-spacing:.015em; }
+.ra-controls { display:flex; flex-wrap:wrap; gap:8px; }
+.ra-control { font:inherit; font-size:12px; border:1px solid #b9a47a; color:#f7e7c6; background:#304d3b; border-radius:7px; padding:7px 11px; cursor:pointer; }
+.ra-control:hover,.ra-control:focus-visible { background:#426549; outline:2px solid #f6d080; outline-offset:2px; }
+.ra-control:disabled { opacity:.55; cursor:default; }
+.ra-exit { background:#f0d5a0; color:#30271d; font-weight:700; }
+.ra-exit:hover,.ra-exit:focus-visible { background:#ffdfa2; }
+.ra-stage { position:relative; aspect-ratio:1671 / 941; isolation:isolate; overflow:hidden; background:#446b47; }
+.ra-map-image { position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:fill; user-select:none; pointer-events:none; }
+.ra-scenery { position:absolute; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+.ra-building { position:absolute; inset:0; width:100%; height:100%; clip-path:polygon(var(--shape)); -webkit-clip-path:polygon(var(--shape)); border:0; background:transparent; padding:0; margin:0; border-radius:0; cursor:pointer; appearance:none; z-index:2; transition:filter .18s; -webkit-tap-highlight-color:transparent; }
+.ra-building::before { content:''; position:absolute; inset:0; background-image:var(--ra-map); background-size:100% 100%; background-repeat:no-repeat; opacity:0; filter:brightness(1.24) saturate(1.15); transition:opacity .18s; }
+.ra-building::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at center,rgba(255,221,104,.21),transparent 70%); opacity:0; transition:opacity .2s; }
+.ra-building.ra-active,.ra-building:focus-visible { z-index:3; }
+.ra-building.ra-active::before,.ra-building:focus-visible::before { opacity:1; }
+.ra-building.ra-active::after,.ra-building:focus-visible::after { opacity:1; }
+.ra-tooltip { z-index:10; position:absolute; width:min(250px,46%); pointer-events:none; color:#443328; background:#fff2d5; border:2px solid #725034; border-radius:12px; box-shadow:0 5px 16px #231b1455; padding:10px 13px; font-size:clamp(10px,1.3vw,14px); line-height:1.35; }
+.ra-tooltip[hidden] { display:none; }
+.ra-tooltip-title { display:block; font-size:1.15em; color:#503525; }
+.ra-tooltip-copy { margin:4px 0 5px; }
+.ra-tooltip-hint { color:#435f39; font-size:.88em; font-weight:700; }
+.ra-sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+.ra-fx { position:absolute; left:var(--x); top:var(--y); pointer-events:none; transform:translate(-50%,-50%); }
+.ra-fx::before,.ra-fx::after { content:''; position:absolute; }
+.ra-fountain { width:7.5%;height:12%; }
+.ra-fountain::before { inset:4% 25% 40%; border-left:2px solid #e3fcff; border-right:2px solid #e3fcff; border-radius:50% 50% 0 0; opacity:.6; filter:drop-shadow(0 0 3px #83d8ff); animation:ra-fountain 1.8s infinite ease-in-out; }
+.ra-fountain::after { inset:58% 20% 27%; border:1px solid #c9f6ff; border-radius:50%; animation:ra-ripple 2s infinite ease-out; }
+.ra-smoke { width:4%;height:12%; transform:translate(-50%,-95%); }
+.ra-smoke::before,.ra-smoke::after { width:30%;height:20%; border-radius:50%; background:#fff9; filter:blur(3px); left:45%; bottom:10%; animation:ra-smoke 4.3s infinite ease-out; }
+.ra-smoke::after { animation-delay:-2.1s; }
+.ra-torch { width:4.5%;height:8%; }
+.ra-torch::before { inset:4% 5%; background:radial-gradient(ellipse,#fff8a870 0%,#ffc52544 28%,transparent 72%); animation:ra-fire 1.2s infinite alternate; }
+.ra-torch::after { width:11%; height:13%; background:#fff1a2; border-radius:50%; left:46%; top:32%; filter:blur(1px); animation:ra-ember 1.8s infinite; }
+.ra-flag { width:3%;height:2%; }
+.ra-flag::before { inset:10% 20%; background:linear-gradient(110deg,transparent,#c6f1ff55,transparent); border-radius:45%; animation:ra-shimmer 2.8s infinite ease-in-out; }
+.ra-water { width:5%;height:3%; }
+.ra-water::before,.ra-water::after { top:30%;left:12%;width:75%;height:8%;border-radius:50%;background:linear-gradient(90deg,transparent,#f5ffffbd,transparent); animation:ra-water 3.4s var(--d) infinite; }
+.ra-water::after { top:65%;left:30%;width:55%;animation-delay:calc(var(--d) - 1.5s); }
+.ra-leaf { width:1%;height:1%; }
+.ra-leaf::before { width:100%;height:65%;background:#d4e86db8;border-radius:100% 0 100% 0;animation:ra-leaf 8s var(--d) infinite ease-in-out; }
+@keyframes ra-fountain {0%,100%{transform:scale(.85,.85);opacity:.35}50%{transform:scale(1.1,1);opacity:.8}}
+@keyframes ra-ripple {0%{transform:scale(.45);opacity:.85}100%{transform:scale(1.45);opacity:0}}
+@keyframes ra-smoke {0%{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:.55}100%{transform:translate(-55%,-240%) scale(2.2);opacity:0}}
+@keyframes ra-fire {0%{transform:scale(.78,.92);opacity:.5}100%{transform:scale(1.18,1.1);opacity:1}}
+@keyframes ra-ember {0%{transform:translate(0,0);opacity:.9}100%{transform:translate(35%,-270%);opacity:0}}
+@keyframes ra-shimmer {0%,100%{transform:skewY(-8deg);opacity:.1}50%{transform:skewY(8deg) translateX(8%);opacity:.7}}
+@keyframes ra-water {0%,100%{transform:translateX(-18%) scaleX(.65);opacity:.15}50%{transform:translateX(25%) scaleX(1.1);opacity:.85}}
+@keyframes ra-leaf {0%,100%{transform:translate(0,0) rotate(0);opacity:0}20%{opacity:.65}80%{transform:translate(350%,300%) rotate(180deg);opacity:.3}}
+.ra-motion-off .ra-fx::before,.ra-motion-off .ra-fx::after { animation:none; opacity:0; }
+.ra-motion-off .ra-building::before,.ra-motion-off .ra-building::after { transition:none; }
+.ra-image-error .ra-building,.ra-image-error .ra-scenery { display:none; }
+@media(prefers-reduced-motion:reduce) { .ra-root *, .ra-root *::before,.ra-root *::after { animation:none!important;transition:none!important; } }
+@media(max-width:650px) { .ra-toolbar {padding:7px 8px;gap:6px;} .ra-preview-label {font-size:10px;} .ra-control{font-size:10px;padding:5px 6px;} .ra-tooltip{padding:6px 7px;border-radius:7px;} }
+
