@@ -19,6 +19,7 @@ const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E,consumeBud
 const decision=require('./decision.cjs')({db,auth,fail,id,consumeBudget});
 const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consumeBudget});
 const starredReview=require('./starred-review.cjs')({db,auth,fail,hash,consumeBudget});
+const onlineTime=require('./online-time.cjs')({db,auth,fail,accountKey:security.hashedKey,consumeBudget});
 const studentSettings=require('./student-settings.cjs')({db,auth,fail,consumeBudget});
 const classroom=require('./classroom.cjs')({db,auth,fail,consumeBudget});
 const createClassroomLearning=require('./classroom-learning.cjs');
@@ -484,6 +485,8 @@ async function handle(b,event,classContext){
     }
     return {allowed:true,granted:true,role:user.role,sub:user.sub};
   }
+  if(a==='onlineTimeHeartbeat')return onlineTime.heartbeat(event);
+  if(a==='onlineTimeSummary')return onlineTime.summary(event);
   if(a==='adminDashboard'){
     await auth.requireUser(event,['admin']);
     const users=await auth.listUsers();

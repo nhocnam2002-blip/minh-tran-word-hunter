@@ -201,6 +201,17 @@ assert.equal((await request('logout',{},studentCookie)).statusCode,200);
 assert.equal((await request('me',{},studentCookie)).statusCode,401);
 
 const adminCookie=await login('admin@example.invalid');
+const presenceCookie=await login('student2@example.invalid');
+assert.equal((await request('onlineTimeHeartbeat')).statusCode,401);
+assert.equal((await request('onlineTimeSummary',{},presenceCookie)).statusCode,403);
+for(let i=0;i<2;i++)assert.equal((await request('onlineTimeHeartbeat',{},presenceCookie)).statusCode,200);
+const presenceRows=[...tables.wh_workspace.values()].filter(row=>row.id.startsWith('online-time-'));
+assert.equal(presenceRows.length,1);
+const presence=JSON.parse((await request('onlineTimeSummary',{},adminCookie)).body).days;
+assert.equal(presence.length,7);
+assert.deepEqual(presence[0],{date:presenceRows[0].id.slice(12,22),users:1,averageMinutes:1});
+assert.equal(presence[1].averageMinutes,null);
+
 const otherCookie=await login('other@example.invalid');
 process.env.ADVENTURE_PREVIEW='0';
 assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,403);
