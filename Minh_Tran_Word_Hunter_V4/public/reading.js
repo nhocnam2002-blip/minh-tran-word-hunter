@@ -115,6 +115,24 @@ window.WhReading=(()=>{
     }
     dispose=exit;
 
+    function studioStudentCard(test,attrs){
+      const source=test.source||'IELTS Reading';
+      const prefix=source+' – ';
+      const title=String(test.title||'Reading test');
+      const shortTitle=title.startsWith(prefix)?title.slice(prefix.length):title;
+      const passage=source.match(/Passage\s+(\d+)/i);
+      const badge=test.id==='sample-garden'?'Sample test':passage?'Passage '+passage[1]:'Reading test';
+      const cover=window.WhReadingCovers?.get(test);
+      // Covers are trusted static atlas entries, not test content or answer diagrams.
+      const artwork=cover?`<img src="${esc(cover.src)}" alt="" loading="lazy" decoding="async" style="width:${cover.cols*100}%;height:${cover.rows*100}%;left:-${cover.col*100}%;top:-${cover.row*100}%">`:'';
+      return `<article class="panel read-test read-illustrated-test" ${attrs}>
+        <div class="read-cover" aria-hidden="true"><span class="read-cover-placeholder">📖</span>${artwork}</div>
+        <div class="read-illustrated-content"><div class="read-card-badges"><span class="tag read-passage-badge">${esc(badge)}</span>${test.completedModes?.includes(mode)?'<span class="tag completed-tag">✓ Completed</span>':''}</div>
+          <h3 title="${esc(title)}">${esc(shortTitle)}</h3><p class="read-card-source">${esc(source)}</p>
+          <p class="read-card-metadata"><span>${esc(test.count)} questions</span><span>${esc(test.minutes?test.minutes+' min':'Unlimited')}</span></p>
+          <div class="row read-actions">${button('Start test','start',test.id,'primary')}</div>
+        </div></article>`;
+    }
     async function library(){
       leaveFullscreen();
       voice.stop();clearTimers();screen='library';state=null;editor=null;message='';route();
@@ -127,9 +145,12 @@ window.WhReading=(()=>{
       </section>
       <div class="read-library-tabs" role="group" aria-label="Reading collections">${button('ORANGE','collection','orange',libraryCategory==='orange'?'primary':'ghost')}${button('VOL','collection','vol',libraryCategory==='vol'?'primary':'ghost')}</div>
       <label class="field read-search"><span>Search shared Reading Library</span><input type="search" data-reading-search placeholder="Title or source"></label>
-      <div class="read-test-grid">${tests.map(test=>{
+      <div class="read-test-grid${!teacher&&mode==='studio'?' read-illustrated-grid':''}">${tests.map(test=>{
         const editable=test.id!=='sample-garden'&&(user?.role==='admin'||!test.protected&&test.owner===(user?.sub||user?.sid));
-        return `<article class="panel read-test" data-read-category="${/^VOL\s/i.test(test.source||test.title)?'vol':'orange'}" ${libraryCategory!==(/^VOL\s/i.test(test.source||test.title)?'vol':'orange')?'hidden':''} data-read-search-text="${esc((test.title+' '+(test.source||'')+' '+(test.source||'').replace(/^Orange /i,'CAM ')).toLowerCase())}">
+        const category=/^VOL\s/i.test(test.source||test.title)?'vol':'orange';
+        const attrs=`data-read-category="${category}" ${libraryCategory!==category?'hidden':''} data-read-search-text="${esc((test.title+' '+(test.source||'')+' '+(test.source||'').replace(/^Orange /i,'CAM ')).toLowerCase())}"`;
+        if(!teacher&&mode==='studio')return studioStudentCard(test,attrs);
+        return `<article class="panel read-test" ${attrs}>
           ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.reviewRequired?'<span class="tag warn">Needs editorial review</span>':''}${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:test.completedModes?.includes(mode)?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
           <h3>${esc(test.title)}</h3><p>${esc(test.source||'IELTS Reading')}</p><p>${test.count} questions · ${test.minutes?test.minutes+' min':'Unlimited'}</p>
           <div class="row read-actions">${button(teacher?'Preview':mode==='escape'?'Play':'Start test','start',test.id,'primary')}
@@ -1129,6 +1150,7 @@ window.WhReading=(()=>{
         ${statusBox()}<button class="primary" type="submit">Join room</button></form>${backButton()}</section>`);
     }
 
+    root.addEventListener('error',event=>{if(event.target.matches?.('.read-cover img'))event.target.remove();},{capture:true,signal});
     root.addEventListener('dragstart',event=>{
       const card=event.target.closest('[data-reading-card]');if(!card||screen!=='studio'&&!correctionStudio())return;
       event.dataTransfer.setData('application/x-reasy-card',JSON.stringify({group:card.dataset.readingCardGroup,value:card.dataset.readingCard}));event.dataTransfer.effectAllowed='copy';

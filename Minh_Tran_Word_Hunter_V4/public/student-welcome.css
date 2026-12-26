@@ -28,3 +28,15 @@ body:has(.reasy-welcome) .designer-credit{display:none}
 .reasy-welcome-error{color:#9b253b;background:#fff1f2;padding:10px;border-radius:8px}
 @media(max-width:560px){.reasy-welcome-modes{grid-template-columns:1fr!important}.reasy-choice.mode{min-height:0}.reasy-welcome-header{gap:13px}.reasy-welcome-actions .primary{flex:1}}
 @media(prefers-reduced-motion:reduce){.reasy-choice{transition:none}}
+
+body:has(.reasy-welcome),.reasy-welcome{background:var(--bg);color:var(--ink)}
+.reasy-welcome-card{background:var(--paper);border-color:var(--line);box-shadow:0 12px 40px rgb(41 59 67/.08)}
+.reasy-welcome-header{background:var(--surface);border-color:var(--line)}
+.reasy-welcome-header p,.reasy-welcome legend,.reasy-choice small{color:var(--ink)}
+.reasy-choice,.reasy-choice.mode{background:var(--paper);border-color:var(--line)}
+.reasy-choice:has(input:checked){background:var(--surface);border-color:var(--primary)}
+.reasy-choice:focus-within{outline-color:var(--primary)}
+.reasy-choice input{accent-color:var(--primary)}
+.reasy-mode-icon{color:var(--ink);background:var(--surface)}
+.reasy-choice.is-locked{background:var(--surface)}
+.reasy-welcome-actions .primary{background:var(--primary);border-color:var(--primary);box-shadow:0 3px 0 var(--ink)}

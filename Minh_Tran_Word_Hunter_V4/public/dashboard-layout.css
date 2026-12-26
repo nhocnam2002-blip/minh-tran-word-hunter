@@ -21,7 +21,7 @@
 .login .login-welcome h1{margin:0 0 5px}
 .login .login-welcome p{margin:0;line-height:1.5;font-weight:500}
 .staff-settings{max-width:650px}
-.staff-settings hr{border:0;border-top:1px solid #dbe3f0;margin:24px 0}
+.staff-settings hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 .staff-settings #staffUpgradeStatus{color:#a52c45}
 
 /* Student Adventure areas use the whole viewport, independent of the Classic sidebar preference.
@@ -33,3 +33,7 @@
 .adventure-feature-actions .ghost{font-size:.82rem;padding:7px 12px;min-height:36px}
 .adventure-feature-actions .adventure-feature-map{background:#245044;border-color:#9b814d;color:#fff0cf;font-weight:700}
 .adventure-feature-utilities{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+.layout>aside>.sidebar-toggle{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.layout>aside>.sidebar-toggle:hover,.layout>aside>.sidebar-toggle:focus-visible{background:var(--surface);outline-color:var(--primary)}
+.adventure-feature-actions .adventure-feature-map{background:var(--primary);color:#fff;border-color:var(--primary)}

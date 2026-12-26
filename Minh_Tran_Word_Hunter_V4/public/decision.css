@@ -1,13 +1,13 @@
 .decision-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:18px}
 .decision-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:0;min-height:205px}
 .decision-card h3{font-size:1.15rem;line-height:1.4}.decision-card .primary{margin-top:auto}
-.decision-categories{margin-top:16px}.decision-categories button.active{background:#e5e8ff;border-color:#6264d4;color:#283899}
+.decision-categories{margin-top:16px}.decision-categories button.active{background:var(--paper);border-color:var(--primary);color:var(--ink)}
 .decision-top{margin-bottom:10px}.decision-playing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .decision-source{color:var(--muted);font-size:.9rem;margin-bottom:12px}
 .decision-question,.decision-evidence{white-space:pre-line;font-size:1.12rem;line-height:1.8;margin:12px 0;color:var(--ink);overflow-wrap:anywhere}
 .decision-blank{background:#fce7a6;color:#473402;padding:2px 4px;border-radius:4px}
 .decision-choices{display:grid;gap:10px;margin:16px 0}.decision-choices label{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:700}
-.decision-choices label:has(:checked){border:2px solid #4d5ed0;background:#e8ebff}
+.decision-choices label:has(:checked){border:2px solid var(--primary);background:var(--paper)}
 .decision-review{font-size:1.05rem;line-height:1.7}.decision-review h3{margin:16px 0 8px;font-weight:700;white-space:pre-line}
 .decision-review p{margin:8px 0;font-size:1rem;color:var(--ink)}.decision-review hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .decision-review table{font-size:1rem}.decision-review td{white-space:normal;vertical-align:top;width:50%;overflow-wrap:anywhere}.decision-review th{font-size:1rem}
@@ -16,7 +16,7 @@
 
 /* Center choices and distinguish review sections. */
 .decision-choices label{position:relative;justify-content:center;text-align:center;min-height:60px;padding:14px 42px;white-space:nowrap}
-.decision-choices label input[type=radio]{position:absolute;left:16px;width:18px;min-width:18px;height:18px;margin:0;accent-color:#4d5ed0}
+.decision-choices label input[type=radio]{position:absolute;left:16px;width:18px;min-width:18px;height:18px;margin:0;accent-color:var(--primary)}
 .decision-review-section{margin:16px 0;padding:16px 20px;border-radius:12px;border-left:5px solid var(--section-accent);background:var(--section-bg)}
 .decision-review-section h3{margin:0 0 8px;color:var(--section-accent)}
 .decision-review-section p:last-child{margin-bottom:0}
@@ -32,3 +32,4 @@
 .decision-mark-toolbar button[data-decision="highlight"]{background:#fff2a6;color:#4a3500;border-color:#e3c95b}
 .decision-mark-source{user-select:text;-webkit-user-select:text;white-space:pre-line}
 .decision-user-mark{background:#ffe477;color:#252014;border-radius:2px;padding:0}
+.decision-categories button.active{background:var(--primary);border-color:var(--primary);color:#fff}
