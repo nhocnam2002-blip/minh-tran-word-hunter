@@ -342,3 +342,11 @@ th{background:var(--surface);color:var(--ink)}
 .knowledge-table th{background:var(--primary);color:white}
 .knowledge-example,.listening-example{background:var(--paper)}
 .knowledge-chapter.selected{background:var(--surface);border-color:var(--line)}
+/* Account-growth chart: keep all three categories visibly distinct and update its matching key. */
+.admin-dashboard svg rect[fill="#315fda"]{fill:var(--primary)}
+.admin-dashboard svg rect[fill="#31a88a"]{fill:var(--line)}
+.admin-dashboard svg rect[fill="#8c55d8"]{fill:var(--ink)}
+.admin-dashboard svg text[fill="#526581"]{fill:var(--ink)}
+.admin-dashboard [style*="background:#315fda"]{background:var(--primary)!important}
+.admin-dashboard [style*="background:#31a88a"]{background:var(--line)!important}
+.admin-dashboard [style*="background:#8c55d8"]{background:var(--ink)!important}

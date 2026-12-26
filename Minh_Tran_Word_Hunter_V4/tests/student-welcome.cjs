@@ -84,3 +84,32 @@ test('only active student Adventure uses sidebar-free feature layout; map and ut
   context.currentUser={role:'admin',adventure:{active:true}};vm.runInContext('paintAdventure();',context);assert.equal(active,false);
   context.currentUser={role:'student'};vm.runInContext('paintAdventure();',context);assert.equal(active,false);assert.equal(navButton,null);
 });
+
+test('Reading Studio cover manifest assigns unique, existing illustration slots',()=>{
+  const source=fs.readFileSync(require.resolve('../public/reading-covers.js'),'utf8');
+  const ctx=vm.createContext({window:{}});vm.runInContext(source,ctx);
+  const manifest=ctx.window.WhReadingCovers;
+  const groups=JSON.parse(source.match(/const groups=(\[.*\]);/)[1]);
+  const slots=new Set(),ids=groups.flat();
+  assert.equal(new Set(ids).size,ids.length);
+  assert.ok(ids.length>=193);
+  for(const id of ids){
+    const entry=manifest.get({id});
+    assert.ok(entry);
+    assert.ok(entry.col>=0&&entry.col<entry.cols&&entry.row>=0&&entry.row<entry.rows);
+    assert.ok(fs.existsSync(require('node:path').join(__dirname,'../public',entry.src)));
+    const slot=entry.src+':'+entry.col+':'+entry.row;
+    assert.ok(!slots.has(slot));slots.add(slot);
+  }
+  assert.equal(manifest.get({id:'new-unillustrated-test'}),null);
+});
+test('smoke-blue shared tokens preserve Lexend and student-only illustrated cards',()=>{
+  const css=fs.readFileSync(require.resolve('../public/style.css'),'utf8');
+  for(const [role,color] of Object.entries({bg:'#F3F5F4',paper:'#FCFDFC',surface:'#E4EBED',ink:'#293B43',primary:'#3E5C67',line:'#A2B6BE'}))
+    assert.ok(css.includes('--reasy-'+role+':'+color));
+  assert.match(css,/font-family:Lexend,system-ui,sans-serif/);
+  const reading=fs.readFileSync(require.resolve('../public/reading.js'),'utf8');
+  assert.ok(reading.includes("if(!teacher&&mode==='studio')return studioStudentCard(test,attrs);"));
+  for(const action of ['Preview','Duplicate','Edit','Unpublish','Delete','Create online room'])
+    assert.ok(reading.includes("'"+action+"'"));
+});

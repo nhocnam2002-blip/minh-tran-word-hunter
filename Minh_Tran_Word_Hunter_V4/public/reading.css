@@ -283,3 +283,6 @@
   .read-card-metadata span+span{border:0;padding-left:0}
 }
 @media(max-width:320px){.read-illustrated-grid .read-illustrated-test{grid-template-columns:minmax(0,1fr)}.read-cover{max-width:100px}}
+.read-import{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.read-import input{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.read-import:focus-within{outline:3px solid var(--primary);outline-offset:3px}
