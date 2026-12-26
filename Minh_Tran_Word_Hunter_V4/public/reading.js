@@ -203,16 +203,17 @@ window.WhReading=(()=>{
     async function importTest(raw){
       if(Array.isArray(raw.tests)){
         if(user?.role!=='admin')throw Error('Only Admin can import a Reading collection.');
-        let created=0,existing=0;
+        let created=0,existing=0,updated=0;
         for(let offset=0;offset<raw.tests.length;offset+=4){
           const batch=raw.tests.slice(offset,offset+4);
           const isVol=batch.every(t=>/^vol\d+-t\d+-p[123]$/.test(t.id));
-          const result=await call(isVol?'readingImportVol':'readingImportCam',{tests:batch,publishVerified:raw.publishVerified===true});
+          const result=await call(isVol?'readingImportVol':'readingImportCam',{tests:batch,publishVerified:raw.publishVerified===true,replaceReviewedDrafts:raw.replaceReviewedDrafts===true});
           if(isVol)libraryCategory='vol';
+          updated+=result.results.filter(r=>r.updated).length;
           created+=result.results.filter(r=>r.created).length;existing+=result.results.filter(r=>r.existing).length;
           notice('Importing Reading tests: '+(offset+result.results.length)+' / '+raw.tests.length);
         }
-        await library();notice('Imported '+created+' tests; '+existing+' already existed.');return;
+        await library();notice('Imported '+created+' tests; updated '+updated+' drafts; '+existing+' already existed.');return;
       }
       const test=raw.test||raw.lesson||raw;
       if(!test||!Array.isArray(test.questions)||!test.questions.length)throw Error('Import a single Reading Studio or Reading Escape Room test JSON.');
