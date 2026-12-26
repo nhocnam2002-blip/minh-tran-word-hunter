@@ -1,0 +1,38 @@
+/* Decoding Lab: all visual rules scoped to its own root. */
+.decoder-root{--decoder-border:#dbe4ef;--decoder-accent:#2549ad;--decoder-muted:#526278;display:grid;gap:16px;min-width:0}
+.decoder-root .decoder-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.decoder-root .decoder-panel{min-width:0;padding:clamp(14px,2.5vw,28px)}
+.decoder-root h3{margin:16px 0 8px}
+.decoder-root .decoder-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:12px 0}
+.decoder-root .decoder-card{border:1px solid var(--decoder-border);border-radius:14px;background:rgba(235,241,250,.48);padding:14px;margin:8px 0;min-width:0;overflow-wrap:anywhere}
+.decoder-root .decoder-card h3{font-size:1.05rem;margin:8px 0}
+.decoder-root .decoder-card button{display:block;margin-top:10px}
+.decoder-root .decoder-pill{font-size:.8rem;font-weight:600;background:#e0e8fa;color:#213c89;padding:4px 9px;border-radius:18px}
+.decoder-root .decoder-muted{color:var(--decoder-muted);font-size:.89rem}
+.decoder-root .decoder-filter{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.decoder-root .decoder-filter label{flex:1 1 180px}
+.decoder-root input[type=search],.decoder-root select,.decoder-root textarea{width:100%;max-width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;border:1px solid var(--decoder-border);border-radius:9px;font:inherit;color:inherit;background:inherit}
+.decoder-root .decoder-split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.decoder-root .decoder-reading{max-height:75vh;overflow:auto;padding:12px;border:1px solid var(--decoder-border);border-radius:12px}
+.decoder-root .decoder-paragraph{white-space:pre-wrap;line-height:1.85;margin:12px 0;padding:10px;border-radius:8px;border-left:3px solid transparent}
+.decoder-root .decoder-current{border-left-color:var(--decoder-accent);background:#eef3ff;color:#172b54}
+.decoder-root .decoder-controls{min-width:0}
+.decoder-root .decoder-sentence,.decoder-root .decoder-task-text{font-size:1.06rem;line-height:1.95;white-space:pre-wrap;padding:12px;border-radius:8px;border:1px solid var(--decoder-border);overflow-wrap:anywhere;user-select:text}
+.decoder-root .decoder-task-text{font-size:1.18rem;margin:16px 0}
+.decoder-root .decoder-layer{margin:12px 0}
+.decoder-root .decoder-mark{border-radius:3px;color:#172b45;padding:0;background:#e6eaf0;box-decoration-break:clone}
+.decoder-root .decoder-subject{background:#d5e5ff;color:#173879;border-bottom:2px solid #356ad1}
+.decoder-root .decoder-verb{background:#ffe0e5;color:#7c2238;border-bottom:2px solid #b9294c}
+.decoder-root .decoder-head,.decoder-root .decoder-correct{background:#d1f4e0;color:#1e603a;border-bottom:2px solid #279657}
+.decoder-root .decoder-clause{background:#e7dafd;color:#4d277b;border-bottom:2px solid #8553b6}
+.decoder-root .decoder-picked{background:#fce8a4;color:#503c10;border-bottom:2px solid #b58a12}
+.decoder-root .decoder-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:.82rem}.decoder-root .decoder-legend span{padding:4px 8px;border-radius:5px}
+.decoder-root details{border-top:1px solid var(--decoder-border);padding:12px 0}.decoder-root summary{cursor:pointer;font-weight:600}
+.decoder-root .decoder-notice,.decoder-root .decoder-feedback{background:#f0f5ff;color:#263f69;padding:12px 16px;border-radius:10px;margin:12px 0}
+.decoder-root .decoder-options{display:grid;gap:8px;margin:12px 0}.decoder-root .decoder-options label{border:1px solid var(--decoder-border);border-radius:8px;padding:12px;cursor:pointer}
+.decoder-root .decoder-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--decoder-border);padding:12px 0}
+.decoder-root progress{width:100%;accent-color:var(--decoder-accent)}
+.decoder-root [hidden]{display:none!important}
+@media(max-width:760px){.decoder-root .decoder-split{grid-template-columns:1fr}.decoder-root .decoder-reading{max-height:45vh}.decoder-root .decoder-task-text{font-size:1.05rem}}
+.decoder-root .decoder-pick-sentence{cursor:pointer;border-radius:3px;box-decoration-break:clone;text-decoration:underline dotted #9baec8;text-underline-offset:4px}
+.decoder-root .decoder-pick-sentence:hover,.decoder-root .decoder-pick-sentence:focus,.decoder-root .decoder-selected-sentence{background:#e3ecff;color:#203f78;outline:none}

@@ -120,7 +120,7 @@ window.WhRoleUI = (() => {
   }
   let examQuery='';
   const searchText=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
+  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', decoderEnabled=false, knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
     const pages=[
       ['exams','studentlibrary',libraryIcons.hunter,'Word Hunter'],
       ['scanning','studentscanning',libraryIcons.scan,'Scanning Zone'],
@@ -128,13 +128,14 @@ window.WhRoleUI = (() => {
       ['readingEscape','studentreadingescape',libraryIcons.escape,'Reading Escape Room'],
       ['decision','studentdecision',libraryIcons.strike,'Critical Strike'],
       ['battlefield','studentbattlefield','⚔ ','Battlefield'],
+      ...(decoderEnabled?[['decoder','studentdecoder','⌕ ','Decoding Lab']]:[]),
       ['classroom','studentclassroom','▣ ','My Classrooms'],
       ['knowledge','studentknowledge',libraryIcons.books,'Knowledge Library'],
       ['starred','studentstars','★ ','Starred Zone'],
       ['history','studenthistory',libraryIcons.history,'History'],
       ['feedback','studentfeedback',libraryIcons.feedback,'Feedback'],
     ];
-    const content={classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
+    const content={decoder:'<div id="decoderApp"></div>',classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
     app.innerHTML = `<div class="layout">
       <aside><div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>

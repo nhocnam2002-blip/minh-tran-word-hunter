@@ -21,7 +21,8 @@ const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consume
 const studentSettings=require('./student-settings.cjs')({db,auth,fail,consumeBudget});
 const classroom=require('./classroom.cjs')({db,auth,fail,consumeBudget});
 const createClassroomLearning=require('./classroom-learning.cjs');
-const classroomLearning=createClassroomLearning({db,auth,fail,consumeBudget,published,publishedCards,dispatch:(action,body,event,context)=>handle({...body,action},event,context)});
+const decodingLab=require('./decoding-lab.cjs')({db,auth,fail,id,consumeBudget,enabled:['1','admin'].includes(E.DECODER_ENABLED),adminOnly:E.DECODER_ENABLED==='admin'});
+const classroomLearning=createClassroomLearning({db,auth,fail,consumeBudget,published,publishedCards,decoder:E.DECODER_ENABLED==='1'?decodingLab:null,dispatch:(action,body,event,context)=>handle({...body,action},event,context)});
 function stableValue(value){
   if(Array.isArray(value))return value.map(stableValue);
   if(!value||typeof value!=='object')return value;
@@ -354,17 +355,18 @@ function validateFeedbackImage(value) {
 
 async function handle(b,event,classContext){
   const a=b.action;
-  if(a==='config')return {online:online(),ai:ai()};
+  if(a==='config')return {online:online(),ai:ai(),decoder:['1','admin'].includes(E.DECODER_ENABLED),decoderAdminOnly:E.DECODER_ENABLED==='admin'};
   if(!online())fail('Cloud not configured.',503);
   if(typeof a==='string'&&/^classroom(?:Assignment|Results|Announcement|Live|Overview)/.test(a))return classroomLearning.run(a,b,event);
   if(typeof a==='string'&&a.startsWith('classroom'))return classroom(a,b,event);
   if(b.classAssignmentId!==undefined)return classroomLearning.launch(a,b,event);
   if(['joinRoom','readingJoin','scanRoomJoin','decisionRoomJoin','battleJoin'].includes(a))await classroomLearning.guardRoom(a,b,event);
   if(['vocabList','vocabSave','vocabRemove'].includes(a))return learningExtras.vocabulary(a,b,event);
-  if(a==='modeProgress')return learningExtras.progress(b,event);
+  if(a==='modeProgress')return b.source==='decoder'?decodingLab.run('decoderTeacherProgress',b,event):learningExtras.progress(b,event);
   if(['feedbackUnread','feedbackSeen'].includes(a))return learningExtras.feedback(a,b,event);
   if(typeof a==='string'&&a.startsWith('battle'))return battlefield(a,b,event);
   if(typeof a==='string'&&a.startsWith('scan'))return scanningZone(a,b,event,classContext);
+  if(typeof a==='string'&&a.startsWith('decoder'))return decodingLab.run(a,b,event,classContext);
   if(typeof a==='string'&&a.startsWith('reading'))return reading(a,b,event,classContext);
   if(typeof a==='string'&&a.startsWith('decision'))return decision(a,b,event,classContext);
   if(a==='signup'||a==='login'){

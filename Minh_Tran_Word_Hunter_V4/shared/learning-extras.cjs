@@ -1,5 +1,5 @@
 'use strict';
-const modes=['exam','scan','studio','escape','decision','battle'];
+const modes=['exam','scan','studio','escape','decision','battle','decoder'];
 const bank=require('./decision-bank.json');
 const games=new Map(bank.games.map(g=>[g.id,g]));
 const dateNumber=value=>typeof value==='number'?value:value?Date.parse(value)||0:0;

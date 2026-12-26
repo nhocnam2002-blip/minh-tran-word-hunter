@@ -1,19 +1,20 @@
 'use strict';
 window.WhClassLearning=(()=>{
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const names={word:'Word Hunter',scan:'Scanning Zone',studio:'Reading Studio',escape:'Reading Escape Room',decision:'Critical Strike',battle:'Battlefield'};
+  const names={word:'Word Hunter',scan:'Scanning Zone',studio:'Reading Studio',escape:'Reading Escape Room',decision:'Critical Strike',battle:'Battlefield',decoder:'Decoding Lab'};
   const date=v=>v?new Date(v).toLocaleString('vi-VN'):'No deadline';
   const local=v=>{if(!v)return '';const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const btn=(label,action,id='',primary=false)=>'<button type="button" class="'+(primary?'primary':'ghost')+'" data-learning-action="'+action+'" data-learning-id="'+esc(id)+'">'+esc(label)+'</button>';
   const tag=v=>'<span class="tag">'+esc(v)+'</span>';
   const notice='<p data-learning-error class="notice" role="alert" hidden></p>';
-  const modes=(live=false)=>Object.entries(names).filter(([k])=>live||k!=='battle').map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('');
+  const modes=(live=false)=>Object.entries(names).filter(([k])=>k==='decoder'? !live&&window.WhDecoderEnabled===true:live||k!=='battle').map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('');
   function assignmentUrl(a){
     const params='?classAssignment='+encodeURIComponent(a.id)+'&content='+encodeURIComponent(a.content_id);
     if(a.mode==='word')return '/exams/'+encodeURIComponent(a.content_id)+'/take'+params;
     if(a.mode==='scan')return '/scanning-zone/'+encodeURIComponent(a.content_id)+params;
     if(a.mode==='studio'||a.mode==='escape')return (a.mode==='studio'?'/reading-studio':'/reading-escape-room')+params;
     if(a.mode==='decision')return '/decision-making'+params;
+    if(a.mode==='decoder')return '/decoding-lab'+params;
     return '';
   }
   function roomUrl(r,host){
