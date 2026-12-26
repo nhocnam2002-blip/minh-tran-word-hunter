@@ -12,13 +12,13 @@
 #classroomApp .classroom-join .field{flex:1;min-width:min(100%,230px);margin:0}
 #classroomApp .classroom-tabs,#classroomApp .classroom-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #classroomApp .classroom-code{margin:14px 0}
-#classroomApp .classroom-code code{font-size:1.15rem;letter-spacing:.05em;background:#eef4fb;padding:12px;border-radius:8px;overflow-wrap:anywhere;color:#173451}
+#classroomApp .classroom-code code{font-size:1.15rem;letter-spacing:.05em;background:var(--paper);padding:12px;border-radius:8px;overflow-wrap:anywhere;color:var(--ink)}
 #classroomApp .classroom-pager{justify-content:flex-end;margin-top:12px}
 #classroomApp textarea{resize:vertical}
 #classroomApp [hidden]{display:none!important}
 #classroomApp [data-class-learning]{display:grid;gap:16px;min-width:0}
 #classroomApp .classroom-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px}
-#classroomApp .classroom-metrics>div{padding:16px;border:1px solid #d9e2ed;border-radius:12px;display:grid;gap:6px}
+#classroomApp .classroom-metrics>div{padding:16px;border:1px solid var(--line);border-radius:12px;display:grid;gap:6px}
 #classroomApp .classroom-metrics strong{font-size:1.75rem}
 #classroomApp .classroom-preline{white-space:pre-wrap;overflow-wrap:anywhere}
 #classroomApp .classroom-unread{display:inline-flex;min-width:20px;height:20px;justify-content:center;align-items:center;margin-left:6px;border-radius:999px;background:#b21f45;color:white;font-size:.72rem}
