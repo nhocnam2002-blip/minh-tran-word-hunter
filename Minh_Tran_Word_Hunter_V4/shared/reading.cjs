@@ -292,6 +292,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       const isVol=action==='readingImportVol';
       if(user?.role!=='admin')fail('Admin access required.',403);
       if(!Array.isArray(b.tests)||b.tests.length<1||b.tests.length>4)fail('Import between one and four tests per request.');
+      const replaceReviewedDrafts=isVol&&b.replaceReviewedDrafts===true;
       await consumeBudget('reading-cam-import:'+subject(user),40,3600);
       const catalog=require('./scanning-cam-catalog.json');
       const prepared=b.tests.map(raw=>{
@@ -304,12 +305,24 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         const start=source.passage===1?1:source.passage===2?14:27;
         if(parsed.questions.length!==expected||parsed.questions.some((q,i)=>q.originalNumber!==start+i))fail('Incomplete question numbering for '+raw.id);
         const verified=parsed.questions.every(q=>q.reviewStatus==='verified'&&q.explanation&&q.paraphrases&&q.distractors&&q.hintSentence);
+        if(replaceReviewedDrafts&&!verified)fail('Review all answers before replacing draft '+raw.id+'.');
         return {...parsed,id:raw.id,revision:id(),owner:subject(user),published:verified&&b.publishVerified===true,protected:true,reviewRequired:!verified,updatedAt:Date.now()};
       });
       const results=[];
       for(const test of prepared){
         const existing=await current(test.id);
-        if(existing){results.push({id:test.id,existing:true});continue;}
+        if(existing){
+          if(!replaceReviewedDrafts||existing.published||!existing.reviewRequired||existing.source!==test.source){
+            results.push({id:test.id,existing:true});
+            continue;
+          }
+          await snapshot(existing);
+          const revised=await update('test',test.id,existing,{...existing,...test,owner:existing.owner,protected:existing.protected});
+          await snapshot(revised);
+          results.push({id:test.id,updated:true,published:revised.published});
+          continue;
+        }
+        if(replaceReviewedDrafts)fail('Draft not found: '+test.id,404);
         await snapshot(test);
         const created=await insert('test',test.id,test);
         if(created&&!isVol){
