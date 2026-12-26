@@ -122,7 +122,7 @@ window.WhReading=(()=>{
       ({tests}=await call('readingList'));
       if(!visible())return;
       show(`<section class="panel read-intro">
-        <div><h2>${mode==='studio'?'Reading Studio':'Reading Escape Room'}</h2><p>${mode==='studio'?'Complete IELTS Reading tests and track your progress.':'Solve each question to unlock the next room.'}</p></div>
+        <div><h2>${mode==='studio'?'Reading Studio':'Escape Room'}</h2><p>${mode==='studio'?'Complete IELTS Reading tests and track your progress.':'Solve each question to unlock the next room.'}</p></div>
         <div class="row">${button('⛶ Fullscreen','fullscreen')}${button('My Reading history','history')}${teacher?button('Online rooms','rooms')+button('+ Create test','new','','primary')+'<label class="button ghost read-import">Import JSON<input type="file" data-reading-import accept=".json,application/json"></label>':''}</div>
       </section>
       <div class="read-library-tabs" role="group" aria-label="Reading collections">${button('ORANGE','collection','orange',libraryCategory==='orange'?'primary':'ghost')}${button('VOL','collection','vol',libraryCategory==='vol'?'primary':'ghost')}</div>
@@ -216,7 +216,7 @@ window.WhReading=(()=>{
         await library();notice('Imported '+created+' tests; updated '+updated+' drafts; '+existing+' already existed.');return;
       }
       const test=raw.test||raw.lesson||raw;
-      if(!test||!Array.isArray(test.questions)||!test.questions.length)throw Error('Import a single Reading Studio or Reading Escape Room test JSON.');
+      if(!test||!Array.isArray(test.questions)||!test.questions.length)throw Error('Import a single Reading Studio or Escape Room test JSON.');
       const legacy={tf:'tfng',yn:'ynng',mc:'multiple-choice',fill:'sentence-completion',info:'matching-information',heading:'matching-headings'};
       editorForm({...test,id:'',revision:'',questions:test.questions.map(q=>({...q,type:legacy[q.type]||q.type||(/^TRUE\s*\/\s*FALSE/i.test(q.prompt)?'tfng':'short-answer'),
         prompt:q.prompt||q.question,answers:Array.isArray(q.answers)?q.answers:String(q.answer||'').split('|')}))});
@@ -481,7 +481,7 @@ window.WhReading=(()=>{
       const hint=sentence?'Key sentence highlighted in the passage.':hints.length?
         'Look at the highlighted paragraph'+(q.hintParagraphs?' · '+q.hintParagraphs:'')+'.':'';
       const roomName=q.room&&q.room!=='Room '+(index+1)?q.room:'Room '+(index+1);
-      show(`<div class="escape-mast">${timerHead(test.title,'Reading Escape Room')}</div>
+      show(`<div class="escape-mast">${timerHead(test.title,'Escape Room')}</div>
         <reasy-music phase="play"></reasy-music>
         <div class="panel read-race-progress"><strong>${index} / ${test.questions.length} rooms unlocked</strong><progress aria-label="Rooms unlocked" value="${index}" max="${test.questions.length}"></progress><span>${wrong} wrong ${wrong===1?'attempt':'attempts'}</span></div>
         <div class="read-workbench">${passagePanel(test,state.annotations||[],hints)}
@@ -658,7 +658,7 @@ window.WhReading=(()=>{
 
     function treasurePanel(){
       return `<section class="panel escape-prize">
-        <span class="eyebrow">Reading Escape Room</span>
+        <span class="eyebrow">Escape Room</span>
         <h2>All rooms unlocked!</h2>
         <button type="button" class="escape-chest" data-read="open-treasure" aria-expanded="false" aria-controls="escape-prize-message">
           <span class="escape-chest-closed" aria-hidden="true"></span>
@@ -684,7 +684,7 @@ window.WhReading=(()=>{
       const wrong=count-result.score-skipped,correctAngle=count?result.score/count*360:0,wrongAngle=count?(result.score+wrong)/count*360:0;
       const success=result.score===count;
       const treasure=mode==='escape'&&success&&state.index===count&&test.chestMessage;
-      show(`<div class="read-result-summary">${treasure?treasurePanel():`<section class="panel read-result-banner"><span class="eyebrow">${mode==='escape'?'Reading Escape Room':'Reading Studio'}</span><h2>${success?'Great work!':'Practice complete'}</h2><p>${esc(test.title)}</p><div class="read-score-orbit" aria-hidden="true"><span>${result.accuracy}%</span></div><p>${success?'You answered every question correctly.':'Review your answers and learn from the evidence.'}</p></section>`}
+      show(`<div class="read-result-summary">${treasure?treasurePanel():`<section class="panel read-result-banner"><span class="eyebrow">${mode==='escape'?'Escape Room':'Reading Studio'}</span><h2>${success?'Great work!':'Practice complete'}</h2><p>${esc(test.title)}</p><div class="read-score-orbit" aria-hidden="true"><span>${result.accuracy}%</span></div><p>${success?'You answered every question correctly.':'Review your answers and learn from the evidence.'}</p></section>`}
         <section class="panel read-result-overview"><header class="read-result-top"><h2>Test results</h2><div><small>Time taken</small><strong>${time(result.seconds)}</strong></div></header>
         <div class="read-result-stats"><div class="read-result-donut" style="--correct-angle:${correctAngle}deg;--wrong-angle:${wrongAngle}deg" role="img" aria-label="${result.score} correct, ${wrong} incorrect, ${skipped} unanswered"><div><strong>${result.score}/${count}</strong><span>Correct answers</span></div></div>
         <dl class="read-result-legend"><div><dt><i class="is-correct"></i>Correct</dt><dd>${result.score}</dd></div><div><dt><i class="is-wrong"></i>Incorrect</dt><dd>${wrong}</dd></div><div><dt><i class="is-skipped"></i>Unanswered</dt><dd>${skipped}</dd></div></dl></div>
@@ -702,6 +702,48 @@ window.WhReading=(()=>{
         ${given?`<span class="read-review-given">${esc(given)}</span>`:'<span class="read-review-empty">Unanswered</span>'}
         ${item.correct?'':`<span aria-hidden="true">→</span><strong class="read-review-expected">${esc(expected)}</strong>`}
         ${button('Locate info','locate',index,'ghost tiny read-locate')}</span>`;
+    }
+    // Persist the split on this device; both Reading Studio and Escape Room use the same review.
+    function mountReviewDivider(){
+      const grid=root.querySelector('.read-review-resizable'),handle=grid?.querySelector('[data-review-divider]');
+      if(!handle)return;
+      const storageKey='reasy-reading-review-split';
+      const clamp=value=>Math.min(75,Math.max(25,value));
+      let ratio=50,drag=null;
+      try{const saved=localStorage.getItem(storageKey);if(saved!==null&&Number.isFinite(Number(saved)))ratio=clamp(Number(saved));}catch{}
+      function apply(value,save=false){
+        ratio=clamp(Math.round(value));
+        grid.style.setProperty('--review-left',ratio+'fr');
+        grid.style.setProperty('--review-right',(100-ratio)+'fr');
+        handle.setAttribute('aria-valuenow',String(ratio));
+        handle.setAttribute('aria-valuetext',ratio+'% passage, '+(100-ratio)+'% questions');
+        if(save)try{localStorage.setItem(storageKey,String(ratio));}catch{}
+      }
+      apply(ratio);
+      handle.addEventListener('pointerdown',event=>{
+        if(!event.isPrimary||event.button!==0)return;
+        event.preventDefault();handle.focus({preventScroll:true});
+        const rect=handle.getBoundingClientRect();
+        drag={id:event.pointerId,offset:event.clientX-(rect.left+rect.width/2)};
+        handle.setPointerCapture(drag.id);grid.classList.add('read-review-dragging');
+      });
+      handle.addEventListener('pointermove',event=>{
+        if(!drag||event.pointerId!==drag.id)return;
+        const bounds=grid.getBoundingClientRect(),width=handle.getBoundingClientRect().width,gap=parseFloat(getComputedStyle(grid).columnGap)||0;
+        const available=bounds.width-width-2*gap;
+        if(available>0)apply((event.clientX-drag.offset-bounds.left-width/2-gap)/available*100);
+      });
+      function stop(event){
+        if(!drag||event.pointerId!==drag.id)return;
+        const id=drag.id;drag=null;grid.classList.remove('read-review-dragging');apply(ratio,true);
+        if(handle.hasPointerCapture(id))handle.releasePointerCapture(id);
+      }
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(type,stop);
+      handle.addEventListener('dblclick',()=>apply(50,true));
+      handle.addEventListener('keydown',event=>{
+        const value={ArrowLeft:ratio-5,ArrowRight:ratio+5,Home:25,End:75,Enter:50}[event.key];
+        if(value===undefined)return;event.preventDefault();apply(value,true);
+      });
     }
     function renderReview(){
       screen='review';
@@ -734,10 +776,12 @@ window.WhReading=(()=>{
         return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Enter two different answers; either order.</small>':''}</article>`;
       }).join('');
       show(`<div class="read-review-heading"><div><h2>${esc(test.title)}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
-        <div class="read-review-workbench"><article class="panel read-review-reading"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>
-        <div class="read-review-right"><section class="panel read-review-questions" data-review-questions><h3>Review answers</h3>${items}</section>
+        <div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>
+        <div class="read-review-divider" data-review-divider role="separator" tabindex="0" aria-orientation="vertical" aria-label="Adjust passage and questions width" aria-controls="review-passage-pane review-questions-pane" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" title="Drag to resize · Double-click to reset"></div>
+        <div class="read-review-right" id="review-questions-pane"><section class="panel read-review-questions" data-review-questions><h3>Review answers</h3>${items}</section>
         <section class="panel read-review-explanation" data-review-explanation hidden><div class="sectionhead"><h3 data-review-explanation-title></h3>${button('Close','close-review-passage')}</div><div data-review-explanation-body></div></section></div></div>
         <nav class="read-review-nav" aria-label="Review question navigation">${result.items.map((item,i)=>`<button type="button" data-read="review-jump" data-id="${i}" class="${item.correct?'correct':item.answer?'incorrect':'unanswered'}" aria-label="Question ${test.questions[i].originalNumber||item.number}">${test.questions[i].originalNumber||item.number}</button>`).join('')}</nav>`);
+      mountReviewDivider();
     }
     function locateReview(index){
       const {test,result}=state,q=test.questions[index],item=result.items[index];
@@ -1080,7 +1124,7 @@ window.WhReading=(()=>{
       if(!user&&stored){
         try{const previous=JSON.parse(stored);guestToken=previous.token;state=await call('readingState',{attemptId:previous.id,guestToken});renderState();return;}catch{}
       }
-      show(`<section class="panel hero"><div><span class="eyebrow">${mode==='studio'?'Reading Studio':'Reading Escape Room'}</span><h2>${esc(room.title)}</h2></div>
+      show(`<section class="panel hero"><div><span class="eyebrow">${mode==='studio'?'Reading Studio':'Escape Room'}</span><h2>${esc(room.title)}</h2></div>
         <form data-reading-join>${user?'<p>Joining with your Reasy account.</p>':field('name','Nickname','','text','required maxlength="50"')}
         ${statusBox()}<button class="primary" type="submit">Join room</button></form>${backButton()}</section>`);
     }

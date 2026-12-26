@@ -2,7 +2,7 @@
 window.WhBattlefield=(()=>{
   let dispose=()=>{};
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-  const names={exam:'Word Hunter',scan:'Scanning Zone',decision:'Critical Strike',studio:'Reading Studio',escape:'Reading Escape Room'};
+  const names={exam:'Word Hunter',scan:'Scanning Zone',decision:'Critical Strike',studio:'Reading Studio',escape:'Escape Room'};
   const button=(text,action,cls='ghost')=>`<button type="button" class="${cls}" data-battle="${action}">${text}</button>`;
   function mount(root,{api,user,roomId}){
     dispose();const abort=new AbortController(),{signal}=abort;

@@ -9,3 +9,32 @@
 .feedback-unread::after{content:' NEW';font-size:.72rem;font-weight:800;color:#ffdc79;margin-left:6px}
 @keyframes reasy-feedback-pulse{0%,100%{box-shadow:0 0 0 0 #f5bd3c00}50%{box-shadow:0 0 0 4px #f5bd3c65;background:#694d1a}}
 @media(prefers-reduced-motion:reduce){.nav button.feedback-unread{animation:none}}
+
+/* Starred Zone: account-specific, due-only review sessions. */
+.srs-nav-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:22px;margin-left:6px;padding:2px 6px;border-radius:999px;background:#ffdb79;color:#513900;font-size:.75rem;font-weight:800;vertical-align:middle}
+.srs-panel{margin-bottom:18px;overflow-wrap:anywhere}
+.srs-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.srs-summary h2{margin:0 0 5px}
+.srs-summary p,.srs-status{color:var(--muted);margin:0}
+.srs-total{flex:0 0 auto;display:grid;justify-items:center;gap:2px;padding:12px 18px;background:#fff4d6;color:#775000;border:1px solid #eed78e;border-radius:14px}
+.srs-total strong{font-size:1.8rem;line-height:1.1}
+.srs-total span{font-size:.78rem;font-weight:600}
+.srs-start{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+.srs-start .field{flex:1;max-width:400px;min-width:150px;margin:0}
+.srs-start button{min-height:44px}
+.srs-session{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.srs-panel progress{width:100%;height:10px;accent-color:#355bdc;margin:8px 0 14px}
+.srs-card{border:1px solid #dce4f4;border-radius:14px;background:#f7f9ff;padding:clamp(14px,2vw,24px);margin-top:8px}
+.srs-card h3{font-size:clamp(1.2rem,2.3vw,1.65rem);margin:12px 0}
+.srs-instruction,.srs-context{color:#53637b;font-size:.92rem}
+.srs-options{list-style:none;padding:0;display:grid;gap:6px}
+.srs-options li{padding:9px 12px;background:#fff;border:1px solid #e0e6f1;border-radius:9px}
+.srs-options .srs-correct{background:#e3f6e8;border-color:#a7dcb8;color:#155a33;font-weight:700}
+.srs-answer{padding:12px;margin:12px 0;background:#eaf3ff;border-left:4px solid #4a79cf;border-radius:8px;color:#183454}
+.srs-answer p{margin:5px 0}
+.srs-ratings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.srs-rating{display:grid;gap:4px;justify-items:center;white-space:normal;text-align:center;min-height:72px;padding:10px;border:1px solid currentColor;border-radius:12px}
+.srs-rating small{font-size:.75rem;font-weight:400}
+.srs-again{color:#a22e44;background:#fff0f1}.srs-hard{color:#805300;background:#fff5d9}.srs-good{color:#155d36;background:#e7f6e9}.srs-easy{color:#234b98;background:#e8efff}
+.srs-finished{padding:20px 0 8px;text-align:center}
+@media(max-width:560px){.srs-ratings{grid-template-columns:repeat(2,minmax(0,1fr))}.srs-total{padding:9px 10px}.srs-summary p{font-size:.86rem}}

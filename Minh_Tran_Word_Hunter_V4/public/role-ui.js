@@ -120,7 +120,7 @@ window.WhRoleUI = (() => {
       ['exams','studentlibrary',libraryIcons.hunter,'Word Hunter'],
       ['scanning','studentscanning',libraryIcons.scan,'Scanning Zone'],
       ['readingStudio','studentreadingstudio',libraryIcons.knowledge,'Reading Studio'],
-      ['readingEscape','studentreadingescape',libraryIcons.escape,'Reading Escape Room'],
+      ['readingEscape','studentreadingescape',libraryIcons.escape,'Escape Room'],
       ['decision','studentdecision',libraryIcons.strike,'Critical Strike'],
       ['battlefield','studentbattlefield','⚔ ','Battlefield'],
       ...(decoderEnabled?[['decoder','studentdecoder','⌕ ','Decoding Lab']]:[]),

@@ -244,3 +244,13 @@
 .read-class-student-workbench [data-class-question]{scroll-margin-block:12px 80px}
 .read-class-student-workbench .read-passage .read-class-inline-tools{white-space:normal;line-height:1.2}
 .read-class-notes:not([open]){padding-block:10px}
+
+
+/* Student review: retain independent pane scrolling while resizing. */
+.read-review-resizable{grid-template-columns:minmax(0,var(--review-left,50fr)) 16px minmax(0,var(--review-right,50fr));gap:4px}
+.read-review-divider{position:relative;cursor:col-resize;touch-action:none;user-select:none;min-height:0;border-radius:9px;outline-offset:2px}
+.read-review-divider::before{content:'';position:absolute;inset:0 6px;border-radius:4px;background:#bdc8dc;transition:background .15s}
+.read-review-divider::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:42px;transform:translate(-50%,-50%);border-radius:6px;background:repeating-linear-gradient(to bottom,#627b9f 0 3px,#e8edf7 3px 6px);border:1px solid #9baecb}
+.read-review-divider:hover::before,.read-review-divider:focus-visible::before,.read-review-dragging .read-review-divider::before{background:#5377ca}
+.read-review-dragging,.read-review-dragging *{cursor:col-resize!important;user-select:none!important}
+@media(max-width:900px){.read-review-resizable{grid-template-columns:minmax(0,1fr);gap:14px}.read-review-divider{display:none}}

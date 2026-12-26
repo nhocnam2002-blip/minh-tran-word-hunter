@@ -66,6 +66,7 @@ function importAI(){syncForm();if(!text.trim())return notify('Paste a reading pa
 function csv(rows,name){const text=rows.map(row=>row.map(value=>{let cell=String(value??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function downloadJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='word-hunter-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 window.WhVocabulary.install(app,api,()=>currentUser);
+window.WhStarredReview.install(app,api,()=>currentUser);
 let decoderEnabled=false,decoderAdminOnly=false;
 let closeAdventure=()=>{},restoreAdventure=false;
 function paintAdventure(){
@@ -214,8 +215,8 @@ function teacher(){
   if(currentUser&&!['teacher','admin'].includes(currentUser.role)){authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();return}
   clearProgressRefresh();stop();preview=false;playing=null;
   const isAdmin=currentUser?.role==='admin';
-  const nav=[...(isAdmin?[['admin','▦  Admin dashboard'],['feedback',window.WhRoleUI.libraryIcons.feedback+'Student Feedback']]:[]),['studio','✦  Teacher Studio'],['bank','▤  Knowledge Bank'],['library',window.WhRoleUI.libraryIcons.hunter+'Word Hunter'],...(online?[['scanning',window.WhRoleUI.libraryIcons.scan+'Scanning Zone'],['readingStudio',window.WhRoleUI.libraryIcons.knowledge+'Reading Studio'],['readingEscape',window.WhRoleUI.libraryIcons.escape+'Reading Escape Room'],['decision',window.WhRoleUI.libraryIcons.strike+'Critical Strike'],['battlefield','⚔  Battlefield'],...(decoderEnabled?[['decoder','⌕  Decoding Lab']]:[])]:[]),['knowledge',window.WhRoleUI.libraryIcons.books+'Knowledge Library'],['analytics','◫  Analytics'],...(online?[['classroom','▣  Classroom'],['progress','☷  Student progress'],['settings','⚙  Settings']]:[])];
-  const titles={settings:'Settings',decoder:'Decoding Lab',classroom:'Classroom',battlefield:'Battlefield',scanning:'Scanning Zone',readingStudio:'Reading Studio',readingEscape:'Reading Escape Room',decision:'Critical Strike',admin:'Admin dashboard',feedback:'Student Feedback',studio:'Create a new hunt',bank:'Knowledge Bank',library:'Word Hunter',knowledge:'Knowledge Library',analytics:'Student analytics',progress:'Student progress'};
+  const nav=[...(isAdmin?[['admin','▦  Admin dashboard'],['feedback',window.WhRoleUI.libraryIcons.feedback+'Student Feedback']]:[]),['studio','✦  Teacher Studio'],['bank','▤  Knowledge Bank'],['library',window.WhRoleUI.libraryIcons.hunter+'Word Hunter'],...(online?[['scanning',window.WhRoleUI.libraryIcons.scan+'Scanning Zone'],['readingStudio',window.WhRoleUI.libraryIcons.knowledge+'Reading Studio'],['readingEscape',window.WhRoleUI.libraryIcons.escape+'Escape Room'],['decision',window.WhRoleUI.libraryIcons.strike+'Critical Strike'],['battlefield','⚔  Battlefield'],...(decoderEnabled?[['decoder','⌕  Decoding Lab']]:[])]:[]),['knowledge',window.WhRoleUI.libraryIcons.books+'Knowledge Library'],['analytics','◫  Analytics'],...(online?[['classroom','▣  Classroom'],['progress','☷  Student progress'],['settings','⚙  Settings']]:[])];
+  const titles={settings:'Settings',decoder:'Decoding Lab',classroom:'Classroom',battlefield:'Battlefield',scanning:'Scanning Zone',readingStudio:'Reading Studio',readingEscape:'Escape Room',decision:'Critical Strike',admin:'Admin dashboard',feedback:'Student Feedback',studio:'Create a new hunt',bank:'Knowledge Bank',library:'Word Hunter',knowledge:'Knowledge Library',analytics:'Student analytics',progress:'Student progress'};
   app.innerHTML=`<div class="layout"><aside>${window.WhDashboard.toggleButton()}<div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div><div class="nav">${nav.map(([id,n])=>`<button data-act="nav" data-id="${id}" class="${page===id?'active':''} ${id==='feedback'&&feedbackUnread?'feedback-unread':''}">${n}</button>`).join('')}</div><div class="asidefoot">${online?'● Cloud workspace':'● Local demo workspace'}<br>${ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">${isAdmin?'Admin workspace':'Teacher workspace'} <span class="tag">${isAdmin?'Admin':'Teacher'}</span></div><h1>${titles[page]||titles.studio}</h1></div>${['knowledge','admin','feedback','scanning','readingStudio','readingEscape','decision','battlefield','classroom','decoder','settings'].includes(page)?'':'<button class="ghost" data-act="demo">▶ Play demo</button>'}</div>${!online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Cloudflare Pages configuration.</div>':''}<div id="content">${page==='settings'?staffSettings():page==='decoder'?'<div id="decoderApp"></div>':page==='classroom'?'<div id="classroomApp"></div>':page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='scanning'?'<div id="scanningZone"></div>':['readingStudio','readingEscape'].includes(page)?'<div id="readingApp"></div>':page==='battlefield'?'<div id="battlefieldApp"></div>':page==='decision'?'<div id="decisionApp"></div>':page==='knowledge'?knowledgePage():page==='admin'?adminDashboard():page==='feedback'?window.WhEngagement.inbox(feedbackInbox,esc):page==='progress'?onlineProgressPage():analytics()}</div></main></div>`;
   paintAdventure();
   if(page==='settings')bindStaffSettings();
@@ -4084,6 +4085,7 @@ async function changeStudentStar(result,q,remove){
     if(currentUser!==user)return;
     studentStars=studentStars.filter(item=>item.gameId!==result.gameId||item.question.id!==q.id);
     if(response.item)studentStars.push(response.item);
+    window.WhStarredReview.changed();
     if(Object.hasOwn(stars,q.id)){delete stars[q.id];store('stars',stars);}
   }finally{studentStarPending.delete(key);}
 }
@@ -4107,7 +4109,7 @@ function starredPage(){
   }).join('')+'</div>';
   const vocab=window.WhVocabulary.cards(starMode);
   const content=starMode==='exam'?wordHunterStars()+vocab:vocab||(!window.WhVocabulary.loaded()?'<p>Chưa tải được từ đã lưu. <button class="ghost" data-act="studentstars">Thử lại</button></p>':'<div class="empty">Chưa có từ đã lưu ở chế độ này.</div>');
-  return tabs+content;
+  return '<section class="panel srs-panel" data-starred-review></section>'+tabs+content;
 }
 function wordHunterStars(){
   if(!studentStarsLoaded)return '<section class="panel"><p>Chưa tải được câu đã đánh dấu.</p><button class="ghost" data-act="studentstars">Thử lại</button></section>';
@@ -5410,6 +5412,7 @@ function student(){
     milestonesHtml:studentPage==='milestones'?window.WhEngagement.progress(milestonesData,milestonesError,esc):'',
     feedbackHtml:studentPage==='feedback'?window.WhEngagement.feedbackForm():''
   });
+  window.WhStarredReview.mount();
   paintAdventure();
   if(studentPage==='classroom')window.WhClassroom.mount($('#classroomApp'),{api,user:currentUser,copy});
   if(studentPage==='settings')window.WhStudentSettings.mount($('#studentSettingsApp'),{api,user:currentUser,onName:name=>{currentUser.displayName=name;},onPasswordChanged:()=>{notify('Password changed. Sign in again.');document.querySelector('[data-act="logout"]')?.click();}});
