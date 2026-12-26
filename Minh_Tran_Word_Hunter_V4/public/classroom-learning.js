@@ -1,7 +1,7 @@
 'use strict';
 window.WhClassLearning=(()=>{
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const names={word:'Word Hunter',scan:'Scanning Zone',studio:'Reading Studio',escape:'Reading Escape Room',decision:'Critical Strike',battle:'Battlefield',decoder:'Decoding Lab'};
+  const names={word:'Word Hunter',scan:'Scanning Zone',studio:'Reading Studio',escape:'Escape Room',decision:'Critical Strike',battle:'Battlefield',decoder:'Decoding Lab'};
   const date=v=>v?new Date(v).toLocaleString('vi-VN'):'No deadline';
   const local=v=>{if(!v)return '';const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const btn=(label,action,id='',primary=false)=>'<button type="button" class="'+(primary?'primary':'ghost')+'" data-learning-action="'+action+'" data-learning-id="'+esc(id)+'">'+esc(label)+'</button>';

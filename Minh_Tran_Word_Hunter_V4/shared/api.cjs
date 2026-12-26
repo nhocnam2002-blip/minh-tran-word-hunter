@@ -18,6 +18,7 @@ const battlefield=require('./battlefield.cjs')({db,auth,fail,id,gameCards:publis
 const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E,consumeBudget});
 const decision=require('./decision.cjs')({db,auth,fail,id,consumeBudget});
 const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consumeBudget});
+const starredReview=require('./starred-review.cjs')({db,auth,fail,hash,consumeBudget});
 const studentSettings=require('./student-settings.cjs')({db,auth,fail,consumeBudget});
 const classroom=require('./classroom.cjs')({db,auth,fail,consumeBudget});
 const createClassroomLearning=require('./classroom-learning.cjs');
@@ -368,6 +369,7 @@ async function handle(b,event,classContext){
   if(typeof a==='string'&&a.startsWith('classroom'))return classroom(a,b,event);
   if(b.classAssignmentId!==undefined)return classroomLearning.launch(a,b,event);
   if(['joinRoom','readingJoin','scanRoomJoin','decisionRoomJoin','battleJoin'].includes(a))await classroomLearning.guardRoom(a,b,event);
+  if(['starredReviewList','starredReviewCard','starredReviewRate'].includes(a))return starredReview(a,b,event);
   if(['vocabList','vocabSave','vocabRemove'].includes(a))return learningExtras.vocabulary(a,b,event);
   if(a==='modeProgress')return b.source==='decoder'?decodingLab.run('decoderTeacherProgress',b,event):learningExtras.progress(b,event);
   if(['feedbackUnread','feedbackSeen'].includes(a))return learningExtras.feedback(a,b,event);

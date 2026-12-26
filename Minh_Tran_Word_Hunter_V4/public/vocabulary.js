@@ -1,6 +1,6 @@
 'use strict';
 window.WhVocabulary=(()=>{
-  const modes={exam:'Word Hunter',scan:'Scanning Zone',studio:'Reading Studio',escape:'Reading Escape Room',decision:'Critical Strike',battle:'Battlefield'};
+  const modes={exam:'Word Hunter',scan:'Scanning Zone',studio:'Reading Studio',escape:'Escape Room',decision:'Critical Strike',battle:'Battlefield'};
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalize=t=>String(t).trim().toLocaleLowerCase().replace(/\s+/g,' ');
   let owner=null,items=[],loaded=false,loading=null,call,who;
@@ -19,13 +19,13 @@ window.WhVocabulary=(()=>{
   async function save(record){
     const key=identity();if(!key)throw Error('Sign in as a student to save words.');
     const result=await call('vocabSave',record,true);
-    if(identity()===key){items=items.filter(i=>i.key!==result.item.key);items.push(result.item);}
+    if(identity()===key){items=items.filter(i=>i.key!==result.item.key);items.push(result.item);window.WhStarredReview?.changed();}
     return result.item;
   }
   async function remove(key){
     const user=identity();if(!user)return;
     await call('vocabRemove',{key},true);
-    if(identity()===user)items=items.filter(i=>i.key!==key);
+    if(identity()===user){items=items.filter(i=>i.key!==key);window.WhStarredReview?.changed();}
   }
   function cards(mode){
     return items.filter(item=>item.mode===mode).sort((a,b)=>String(b.date).localeCompare(a.date)).map(item=>`<article class="study-card vocab-card"><div class="row"><strong>${esc(item.term)}</strong><span class="grow"></span><button type="button" class="tiny ghost" data-act="unstarvocab" data-id="${esc(item.key)}">★ Bỏ lưu</button></div>${item.meaning?`<p>${esc(item.meaning)}</p>`:''}${item.context?`<p class="vocab-context">${esc(item.context)}</p>`:''}${item.title?`<small>${esc(item.title)}</small>`:''}</article>`).join('');
@@ -68,7 +68,7 @@ window.WhVocabulary=(()=>{
       if(!root.querySelector('[data-vocab-toolbar]')){
         selected=null;
         const toolbar=document.createElement('div');toolbar.className='vocab-toolbar';toolbar.dataset.vocabToolbar='';
-        toolbar.innerHTML=active.mode==='scan'?'<span>☆ Bấm sao cạnh từ đã tìm được để lưu vào Starred Questions.</span>':'<button type="button" class="ghost tiny" data-vocab-select>☆ Save selected word</button><small>Quét từ/cụm từ trong câu hỏi hoặc bài đọc rồi bấm sao.</small>';
+        toolbar.innerHTML=active.mode==='scan'?'<span>☆ Bấm sao cạnh từ đã tìm được để lưu vào Starred Zone.</span>':'<button type="button" class="ghost tiny" data-vocab-select>☆ Save selected word</button><small>Quét từ/cụm từ trong câu hỏi hoặc bài đọc rồi bấm sao.</small>';
         const message=document.createElement('span');message.dataset.vocabStatus='';message.setAttribute('role','status');toolbar.append(message);
         root.prepend(toolbar);
       }
