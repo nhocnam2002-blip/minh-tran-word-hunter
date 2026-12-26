@@ -275,4 +275,25 @@ assert.equal((await request('studentSettingsSave',{displayName:'Invalid date',go
 assert.equal((await request('studentPasswordChange',{currentPassword:'wrong-password',newPassword:'new-password-123'},profileStudentCookie)).statusCode,400);
 assert.equal((await request('studentPasswordChange',{currentPassword:'test-password-123',newPassword:'new-password-123'},profileStudentCookie)).statusCode,200);
 assert.equal((await request('me',{},profileStudentCookie)).statusCode,401);
+// Admin promotion is available only to an MFA-authenticated Teacher in Settings.
+const promotionInvite=await request('createStaffInvite',{email:'other@example.invalid',role:'admin'},adminCookie);
+assert.equal(promotionInvite.statusCode,200);
+const promotionCode=JSON.parse(promotionInvite.body).code;
+assert.equal((await request('signup',{email:'other@example.invalid',password:'test-password-123',role:'admin',adminKey:promotionCode})).statusCode,403);
+assert.equal((await request('login',{email:'other@example.invalid',password:'test-password-123',adminKey:promotionCode})).statusCode,403);
+assert.equal((await request('promoteToAdmin',{code:promotionCode})).statusCode,401);
+const activeStudent=await login('student2@example.invalid');
+assert.equal((await request('promoteToAdmin',{code:promotionCode},activeStudent)).statusCode,403);
+assert.equal((await request('promoteToAdmin',{code:promotionCode},teacherCookie)).statusCode,403);
+assert.equal((await request('promoteToAdmin',{code:'invalid'},otherCookie)).statusCode,403);
+const promotion=await request('promoteToAdmin',{code:promotionCode},otherCookie);
+assert.equal(promotion.statusCode,200,promotion.body);
+assert.equal(JSON.parse(promotion.body).promoted,true);
+assert.ok(promotion.headers['Set-Cookie'].includes('Max-Age=0'));
+assert.equal((await request('me',{},otherCookie)).statusCode,401);
+const promotedCookie=await login('other@example.invalid');
+assert.equal(JSON.parse((await request('me',{},promotedCookie)).body).user.role,'admin');
+assert.equal((await request('promoteToAdmin',{code:promotionCode},promotedCookie)).statusCode,403);
+assert.equal([...tables.wh_workspace.values()].find(row=>row.data?.email==='other@example.invalid'&&row.data?.role==='admin').data.used,true);
+console.log('PASS: Settings-only Admin promotion, MFA, email binding, role isolation, old-session revocation.');
 console.log('PASS: auth, publish, public question redaction, invite, grading, results, premature finish blocked (mock DB).')})().catch(e=>{console.error(e);process.exit(1)});

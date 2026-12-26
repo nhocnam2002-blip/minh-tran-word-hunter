@@ -376,6 +376,7 @@ async function handle(b,event,classContext){
     return a==='signup'?auth.signup(b):b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);
   }
   if(a==='createStaffInvite')return auth.createStaffInvite(b,event);
+  if(a==='promoteToAdmin')return auth.promoteToAdmin(b,event);
   if(a==='verifyMfa')return auth.verifyMfa(b);
   if(a==='studentPasswordChange')return auth.changeStudentPassword(b,event);
   if(['studentSettingsGet','studentSettingsSave','studentProfileView'].includes(a))return studentSettings(a,b,event);
@@ -760,7 +761,7 @@ exports.handler=async event=>{
       headers['Set-Cookie']=security.cookie(presented,true,Math.max(0,Math.floor((r.user.exp-Date.now())/1000)));
       return response(200,{...r,session:true});
     }
-    if(['logout','studentPasswordChange'].includes(b.action))headers['Set-Cookie']=security.cookie('',false,0);
+    if(['logout','studentPasswordChange','promoteToAdmin'].includes(b.action))headers['Set-Cookie']=security.cookie('',false,0);
     if(['createStaffInvite','deleteGames','setStudentAssignment','setGameProtection','deleteAttempt'].includes(b.action)){const actor=await auth.requireUser(event);console.info(JSON.stringify({event:'security_audit',action:b.action,actor:security.hashedKey(actor.sub),outcome:'success'}));}
     return response(200,r);
   }catch(err){

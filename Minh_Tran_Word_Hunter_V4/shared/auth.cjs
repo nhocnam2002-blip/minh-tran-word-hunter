@@ -159,8 +159,9 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     const requestedRole = body.role || 'student';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fail('Enter a valid email address.');
     if (password.length < 12 || password.length > 128) fail('Use a password between 12 and 128 characters.');
-    if (!['teacher', 'student', 'admin'].includes(requestedRole)) fail('Choose a valid account role.');
-    if (requestedRole !== 'student') await consumeStaffInvite(requestedRole==='teacher'?body.teacherKey:body.adminKey,email,requestedRole);
+    if (requestedRole === 'admin' || body.adminKey) fail('Sign in as a Teacher and open Settings to request Admin access.',403);
+    if (!['teacher', 'student'].includes(requestedRole)) fail('Choose a valid account role.');
+    if (requestedRole === 'teacher') await consumeStaffInvite(body.teacherKey,email,'teacher');
     const role = requestedRole;
     const created = await supabase('signup', 'POST', { email, password });
     const user = created.user || created;
@@ -176,6 +177,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
   async function login(body) {
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
+    if (body.adminKey) fail('Sign in as a Teacher and open Settings to request Admin access.',403);
     if (!email || !password) fail('Enter your email and password.');
     const result = await supabase('token?grant_type=password', 'POST', { email, password });
     const user = result.user || {};
@@ -185,7 +187,6 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
   }
 
   async function completePasswordLogin(result,user,role,body){
-    if(body.adminKey && role==='student')fail('Only an existing teacher account can be upgraded to Admin.',403);
     const verified=(user.factors||[]).some(f=>f.factor_type==='totp'&&f.status==='verified');
     if(role!=='student'||verified)return mfa.begin(result,user,role,body);
     return issueSession(user,role);
@@ -195,21 +196,8 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     const {user,pending}=await mfa.verify(body);
     const role=user.app_metadata?.role||'student';
     if(role!==pending.role)fail('Account permissions changed. Sign in again.',403);
-    const email=user.email;
-    if (pending.adminKey) {
-      if (role !== 'teacher' && role !== 'admin') fail('Only an existing teacher account can be upgraded to Admin.', 403);
-      if (role === 'teacher') {
-        await consumeStaffInvite(pending.adminKey,email,'admin');
-        const updated = await supabase(`admin/users/${encodeURIComponent(user.id)}`, 'PUT', { app_metadata: { role: 'admin',reasy_mfa:true } }, true);
-        if (updated.id !== user.id || updated.app_metadata?.role !== 'admin') {
-          fail('Could not verify Admin access. Sign in again before retrying.', 502);
-        }
-        await db('wh_auth_sessions','user_id=eq.'+encodeURIComponent(user.id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});
-        sessionCache.clear();
-        staffRoleCache.delete(user.id);
-        return issueSession(updated, 'admin',true);
-      }
-    }
+    // A legacy MFA challenge must never elevate the account.
+    if(pending.adminKey)fail('Sign in as a Teacher and open Settings to request Admin access.',403);
     if(role!=='student'&&user.app_metadata?.reasy_mfa!==true){
       await supabase(`admin/users/${encodeURIComponent(user.id)}`,'PUT',{app_metadata:{...user.app_metadata,reasy_mfa:true}},true);
       await db('wh_auth_sessions','user_id=eq.'+encodeURIComponent(user.id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});
@@ -217,6 +205,24 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
       staffRoleCache.delete(user.id);
     }
     return issueSession(user,role,true);
+  }
+
+  async function promoteToAdmin(body,event) {
+    const actor=await requireUser(event,['teacher']);
+    if(decode(bearer(event)).mfa!==true)fail('Two-step verification required. Sign in again.',401);
+    await consumeBudget('admin-promotion:'+actor.sub,5,900);
+    const response=await supabase('admin/users/'+encodeURIComponent(actor.sub),'GET',undefined,true);
+    const user=response.user||response;
+    if(user.id!==actor.sub||user.app_metadata?.role!=='teacher'||user.app_metadata?.reasy_mfa!==true||Date.parse(user.banned_until)>Date.now()||user.deleted_at)fail('Your account permissions changed. Sign in again.',401);
+    await consumeStaffInvite(body.code,String(user.email||'').trim().toLowerCase(),'admin');
+    const updatedResponse=await supabase('admin/users/'+encodeURIComponent(user.id),'PUT',{app_metadata:{...user.app_metadata,role:'admin',reasy_mfa:true}},true);
+    const updated=updatedResponse.user||updatedResponse;
+    if(updated.id!==user.id||updated.app_metadata?.role!=='admin')fail('Could not verify Admin access. Contact the administrator before retrying.',502);
+    staffRoleCache.delete(user.id);
+    for(const [sid,session] of sessionCache)if(session.user_id===user.id)sessionCache.delete(sid);
+    await db('wh_auth_sessions','user_id=eq.'+encodeURIComponent(user.id)+'&revoked_at=is.null','PATCH',{revoked_at:new Date().toISOString()});
+    console.info(JSON.stringify({event:'security_audit',action:'promoteToAdmin',actor:hashedKey(actor.sub),outcome:'success'}));
+    return {promoted:true};
   }
 
   async function listUsers() {
@@ -274,5 +280,5 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     return { loggedOut: true };
   }
 
-  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, listUsers, createStaffInvite, changeStudentPassword, invalidateProfile };
+  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, listUsers, createStaffInvite, promoteToAdmin, changeStudentPassword, invalidateProfile };
 };
