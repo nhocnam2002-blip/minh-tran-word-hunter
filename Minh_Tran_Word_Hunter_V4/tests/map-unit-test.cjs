@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 class MockElement {
   constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this.events={};this.dataset={};this.style={setProperty:(k,v)=>this.style[k]=v};this.className='';this.hidden=false;this.clientWidth=1440;this.clientHeight=811;this.offsetWidth=250;this.offsetHeight=110;this.classList={add:(c)=>{if(!this.className.split(' ').includes(c))this.className+=' '+c;},remove:c=>{this.className=this.className.split(' ').filter(x=>x!==c).join(' ')},toggle:(c,on)=>on?this.classList.add(c):this.classList.remove(c)};}
+  replaceChildren(...children){this.children=[];this.append(...children)}
+  focus(){}
   append(...children){for(const child of children){child.parent=this;this.children.push(child)}}
   remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this)}
   addEventListener(n,fn){(this.events[n]??=[]).push(fn)}
@@ -37,7 +39,30 @@ const flush=()=>new Promise(r=>setImmediate(r));
   area('hunting-area').emit('click',{detail:1,pointerType:'touch'});await flush();assert(actions.includes('hunting-area'));
   handle.setMotion(false);assert.equal(find(target,'ra-motion-off').length,1);
   role='teacher';area('home').emit('click',{detail:0});await flush();assert.equal(target.children.length,0);assert.equal(actions.at(-1),'classic');
+  // Granted students see language-specific labels and the entire bilingual guide.
+  role='student';const localOptions={...opts,authorize:async()=>({allowed:true,role,granted:true}),language:'vi',fullscreen:true,autoGuide:true,onGuideSeen:()=>actions.push('guide-seen')};
+  await mountAdventureMap(target,localOptions);
+  assert.equal(find(target,'ra-fullscreen').length,1);
+  assert.equal(find(target,'ra-local-label').length,11);
+  assert.match(find(target,'ra-guide-title')[0].textContent,/Chào mừng/);
+  for(let i=0;i<11;i++){find(target,'ra-guide-actions')[0].children.at(-1).emit('click');}
+  assert.match(find(target,'ra-guide-title')[0].textContent,/Lời nhắn/);
+  find(target,'ra-guide-actions')[0].children.at(-1).emit('click');
+  assert.equal(find(target,'ra-guide-card').length,0);
+  assert.equal(actions.at(-1),'guide-seen');
+  const cat=find(target,'ra-cat-guide')[0];cat.emit('click');
+  assert.match(find(target,'ra-guide-title')[0].textContent,/Chào mừng/);
+  find(target,'ra-guide-top')[0].children.at(-1).emit('click');
+  const scanning=find(target,'ra-building').find(b=>b.dataset.area==='scanning-zone');
+  scanning.emit('pointerenter',{pointerType:'mouse'});
+  assert.equal(find(target,'ra-tooltip-title')[0].textContent,'Quét thông tin');
+  assert.match(find(target,'ra-tooltip-copy')[0].textContent,/Luyện skimming/);
+  find(target,'ra-exit')[0].emit('click');await flush();
+  role='admin';const en=await mountAdventureMap(target,{...opts,autoGuide:true,language:'en'});
+  assert.match(find(target,'ra-guide-title')[0].textContent,/Welcome to Reasy Island/);
+  find(target,'ra-guide-actions')[0].children.at(-1).emit('click');
+  assert.match(find(target,'ra-guide-title')[0].textContent,/Build Your Foundation/);en.dispose();
   role='admin';const ac=new AbortController();await mountAdventureMap(target,{...opts,signal:ac.signal});ac.abort();assert.equal(target.children.length,0);
-  console.log('PASS: 11 landmark descriptors, denied non-admin/disabled flag, same-origin asset, hover state, touch state, navigation callbacks, unavailable area, motion toggle, role loss, abort cleanup (mock DOM).');
+  console.log('PASS: 11 landmark descriptors, denied non-admin/disabled flag, same-origin asset, hover state, touch state, navigation callbacks, unavailable area, motion toggle, role loss, bilingual map, 12-step cat tutorial and abort cleanup (mock DOM).');
 })().catch(e=>{console.error(e);process.exitCode=1});
 

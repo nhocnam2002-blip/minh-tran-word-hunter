@@ -17,6 +17,38 @@ const buildings = Object.freeze([
   { id:'mastery-hub', title:'Mastery Hub', description:'Manage learning support, classes, assignments and progress.', at:[41,77], polygon:'33% 62%, 47% 61%, 51% 72%, 51% 89%, 48% 93%, 32% 93%, 30% 80%, 31% 72%' },
 ]);
 
+const guideSteps = Object.freeze([
+  ['library','📚 01. Knowledge Library – Trang bị kiến thức','Mọi hành trình đều bắt đầu từ kiến thức. Hãy khám phá các dạng bài IELTS Reading, nắm vững chiến thuật và trang bị cho mình những kiến thức nền tảng trước khi bước vào thực chiến.','📚 01. Knowledge Library – Build Your Foundation','Every great adventure begins with knowledge. Explore different IELTS Reading question types, master essential strategies, and equip yourself with the knowledge you need before heading into battle.'],
+  ['hunting-area','🏹 02. Hunting Area – Săn lùng từ vựng','Đã đến lúc lên đường săn tìm những từ vựng mới! Hãy thu thập, ghi nhớ và ôn luyện thường xuyên để xây dựng kho từ vựng của riêng mình.','🏹 02. Hunting Area – Hunt for Words',"It's time to go hunting! Discover new words, collect them, and put your memory to the test. The more words you master, the stronger your vocabulary arsenal becomes."],
+  ['scanning-zone','🔭 03. Scanning Zone – Rèn luyện đôi mắt tinh anh','Giữa hàng trăm từ ngữ, liệu bạn có thể tìm ra thông tin mình cần? Hãy rèn luyện kỹ năng Skimming và Scanning để đọc nhanh hơn, tìm đúng hơn và tiết kiệm thời gian quý báu.','🔭 03. Scanning Zone – Sharpen Your Eyes','Can you spot the information you need among hundreds of words? Train your skimming and scanning skills to read faster, locate key information more accurately, and save precious time.'],
+  ['decoding-lab','🧩 04. Decoding Lab – Giải mã ngôn ngữ','Đừng để những câu văn dài và cấu trúc phức tạp cản bước bạn! Tại đây, bạn sẽ học cách bóc tách cấu trúc câu, giải mã ý nghĩa và nâng cao khả năng dịch hiểu từng câu, từng đoạn văn.','🧩 04. Decoding Lab – Crack the Language Code',"Don't let long sentences and complex structures stand in your way! Learn to break down sentences, uncover their meaning, and sharpen your translation and comprehension skills, one sentence and one paragraph at a time."],
+  ['critical-strike','🥊 05. Critical Strike – Tung đòn quyết định','Tìm được thông tin mới chỉ là một nửa trận chiến. Hãy học cách nhận diện paraphrase, tránh những cái bẫy của đề thi và đưa ra quyết định chính xác trước khi chốt đáp án.','🥊 05. Critical Strike – Land the Decisive Blow','Finding the right information is only half the battle. Learn to recognize paraphrases, dodge tricky traps, and make accurate decisions before locking in your final answer.'],
+  ['training-ground','⚔️ 06. Training Ground – Thao trường thực chiến','Đã đến lúc kết hợp tất cả những kỹ năng bạn vừa học! Hãy thử sức với từng bài đọc, rèn luyện khả năng quản lý thời gian và từng bước nâng cao bản lĩnh phòng thi.','⚔️ 06. Training Ground – Put Your Skills to the Test',"It's time to bring everything together! Tackle authentic reading passages, improve your time management, and build the confidence you need to face the real exam."],
+  ['escape-room','🔐 07. Escape Room – Vượt ải thử thách','Vận dụng trí thông minh, khả năng đọc hiểu và tư duy logic để giải mã những bí ẩn, mở khóa từng cánh cửa và tìm đường thoát khỏi căn phòng. Liệu bạn có thể vượt qua tất cả các cửa ải?','🔐 07. Escape Room – Conquer the Challenges','Put your reading skills, logical thinking, and problem-solving abilities to work. Uncover hidden clues, solve mysteries, and unlock each door to make your escape. Do you have what it takes to conquer every level?'],
+  ['battlefield','🏆 08. Battlefields – Đấu trường vinh quang','Bạn đã sẵn sàng bước vào đấu trường! Hãy thách đấu bạn bè, so tài cùng những chiến binh khác trên khắp Reasy Island và khẳng định vị thế của mình trên bảng xếp hạng.','🏆 08. Battlefields – Fight for Glory',"You're ready to enter the arena! Challenge your friends, compete against fellow warriors across Reasy Island, and fight your way to the top of the leaderboard."],
+  ['archive','📜 09. Archive – Nhìn lại để tiến xa','Mỗi lần thất bại đều để lại một bài học. Tại đây, bạn có thể xem lại những từ vựng chưa thuộc, những câu hỏi từng làm sai và biến điểm yếu hôm nay thành thế mạnh ngày mai. Hãy thường xuyên quay lại đây trong suốt hành trình nhé!','📜 09. Archive – Learn from Every Defeat',"Every defeat holds a valuable lesson. Revisit forgotten words, review questions you got wrong, and turn today's weaknesses into tomorrow's strengths. Remember to return here regularly throughout your adventure!"],
+  ['mastery-hub','🎓 10. Master Hub – Tầm sư học đạo','Ngay cả những chiến binh xuất sắc nhất cũng cần một người thầy. Hãy tìm đến những vị sư phụ giàu kinh nghiệm, tham gia các lớp học và nhận sự hướng dẫn để vượt qua những giới hạn của bản thân.','🎓 10. Master Hub – Learn from the Masters','Even the greatest warriors need a mentor. Seek guidance from experienced masters, join their classes, and discover how far you can go with the right support.']
+]);
+const tourCopy={
+  vi:{introTitle:'🏝️ Chào mừng bạn đến với Reasy Island!',intro:["Xin chào, chiến binh! Mình là Reasy, người bạn đồng hành của bạn trong hành trình chinh phục IELTS Reading. 🐱","Trên hòn đảo này, mỗi vùng đất đều ẩn chứa một thử thách giúp bạn mở khóa một kỹ năng mới. Hãy để mình hướng dẫn bạn cách rèn luyện từng bước để trở thành một cao thủ Reading nhé!"],finalTitle:'🐱 Lời nhắn nhỏ từ Reasy',final:["Bạn không cần phải giỏi mới bắt đầu, nhưng bạn phải bắt đầu để trở nên giỏi.","Đừng ngại mắc lỗi, đối mặt với thử thách hay vấp ngã. Quan trọng nhất, hãy tận hưởng chuyến phiêu lưu!","Mỗi từ bạn ghi nhớ, mỗi câu bạn giải mã và mỗi câu hỏi bạn chinh phục đều đưa bạn tiến gần hơn đến band điểm mơ ước.","Mình sẽ luôn đồng hành cùng bạn trong từng bước.","Nào, chiến binh… bạn đã sẵn sàng khám phá Reasy Island chưa?"],begin:'🚀 Bắt đầu cuộc phiêu lưu',next:'Tiếp theo',back:'Quay lại',skip:'Bỏ qua',guide:'Hướng dẫn',title:'Reasy · Phiêu lưu',pause:'Tạm dừng hiệu ứng',resume:'Bật hiệu ứng',classic:'Giao diện Classic',label:'Bản đồ phiêu lưu Reasy',open:'Mở khu vực',unavailable:'Chưa khả dụng',tap:' Chạm lần nữa để mở.',unavailableMsg:'Khu vực này chưa khả dụng.',denied:'Adventure không còn khả dụng.',failed:'Không thể mở khu vực. Vui lòng thử lại.',imageError:'Không tải được bản đồ. Hãy về giao diện Classic.',step:'Bước',guideName:'Mở hướng dẫn của mèo Reasy'},
+  en:{introTitle:'🏝️ Welcome to Reasy Island!',intro:["Hey there, warrior! I'm Reasy, your trusty companion on your journey to mastering IELTS Reading. 🐱","Every corner of this island holds a unique challenge waiting for you to conquer and a new skill waiting to be unlocked. Let me show you how to train, grow, and become a true Reading Master!"],finalTitle:'🐱 A Little Message from Reasy',final:["You don't have to be great to start, but you have to start to become great.","Don't be afraid to make mistakes, face challenges, or stumble along the way. And most importantly, remember to enjoy the adventure!","Every word you master, every sentence you decode, and every question you conquer brings you one step closer to your dream band score.","I'll be right here beside you, every step of the way.","So, warrior… are you ready to explore Reasy Island?"],begin:'🚀 Begin Your Adventure',next:'Next',back:'Back',skip:'Skip',guide:'Guide',title:'Reasy · Adventure',pause:'Pause effects',resume:'Resume effects',classic:'Classic view',label:'Reasy adventure map',open:'Open area',unavailable:'Not available yet',tap:' Tap again to open.',unavailableMsg:'This area is not available yet.',denied:'Adventure no longer available.',failed:'Could not open this area. Please try again.',imageError:'Map could not load. Use Classic view to return.',step:'Step',guideName:'Open the Reasy cat guide'}
+};
+// Visual labels are rendered over the English text baked into the existing image.
+// All positions are percentages of the unchanged map canvas.
+const viLabels={
+  home:['Nhà','Điểm xuất phát. Quản lý hồ sơ, cài đặt và phản hồi.',14.2,65,9.5],
+  library:['Thư viện','Khám phá chiến thuật đọc, lý thuyết và tài nguyên học tập.',22.3,33.5,10.4],
+  'hunting-area':['Săn từ vựng','Săn từ đồng nghĩa, trái nghĩa và paraphrase để mở rộng vốn từ.',19.5,8.3,14.8],
+  'scanning-zone':['Quét thông tin','Luyện skimming và scanning để tìm thông tin nhanh hơn.',40.2,7.5,15.3],
+  'decoding-lab':['Phòng giải mã','Bóc tách cấu trúc câu, mệnh đề và cách liên kết các đoạn văn.',62.1,6.6,15.7],
+  'critical-strike':['Đòn quyết định','Luyện cách nhận diện bẫy của đề và quyết định đáp án chính xác.',87.2,7.3,15.6],
+  'training-ground':['Thao trường','Luyện bài đọc IELTS, các dạng câu hỏi và đề thi hoàn chỉnh.',80.4,34,16.4],
+  'escape-room':['Phòng thoát hiểm','Giải các câu đố đọc hiểu, mở cửa và vượt qua thử thách.',87.7,65.1,16.6],
+  archive:['Kho lưu trữ','Xem lại bài đã làm, câu từng sai và mục đã lưu trong Starred Zone.',64.6,65.1,12.5],
+  battlefield:['Đấu trường','Thử sức với các chiến binh khác và theo dõi bảng xếp hạng.',52.7,33.6,13.6],
+  'mastery-hub':['Tầm sư học đạo','Tham gia lớp học, xem bài tập và nhận hướng dẫn của giáo viên.',40.5,65,15.8]
+};
+
 function el(tag, className, label) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -48,23 +80,27 @@ export async function mountAdventureMap(target, options = {}) {
     throw new TypeError('Reasy preview requires a container, server authorization, navigation and classic exit adapters.');
   }
   const { authorize, navigate, onExit, signal } = options;
+  const language=options.language==='vi'?'vi':'en',l=tourCopy[language];
+  const localized=buildings.map(b=>language==='vi'?{...b,title:viLabels[b.id][0],description:viLabels[b.id][1]}:b);
   if (signal?.aborted) throw abortError();
   if (!validAuth(await authorize())) throw new Error('Adventure unavailable.');
   if (signal?.aborted) throw abortError();
   const url = new URL(options.mapUrl || './map.webp', import.meta.url);
   if (url.origin !== location.origin || !['https:', 'http:'].includes(url.protocol)) throw new Error('Map asset must be same-origin.');
   const root = el('section', 'ra-root');
-  root.setAttribute('aria-label', 'Reasy adventure map');
+  root.setAttribute('aria-label',l.label); root.setAttribute('lang',language); if(options.fullscreen)root.classList.add('ra-fullscreen');
   const header = el('header', 'ra-toolbar');
-  const title = el('span', 'ra-preview-label', 'Reasy · Adventure');
+  const title = el('span', 'ra-preview-label', l.title);
   const controls = el('div', 'ra-controls');
-  const motionButton = el('button', 'ra-control', 'Pause effects');
+  const motionButton = el('button', 'ra-control', l.pause);
   motionButton.type = 'button';
-  const exit = el('button', 'ra-control ra-exit', 'Classic view');
+  const exit = el('button', 'ra-control ra-exit', l.classic);
   exit.type = 'button';
-  controls.append(motionButton, exit); header.append(title, controls);
+  const guideButton=el('button','ra-control',l.guide);guideButton.type='button';
+  controls.append(guideButton,motionButton, exit); header.append(title, controls);
   const stage = el('div', 'ra-stage');
   stage.style.setProperty('--ra-map', 'url("' + url.href.replace(/["\\\n\r]/g, '') + '")');
+  root.style.setProperty('--ra-map',stage.style.getPropertyValue?.('--ra-map')||stage.style['--ra-map']);
   const image = el('img', 'ra-map-image');
   image.src = url.href; image.alt = ''; image.width = 1671; image.height = 941; image.decoding = 'async';
   image.draggable = false;
@@ -111,7 +147,7 @@ export async function mountAdventureMap(target, options = {}) {
     button.setAttribute('aria-describedby', tooltip.id);
     tooltipTitle.textContent = b.title;
     tooltipText.textContent = b.description;
-    tooltipHint.textContent = available(b.id) ? 'Open area' : 'Not available yet';
+    tooltipHint.textContent = available(b.id) ? l.open : l.unavailable;
     tooltip.hidden = false;
     position(b);
   }
@@ -131,23 +167,23 @@ export async function mountAdventureMap(target, options = {}) {
     if (disposed || busy) return;
     show(b,button);
     if (e?.pointerType === 'touch' && tapId !== b.id) {
-      tapId = b.id; status.textContent = b.description + ' Tap again to open.'; return;
+      tapId = b.id; status.textContent = b.description + l.tap; return;
     }
-    if (!available(b.id)) { status.textContent = b.title + ' is not available yet.'; return; }
+    if (!available(b.id)) { status.textContent = l.unavailableMsg; return; }
     busy = true; button.setAttribute('aria-busy','true');
     try {
       if (!validAuth(await authorize())) {
-        status.textContent = 'Adventure no longer available.';
+        status.textContent = l.denied;
         dispose(); await onExit(); return;
       }
       if (disposed) return;
       await navigate(b.id);
       if (!disposed) hide();
     } catch {
-      status.textContent = 'Could not open this area. Please try again.';
+      status.textContent = l.failed;
     } finally { busy = false; button.removeAttribute('aria-busy'); }
   }
-  for (const b of buildings) {
+  for (const b of localized) {
     const button = el('button','ra-building');
     button.type = 'button'; button.setAttribute('aria-label',b.title);
     button.dataset.area = b.id;
@@ -165,37 +201,81 @@ export async function mountAdventureMap(target, options = {}) {
     });
     stage.append(button); byId.set(b.id,button);
   }
+  if(language==='vi'){
+    for(const [key,[name,unused,x,y,width]] of Object.entries(viLabels)){
+      const label=el('span','ra-local-label',name);label.setAttribute('aria-hidden','true');
+      label.style.setProperty('--label-x',x+'%');label.style.setProperty('--label-y',y+'%');label.style.setProperty('--label-width',width+'%');stage.append(label);
+    }
+  }
+  const cat=el('button','ra-cat-guide');cat.type='button';cat.dataset.guideCat='';cat.setAttribute('aria-label',l.guideName);
+  cat.title=l.guideName;stage.append(cat);
   stage.append(tooltip,status);
-  root.append(header,stage);
+  const frame=el('div','ra-stage-frame');frame.append(stage);
+  root.append(header,frame);
+  let guideOverlay=null,guideIndex=0,guideReturn=null;
+  function stopGuide(markSeen=true){
+    if(!guideOverlay)return;
+    guideOverlay.remove();guideOverlay=null;
+    header.inert=false;frame.inert=false;
+    for(const button of byId.values())button.classList.remove('ra-tour-focus');
+    if(markSeen&&typeof options.onGuideSeen==='function')Promise.resolve(options.onGuideSeen()).catch(()=>{});
+    guideReturn?.focus?.();guideReturn=null;
+  }
+  function renderGuide(){
+    const overlay=guideOverlay;if(!overlay)return;
+    for(const button of byId.values())button.classList.remove('ra-tour-focus');
+    const step=guideIndex>0&&guideIndex<=guideSteps.length?guideSteps[guideIndex-1]:null;
+    const last=guideSteps.length+1,final=guideIndex===last;
+    const heading=step?step[language==='vi'?1:3]:final?l.finalTitle:l.introTitle;
+    const paragraphs=step?[step[language==='vi'?2:4]]:final?l.final:l.intro;
+    if(step)byId.get(step[0])?.classList.add('ra-tour-focus');
+    overlay.replaceChildren();
+    const card=el('section','ra-guide-card');card.setAttribute('role','region');card.setAttribute('aria-label',heading);
+    const top=el('div','ra-guide-top');const speaker=el('div','ra-guide-speaker');const portrait=el('span','ra-guide-avatar');portrait.setAttribute('aria-hidden','true');const speakerText=el('div','');speakerText.append(el('strong','','Reasy'),el('span','ra-guide-progress',l.step+' '+(guideIndex+1)+' / '+(last+1)));speaker.append(portrait,speakerText);const skip=el('button','ra-control',l.skip);skip.type='button';skip.addEventListener('click',()=>stopGuide());top.append(speaker,skip);const progress=speakerText.children[1];
+    const title=el('h2','ra-guide-title',heading);title.tabIndex=-1;
+    const body=el('div','ra-guide-copy');for(const p of paragraphs)body.append(el('p','',p));
+    const actions=el('div','ra-guide-actions');
+    if(guideIndex>0){const back=el('button','ra-control',l.back);back.type='button';back.addEventListener('click',()=>{guideIndex--;renderGuide();});actions.append(back);}
+    const next=el('button','ra-control ra-exit',final?l.begin:l.next+' →');next.type='button';next.addEventListener('click',()=>{if(final)stopGuide();else{guideIndex++;renderGuide();}});actions.append(next);
+    const meter=el('progress','ra-guide-meter');meter.max=last+1;meter.value=guideIndex+1;meter.setAttribute('aria-label',progress.textContent);
+    card.append(top,meter,title,body,actions);overlay.append(card);title.focus?.();
+  }
+  function openGuide(trigger){
+    if(guideOverlay||disposed)return;
+    hide();guideReturn=trigger;guideIndex=0;
+    guideOverlay=el('div','ra-guide-overlay');header.inert=true;frame.inert=true;root.append(guideOverlay);renderGuide();
+  }
+  cat.addEventListener('click',()=>openGuide(cat));guideButton.addEventListener('click',()=>openGuide(guideButton));
   const resize = new ResizeObserver(() => {
-    if(current) position(buildings.find(b=>b.id===current.dataset.area));
+    if(current) position(localized.find(b=>b.id===current.dataset.area));
   });
   function setMotion(enabled) {
     motion = !!enabled && !media.matches;
     root.classList.toggle('ra-motion-off',!motion);
-    motionButton.textContent = motion ? 'Pause effects' : 'Resume effects';
+    motionButton.textContent = motion ? l.pause : l.resume;
     motionButton.setAttribute('aria-pressed',String(!motion));
     motionButton.disabled = media.matches;
   }
   function onPreference() {setMotion(!media.matches);}
   function dispose() {
     if(disposed) return;
-    disposed = true; resize.disconnect(); media.removeEventListener('change',onPreference);
+    disposed = true; stopGuide(false); resize.disconnect(); media.removeEventListener('change',onPreference);
     signal?.removeEventListener('abort',dispose); root.remove();
   }
   motionButton.addEventListener('click',()=>setMotion(!motion));
   exit.addEventListener('click',async()=>{dispose(); await onExit();});
-  root.addEventListener('keydown',e=>{if(e.key==='Escape') {hide();}});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape'){if(guideOverlay){e.preventDefault();e.stopPropagation();stopGuide();}else hide();}});
   stage.addEventListener('click',e=>{if(e.target===stage||e.target===image)hide();});
   image.addEventListener('error',()=> {
-    status.textContent='Map could not load. Use Classic view to return.';
+    status.textContent=l.imageError;
     root.classList.add('ra-image-error');
     hide();
   });
   target.append(root); resize.observe(stage); media.addEventListener('change',onPreference);
   signal?.addEventListener('abort',dispose,{once:true});
   setMotion(motion);
-  return {dispose,setMotion};
+  if(options.autoGuide)openGuide(cat);
+  return {dispose,setMotion,openGuide:()=>openGuide(cat)};
 }
 
 export const ADVENTURE_AREA_IDS = Object.freeze(buildings.map(b=>b.id));

@@ -391,13 +391,40 @@ async function handle(b,event,classContext){
   if(['studentSettingsGet','studentSettingsSave','studentProfileView'].includes(a))return studentSettings(a,b,event);
   if(a==='me'){
     const user=await auth.requireUser(event);
+    if(user.role==='student'){
+      try{
+        const [pref]=await db('wh_workspace','id=eq.student-experience-'+encodeURIComponent(user.sub)+'&select=data');
+        user.experience={language:pref?.data?.language==='vi'?'vi':'en'};
+      }catch{user.experience={language:'en'};}
+    }
     try{
       if(await adventureAllowed(user)){
         const [pref]=await db('wh_workspace','id=eq.adventure-view-'+encodeURIComponent(user.sub)+'&select=data');
         user.adventure={active:pref?.data?.active===true};
+        if(user.role==='student'){
+          const [guide]=await db('wh_workspace','id=eq.adventure-guide-'+encodeURIComponent(user.sub)+'&select=data');
+          user.adventure.guideSeen=guide?.data?.seen===true;
+        }
       }
     }catch{/* A missing preference must never prevent sign-in. */}
     return {user};
+  }
+  if(a==='studentExperienceSave'){
+    const user=await auth.requireUser(event,['student']);
+    if(!['vi','en'].includes(b.language)||!['classic','adventure'].includes(b.mode))fail('Invalid view or language.');
+    const allowed=await adventureAllowed(user);
+    if(b.mode==='adventure'&&!allowed)fail('Adventure unavailable.',403);
+    await consumeBudget('student-experience:'+user.sub,60,3600);
+    await db('wh_workspace','','POST',{id:'student-experience-'+user.sub,data:{language:b.language}});
+    await db('wh_workspace','','POST',{id:'adventure-view-'+user.sub,data:{active:b.mode==='adventure'}});
+    return {language:b.language,mode:b.mode};
+  }
+  if(a==='adventureGuideSeen'){
+    const user=await auth.requireUser(event,['student']);
+    if(!await adventureAllowed(user))fail('Adventure unavailable.',403);
+    await consumeBudget('adventure-guide:'+user.sub,60,3600);
+    await db('wh_workspace','','POST',{id:'adventure-guide-'+user.sub,data:{seen:true}});
+    return {seen:true};
   }
   if(a==='logout')return auth.logout(event);
   if(a==='studyExamples')return studyExamples(b,event);
