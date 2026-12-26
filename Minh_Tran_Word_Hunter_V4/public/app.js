@@ -67,9 +67,41 @@ function csv(rows,name){const text=rows.map(row=>row.map(value=>{let cell=String
 function downloadJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='word-hunter-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 window.WhVocabulary.install(app,api,()=>currentUser);
 let decoderEnabled=false,decoderAdminOnly=false;
-let closeAdventure=()=>{};
+let closeAdventure=()=>{},restoreAdventure=false;
+function paintAdventure(){
+  const nav=app.querySelector('aside .nav');
+  if(!nav)return;
+  let button=nav.querySelector('[data-act="adventure"]');
+  if(!currentUser?.adventure||currentUser.role==='teacher'){button?.remove();return;}
+  if(!button){
+    button=document.createElement('button');
+    button.type='button';
+    button.dataset.act='adventure';
+    nav.prepend(button);
+  }
+  button.textContent=currentUser.adventure.active?'↩ Back to map':'✦ Adventure';
+  button.title=button.textContent;
+  if(restoreAdventure){
+    restoreAdventure=false;
+    queueMicrotask(()=>{if(button.isConnected)void openAdventure(button);});
+  }
+}
+async function toggleAdventureGrant(button){
+  if(button.disabled||currentUser?.role!=='admin')return;
+  const user=adminDashboardData?.users.find(u=>u.id===button.dataset.id);
+  if(!user||user.role!=='student')return;
+  button.disabled=true;
+  try{
+    const result=await api('setAdventureGrant',{userId:user.id,enabled:!user.adventureEnabled},true);
+    user.adventureEnabled=result.enabled;
+    button.textContent=result.enabled?'On · Disable':'Off · Enable';
+    button.setAttribute('aria-pressed',String(result.enabled));
+    notify(result.enabled?'Adventure enabled. Refresh Reasy to see it.':'Adventure disabled.');
+  }finally{button.disabled=false;}
+}
 async function openAdventure(trigger){
-  if(currentUser?.role!=='admin'||!adminDashboardData?.adventurePreview||trigger.disabled)return;
+  const owner=currentUser;
+  if(!owner?.adventure||owner.role==='teacher'||trigger.disabled)return;
   closeAdventure();
   trigger.disabled=true;
   const controller=new AbortController(), {signal}=controller;
@@ -98,15 +130,30 @@ async function openAdventure(trigger){
     closeAdventure=()=>{};
   }
   closeAdventure=exit;
+  const studentActions={home:'studentsettings',library:'studentknowledge','hunting-area':'studentlibrary',
+    'scanning-zone':'studentscanning','decoding-lab':'studentdecoder','critical-strike':'studentdecision',
+    'training-ground':'studentreadingstudio','escape-room':'studentreadingescape',battlefield:'studentbattlefield',
+    'mastery-hub':'studentclassroom'};
   const routes={home:'admin',library:'knowledge','hunting-area':'library','scanning-zone':'scanning',
     'decoding-lab':'decoder','critical-strike':'decision','training-ground':'readingStudio',
     'escape-room':'readingEscape',battlefield:'battlefield','mastery-hub':'classroom'};
-  const destination=id=>app.querySelector('.nav [data-act="nav"][data-id="'+routes[id]+'"]');
+  const destination=id=>owner.role==='student'?app.querySelector('aside [data-act="'+studentActions[id]+'"]'):app.querySelector('.nav [data-act="nav"][data-id="'+routes[id]+'"]');
   function showArchive(){
     const archive=document.createElement('section');
     archive.style.cssText='padding:clamp(20px,5vw,64px);color:#f8e8ca;font:16px system-ui;min-height:260px';
-    archive.innerHTML='<button class="ra-control">← Adventure</button><h2>Archive</h2><p>Admin preview · Student records are private.</p><div class="ra-controls"><button class="ra-control">History</button><button class="ra-control">★ Starred Zone</button></div><p aria-live="polite"></p>';
+    archive.innerHTML='<button class="ra-control">← Adventure</button><h2>Archive</h2><p>Preview · Student records are private.</p><div class="ra-controls"><button class="ra-control">History</button><button class="ra-control">★ Starred Zone</button></div><p aria-live="polite"></p>';
     const [back,...tabs]=archive.querySelectorAll('button');
+    if(owner.role==='student'){
+      archive.querySelector('p').textContent='Review your attempts or revisit saved questions and vocabulary.';
+      tabs.forEach((tab,i)=>tab.onclick=async()=>{
+        if(!(await authorize()).allowed)return;
+        const button=app.querySelector(i?'aside [data-act="studentstars"]':'aside [data-act="studenthistory"]');
+        exit();button?.click();
+      });
+      target.hidden=true;shadow.append(archive);
+      back.onclick=()=>{archive.remove();target.hidden=false;target.querySelector('[data-area="archive"]').focus();};
+      back.focus();return;
+    }
     function select(index){
       tabs.forEach((tab,i)=>{tab.classList.toggle('ra-exit',index===i);tab.setAttribute('aria-pressed',String(i===index));});
       archive.lastElementChild.textContent=index===0?'Your previous attempts and results appear here when signed in as a student.':'Your starred questions and saved vocabulary appear here when signed in as a student.';
@@ -121,10 +168,21 @@ async function openAdventure(trigger){
   async function authorize(){
     try{
       const access=await api('adventureAccess',{},true);
-      if(access.allowed&&access.role==='admin'&&!signal.aborted)return access;
-    }catch{}
+      if(access.allowed&&access.sub===owner.sub&&access.role===owner.role&&currentUser===owner&&!signal.aborted)return access;
+    }catch(error){
+      if(error.status===403&&currentUser===owner){delete owner.adventure;paintAdventure();}
+    }
     exit();
     return {allowed:false};
+  }
+  async function remember(active){
+    if(owner.adventure?.active===active)return;
+    await api('setAdventureView',{active},true);
+    if(currentUser===owner&&owner.adventure){owner.adventure.active=active;paintAdventure();}
+  }
+  async function classic(){
+    exit();
+    try{await remember(false);}catch{notify('Could not save Classic view. Please try again.');}
   }
   dialog.addEventListener('cancel',exit,{signal});
   for(const event of ['popstate','pagehide'])window.addEventListener(event,exit,{signal});
@@ -134,9 +192,11 @@ async function openAdventure(trigger){
     shadow.append(css,target);
     document.body.append(dialog);
     const [{mountAdventureMap}]=await Promise.all([import('/api/adventure/map.js'),ready]);
-    await mountAdventureMap(target,{signal,authorize,onExit:exit,isAvailable:id=>id==='archive'||!!destination(id),
+    await mountAdventureMap(target,{signal,authorize,onExit:classic,isAvailable:id=>id==='archive'||!!destination(id),
       navigate(id){if(id==='archive')return showArchive();const button=destination(id);exit();button?.click();}});
     await target.querySelector('img').decode();
+    if(signal.aborted)return;
+    await remember(true);
     if(signal.aborted)return;
     dialog.showModal();
     timer=setInterval(authorize,30000);
@@ -157,6 +217,7 @@ function teacher(){
   const nav=[...(isAdmin?[['admin','▦  Admin dashboard'],['feedback',window.WhRoleUI.libraryIcons.feedback+'Student Feedback']]:[]),['studio','✦  Teacher Studio'],['bank','▤  Knowledge Bank'],['library',window.WhRoleUI.libraryIcons.hunter+'Word Hunter'],...(online?[['scanning',window.WhRoleUI.libraryIcons.scan+'Scanning Zone'],['readingStudio',window.WhRoleUI.libraryIcons.knowledge+'Reading Studio'],['readingEscape',window.WhRoleUI.libraryIcons.escape+'Reading Escape Room'],['decision',window.WhRoleUI.libraryIcons.strike+'Critical Strike'],['battlefield','⚔  Battlefield'],...(decoderEnabled?[['decoder','⌕  Decoding Lab']]:[])]:[]),['knowledge',window.WhRoleUI.libraryIcons.books+'Knowledge Library'],['analytics','◫  Analytics'],...(online?[['classroom','▣  Classroom'],['progress','☷  Student progress'],['settings','⚙  Settings']]:[])];
   const titles={settings:'Settings',decoder:'Decoding Lab',classroom:'Classroom',battlefield:'Battlefield',scanning:'Scanning Zone',readingStudio:'Reading Studio',readingEscape:'Reading Escape Room',decision:'Critical Strike',admin:'Admin dashboard',feedback:'Student Feedback',studio:'Create a new hunt',bank:'Knowledge Bank',library:'Word Hunter',knowledge:'Knowledge Library',analytics:'Student analytics',progress:'Student progress'};
   app.innerHTML=`<div class="layout"><aside>${window.WhDashboard.toggleButton()}<div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div><div class="nav">${nav.map(([id,n])=>`<button data-act="nav" data-id="${id}" class="${page===id?'active':''} ${id==='feedback'&&feedbackUnread?'feedback-unread':''}">${n}</button>`).join('')}</div><div class="asidefoot">${online?'● Cloud workspace':'● Local demo workspace'}<br>${ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">${isAdmin?'Admin workspace':'Teacher workspace'} <span class="tag">${isAdmin?'Admin':'Teacher'}</span></div><h1>${titles[page]||titles.studio}</h1></div>${['knowledge','admin','feedback','scanning','readingStudio','readingEscape','decision','battlefield','classroom','decoder','settings'].includes(page)?'':'<button class="ghost" data-act="demo">▶ Play demo</button>'}</div>${!online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Cloudflare Pages configuration.</div>':''}<div id="content">${page==='settings'?staffSettings():page==='decoder'?'<div id="decoderApp"></div>':page==='classroom'?'<div id="classroomApp"></div>':page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='scanning'?'<div id="scanningZone"></div>':['readingStudio','readingEscape'].includes(page)?'<div id="readingApp"></div>':page==='battlefield'?'<div id="battlefieldApp"></div>':page==='decision'?'<div id="decisionApp"></div>':page==='knowledge'?knowledgePage():page==='admin'?adminDashboard():page==='feedback'?window.WhEngagement.inbox(feedbackInbox,esc):page==='progress'?onlineProgressPage():analytics()}</div></main></div>`;
+  paintAdventure();
   if(page==='settings')bindStaffSettings();
   if(page==='classroom')window.WhClassroom.mount($('#classroomApp'),{api,user:currentUser,copy});
   paintFeedback();void pollFeedback();
@@ -227,7 +288,7 @@ function adminDashboard(){
   const users=[...(d.users||[])].sort((a,b)=>(roleOrder[a.role]??3)-(roleOrder[b.role]??3));
   const max=Math.max(1,...growth.map(m=>m.admin+m.teacher+m.student));
   const chart=growth.map((m,index)=>{const x=42+index*55,scale=140/max,hS=m.student*scale,hT=m.teacher*scale,hA=m.admin*scale,y=180-hS-hT-hA,label=m.month.slice(5);return `<g><rect x="${x}" y="${y+hT+hA}" width="28" height="${hS}" rx="3" fill="#315fda"><title>${m.month}: ${m.student} students</title></rect><rect x="${x}" y="${y+hA}" width="28" height="${hT}" rx="3" fill="#31a88a"><title>${m.month}: ${m.teacher} teachers</title></rect><rect x="${x}" y="${y}" width="28" height="${hA}" rx="3" fill="#8c55d8"><title>${m.month}: ${m.admin} admins</title></rect><text x="${x+14}" y="199" text-anchor="middle" font-size="10" fill="#526581">${label}</text></g>`}).join('');
-  return `<section class="admin-dashboard">${d.adventurePreview?'<button type="button" data-act="adventure">✦ Explore Adventure map</button>':''}<div class="grid admin-stats"><article class="panel stat"><small>Student accounts</small><strong>${counts.student||0}</strong></article><article class="panel stat"><small>Teacher accounts</small><strong>${counts.teacher||0}</strong></article><article class="panel stat"><small>Admin accounts</small><strong>${counts.admin||0}</strong></article><article class="panel stat"><small>Total accounts</small><strong>${d.total||0}</strong></article></div><article class="panel"><div class="sectionhead"><h2>Email tài khoản đã đăng ký · ${users.length}</h2><button class="tiny ghost" data-act="staffinvite">Create staff invitation</button><button class="tiny ghost" data-act="refreshadmin">Cập nhật</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Registered</th><th>Last sign-in</th><th>Profile</th></tr></thead><tbody>${users.map(user=>`<tr><td>${esc(user.email||'—')}</td><td><span class="tag">${esc(user.role)}</span></td><td>${user.createdAt?esc(new Date(user.createdAt).toLocaleDateString()):'—'}</td><td>${user.lastSignInAt?esc(new Date(user.lastSignInAt).toLocaleDateString()):'—'}</td><td>${user.role==='student'?'<button class="tiny ghost" data-act="studentprofile" data-id="'+esc(user.id)+'">View profile</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="4">No accounts found.</td></tr>'}</tbody></table></div></article><article class="panel"><div class="sectionhead"><h2>Account growth · last 12 months</h2></div><div class="admin-chart-legend"><span><i style="background:#315fda"></i>Students</span><span><i style="background:#31a88a"></i>Teachers</span><span><i style="background:#8c55d8"></i>Admins</span></div><svg viewBox="0 0 720 215" role="img" aria-label="Monthly account registrations over the last 12 months" class="admin-growth-chart"><line x1="35" y1="180" x2="705" y2="180" stroke="#cdd9ea"/><line x1="35" y1="40" x2="35" y2="180" stroke="#cdd9ea"/>${chart}</svg></article></section>`;
+  return `<section class="admin-dashboard">${d.adventurePreview?'<button type="button" data-act="adventure">✦ Explore Adventure map</button>':''}<div class="grid admin-stats"><article class="panel stat"><small>Student accounts</small><strong>${counts.student||0}</strong></article><article class="panel stat"><small>Teacher accounts</small><strong>${counts.teacher||0}</strong></article><article class="panel stat"><small>Admin accounts</small><strong>${counts.admin||0}</strong></article><article class="panel stat"><small>Total accounts</small><strong>${d.total||0}</strong></article></div><article class="panel"><div class="sectionhead"><h2>Email tài khoản đã đăng ký · ${users.length}</h2><button class="tiny ghost" data-act="staffinvite">Create staff invitation</button><button class="tiny ghost" data-act="refreshadmin">Cập nhật</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Registered</th><th>Last sign-in</th><th>Adventure</th><th>Profile</th></tr></thead><tbody>${users.map(user=>`<tr><td>${esc(user.email||'—')}</td><td><span class="tag">${esc(user.role)}</span></td><td>${user.createdAt?esc(new Date(user.createdAt).toLocaleDateString()):'—'}</td><td>${user.lastSignInAt?esc(new Date(user.lastSignInAt).toLocaleDateString()):'—'}</td><td>${user.role==='admin'?'Admin':user.role!=='student'?'—':!d.adventurePreview?'Disabled':'<button class="tiny ghost" data-act="adventuregrant" data-id="'+esc(user.id)+'" aria-pressed="'+Boolean(user.adventureEnabled)+'">'+(user.adventureEnabled?'On · Disable':'Off · Enable')+'</button>'}</td><td>${user.role==='student'?'<button class="tiny ghost" data-act="studentprofile" data-id="'+esc(user.id)+'">View profile</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="4">No accounts found.</td></tr>'}</tbody></table></div></article><article class="panel"><div class="sectionhead"><h2>Account growth · last 12 months</h2></div><div class="admin-chart-legend"><span><i style="background:#315fda"></i>Students</span><span><i style="background:#31a88a"></i>Teachers</span><span><i style="background:#8c55d8"></i>Admins</span></div><svg viewBox="0 0 720 215" role="img" aria-label="Monthly account registrations over the last 12 months" class="admin-growth-chart"><line x1="35" y1="180" x2="705" y2="180" stroke="#cdd9ea"/><line x1="35" y1="40" x2="35" y2="180" stroke="#cdd9ea"/>${chart}</svg></article></section>`;
 }
 
 
@@ -5076,7 +5137,7 @@ function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.f
 async function copy(t){try{await navigator.clipboard.writeText(t);notify('Link copied.')}catch{prompt('Copy this link:',t)}}
 app.addEventListener('input',e=>{if(e.target.id==='searchGames'){search=e.target.value;const pos=e.target.selectionStart;$('#content').innerHTML=library();$('#searchGames').focus();$('#searchGames').setSelectionRange(pos,pos)}else syncForm()});
 app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!==undefined){draft[+el.dataset.include].include=el.checked;teacher()}if(el.dataset.form==='difficulty'){form.difficulty=el.value;form.distractors=el.value==='Easy'?3:el.value==='Medium'?5:7;teacher()}if(el.id==='bankFiles'||el.id==='customFile'){const fs=[...el.files];for(const f of fs){try{notify('Extracting '+f.name);const t=await extractFile(f);if(el.id==='bankFiles')addSource(f.name,t,$('#sourceTopic')?.value,$('#sourceLevel')?.value);else{text=t;title=f.name}}catch(err){notify(f.name+': '+err.message)}}teacher()} });
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'adventure':await openAdventure(b);break;case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();break}if(id==='settings'){page='settings';history.replaceState({},'','/settings');teacher();break;}if(id==='classroom'){page='classroom';history.replaceState({},'','/classroom');teacher();break;}if(id==='decoder'){showDecoder();break;}if(id==='battlefield'){showBattlefield();break;}if(id==='decision'){showDecision();break;}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');break;}if(id==='scanning'){
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'adventuregrant':await toggleAdventureGrant(b);break;case'adventure':await openAdventure(b);break;case'nav':if(currentUser?.role==='student'){authNotice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();break}if(id==='settings'){page='settings';history.replaceState({},'','/settings');teacher();break;}if(id==='classroom'){page='classroom';history.replaceState({},'','/classroom');teacher();break;}if(id==='decoder'){showDecoder();break;}if(id==='battlefield'){showBattlefield();break;}if(id==='decision'){showDecision();break;}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');break;}if(id==='scanning'){
   showScanningZone();
   break;
 }if(id==='feedback'){
@@ -5274,7 +5335,7 @@ case'sharegame':if(!g.published){g.published=true;await save();teacher()}await s
 }case'resultreview':{const r=results[+id];modal({title:esc(r.name+' · '+r.title),body:questionActivity(r.review)});break}case'remake':{const r=results[+id];draft=r.review.filter(x=>x.wrong.length||!x.solved).map(x=>clone(x.question));editing=null;form={...defaults,title:r.name+' – Mistake review'};page='studio';teacher();break}}}catch(err){notify(err.message)}});
 let starView=false;
 const inviteCode=()=>new URLSearchParams(location.search).get('invite');
-function login(){window.WhDecoder?.unmount();window.WhBattlefield?.unmount();window.WhDecision?.unmount();window.WhScanningZone.unmount();window.WhReading?.unmount();window.WhRoleUI.login({app,cat,api,notify,notice:esc(authNotice),onAuthenticated:async result=>{token='cookie';currentUser=result.user;authNotice='';const destination=sessionStorage.getItem('wh_return_to');if(destination){history.replaceState({},'',destination);sessionStorage.removeItem('wh_return_to')}await init()}})}
+function login(){restoreAdventure=false;closeAdventure();window.WhDecoder?.unmount();window.WhBattlefield?.unmount();window.WhDecision?.unmount();window.WhScanningZone.unmount();window.WhReading?.unmount();window.WhRoleUI.login({app,cat,api,notify,notice:esc(authNotice),onAuthenticated:async result=>{token='cookie';currentUser=result.user;authNotice='';const destination=sessionStorage.getItem('wh_return_to');if(destination){history.replaceState({},'',destination);sessionStorage.removeItem('wh_return_to')}await init()}})}
 let historyAttempts=[],readingHistoryAttempts=[],historyHasMore=false,historyError='',historyLoading=false;
 let milestonesData=null,milestonesError='';
 async function showStudentMilestones(){
@@ -5349,6 +5410,7 @@ function student(){
     milestonesHtml:studentPage==='milestones'?window.WhEngagement.progress(milestonesData,milestonesError,esc):'',
     feedbackHtml:studentPage==='feedback'?window.WhEngagement.feedbackForm():''
   });
+  paintAdventure();
   if(studentPage==='classroom')window.WhClassroom.mount($('#classroomApp'),{api,user:currentUser,copy});
   if(studentPage==='settings')window.WhStudentSettings.mount($('#studentSettingsApp'),{api,user:currentUser,onName:name=>{currentUser.displayName=name;},onPasswordChanged:()=>{notify('Password changed. Sign in again.');document.querySelector('[data-act="logout"]')?.click();}});
   if(studentPage==='feedback')window.WhEngagement.bindFeedback($('#studentFeedbackForm'),api);
@@ -5413,7 +5475,7 @@ function workspaceUnavailable(error){
   gameShell(`<section class="panel"><h2>Không tải được dữ liệu Reasy</h2><p>${esc(error.message)}</p><button id="retryWorkspace" class="primary">Thử lại</button></section>`);
   $('#retryWorkspace').onclick=()=>void init();
 }
-async function init(){if(location.protocol!=='file:'){try{const r=await api('config');online=r.online;ai=r.ai;decoderEnabled=r.decoder===true;decoderAdminOnly=r.decoderAdminOnly===true;}catch{}}if(online){if(token){try{currentUser=(await api('me',{},true)).user}catch(error){if(error.status!==401){workspaceUnavailable(error);return}token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session')}}decoderEnabled=decoderEnabled&&(!decoderAdminOnly||currentUser?.role==='admin');window.WhDecoderEnabled=decoderEnabled&&!decoderAdminOnly;if(decoderEnabled)window.WhVocabulary.modes.decoder='Decoding Lab';else delete window.WhVocabulary.modes.decoder;const path=location.pathname.replace(/\/$/,'')||'/';const classWordHost=new URLSearchParams(location.search).get('classWordHost');if(classWordHost&&currentUser?.role!=='student'&&currentUser){try{await loadCloud();page='classroom';history.replaceState({},'','/');teacher();const {room}=await api('roomInfo',{id:classWordHost},true);openRoomBoard(room);}catch(error){workspaceUnavailable(error);}return;}if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}if(decisionRoomRoute()&&currentUser){showDecisionRoom(decisionRoomRoute());return}if(currentUser&&/^\/battlefield(?:\/[a-f0-9-]{36})?$/.test(path)){showBattlefield(path.split('/')[2]);return}if(path==='/decoding-lab'&&currentUser&&decoderEnabled){if(currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecoder(true);return}if(path==='/decision-making'&&currentUser){if(currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecision();return}const readingPath=readingRoute();if(readingPath&&(currentUser||readingPath[1]==='reading-escape-room'&&readingPath[2]==='room'&&new URLSearchParams(location.search).get('host')!=='1')){if(currentUser&&currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}} const query=new URLSearchParams(location.search);showReading(readingPath[1]==='reading-studio'?'studio':'escape',{roomId:readingPath[2]==='room'?readingPath[3]:undefined,attemptId:readingPath[2]==='attempt'?readingPath[3]:undefined,host:query.get('host')==='1',historyView:query.get('view')==='history'});return}if(!currentUser&&!roomRoute()){if(path!=='/login'){sessionStorage.setItem('wh_return_to',location.pathname+location.search);history.replaceState({},'','/login'+location.search)}login();return}if(currentUser?.role==='student'&&path==='/classroom'){studentPage='classroom';student();return}if(currentUser?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/settings','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');authNotice='Students only have permission to access the Word Hunter and Knowledge Library and take activities.'}if(currentUser?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(currentUser?.role==='student'&&path==='/starred-questions')studentPage='starred';if(currentUser?.role==='student'&&path==='/history')studentPage='history';if(currentUser?.role==='student'&&(path==='/learning-progress'||path==='/settings'))studentPage='settings';if(currentUser?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
+async function init(){if(location.protocol!=='file:'){try{const r=await api('config');online=r.online;ai=r.ai;decoderEnabled=r.decoder===true;decoderAdminOnly=r.decoderAdminOnly===true;}catch{}}if(online){if(token){try{currentUser=(await api('me',{},true)).user;restoreAdventure=!!currentUser.adventure?.active&&['/','/login','/admin'].includes(location.pathname)&&!location.search}catch(error){if(error.status!==401){workspaceUnavailable(error);return}token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session')}}decoderEnabled=decoderEnabled&&(!decoderAdminOnly||currentUser?.role==='admin');window.WhDecoderEnabled=decoderEnabled&&!decoderAdminOnly;if(decoderEnabled)window.WhVocabulary.modes.decoder='Decoding Lab';else delete window.WhVocabulary.modes.decoder;const path=location.pathname.replace(/\/$/,'')||'/';const classWordHost=new URLSearchParams(location.search).get('classWordHost');if(classWordHost&&currentUser?.role!=='student'&&currentUser){try{await loadCloud();page='classroom';history.replaceState({},'','/');teacher();const {room}=await api('roomInfo',{id:classWordHost},true);openRoomBoard(room);}catch(error){workspaceUnavailable(error);}return;}if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}if(decisionRoomRoute()&&currentUser){showDecisionRoom(decisionRoomRoute());return}if(currentUser&&/^\/battlefield(?:\/[a-f0-9-]{36})?$/.test(path)){showBattlefield(path.split('/')[2]);return}if(path==='/decoding-lab'&&currentUser&&decoderEnabled){if(currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecoder(true);return}if(path==='/decision-making'&&currentUser){if(currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecision();return}const readingPath=readingRoute();if(readingPath&&(currentUser||readingPath[1]==='reading-escape-room'&&readingPath[2]==='room'&&new URLSearchParams(location.search).get('host')!=='1')){if(currentUser&&currentUser.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}} const query=new URLSearchParams(location.search);showReading(readingPath[1]==='reading-studio'?'studio':'escape',{roomId:readingPath[2]==='room'?readingPath[3]:undefined,attemptId:readingPath[2]==='attempt'?readingPath[3]:undefined,host:query.get('host')==='1',historyView:query.get('view')==='history'});return}if(!currentUser&&!roomRoute()){if(path!=='/login'){sessionStorage.setItem('wh_return_to',location.pathname+location.search);history.replaceState({},'','/login'+location.search)}login();return}if(currentUser?.role==='student'&&path==='/classroom'){studentPage='classroom';student();return}if(currentUser?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/settings','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');authNotice='Students only have permission to access the Word Hunter and Knowledge Library and take activities.'}if(currentUser?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(currentUser?.role==='student'&&path==='/starred-questions')studentPage='starred';if(currentUser?.role==='student'&&path==='/history')studentPage='history';if(currentUser?.role==='student'&&(path==='/learning-progress'||path==='/settings'))studentPage='settings';if(currentUser?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
   try{if(!online)throw Error('Live Room cần kết nối online.');const {room}=await api('roomInfo',{id:roomRoute()},Boolean(token));roomLobby(room);}
   catch(error){gameShell(`<div class="panel"><h2>Không vào được phòng</h2><p>${esc(error.message)}</p></div>`);}
   return;

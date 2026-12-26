@@ -25,7 +25,7 @@ function el(tag, className, label) {
 }
 
 function validAuth(auth) {
-  return auth?.allowed === true && auth?.role === 'admin';
+  return auth?.allowed === true && (auth.role === 'admin' || (auth.granted === true && auth.role==='student'));
 }
 function abortError() {
   return new DOMException('Adventure preview cancelled', 'AbortError');
@@ -49,14 +49,14 @@ export async function mountAdventureMap(target, options = {}) {
   }
   const { authorize, navigate, onExit, signal } = options;
   if (signal?.aborted) throw abortError();
-  if (!validAuth(await authorize())) throw new Error('Admin preview unavailable.');
+  if (!validAuth(await authorize())) throw new Error('Adventure unavailable.');
   if (signal?.aborted) throw abortError();
   const url = new URL(options.mapUrl || './map.webp', import.meta.url);
   if (url.origin !== location.origin || !['https:', 'http:'].includes(url.protocol)) throw new Error('Map asset must be same-origin.');
   const root = el('section', 'ra-root');
-  root.setAttribute('aria-label', 'Reasy adventure map — Admin preview');
+  root.setAttribute('aria-label', 'Reasy adventure map');
   const header = el('header', 'ra-toolbar');
-  const title = el('span', 'ra-preview-label', 'Adventure · Admin preview');
+  const title = el('span', 'ra-preview-label', 'Reasy · Adventure');
   const controls = el('div', 'ra-controls');
   const motionButton = el('button', 'ra-control', 'Pause effects');
   motionButton.type = 'button';
@@ -137,7 +137,7 @@ export async function mountAdventureMap(target, options = {}) {
     busy = true; button.setAttribute('aria-busy','true');
     try {
       if (!validAuth(await authorize())) {
-        status.textContent = 'Admin preview no longer available.';
+        status.textContent = 'Adventure no longer available.';
         dispose(); await onExit(); return;
       }
       if (disposed) return;

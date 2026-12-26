@@ -28,6 +28,7 @@ global.fetch=async(url,o={})=>{
    return json({output_text:JSON.stringify({questions:[{type:'synonym',prompt:'scarce',source:'Reading',context:'Water is scarce.',options:[{text:'limited',correct:true,explanation:'Equivalent'},{text:'abundant',correct:false,trap:'Opposite',explanation:'Contrasting meaning'}]}]})});
  }
  if(u.pathname.endsWith('/auth/v1/signup')){const user={id:'10000000-0000-4000-8000-000000000005',email:body.email,app_metadata:{}};accounts[body.email]=user;return json({user,access_token:'mock'});}
+ if(u.pathname==='/auth/v1/admin/users'&&method==='GET')return json({users:Object.values(accounts)});
  if(u.pathname.includes('/auth/v1/admin/users/')&&method==='GET')return json(Object.values(accounts).find(a=>a.id===name));
  if(u.pathname.includes('/auth/v1/admin/users/')&&method==='PUT'){const user=Object.values(accounts).find(a=>a.id===name);Object.assign(user,body);return json(user);}
  if(u.pathname.includes('/auth/v1/token'))return accounts[body.email]&&body.password!=='wrong-password'?json({user:accounts[body.email],access_token:jwt(accounts[body.email])}):new Response('{}',{status:401});
@@ -209,6 +210,36 @@ for(const cookie of [otherCookie,await login('student@example.invalid')]){
   assert.equal((await request('adventureAccess',{},cookie)).statusCode,403);
 }
 assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,200);
+const teacherTarget=accounts['other@example.invalid'].id;
+assert.equal((await request('setAdventureGrant',{userId:teacherTarget,enabled:true},adminCookie)).statusCode,403);
+tables.wh_workspace.set('adventure-grant-'+teacherTarget,{id:'adventure-grant-'+teacherTarget,data:{enabled:true}});
+assert.equal((await request('adventureAccess',{},otherCookie)).statusCode,403);
+assert.equal((await request('setAdventureView',{active:true},otherCookie)).statusCode,403);
+assert.equal(JSON.parse((await request('me',{},otherCookie)).body).user.adventure,undefined);
+for(const email of ['student2@example.invalid']){
+  const userId=accounts[email].id;
+  const viewer=await login(email);
+  const grant={userId,enabled:true};
+  assert.equal((await request('setAdventureGrant',grant,viewer)).statusCode,403);
+  assert.equal((await request('setAdventureView',{active:true},viewer)).statusCode,403);
+  assert.equal((await request('setAdventureGrant',grant,adminCookie)).statusCode,200);
+  const dashboard=JSON.parse((await request('adminDashboard',{},adminCookie)).body);
+  assert.equal(dashboard.users.find(u=>u.id===userId).adventureEnabled,true);
+  assert.equal((await request('adventureAccess',{},viewer)).statusCode,200);
+  assert.equal((await request('adminDashboard',{},viewer)).statusCode,403);
+  accounts[email].app_metadata.role='teacher';
+  assert.equal((await request('adventureAccess',{},viewer)).statusCode,403);
+  accounts[email].app_metadata.role='student';
+  const preference=async()=>JSON.parse((await request('me',{},viewer)).body).user.adventure?.active;
+  assert.equal(await preference(),false);
+  for(const active of [true,false,true]){
+    assert.equal((await request('setAdventureView',{active},viewer)).statusCode,200);
+    assert.equal(await preference(),active);
+  }
+  assert.equal((await request('setAdventureGrant',{userId,enabled:false},adminCookie)).statusCode,200);
+  assert.equal(await preference(),undefined);
+  assert.equal((await request('adventureAccess',{},viewer)).statusCode,403);
+}
 delete process.env.ADVENTURE_PREVIEW;
 assert.equal((await request('roomBoard',{id:room.id},otherCookie)).statusCode,403);
 assert.equal((await request('createStaffInvite',{email:'new@example.invalid',role:'teacher'},otherCookie)).statusCode,403);
