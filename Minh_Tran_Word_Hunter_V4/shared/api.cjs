@@ -353,6 +353,13 @@ function validateFeedbackImage(value) {
   return value;
 }
 
+async function adventureAllowed(user){
+  if(E.ADVENTURE_PREVIEW!=='1'||!user.sub)return false;
+  if(user.role==='admin')return true;
+  if(user.role!=='student')return false;
+  const [grant]=await db('wh_workspace','id=eq.adventure-grant-'+encodeURIComponent(user.sub)+'&select=data');
+  return grant?.data?.enabled===true && await auth.adventureRecipient(user.sub)===user.sub;
+}
 async function handle(b,event,classContext){
   const a=b.action;
   if(a==='config')return {online:online(),ai:ai(),decoder:['1','admin'].includes(E.DECODER_ENABLED),decoderAdminOnly:E.DECODER_ENABLED==='admin'};
@@ -380,7 +387,16 @@ async function handle(b,event,classContext){
   if(a==='verifyMfa')return auth.verifyMfa(b);
   if(a==='studentPasswordChange')return auth.changeStudentPassword(b,event);
   if(['studentSettingsGet','studentSettingsSave','studentProfileView'].includes(a))return studentSettings(a,b,event);
-  if(a==='me')return {user:await auth.requireUser(event)};
+  if(a==='me'){
+    const user=await auth.requireUser(event);
+    try{
+      if(await adventureAllowed(user)){
+        const [pref]=await db('wh_workspace','id=eq.adventure-view-'+encodeURIComponent(user.sub)+'&select=data');
+        user.adventure={active:pref?.data?.active===true};
+      }
+    }catch{/* A missing preference must never prevent sign-in. */}
+    return {user};
+  }
   if(a==='logout')return auth.logout(event);
   if(a==='studyExamples')return studyExamples(b,event);
   if(a==='deleteGames'){
@@ -420,14 +436,38 @@ async function handle(b,event,classContext){
     if(updated!==true)fail('Game not found.',404);
     return {protected:b.protected};
   }
-  if(a==='adventureAccess'){
-    await auth.requireUser(event,['admin']);
-    if(E.ADVENTURE_PREVIEW!=='1')fail('Preview disabled.',403);
-    return {allowed:true,role:'admin'};
+  if(a==='setAdventureGrant'){
+    const actor=await auth.requireUser(event,['admin']);
+    if(E.ADVENTURE_PREVIEW!=='1')fail('Adventure disabled.',403);
+    if(typeof b.userId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(b.userId)||typeof b.enabled!=='boolean')fail('Invalid account or setting.');
+    await consumeBudget('adventure-grants:'+actor.sub,60,60);
+    const recipient=await auth.adventureRecipient(b.userId);
+
+    await db('wh_workspace','','POST',{id:'adventure-grant-'+recipient,data:{enabled:b.enabled,by:actor.sub,at:Date.now()}});
+    return {enabled:b.enabled};
+  }
+  if(a==='adventureAccess'||a==='setAdventureView'){
+    const user=await auth.requireUser(event);
+    if(!await adventureAllowed(user))fail('Adventure unavailable.',403);
+    if(a==='setAdventureView'){
+      if(typeof b.active!=='boolean')fail('Invalid view.');
+      await db('wh_workspace','','POST',{id:'adventure-view-'+user.sub,data:{active:b.active}});
+    }
+    return {allowed:true,granted:true,role:user.role,sub:user.sub};
   }
   if(a==='adminDashboard'){
     await auth.requireUser(event,['admin']);
     const users=await auth.listUsers();
+    if(E.ADVENTURE_PREVIEW==='1'){
+      const enabled=new Set();
+      for(let offset=0;;){
+        const rows=await db('wh_workspace','id=like.adventure-grant-*&select=id,data&order=id&limit=500&offset='+offset);
+        for(const row of rows)if(row.data.enabled===true)enabled.add(row.id.slice('adventure-grant-'.length));
+        if(rows.length<500)break;
+        offset+=rows.length;
+      }
+      for(const user of users)user.adventureEnabled=enabled.has(user.id);
+    }
     const counts={admin:0,teacher:0,student:0};
     const monthly={};
     for(const user of users){
