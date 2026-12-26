@@ -4,12 +4,24 @@ window.WhScanningZone=(()=>{
   let dispose=()=>{};
   const base='/scanning-zone';
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-  const source=level=>'Orange '+level.book+' · Test '+level.test+' · Passage '+level.passage+(level.pdfPage?' · PDF '+level.pdfPage:'');
+  // Source metadata is authoritative; legacy titles may already have a CAM/Orange prefix.
+  const source=level=>'Orange '+level.book+' - Test '+level.test+' - Passage '+level.passage;
+  const titleFor=level=>{
+    const title=String(level.title||'').trim();
+    if(![level.book,level.test,level.passage].every(value=>value!=null&&value!==''&&Number.isInteger(Number(value))&&Number(value)>0))return title;
+    const name=title.replace(/^(?:(?:orange|cam(?:bridge)?(?:\s+ielts)?)\s*\d+\s*[-–—·.:/]*\s*test\s*\d+\s*[-–—·.:/]*\s*passage\s*\d+\s*[-–—·.:/]+\s*)+/i,'').trim();
+    return source(level)+': '+(name||title);
+  };
+  function artworkFor(level){
+    const cover=window.WhReadingCovers?.getOrange?.(level);
+    const image=cover?`<img src="${escape(cover.src)}" alt="" loading="lazy" decoding="async" style="width:${cover.cols*100}%;height:${cover.rows*100}%;left:-${cover.col*100}%;top:-${cover.row*100}%">`:'';
+    return `<div class="read-cover scan-card-cover" aria-hidden="true"><span class="read-cover-placeholder">📖</span>${image}</div>`;
+  }
   const newTarget=()=>({kind:'synonym',clue:'',quote:'',occurrence:1});
   const sentenceLimit=5;
   const answerLimit=2;
   const clueType=kind=>({synonym:'Synonym',antonym:'Antonym',paraphrase:'Paraphrase'})[kind]||'Synonym';
-  const searchable=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+  const searchable=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const button=(label,action,className='ghost',id='')=>`<button type="button" class="${className}" data-scan="${action}" data-scan-id="${escape(id)}">${label}</button>`;
   const notice=(message)=>`<p class="notice" role="status">${escape(message)}</p>`;
   const changePath=(id,invite,assignment)=>{const params=new URLSearchParams();if(invite)params.set('invite',invite);if(assignment)params.set('classAssignment',assignment);history.replaceState({},'',base+(id?'/'+encodeURIComponent(id):'')+(params.size?'?'+params.toString():''));};
@@ -57,11 +69,16 @@ window.WhScanningZone=(()=>{
         <label class="field"><span>Bộ Orange</span><select data-scan-book><option value="">Tất cả bộ Orange</option>${books.map(book=>`<option value="${book}" ${selectedBook===String(book)?'selected':''}>Orange ${book}</option>`).join('')}</select></label>
         <label class="field scan-search"><span>Tìm bài Scanning Zone</span><input type="search" data-scan-search value="${escape(search)}" placeholder="Tên bài, test hoặc thư mục"></label>
       </div>
-      <div class="scan-level-list">${levels.map(level=>`<article class="panel scan-level-card" data-scan-book-number="${escape(level.book)}" data-scan-test-number="${escape(level.test)}" data-scan-passage-number="${escape(level.passage)}" data-scan-search-text="${escape(searchable(`${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
-        ${teacher?`<div class="row"><span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>${level.published?`<span class="tag">${level.studentLibrary!==false?'In Student Library':'Link only'}</span>`:''}${level.adminOwned?'<span class="tag purple">Admin managed</span>':''}</div>`:level.completed?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
-        <h3>${escape(level.title)}</h3><p>${escape(source(level))}</p><p>${escape(level.count)} mục tiêu</p>
-        ${level.folder?`<p class="scan-folder">${escape(level.folder)}</p>`:''}
-        <div class="row scan-card-actions">${teacher?actions(level):button('Play','play','primary',level.id)}</div>
+      <div class="scan-level-list${teacher?' scan-level-list-teacher':''}">${levels.map(level=>`<article class="panel scan-level-card" data-scan-book-number="${escape(level.book)}" data-scan-test-number="${escape(level.test)}" data-scan-passage-number="${escape(level.passage)}" data-scan-search-text="${escape(searchable(`${titleFor(level)} ${level.title} ${source(level)} Cam ${level.book} Cam${level.book} Cambridge ${level.book} ${level.folder||''}`))}">
+        ${artworkFor(level)}
+        <div class="scan-card-content">
+          ${teacher?`<div class="scan-card-badges"><span class="tag ${level.published?'':'warn'}">${level.published?'Published':'Draft'}</span>${level.published?`<span class="tag">${level.studentLibrary!==false?'In Student Library':'Link only'}</span>`:''}${level.adminOwned?'<span class="tag purple">Admin managed</span>':''}</div>`:level.completed?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
+          <h3>${escape(titleFor(level))}</h3><p>${escape(level.count)} mục tiêu</p>
+          ${level.folder&&(teacher||!/^Orange\s+\d+(?:\s*[/·–—-]\s*Test\s+\d+)?$/i.test(level.folder.trim()))?`<p class="scan-folder">${escape(level.folder)}</p>`:''}
+          ${level.pdfPage?`<p>PDF ${escape(level.pdfPage)}</p>`:''}
+          ${!teacher?`<div class="row scan-card-actions">${button('Play','play','primary',level.id)}</div>`:''}
+        </div>
+        ${teacher?`<div class="row scan-card-actions scan-card-admin-actions">${actions(level)}</div>`:''}
       </article>`).join('')||'<div class="empty">Chưa có bài luyện được xuất bản.</div>'}</div>
       <p class="empty" data-scan-no-match hidden role="status">Không tìm thấy bài phù hợp.</p>`);
       filterLevels();
@@ -224,7 +241,7 @@ window.WhScanningZone=(()=>{
       const index=completed.length;
       const target=state.closed?null:level.targets[index];
       show(`<section class="panel scan-play-head">
-        <div><span class="tag">${state.preview?'Teacher Preview':'Scanning Zone'}</span><h2>${escape(level.title)}</h2><p>${escape(source(level))}</p></div>
+        <div><span class="tag">${state.preview?'Teacher Preview':'Scanning Zone'}</span><h2>${escape(titleFor(level))}</h2>${level.pdfPage?`<p>PDF ${escape(level.pdfPage)}</p>`: ''}</div>
         ${roomId?'<a class="button ghost" href="/scanning-zone">← Thoát phòng</a>':button('← Danh sách','list')}
       </section>
       ${target?'<reasy-music phase="play"></reasy-music>':''}
@@ -508,6 +525,8 @@ window.WhScanningZone=(()=>{
       }finally{busy=false;}
     }
 
+    // Keep the fallback visible when an image cannot load; no effect on playback.
+    root.addEventListener('error',event=>{if(event.target.matches?.('.scan-card-cover img'))event.target.remove();},{capture:true,signal});
     root.addEventListener('pointerdown',event=>{
       if(event.target.closest('[data-scan-passage]')&&!busy){
         selection=null;
@@ -717,6 +736,6 @@ window.WhScanningZone=(()=>{
     void (roomId?setupRoom():levelId?open(levelId):showList()).catch(error=>{if(visible())errorAtForm(error.message);});
   }
 
-  return {mount,unmount:()=>dispose()};
+  return {mount,unmount:()=>dispose(),titleFor};
 })();
 

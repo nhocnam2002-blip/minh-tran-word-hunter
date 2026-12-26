@@ -73,3 +73,21 @@
   .scan-completed{max-height:3.6em;overflow:auto}
 }
 
+
+/* Shared passage illustrations without changing practice or teacher controls. */
+.scan-level-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:16px}
+.scan-level-card{display:grid;grid-template-columns:minmax(72px,34%) minmax(0,1fr);align-items:center;gap:12px;padding:15px;min-height:200px;border-radius:18px;box-shadow:0 3px 0 var(--primary);background:var(--paper)}
+.scan-level-card .scan-card-cover{max-width:160px}
+.scan-card-content{min-width:0;align-self:stretch;display:flex;flex-direction:column;gap:8px}
+.scan-card-content h3{overflow-wrap:anywhere}
+.scan-card-badges{display:flex;flex-wrap:wrap;gap:5px}
+.scan-card-content .scan-card-actions{margin-top:auto;padding-top:4px}
+.scan-card-content .scan-card-actions .primary{width:100%;min-height:44px}
+.scan-card-admin-actions{grid-column:1/-1;min-width:0}
+.scan-play-head h2{overflow-wrap:anywhere}
+@media(max-width:480px){
+  .scan-level-list{grid-template-columns:minmax(0,1fr)}
+  .scan-level-card{grid-template-columns:minmax(60px,29%) minmax(0,1fr);gap:10px;padding:12px;min-height:0}
+  .scan-level-card .scan-card-cover{max-width:100px}
+}
+@media(max-width:320px){.scan-level-card{grid-template-columns:minmax(0,1fr)}}

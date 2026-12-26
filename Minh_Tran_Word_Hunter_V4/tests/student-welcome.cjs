@@ -113,3 +113,73 @@ test('smoke-blue shared tokens preserve Lexend and student-only illustrated card
   for(const action of ['Preview','Duplicate','Edit','Unpublish','Delete','Create online room'])
     assert.ok(reading.includes("'"+action+"'"));
 });
+
+test('Scanning Zone shows canonical Orange titles without changing stored title or passage number',()=>{
+  const ctx=vm.createContext({window:{}});
+  vm.runInContext(fs.readFileSync(require.resolve('../public/scanning-zone.js'),'utf8'),ctx);
+  const {titleFor}=ctx.window.WhScanningZone, meta={book:18,test:4,passage:1};
+  for(const title of ['Green roofs','CAM 18 · Test 4 · Passage 1 – Green roofs','Orange 18 - Test 4 - Passage 1: Green roofs','Cambridge IELTS 18 / Test 4 / Passage 1: Green roofs']){
+    const level={...meta,title};
+    assert.equal(titleFor(level),'Orange 18 - Test 4 - Passage 1: Green roofs');
+    assert.equal(level.title,title);
+  }
+  assert.equal(titleFor({book:16,test:4,passage:2,title:'Changes In Reading Habits'}),'Orange 16 - Test 4 - Passage 2: Changes In Reading Habits');
+  assert.equal(titleFor({book:19,test:1,passage:3,title:'CAM 19 · Test 1 · Passage 3 – The persistence and peril of misinformation'}),'Orange 19 - Test 1 - Passage 3: The persistence and peril of misinformation');
+  assert.equal(titleFor({title:'Custom practice'}),'Custom practice');
+});
+
+test('Scanning Zone and Reading Studio use identical image slots, including Orange 13',()=>{
+  const ctx=vm.createContext({window:{}});
+  vm.runInContext(fs.readFileSync(require.resolve('../public/reading-covers.js'),'utf8'),ctx);
+  const covers=ctx.window.WhReadingCovers;
+  const entries=[[10,1,1],[14,1,2]];
+  for(const book of [12,13,16,17,18,19,20])for(let t=1;t<=4;t++)for(let p=1;p<=3;p++)entries.push([book,t,p]);
+  for(const [book,test,passage] of entries){
+    const scan=covers.getOrange({book,test,passage}),reading=covers.get({id:`cam${book}-t${test}-p${passage}`});
+    assert.ok(scan);
+    assert.strictEqual(scan,reading);
+    assert.ok(fs.existsSync(require('node:path').join(__dirname,'../public',scan.src)));
+  }
+  assert.equal(covers.getOrange({book:13,test:9,passage:1}),null);
+  assert.equal(covers.getOrange({book:13,test:1,passage:4}),null);
+});
+
+test('Scanning Zone renders shared covers and retains role actions and full-name search',async()=>{
+  const levels=[{id:'a',book:18,test:4,passage:1,title:'CAM 18 · Test 4 · Passage 1 – Green roofs',count:20,published:true,adminOwned:true,folder:'Orange 18'},
+    {id:'b',book:16,test:4,passage:2,title:'Changes In Reading Habits',count:20,published:true,folder:'Orange 16 / Test 4'},
+    {id:'c',book:99,test:1,passage:1,title:'Unillustrated practice',count:4,published:true,folder:'My custom folder'}];
+  async function render(teacher){
+    const events={},empty={},cards=[];
+    let html='';
+    const root={isConnected:true,set innerHTML(v){html=v;cards.length=0;
+      for(const match of v.matchAll(/<article[^>]+data-scan-book-number="([^"]+)" data-scan-test-number="([^"]+)" data-scan-passage-number="([^"]+)" data-scan-search-text="([^"]*)"/g)){
+        const [,scanBookNumber,scanTestNumber,scanPassageNumber,scanSearchText]=match;
+        cards.push({dataset:{scanBookNumber,scanTestNumber,scanPassageNumber,scanSearchText}});
+      }},get innerHTML(){return html;},
+      addEventListener(type,fn){events[type]=fn;},
+      querySelectorAll(){return cards;},
+      querySelector(){return empty;}
+    };
+    const ctx=vm.createContext({window:{},AbortController,URLSearchParams,location:{search:''},history:{replaceState(){}},document:{addEventListener(){}},clearInterval});
+    for(const file of ['reading-covers.js','scanning-zone.js'])vm.runInContext(fs.readFileSync(require.resolve('../public/'+file),'utf8'),ctx);
+    ctx.window.WhScanningZone.mount(root,{api:async()=>({levels}),user:{sub:'teacher'},teacher,isAdmin:teacher});
+    await new Promise(resolve=>setImmediate(resolve));
+    return {html,events,cards,empty};
+  }
+  const student=await render(false);
+  assert.match(student.html,/Orange 18 - Test 4 - Passage 1: Green roofs/);
+  assert.match(student.html,/Orange 16 - Test 4 - Passage 2: Changes In Reading Habits/);
+  assert.equal((student.html.match(/src="\/reading-covers\/atlas-/g)||[]).length,2);
+  assert.equal((student.html.match(/data-scan="play"/g)||[]).length,3);
+  assert.match(student.html,/My custom folder/);
+  student.events.input({target:{matches:()=>true,value:'Orange 18 - Test 4 - Passage 1: Green roofs'}});
+  assert.deepEqual(student.cards.map(x=>x.hidden),[false,true,true]);
+  student.events.input({target:{matches:()=>true,value:'CAM18 Test4 Passage1'}});
+  assert.deepEqual(student.cards.map(x=>x.hidden),[false,true,true]);
+  const admin=await render(true);
+  for(const action of ['preview','edit','duplicate','rename','publish','delete','createRoom'])assert.ok(admin.html.includes('data-scan="'+action+'"'));
+  assert.equal((admin.html.match(/data-scan="play"/g)||[]).length,0);
+  // Missing asset fallback exists on every card; a broken image is removed without changing actions.
+  assert.equal((student.html.match(/read-cover-placeholder/g)||[]).length,3);
+  let removed=false;student.events.error({target:{matches:()=>true,remove(){removed=true;}}});assert.ok(removed);
+});
