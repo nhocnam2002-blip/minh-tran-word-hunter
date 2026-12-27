@@ -33,11 +33,10 @@ window.WhStudentSettings=(()=>{
    '<p>'+progress.exp+' / '+progress.nextExp+' EXP · '+next+'</p></section>';
  }
  function learningGoal(text,vi){
-  const heading=vi?'Mục tiêu học tập':'Learning goal';
   const message=text===undefined?(vi?'Đang tải…':'Loading…'):text===null?(vi?'Chưa tải được mục tiêu.':'Learning goal is unavailable.'):(text||(vi?'Bạn chưa đặt mục tiêu.':'You have not set a goal yet.'));
   const edit=vi?(text?'Chỉnh sửa mục tiêu':'Đặt mục tiêu'):(text?'Edit goal':'Set goal');
-  return '<section class="panel settings-goal"><h2>'+heading+'</h2><p class="settings-goal-text">'+esc(message)+'</p>'+
-   '<button type="button" class="ghost tiny" data-settings-goal-edit>'+edit+'</button></section>';
+  return '<button type="button" class="settings-goal" data-settings-goal-edit aria-label="'+esc(message+' · '+edit)+'" title="'+esc(text||edit)+'">'+
+   '<span class="settings-goal-text">'+esc(message)+'</span></button>';
  }
  async function mount(root,{api,user,onName,onPasswordChanged,loadExp=()=>api('studentExp',{},true),language='en',decoderEnabled=false}){
   if(!root)return;
