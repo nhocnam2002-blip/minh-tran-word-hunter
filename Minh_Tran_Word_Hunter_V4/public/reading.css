@@ -304,3 +304,8 @@
 .read-staff-test .read-actions .primary{width:auto}
 .staff-word-art{display:grid;grid-template-columns:minmax(65px,28%) minmax(0,1fr);align-items:center;gap:12px;margin-top:12px}
 .staff-word-art h2{font-size:1.1rem;overflow-wrap:anywhere}
+
+.knowledge-book-cover img{inset:0;width:100%;height:100%;object-fit:contain}
+.knowledge-book-grid .library-card{background:linear-gradient(165deg,var(--activity-top),var(--activity-bottom) 82%)}
+.knowledge-book-grid h2{margin:0;font-size:clamp(1rem,1.8vw,1.3rem)}
+.knowledge-book-grid p{margin:0;padding:0}
