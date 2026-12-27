@@ -68,7 +68,7 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
   let rankingCache;
   let rankingRequest;
 
-  async function collect(userId) {
+  async function collect(userId, rewards) {
     const totals = new Map();
 
     function record(userId, exp, at, name, gameId) {
@@ -86,8 +86,15 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
       const owner = '&'+doc+'->>userId='+(userId ? 'eq.'+encodeURIComponent(userId) : 'not.is.null');
       const prefixFilter = prefix ? '&id=like.'+prefix+'*' : '';
       const query = 'select='+select+'&order=id.asc&limit=400'+owner+prefixFilter+filters+'&'+doc+'->>removedAt=is.null';
-      return visitRows(db,table,query,row=>record(row.userId,earnedExp(mode,row),
-        timestamp(row.at||row.completedAt||row.submittedAt||row.createdAt),row.name,mode==='word'?row.gameId:null));
+      return visitRows(db,table,query,row=>{
+        const exp=earnedExp(mode,row);
+        record(row.userId,exp,timestamp(row.at||row.completedAt||row.submittedAt||row.createdAt),row.name,mode==='word'?row.gameId:null);
+        if(!rewards||!exp)return;
+        if(mode==='word')rewards.food.kibble++;
+        if(mode==='scan')rewards.food.jerky++;
+        if(mode==='reading'&&row.mode==='studio')rewards.food.pate++;
+        if(mode==='reading'&&row.mode==='escape')rewards.food.shrimp++;
+      });
     });
 
     const now=Date.now();
@@ -104,6 +111,7 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
       for(const player of room.players){
         if(userId&&player.id!==userId)continue;
         record(player.id,matchExp(room.kind,winner,player.team),Number.isFinite(at)?at:0);
+        if(rewards&&player.team===winner)rewards.coins++;
       }
     });
     await Promise.all([...learning,battles]);
@@ -113,6 +121,23 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
   async function progress(userId) {
     const entry = (await collect(userId)).get(userId);
     return {...levelFor(entry ? balance(entry.events) : 0), title:titleFor(entry?.games.size || 0)};
+  }
+
+  async function petProgress(userId) {
+    const rewards={coins:0,food:{kibble:0,jerky:0,soup:0,pate:0,shrimp:0}};
+    const decoder='id=like.decoder-attempt-*&data->>completed=eq.true&data->>removedAt=is.null&data->>userId=eq.'+encodeURIComponent(userId);
+    const [totals]=await Promise.all([
+      collect(userId,rewards),
+      visitRows(db,'wh_workspace',decoder+'&select=id&order=id.asc&limit=400',()=>{rewards.food.soup++;})
+    ]);
+    const events=totals.get(userId)?.events||[];
+    let exp=0,peak=0;
+    events.sort((a,b)=>a.at-b.at||b.exp-a.exp);
+    for(const event of events){
+      exp=Math.max(0,exp+event.exp);
+      peak=Math.max(peak,exp);
+    }
+    return {...rewards,level:levelFor(exp).level,peakLevel:levelFor(peak).level};
   }
 
   async function account(event) {
@@ -165,7 +190,7 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
     };
   }
 
-  return {account, roomName, rankings, progress};
+  return {account, roomName, rankings, progress, petProgress};
 };
 
 module.exports.levelFor = levelFor;

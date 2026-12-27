@@ -43,13 +43,16 @@ window.WhStudentSettings=(()=>{
   const vi=language==='vi';
   root.innerHTML='<nav class="settings-pages" aria-label="'+(vi?'Trang cài đặt':'Settings pages')+'">'+
     '<button type="button" class="ghost" data-settings-page="overview" aria-pressed="true" aria-controls="settingsOverview">'+(vi?'Tổng quan':'Overview')+'</button>'+
+    '<button type="button" class="ghost" data-settings-page="pet" aria-pressed="false" aria-controls="settingsPet">Pet</button>'+
     '<button type="button" class="ghost" data-settings-page="account" aria-pressed="false" aria-controls="settingsAccount">'+(vi?'Tài khoản':'Account')+'</button></nav>'+
-    '<div id="settingsOverview"><div id="settingsAchievements"></div><div id="settingsLevel"></div><div id="settingsModes"></div></div><div id="settingsAccount" hidden></div>';
+    '<div id="settingsOverview"><div id="settingsAchievements"></div><div id="settingsLevel"></div><div id="settingsModes"></div></div><div id="settingsPet" class="student-pet" hidden></div><div id="settingsAccount" hidden></div>';
   const overview=root.querySelector('#settingsOverview');
   const achievement=root.querySelector('#settingsAchievements');
   const level=root.querySelector('#settingsLevel');
   const modes=root.querySelector('#settingsModes');
   const account=root.querySelector('#settingsAccount');
+  const pet=root.querySelector('#settingsPet');
+  const petPage=window.WhPet.mount(pet,{api,language});
   level.innerHTML=levelPanel(null,vi);
   modes.innerHTML=modeProgress(null,null,vi,decoderEnabled);
   let accountReady=false,accountLoading=false;
@@ -86,10 +89,11 @@ window.WhStudentSettings=(()=>{
    const editGoal=event.target.closest('[data-settings-goal-edit]');
    const tab=editGoal?root.querySelector('[data-settings-page="account"]'):event.target.closest('[data-settings-page]');
    if(!tab)return;
-   const isAccount=tab.dataset.settingsPage==='account';
-   overview.hidden=isAccount;account.hidden=!isAccount;
+   const page=tab.dataset.settingsPage;
+   overview.hidden=page!=='overview';pet.hidden=page!=='pet';account.hidden=page!=='account';
    for(const item of root.querySelectorAll('[data-settings-page]'))item.setAttribute('aria-pressed',String(item===tab));
-   if(isAccount){
+   if(page==='pet')void petPage.refresh();
+   if(page==='account'){
     await loadAccount();
     if(editGoal)account.querySelector('[name=goal]')?.focus();
    }
