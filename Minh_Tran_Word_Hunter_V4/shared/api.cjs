@@ -362,6 +362,7 @@ async function adventureAllowed(user){
   if(E.ADVENTURE_PREVIEW!=='1'||!user.sub)return false;
   if(user.role==='admin')return true;
   if(user.role!=='student')return false;
+  if(user.demoStudent)return await auth.adventureRecipient(user.sub)===user.sub;
   const [grant]=await db('wh_workspace','id=eq.adventure-grant-'+encodeURIComponent(user.sub)+'&select=data');
   return grant?.data?.enabled===true && await auth.adventureRecipient(user.sub)===user.sub;
 }

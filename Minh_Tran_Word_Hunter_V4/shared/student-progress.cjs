@@ -159,7 +159,7 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
 
   async function leaderboard() {
     const [totals, users] = await Promise.all([collect(), auth.listUsers()]);
-    const ranked = users.filter(user => user.role === 'student' && totals.has(user.id));
+    const ranked = users.filter(user => user.role === 'student' && !user.demoStudent && totals.has(user.id));
     const names = new Map();
     for (let i=0; i<ranked.length; i+=50) {
       const ids = ranked.slice(i,i+50).map(user => encodeURIComponent(user.id)).join(',');
@@ -186,7 +186,7 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
     const publicRow = ({id, level, name, title, totalExp}, offset) => ({rank:offset+1, level, name, title, totalExp, me:id===user.sub});
     return {
       rows:rows.slice(0,100).map(publicRow),
-      mine:index >= 0 ? publicRow(rows[index],index) : user.role === 'student' ? {rank:null,...levelFor(0)} : null
+      mine:index >= 0 ? publicRow(rows[index],index) : user.role === 'student' && !user.demoStudent ? {rank:null,...levelFor(0)} : null
     };
   }
 

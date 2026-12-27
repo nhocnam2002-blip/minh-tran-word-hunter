@@ -32,13 +32,13 @@ window.WhBattlefield=(()=>{
         const result=await call('battleRankings');
         if(request!==homeRequest)return;
         const mine=result.mine;
-        show(tabs()+`<section class="battle-hero"><h2>Level Leaderboard</h2>${mine?`<p>Level <strong>${mine.level}</strong> · ${mine.totalExp} EXP${mine.rank?` · Rank #${mine.rank}`: ''}</p>`: ''}</section>
+        show(tabs()+`<section class="battle-hero"><h2>Level Leaderboard</h2>${user.demoStudent?'<p>Demo account · Unranked</p>':mine?`<p>Level <strong>${mine.level}</strong> · ${mine.totalExp} EXP${mine.rank?` · Rank #${mine.rank}`: ''}</p>`: ''}</section>
           <section class="panel"><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Level</th><th>Title</th><th>EXP</th></tr></thead>
           <tbody>${result.rows.map(leaderboardRow).join('')||'<tr><td colspan="5">No players have earned EXP yet.</td></tr>'}</tbody></table></div></section>`);return;
       }
       const exp=user.role==='student'?await call('studentExp').catch(()=>null):null;
       if(request!==homeRequest)return;
-      const locked=exp?.totalExp===0;
+      const locked=exp?.totalExp===0&&!user.demoStudent;
       const lockMessage='<p>Earn EXP in a learning mode to join or create a battle.</p>';
       if(tab==='Tournament'){
         show(tabs()+`<section class="battle-hero battle-arena"><h2>Online Arena</h2><p>Random opponent. Random map. Win +40 EXP · Loss −15 EXP.</p>${user.role==='student'?(locked?lockMessage:button('⚔ Find opponent','match','primary')):'<p>Ranked matches are available to Student accounts.</p>'}</section><p role="status" data-battle-status></p>`);return;

@@ -5,6 +5,11 @@ const accounts={'teacher@example.invalid':{id:'10000000-0000-4000-8000-000000000
 accounts['admin@example.invalid']={id:'10000000-0000-4000-8000-000000000003',email:'admin@example.invalid',app_metadata:{role:'admin'}};
 accounts['student2@example.invalid']={id:'10000000-0000-4000-8000-000000000006',email:'student2@example.invalid',app_metadata:{role:'student'}};
 accounts['other@example.invalid']={id:'10000000-0000-4000-8000-000000000004',email:'other@example.invalid',app_metadata:{role:'teacher'}};
+const demoEmail='demo-student@example.invalid';
+const demoId='10000000-0000-4000-8000-000000000007';
+accounts[demoEmail]={id:demoId,email:demoEmail,app_metadata:{role:'student'}};
+process.env.DEMO_STUDENT_EMAIL_SHA256=require('../shared/security.cjs').hashedKey(demoEmail);
+process.env.DECODER_ENABLED='admin';
 const jwt=(user,aal='aal1')=>'mock.'+Buffer.from(JSON.stringify({sub:user.id,aal})).toString('base64url')+'.mock';
 const json=value=>new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});
 const copy=value=>structuredClone(value);
@@ -244,6 +249,19 @@ assert.equal(gateBattle.statusCode,200,gateBattle.body);
 assert.equal((await request('battleJoin',JSON.parse(gateBattle.body),presenceCookie)).statusCode,403);
 assert.equal((await request('battleMatch',{},presenceCookie)).statusCode,403);
 assert.equal((await request('battleCreate',{kind:'studio',mapId:'sample-garden',mode:'duel',minutes:10},presenceCookie)).statusCode,403);
+const demoCookie=await login(demoEmail);
+const demoMe=JSON.parse((await request('me',{},demoCookie)).body).user;
+assert.equal(demoMe.role,'student');
+assert.equal(demoMe.demoStudent,true);
+assert.equal(JSON.parse((await request('studentExp',{},demoCookie)).body).totalExp,0);
+assert.equal((await request('battleCreate',{kind:'studio',mapId:'sample-garden',mode:'duel',minutes:10},demoCookie)).statusCode,200);
+assert.equal((await request('decoderCatalog',{},presenceCookie)).statusCode,403);
+const demoPet=JSON.parse((await request('studentPet',{},demoCookie)).body);
+assert.equal(demoPet.unlocked,true);
+assert.equal(demoPet.coins,200);
+assert.ok(Object.values(demoPet.cats).every(cat=>cat.pet));
+assert.equal((await request('adminDashboard',{},demoCookie)).statusCode,403);
+tables.wh_results.set('demo-result',{id:'demo-result',result:{userId:demoId,name:'Demo student',gameId:'demo-activity',total:5,attempts:5,completed:true,accuracy:100}});
 const wordExpIds=Array.from({length:10},(_,index)=>'level-word-'+index);
 for(const id of wordExpIds)tables.wh_results.set(id,{id,result:{userId:statsUser,name:'XP Student',gameId:id,total:5,attempts:5,completed:true,accuracy:100}});
 const expFixtures=[
@@ -285,6 +303,8 @@ assert.equal(rankings.rows[0].totalExp,310);
 assert.equal(rankings.rows[0].title,'Curious Explorer');
 assert.equal(rankings.rows[0].id,undefined);
 assert.equal(rankings.rows[0].points,undefined);
+assert.ok(rankings.rows.every(row=>row.name!=='Demo student'));
+assert.equal(JSON.parse((await request('battleRankings',{},demoCookie)).body).mine,null);
 const expRoom=(await call('createRoom',setup,true)).room;
 const expLive=await request('joinRoom',{roomId:expRoom.id},presenceCookie);
 assert.equal(expLive.statusCode,200,expLive.body);
@@ -312,6 +332,7 @@ process.env.ADVENTURE_PREVIEW='0';
 assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,403);
 process.env.ADVENTURE_PREVIEW='1';
 assert.equal((await request('adventureAccess')).statusCode,401);
+assert.equal((await request('adventureAccess',{},demoCookie)).statusCode,200);
 for(const cookie of [otherCookie,await login('student@example.invalid')]){
   assert.equal((await request('adventureAccess',{},cookie)).statusCode,403);
 }

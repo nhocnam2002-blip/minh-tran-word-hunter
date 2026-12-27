@@ -73,4 +73,13 @@ test('feature flag, assignment mismatch and stale content fail closed',async()=>
  await assert.rejects(f.run('decoderStart',{id:'cam-test'}),{status:409});
 });
 
-test('admin-only rollout denies student and teacher accounts',async()=>{const f=fixture(true,true);await assert.rejects(f.run('decoderCatalog'),{status:403});await assert.rejects(f.run('decoderCatalog',{},f.teacher),{status:403});const r=await f.run('decoderCatalog',{},{role:'admin',sub:crypto.randomUUID()});assert.equal(r.items.length,1);});
+test('admin-only rollout permits only admin and the demo student',async()=>{
+ const f=fixture(true,true);
+ await assert.rejects(f.run('decoderCatalog'),{status:403});
+ await assert.rejects(f.run('decoderCatalog',{},f.teacher),{status:403});
+ const admin=await f.run('decoderCatalog',{},{role:'admin',sub:crypto.randomUUID()});
+ const demo=await f.run('decoderCatalog',{},{...f.student,demoStudent:true});
+ assert.equal(admin.items.length,1);
+ assert.equal(demo.items.length,1);
+ await assert.rejects(f.run('decoderTeacherProgress',{},{...f.student,demoStudent:true}),{status:403});
+});
