@@ -14,6 +14,7 @@ const auth=createAuth({env:E,fail,safeEqual:eq,sign,db,consumeBudget});
 const teacher=event=>auth.requireUser(event,['teacher','admin']);
 const studentOrTeacher=event=>auth.requireUser(event,['teacher','student','admin']);
 const studentProgress=require('./student-progress.cjs')({db,auth,consumeBudget});
+const studentPet=require('./student-pet.cjs')({db,auth,fail,consumeBudget,progress:studentProgress.petProgress});
 const scanningZone=require('./scanning-zone.cjs')({db,auth,fail,id,sign,eq,consumeBudget,roomName:studentProgress.roomName});
 const battlefield=require('./battlefield.cjs')({db,auth,fail,id,gameCards:publishedCards,published,readingSample:require('./reading.cjs').sample,consumeBudget,roomName:studentProgress.roomName,rankings:studentProgress.rankings,studentExp:studentProgress.progress});
 const reading=require('./reading.cjs')({db,auth,fail,id,sign,eq,env:E,consumeBudget,roomName:studentProgress.roomName});
@@ -522,6 +523,7 @@ async function handle(b,event,classContext){
     return {adventurePreview:E.ADVENTURE_PREVIEW==='1',counts,total:users.length,growth,users:users.sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))};
   }
   if(a==='studentExp')return studentProgress.account(event);
+  if(a==='studentPet'||a==='studentPetAction')return studentPet(event,a==='studentPetAction'?b:null);
   if(a==='studentModeStats')return studentModeStats(event);
   if(a==='studentMilestones'){
     const user=await auth.requireUser(event,['student']);
