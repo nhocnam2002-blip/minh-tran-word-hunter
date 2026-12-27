@@ -11,10 +11,27 @@ const mapKey=id=>'battle-map-'+id;
 const playerAlias=(roomId,userId)=>hashedKey(roomId+':'+userId).slice(0,32);
 const publicPlayer=(roomId,{id,name,team,index,score,wrong,finishedAt})=>({id:playerAlias(roomId,id),name,team,index,score,wrong,finishedAt});
 const player=(id,name,team)=>({id,name,team,index:0,score:0,wrong:0});
+function winnerFor(players){
+  const [blue,red]=[1,2].map(team=>players.filter(p=>p.team===team).reduce((sum,p)=>sum+p.score,0));
+  return blue===red?0:blue>red?1:2;
+}
 
-module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,readingSample,consumeBudget}){
+function matchExp(kind,winner,team){
+  if(!winner)return 0;
+  return team===winner?(kind==='Friendly'?35:40):-15;
+}
+
+module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,readingSample,consumeBudget,roomName,rankings,studentExp}){
   const nameOf=user=>String(user.displayName||String(user.email||'Teacher').split('@')[0]).slice(0,60);
   const actor=user=>user.sub||user.sid;
+  async function eligibleName(user,name,queued){
+    const progress=await studentExp(user.sub);
+    if(progress.totalExp===0){
+      if(queued)await db('rpc/wh_battle_cancel','','POST',{p_user:user.sub});
+      fail('Earn EXP in a learning mode before joining Battlefield.',403);
+    }
+    return roomName(user,name,progress);
+  }
   const get=async key=>(await db('wh_workspace','id=eq.'+encodeURIComponent(key)+'&select=data'))[0]?.data;
   const cache=new Map();
   async function getMap(roomId){
@@ -78,8 +95,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
   }
   function settle(room,now){
     if(room.status!=='active'||now<room.deadline&&!room.players.every(p=>p.finishedAt))return false;
-    const totals=[1,2].map(team=>room.players.filter(p=>p.team===team).reduce((sum,p)=>sum+p.score,0));
-    room.status='finished';room.finishedAt=now;room.winner=totals[0]===totals[1]?0:totals[0]>totals[1]?1:2;
+    room.status='finished';room.finishedAt=now;room.winner=winnerFor(room.players);
     return true;
   }
   async function mutate(roomId,change){
@@ -97,12 +113,8 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
   function view(room,map,user,includePassage=false){
     const me=room.players.find(p=>p.id===actor(user));
     return {room:{...room,host:playerAlias(room.id,room.host),players:room.players.map(player=>publicPlayer(room.id,player))},me:me?publicPlayer(room.id,me):null,actor:playerAlias(room.id,actor(user)),
-      serverNow:Date.now(),question:room.status==='active'&&Date.now()>=room.startedAt&&me&&!me.finishedAt?questionView(map,me.index):null,
+      serverNow:Date.now(),expChange:me&&room.status==='finished'?matchExp(room.kind,room.winner,me.team):null,question:room.status==='active'&&Date.now()>=room.startedAt&&me&&!me.finishedAt?questionView(map,me.index):null,
       ...(includePassage?{passage:map.passage||''}:{})};
-  }
-  async function rankings(user){
-    const rows=await db('rpc/wh_battle_rankings','','POST',{});
-    return {rows:rows.map((r,index)=>({rank:index+1,name:r.name,points:r.points,wins:r.wins,losses:r.losses,me:r.user_id===actor(user)})),mine:rows.find(r=>r.user_id===actor(user))||{points:0,wins:0,losses:0}};
   }
   return async function battlefield(action,b,event){
     const user=await auth.requireUser(event,['student','teacher','admin']),uid=actor(user),name=nameOf(user),student=user.role==='student';
@@ -112,13 +124,14 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
       if(!student)fail('Tournament is available to students only.',403);
       const queued=await get('battle-queue-'+uid);
       if(queued?.roomId){const room=await get(roomKey(queued.roomId));if(room?.status==='active'&&room.deadline>Date.now())return {roomId:room.id};if(room?.status==='active')await mutate(room.id,record=>settle(record,Date.now()));}
+      const entrant=await eligibleName(user,name,queued);
       // Only snapshot a randomly chosen map when another student is waiting.
       const waiting=await db('wh_workspace','id=like.battle-queue-*&id=neq.battle-queue-'+uid+'&data->>roomId=is.null&data->>expiresAt=gt.'+Date.now()+'&select=id&limit=1');
       const choices=waiting.length?await maps():[];
       const selected=choices.length?choices[Math.floor(Math.random()*choices.length)]:null;
       if(selected)await consumeBudget('battle-ranked:'+uid,30,3600);
       const map=selected?await snapshot(selected.kind,selected.id):null;
-      return db('rpc/wh_battle_match','','POST',{p_user:uid,p_name:name,p_map:map,p_room_id:id(),p_now:Date.now()});
+      return db('rpc/wh_battle_match','','POST',{p_user:uid,p_name:entrant,p_map:map,p_room_id:id(),p_now:Date.now()});
     }
     if(action==='battleCancel'){await db('rpc/wh_battle_cancel','','POST',{p_user:uid});return {ok:true};}
     if(action==='battleCreate'){
@@ -126,7 +139,8 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
       if(!['duel','team'].includes(b.mode))fail('Choose Duel or Team.');
       const map=await snapshot(b.kind,b.mapId),roomId=id(),minutes=Number(b.minutes);
       if(!Number.isInteger(minutes)||minutes<1||minutes>60)fail('Choose 1–60 minutes.');
-      const room={id:roomId,code:roomId.slice(0,8).toUpperCase(),kind:'Friendly',mode:b.mode,status:'waiting',host:uid,helps:b.helps===true,map:mapInfo(map),minutes,createdAt:Date.now(),expiresAt:Date.now()+6*3600000,revision:id(),players:student?[player(uid,name,1)]:[]};
+      const entrant=student?await eligibleName(user,name):name;
+      const room={id:roomId,code:roomId.slice(0,8).toUpperCase(),kind:'Friendly',mode:b.mode,status:'waiting',host:uid,helps:b.helps===true,map:mapInfo(map),minutes,createdAt:Date.now(),expiresAt:Date.now()+6*3600000,revision:id(),players:student?[player(uid,entrant,1)]:[]};
       await db('wh_workspace','select=id','POST',[{id:roomKey(roomId),data:room},{id:mapKey(roomId),data:map}],true);
       return {roomId};
     }
@@ -141,6 +155,11 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
     const roomId=b.roomId;
     if(!uuid.test(roomId||''))fail('Room not found.',404);
     const map=await getMap(roomId);
+    let joinName=name;
+    if(action==='battleJoin'&&student){
+      const current=await get(roomKey(roomId));
+      if(current?.status==='waiting'&&current.host!==uid&&!current.players.some(p=>p.id===uid))joinName=await eligibleName(user,name);
+    }
     let feedback;
     const room=await mutate(roomId,room=>{
       const me=room.players.find(p=>p.id===uid),host=room.host===uid,now=Date.now();
@@ -150,7 +169,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
         if(!student||room.kind!=='Friendly'||room.status!=='waiting')fail('This room is not open to join.',403);
         if(room.players.length>=(room.mode==='duel'?2:40))fail('Room is full.',409);
         const a=room.players.filter(p=>p.team===1).length,b=room.players.length-a;
-        room.players.push(player(uid,name,a<=b?1:2));return;
+        room.players.push(player(uid,joinName,a<=b?1:2));return;
       }
       if(!me&&!host)fail('Join this battle first.',403);
       if(settle(room,now))return;
@@ -194,3 +213,6 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
     return {...view(room,map,user,action==='battleJoin'||b.includePassage===true),feedback};
   };
 };
+
+module.exports.winnerFor=winnerFor;
+module.exports.matchExp=matchExp;

@@ -30,7 +30,7 @@ function hintRange(text,target){
   return {start,end};
 }
 
-module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudget}){
+module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudget,roomName}){
   const levelCache=new Map();
   const progressCache=new Map();
   function cacheRecord(cache,key,value,ttl){
@@ -232,7 +232,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
       const correct=matchesSelection(level.text,target,start,end);
       const wrong=(previous?.wrong||0)+(correct?0:1);
       const index=state.index+Number(correct);
-      const response={correct,wrong,...(correct?{...revealedTarget(target,state.index),cursor:cursor(user,b.id,level,index,state.run,state.deadline)}:{})};
+      const response={correct,wrong,completed:index===level.targets.length,...(correct?{...revealedTarget(target,state.index),cursor:cursor(user,b.id,level,index,state.run,state.deadline)}:{})};
       const data={...previous,index,wrong,response,request,revision:id(),userId:user.sub,name:String(user.displayName||String(user.email||'').split('@')[0]).slice(0,100),levelId:b.id,deadline:state.deadline||0,completed:index===level.targets.length,...(index===level.targets.length?{completedAt:Date.now()}: {})};
       const updated=previous
         ?await db('wh_workspace',filter+'&data->>revision=eq.'+previous.revision,'PATCH',{data})
@@ -282,7 +282,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
     return completed;
   }
 
-  const rooms=require('./scanning-room.cjs')({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit,consumeBudget});
+  const rooms=require('./scanning-room.cjs')({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit,consumeBudget,roomName});
   async function scanningZone(action,b,event,classContext){
     if(action.startsWith('scanRoom'))return rooms(action,b,event);
     const authorAction=['scanSave','scanPublish','scanImport','scanDuplicate','scanRename','scanAssign','scanDelete','scanInvite'].includes(action);

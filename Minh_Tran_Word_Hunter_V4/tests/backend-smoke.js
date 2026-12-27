@@ -224,6 +224,79 @@ const statsResult=await request('studentModeStats',{},presenceCookie);
 assert.equal(statsResult.statusCode,200);
 assert.deepEqual(JSON.parse(statsResult.body).modes,{scanning:2,studio:1,escape:1,decision:0,decoder:1});
 for(const [id] of statsFixtures)tables.wh_workspace.delete(id);
+const {levelFor,earnedExp}=require('../shared/student-progress.cjs');
+assert.deepEqual([0,49,50,149,150,299,300].map(exp=>levelFor(exp).level),[0,0,1,1,2,2,3]);
+assert.deepEqual(levelFor(151),{level:2,totalExp:151,exp:1,nextExp:150});
+assert.equal(earnedExp('word',{attempts:5,total:5,accuracy:80}),10);
+assert.equal(earnedExp('word',{attempts:5,total:5,accuracy:100,completed:false}),0);
+assert.equal(earnedExp('scan',{wrong:19}),20);
+assert.equal(earnedExp('scan',{wrong:20}),15);
+const correct={correct:true}, incorrect={correct:false};
+assert.equal(earnedExp('decision',{answers:[correct,correct,correct,correct,incorrect]}),20);
+assert.equal(earnedExp('decision',{answers:[correct,correct,correct,correct,correct]}),25);
+assert.equal(earnedExp('reading',{mode:'studio',score:4,count:5,answers:['A']}),25);
+assert.equal(earnedExp('reading',{mode:'studio',score:0,count:5,answers:['']}),0);
+assert.equal(earnedExp('reading',{mode:'escape',count:4,index:4,wrong:1}),35);
+assert.equal(earnedExp('reading',{mode:'escape',count:4,index:3,wrong:0}),0);
+
+const gateBattle=await request('battleCreate',{kind:'studio',mapId:'sample-garden',mode:'duel',minutes:10},teacherCookie);
+assert.equal(gateBattle.statusCode,200,gateBattle.body);
+assert.equal((await request('battleJoin',JSON.parse(gateBattle.body),presenceCookie)).statusCode,403);
+assert.equal((await request('battleMatch',{},presenceCookie)).statusCode,403);
+assert.equal((await request('battleCreate',{kind:'studio',mapId:'sample-garden',mode:'duel',minutes:10},presenceCookie)).statusCode,403);
+const wordExpIds=Array.from({length:10},(_,index)=>'level-word-'+index);
+for(const id of wordExpIds)tables.wh_results.set(id,{id,result:{userId:statsUser,name:'XP Student',gameId:id,total:5,attempts:5,completed:true,accuracy:100}});
+const expFixtures=[
+  ['scan-progress-level',{completed:true,wrong:19}],
+  ['scan-player-level',{completed:true,wrong:20}],
+  ['decision-attempt-level',{completed:true,answers:[correct,correct,correct,correct,incorrect]}],
+  ['reading-attempt-level-studio',{mode:'studio',submittedAt:20,score:5,count:5,answers:['A']}],
+  ['reading-attempt-level-escape',{mode:'escape',submittedAt:20,count:4,index:4,wrong:2}]
+];
+for(const [id,data] of expFixtures)tables.wh_workspace.set(id,{id,data:{userId:statsUser,...data}});
+assert.equal((await request('studentExp',{},teacherCookie)).statusCode,403);
+const rival=accounts['teacher@example.invalid'].id;
+const battlesExp=[
+  ['Friendly',2,-100],
+  ['Friendly',1,100],
+  ['Tournament',2,200],
+  ['Tournament',1,300],
+  ['Friendly',2,400],
+  ['Tournament',0,500]
+];
+for(const [kind,winner,at] of battlesExp){
+  const id='battle-room-fixture-'+at;
+  tables.wh_workspace.set(id,{id,data:{kind,winner,status:'finished',finishedAt:at<0?1:at+1000,players:[{id:statsUser,team:1},{id:rival,team:2}]}});
+}
+for(const id of wordExpIds)tables.wh_results.get(id).created_at=new Date(30).toISOString();
+for(const [id] of expFixtures){
+  const record=tables.wh_workspace.get(id).data;
+  if(record.submittedAt)record.submittedAt=30;else record.createdAt=30;
+}
+const expectedExp={level:3,totalExp:310,exp:10,nextExp:200,title:'Curious Explorer'};
+const firstExp=await request('studentExp',{userId:accounts['teacher@example.invalid'].id,totalExp:999999},presenceCookie);
+assert.equal(firstExp.statusCode,200,firstExp.body);
+assert.deepEqual(JSON.parse(firstExp.body),expectedExp);
+assert.deepEqual(JSON.parse((await request('studentExp',{},presenceCookie)).body),expectedExp);
+const rankings=JSON.parse((await request('battleRankings',{},presenceCookie)).body);
+assert.equal(rankings.mine.level,3);
+assert.equal(rankings.mine.rank,1);
+assert.equal(rankings.rows[0].totalExp,310);
+assert.equal(rankings.rows[0].title,'Curious Explorer');
+assert.equal(rankings.rows[0].id,undefined);
+assert.equal(rankings.rows[0].points,undefined);
+const expRoom=(await call('createRoom',setup,true)).room;
+const expLive=await request('joinRoom',{roomId:expRoom.id},presenceCookie);
+assert.equal(expLive.statusCode,200,expLive.body);
+const expWord=await request('roomBoard',{id:expRoom.id},teacherCookie);
+assert.ok(JSON.parse(expWord.body).board.some(player=>player.name.includes('Lv. 3 · Curious Explorer')));
+const expBattle=await request('battleCreate',{kind:'studio',mapId:'sample-garden',mode:'duel',minutes:10},presenceCookie);
+assert.equal(expBattle.statusCode,200,expBattle.body);
+const expBattleView=await request('battleState',JSON.parse(expBattle.body),presenceCookie);
+assert.match(JSON.parse(expBattleView.body).me.name,/Lv. 3 · Curious Explorer/);
+for(const id of wordExpIds)tables.wh_results.delete(id);
+for(const [id] of expFixtures)tables.wh_workspace.delete(id);
+for(const [,,at] of battlesExp)tables.wh_workspace.delete('battle-room-fixture-'+at);
 assert.equal((await request('onlineTimeHeartbeat')).statusCode,401);
 assert.equal((await request('onlineTimeSummary',{},presenceCookie)).statusCode,403);
 for(let i=0;i<2;i++)assert.equal((await request('onlineTimeHeartbeat',{},presenceCookie)).statusCode,200);
@@ -311,6 +384,10 @@ const secondCookie=await login('student2@example.invalid');
 const firstCookie=await login('student@example.invalid');
 const workspaceRow=tables.wh_workspace.get('main');
 workspaceRow.data.games.find(g=>g.id==='g').studentLibrary=true;
+for(const email of ['student@example.invalid','student2@example.invalid']){
+  const userId=accounts[email].id,id='scan-progress-battle-entry-'+userId;
+  tables.wh_workspace.set(id,{id,data:{userId,completed:true,wrong:0,completedAt:Date.now()-1000}});
+}
 const createBattle=await request('battleCreate',{kind:'exam',mapId:'g',mode:'duel',minutes:10},firstCookie);
 assert.equal(createBattle.statusCode,200,createBattle.body);
 const battleId=JSON.parse(createBattle.body).roomId;
@@ -324,6 +401,13 @@ battleRow.startedAt=Date.now()-1000;
 const correctBattle=await request('battleAnswer',{roomId:battleId,index:0,request:'00000000-0000-4000-8000-000000000010',value:'a'},firstCookie);
 assert.equal(correctBattle.statusCode,200,correctBattle.body);
 assert.equal(JSON.parse(correctBattle.body).feedback.correct,true);
+const lastBattle=await request('battleAnswer',{roomId:battleId,index:0,request:'00000000-0000-4000-8000-000000000011',value:'b'},secondCookie);
+assert.equal(lastBattle.statusCode,200,lastBattle.body);
+assert.equal(JSON.parse(lastBattle.body).expChange,-15);
+const wonBattle=await request('battleState',{roomId:battleId},firstCookie);
+assert.equal(JSON.parse(wonBattle.body).expChange,35);
+const loserExp=await request('studentExp',{},secondCookie);
+assert.equal(JSON.parse(loserExp.body).totalExp,5);
 // Exercise the real native Reading and Word Hunter start/finish handlers with
 // classroom provenance and cookie auth, not a synthetic client result.
 const cid=require('node:crypto').randomUUID(),aid=require('node:crypto').randomUUID(),wid=require('node:crypto').randomUUID(),studentId=accounts['student@example.invalid'].id,teacherId=accounts['teacher@example.invalid'].id;

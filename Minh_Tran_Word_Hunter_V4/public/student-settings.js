@@ -21,18 +21,31 @@ window.WhStudentSettings=(()=>{
   const note=vi?'Mốc mỗi thanh là 10 bài khác nhau. Battlefield tính 10 trận thắng xếp hạng.':'Each bar targets 10 different completed activities. Battlefield targets 10 ranked wins.';
   return '<section class="panel settings-modes"><div class="sectionhead"><h2>'+(vi?'Tiến độ theo chế độ':'Mode progress')+'</h2></div><p>'+note+'</p><div class="settings-mode-grid">'+rows+'</div></section>';
  }
- async function mount(root,{api,user,onName,onPasswordChanged,language='en',decoderEnabled=false}){
+ function levelPanel(progress,vi,error=false){
+  const heading=vi?'Cấp tài khoản':'Account level';
+  if(!progress)return '<section class="panel settings-level"><h2>'+heading+'</h2><p role="status">'+
+   (error?(vi?'Chưa tải được cấp tài khoản.':'Account level is unavailable.'):(vi?'Đang tải EXP…':'Loading EXP…'))+'</p></section>';
+  const badge=(vi?'Cấp ':'Level ')+progress.level;
+  const next=(vi?'Cấp ':'Level ')+(progress.level+1);
+  return '<section class="panel settings-level"><div class="settings-level-head"><div><h2>'+heading+'</h2><p class="settings-level-badge">'+badge+'</p></div>'+
+   '<p>'+progress.totalExp+' EXP · '+(vi?'Tổng tích lũy':'Total earned')+'</p></div>'+
+   '<progress max="'+progress.nextExp+'" value="'+progress.exp+'" aria-label="'+next+'"></progress>'+
+   '<p>'+progress.exp+' / '+progress.nextExp+' EXP · '+next+'</p></section>';
+ }
+ async function mount(root,{api,user,onName,onPasswordChanged,loadExp=()=>api('studentExp',{},true),language='en',decoderEnabled=false}){
   if(!root)return;
   const vi=language==='vi';
   root.innerHTML='<nav class="settings-pages" aria-label="'+(vi?'Trang cài đặt':'Settings pages')+'">'+
     '<button type="button" class="ghost" data-settings-page="overview" aria-pressed="true" aria-controls="settingsOverview">'+(vi?'Tổng quan':'Overview')+'</button>'+
     '<button type="button" class="ghost" data-settings-page="account" aria-pressed="false" aria-controls="settingsAccount">'+(vi?'Tài khoản':'Account')+'</button></nav>'+
-    '<div id="settingsOverview"><div id="settingsAchievements"></div><div id="settingsModes"></div></div><div id="settingsAccount" hidden></div>';
+    '<div id="settingsOverview"><div id="settingsAchievements"></div><div id="settingsLevel"></div><div id="settingsModes"></div></div><div id="settingsAccount" hidden></div>';
   const overview=root.querySelector('#settingsOverview');
   const achievement=root.querySelector('#settingsAchievements');
+  const level=root.querySelector('#settingsLevel');
   const modes=root.querySelector('#settingsModes');
   const account=root.querySelector('#settingsAccount');
   achievement.innerHTML=window.WhEngagement.progress(null,'',esc);
+  level.innerHTML=levelPanel(null,vi);
   modes.innerHTML=modeProgress(null,null,vi,decoderEnabled);
   let accountReady=false,accountLoading=false;
   let modeData=null,milestones=null;
@@ -76,6 +89,8 @@ window.WhStudentSettings=(()=>{
     finally{button.disabled=false;}
    };
   await Promise.all([
+   loadExp().then(data=>{if(level.isConnected)level.innerHTML=levelPanel(data,vi);})
+    .catch(()=>{if(level.isConnected)level.innerHTML=levelPanel(null,vi,true);}),
    api('studentMilestones',{},true).then(data=>{
     milestones=data;
     if(achievement.isConnected)achievement.innerHTML=window.WhEngagement.progress(data,'',esc,{showBattlefield:false});

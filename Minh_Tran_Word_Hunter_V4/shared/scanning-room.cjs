@@ -7,7 +7,7 @@ const roomPrefix='scan-room-';
 const playerPrefix=roomId=>'scan-player-'+roomId+'-';
 const roomDuration=6*3_600_000;
 
-module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit,consumeBudget}){
+module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit,consumeBudget,roomName=async (_,name)=>name}){
   async function getRoom(roomId){
     if(typeof roomId!=='string'||!uuid.test(roomId))fail('Không tìm thấy phòng.',404);
     const [row]=await db('wh_workspace','id=eq.'+roomPrefix+roomId+'&select=data');
@@ -32,12 +32,12 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
     if((level.playRevision||level.revision)!==room.levelRevision)fail('Bài đã thay đổi. Giáo viên cần mở phòng mới.',409);
     return level;
   }
-  const scores=player=>({name:player.name,done:player.index,wrong:player.wrong,
+  const scores=player=>({name:player.roomName||player.name,done:player.index,wrong:player.wrong,
     accuracy:player.index+player.wrong?Math.round(100*player.index/(player.index+player.wrong)):0,
     score:player.score,seconds:player.seconds});
   async function board(roomId){
     const results=[];
-    const columns='id,name:data->>name,index:data->index,wrong:data->wrong,score:data->score,seconds:data->seconds,removed:data->removedAt';
+    const columns='id,name:data->>name,roomName:data->>roomName,index:data->index,wrong:data->wrong,score:data->score,seconds:data->seconds,removed:data->removedAt';
     for(let offset=0;;offset+=200){
       const rows=await db('wh_workspace','id=like.'+playerPrefix(roomId)+'*&select='+columns+'&order=id&limit=200&offset='+offset);
       results.push(...rows.filter(row=>!row.removed).map(row=>({id:row.id,...scores(row)})));
@@ -110,7 +110,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       await levelFor(room);
       const playerId=id();
       const data={name,createdAt:Date.now(),revision:id(),index:0,correct:[],wrong:0,wrongAtStep:0,score:0,seconds:0,lastCorrectAt:0,
-        ...(user?.role==='student'?{userId:user.sub,levelId:room.levelId,completed:false}:{})};
+        ...(user?.role==='student'?{userId:user.sub,levelId:room.levelId,completed:false,roomName:await roomName(user,name)}:{})};
       await db('wh_workspace','','POST',{id:playerPrefix(b.room)+playerId,data},true);
       return {token:tokenFor(b.room,playerId)};
     }
@@ -157,7 +157,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
       if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>level.text.length)fail('Chọn một vùng hợp lệ trong bài đọc.');
       const correct=matchesSelection(level.text,target,start,end);
       const now=Date.now();
-      const response={correct,index:player.index,wrong:player.wrong+Number(!correct),...(correct?revealedTarget(target,player.index):{})};
+      const response={correct,index:player.index,completed:correct&&player.index+1===room.count,wrong:player.wrong+Number(!correct),...(correct?revealedTarget(target,player.index):{})};
       const next={...player,revision:id(),lastRequest:b.request,lastResponse:response,
         seconds:Math.max(0,Math.floor((now-room.startedAt)/1000))};
       if(correct){
@@ -165,7 +165,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
         const bonus=player.wrongAtStep?0:Math.max(0,60-Math.floor(delay/250));
         next.score+=100+bonus;
         next.index++;
-        if(next.userId&&next.index===room.count)next.completed=true;
+        if(next.userId&&next.index===room.count){next.completed=true;next.completedAt=now;}
         next.correct=[...player.correct,revealedTarget(target,player.index)];
         next.wrongAtStep=0;
         next.lastCorrectAt=now;

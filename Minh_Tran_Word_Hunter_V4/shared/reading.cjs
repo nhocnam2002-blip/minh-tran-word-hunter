@@ -27,7 +27,7 @@ const titleInfo=test=>({id:test.id,title:test.title,source:test.source,minutes:t
 const testView=(test,review=false)=>({...titleInfo(test),passage:test.passage,questionGroups:test.questionGroups,
   chestMessage:review?test.chestMessage:'',questions:test.questions.map(q=>publicQuestion(q,test.questionGroups,review))});
 
-module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBudget}){
+module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBudget,roomName=async (_,name)=>name}){
   const historicalCache=new Map();
   const subject=user=>user.sub||user.sid;
   const actorName=user=>String(user.displayName||String(user.email||'Teacher').split('@')[0]).slice(0,100);
@@ -125,7 +125,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     return {score,total:items.length,accuracy:Math.round(100*score/items.length),items,wrong:attempt.wrong||0,seconds:Math.max(0,Math.floor(((attempt.submittedAt||Date.now())-(attempt.startedAt||attempt.createdAt))/1000))};
   }
   function attemptMetadata(attempt){
-    return {id:attempt.id,testId:attempt.testId,title:attempt.title,mode:attempt.mode,roomId:attempt.roomId,name:attempt.name,
+    return {id:attempt.id,testId:attempt.testId,title:attempt.title,mode:attempt.mode,roomId:attempt.roomId,name:attempt.roomName||attempt.name,
       createdAt:attempt.createdAt,updatedAt:attempt.updatedAt,submittedAt:attempt.submittedAt||0,score:attempt.score||0,count:attempt.count,
       cleared:attempt.index||0,correct:attempt.correct||0,wrong:attempt.wrong||0,answered:attempt.answers.filter(Boolean).length};
   }
@@ -226,7 +226,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         const counts=responseCounts[index];
         counts.set(value,(counts.get(value)||0)+1);
       });
-      return {id:attempt.id,name:attempt.name,score:result.score,seconds:result.seconds,statuses,
+      return {id:attempt.id,name:attempt.roomName||attempt.name,score:result.score,seconds:result.seconds,statuses,
         answered:statuses.filter(status=>status!=='unanswered').length};
     }).sort((a,b)=>b.score-a.score||a.seconds-b.seconds||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
     students.forEach((student,i)=>{student.rank=i&&students[i-1].score===student.score?students[i-1].rank:i+1;});
@@ -468,6 +468,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         await consumeBudget('reading-room-capacity:'+room.id,250,86400);
         const test=await historical(room.testId,room.testRevision);
         attempt=makeAttempt(test,user,room.mode,room,attemptId,user?undefined:b.name.trim());
+        attempt.roomName=await roomName(user,attempt.name);
         if(!await insert('attempt',attempt.id,attempt))attempt=await get('attempt',attemptId);
       }
       if(attempt.removedAt)fail('Your teacher removed you from this room.',403);
