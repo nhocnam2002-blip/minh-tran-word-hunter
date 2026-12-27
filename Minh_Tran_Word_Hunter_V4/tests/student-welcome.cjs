@@ -103,13 +103,13 @@ test('Reading Studio cover manifest assigns unique, existing illustration slots'
   }
   assert.equal(manifest.get({id:'new-unillustrated-test'}),null);
 });
-test('smoke-blue shared tokens preserve Lexend and student-only illustrated cards',()=>{
+test('smoke-blue shared tokens preserve Lexend and Reading library card actions',()=>{
   const css=fs.readFileSync(require.resolve('../public/style.css'),'utf8');
   for(const [role,color] of Object.entries({bg:'#F3F5F4',paper:'#FCFDFC',surface:'#E4EBED',ink:'#293B43',primary:'#3E5C67',line:'#A2B6BE'}))
     assert.ok(css.includes('--reasy-'+role+':'+color));
   assert.match(css,/font-family:Lexend,system-ui,sans-serif/);
   const reading=fs.readFileSync(require.resolve('../public/reading.js'),'utf8');
-  assert.ok(reading.includes("if(!teacher&&mode==='studio')return studioStudentCard(test,attrs);"));
+  assert.ok(reading.includes("if(!teacher)return readingStudentCard(test,attrs);"));
   for(const action of ['Preview','Duplicate','Edit','Unpublish','Delete','Create online room'])
     assert.ok(reading.includes("'"+action+"'"));
 });

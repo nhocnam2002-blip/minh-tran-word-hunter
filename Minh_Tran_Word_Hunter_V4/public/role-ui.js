@@ -192,5 +192,5 @@ window.WhRoleUI = (() => {
     }
   }
 
-  return { login, student, libraryIcons, get view() { return authView; } };
+  return { login, student, libraryIcons, wordHunterCover, get view() { return authView; } };
 })();

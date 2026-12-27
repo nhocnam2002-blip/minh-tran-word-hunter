@@ -292,3 +292,15 @@
 .word-hunter-grid .exam-card p{padding:0;margin:0}
 .word-hunter-grid .exam-card[hidden]{display:none}
 .word-hunter-grid .exam-card{background:linear-gradient(165deg,var(--activity-top),var(--activity-bottom) 82%)}
+
+.escape-classic .escape-room-title{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.escape-classic .escape-room-title h2{margin:4px 0 0}
+.escape-classic .escape-lock{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:var(--surface)}
+.escape-classic .escape-controls{padding:0;margin:0;border:0;min-width:0}
+.escape-classic .escape-controls>.primary{width:100%;min-height:44px}
+.escape-classic [data-read-lock]{padding:10px 12px;border-radius:8px;background:#fff1d4;color:#65401b}
+.escape-classic .escape-prize{display:grid;justify-items:center;text-align:center;gap:12px}
+.escape-classic #escape-prize-message{color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.read-staff-test .read-actions .primary{width:auto}
+.staff-word-art{display:grid;grid-template-columns:minmax(65px,28%) minmax(0,1fr);align-items:center;gap:12px;margin-top:12px}
+.staff-word-art h2{font-size:1.1rem;overflow-wrap:anywhere}
