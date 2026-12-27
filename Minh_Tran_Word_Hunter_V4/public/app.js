@@ -178,7 +178,7 @@ async function openAdventure(trigger){
   const dialog=document.createElement('dialog');
   const studentView=owner.role==='student',language=studentView?studentLanguage():'en',vi=language==='vi';
   dialog.setAttribute('aria-label',vi?'Bản đồ phiêu lưu':'Adventure map');
-  dialog.style.cssText=studentView?'position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#183a31':'padding:0;border:0;border-radius:14px;width:min(98vw,158dvh);max-width:98vw;max-height:96dvh;background:#183a31';
+  dialog.style.cssText=studentView?'position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:var(--reasy-surface,#E4EBED)':'padding:0;border:0;border-radius:14px;width:min(98vw,158dvh);max-width:98vw;max-height:96dvh;background:var(--reasy-surface,#E4EBED)';
 
   const shell=document.createElement('div');
   if(studentView)shell.style.cssText='height:100%;width:100%;overflow:hidden';

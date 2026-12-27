@@ -1,16 +1,21 @@
 /* Scoped to the Adventure shadow root. Classic theme and fonts are unchanged. */
-.ra-root {--ra-ink:#354638;--ra-paper:#f5e5cb;color:var(--ra-ink);background:#233b30;border-radius:14px;overflow:hidden;font-family:inherit;width:100%;}
+.ra-root {--ra-ink:var(--reasy-ink,#293B43);--ra-paper:var(--reasy-paper,#FCFDFC);--ra-surround:var(--reasy-surface,#E4EBED);--ra-line:var(--reasy-line,#A2B6BE);--ra-primary:var(--reasy-primary,#3E5C67);color:var(--ra-ink);background:var(--ra-surround);border-radius:14px;overflow:hidden;font-family:inherit;width:100%;}
 .ra-root *, .ra-root *::before, .ra-root *::after {box-sizing:border-box;}
-.ra-toolbar {min-height:44px;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(110deg,#f3ddbc,#ead2ad 65%,#f5e6ce);border-bottom:1px solid #b59d7e;}
-.ra-preview-label {display:flex;align-items:center;gap:8px;font-size:clamp(15px,1.8cqw,23px);font-weight:800;letter-spacing:.01em;color:#37513d}
-.ra-preview-label::before{content:"✦";font-size:1em;color:#9d743b}
+.ra-toolbar {min-height:44px;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ra-surround);border-bottom:1px solid var(--ra-line);}
+.ra-preview-label {display:flex;align-items:center;gap:8px;font-size:clamp(15px,1.8cqw,23px);font-weight:800;letter-spacing:.01em;color:var(--ra-ink)}
+.ra-preview-label::before{content:"✦";font-size:1em;color:var(--ra-primary)}
 .ra-controls {display:flex;flex-wrap:wrap;gap:8px;}
 .ra-control {font:inherit;font-size:13px;font-weight:650;border:1px solid #9d8b6c;color:#3f4e39;background:#f2e5cd;border-radius:7px;padding:7px 13px;cursor:pointer;}
 .ra-control:hover,.ra-control:focus-visible {background:#e6d5b5;outline:2px solid #a76f32;outline-offset:2px;}
 .ra-control:disabled {opacity:.55;cursor:default;}
 .ra-exit {background:#e5b96d;color:#423020;font-weight:750;}
 .ra-exit:hover,.ra-exit:focus-visible {background:#f1ce89;}
-.ra-stage {position:relative;aspect-ratio:1670 / 900;isolation:isolate;overflow:hidden;background:#446b47;}
+/* Match the Classic smoke-blue shell; keep the illustrated island and in-world Guide untouched. */
+.ra-toolbar .ra-control{background:var(--ra-paper);color:var(--ra-ink);border-color:var(--ra-line)}
+.ra-toolbar .ra-control:hover,.ra-toolbar .ra-control:focus-visible{background:var(--ra-surround);outline-color:var(--ra-primary)}
+.ra-toolbar .ra-control.ra-exit{background:var(--ra-primary);border-color:var(--ra-primary);color:#fff}
+.ra-toolbar .ra-control.ra-exit:hover,.ra-toolbar .ra-control.ra-exit:focus-visible{background:#334E58;border-color:#334E58;color:#fff}
+.ra-stage {position:relative;aspect-ratio:1670 / 900;isolation:isolate;overflow:hidden;background:var(--ra-surround);}
 .ra-map-image {position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;image-rendering:auto;user-select:none;pointer-events:none;}
 /* One static, high-resolution map. Transparent hotspot buttons never scale or shift it. */
 .ra-building{position:absolute;inset:0;width:100%;height:100%;clip-path:polygon(var(--shape));border:0;background:transparent;padding:0;margin:0;border-radius:0;cursor:pointer;appearance:none;z-index:3;-webkit-tap-highlight-color:transparent}
@@ -37,7 +42,7 @@
 .ra-stage-frame {width:100%}
 .ra-fullscreen {height:100%;display:flex;flex-direction:column;border-radius:0}
 .ra-fullscreen .ra-toolbar {flex:0 0 auto;min-height:48px;z-index:12}
-.ra-fullscreen .ra-stage-frame {flex:1;min-height:0;min-width:0;display:grid;place-items:center;container-type:size;overflow:auto;background:#233b30}
+.ra-fullscreen .ra-stage-frame {flex:1;min-height:0;min-width:0;display:grid;place-items:center;container-type:size;overflow:auto;background:var(--ra-surround)}
 .ra-fullscreen .ra-stage {width:min(100cqw,calc(100cqh * 1670 / 900));max-height:100%;min-width:0}
 .ra-local-label {position:absolute;z-index:5;pointer-events:none;top:var(--label-y);left:var(--label-x);width:var(--label-width);min-height:4.4%;transform:translate(-50%,-50%);display:grid;place-items:center;padding:.15em .2em;color:#f8eedb;font-family:inherit;font-size:clamp(8px,1.14cqw,21px);font-weight:850;line-height:1.05;text-align:center;border:1px solid #7b8262;border-radius:9px;background:#394c35;box-shadow:0 2px 4px #28322580;white-space:nowrap}
 .ra-cat-guide {position:absolute;left:19%;top:80%;width:6.4%;height:15%;z-index:6;clip-path:polygon(14% 0,61% 0,100% 15%,100% 54%,75% 98%,8% 100%,0 38%);border:0;background:transparent;cursor:pointer;padding:0}
