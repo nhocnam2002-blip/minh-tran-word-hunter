@@ -1,18 +1,54 @@
-/* Dashboard-only presentation mode. The rest of the app keeps its existing layout. */
-.layout > aside > .sidebar-toggle{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;padding:7px 6px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:9px;font-size:12px;font-weight:600;line-height:1.2;box-shadow:none}
-.layout > aside > .sidebar-toggle:hover,.layout > aside > .sidebar-toggle:focus-visible{background:rgba(255,255,255,.2);outline-offset:3px}
-.reasy-sidebar-collapsed .layout > aside > :not(.sidebar-toggle){display:none}
-.reasy-sidebar-collapsed .layout > aside{padding:12px 6px;overflow:hidden;gap:0}
-.reasy-sidebar-collapsed .layout > aside .sidebar-toggle > span{display:none}
-.reasy-sidebar-collapsed .sidebar-chevron{transform:rotate(180deg);transform-origin:15px 12px}
-@media(min-width:751px){
-  .reasy-sidebar-collapsed .layout{grid-template-columns:48px minmax(0,1fr)}
-  .reasy-sidebar-collapsed .layout > .main{max-width:none;padding-inline:clamp(12px,2vw,30px)}
+/* Classic sidebar labels remain available to assistive technology in the icon rail. */
+.layout > .main {margin-block:0}
+.layout > aside > .sidebar-toggle {
+  display:grid;place-items:center;align-self:flex-start;
+  flex:0 0 auto;width:40px;min-height:40px;padding:8px;
+  background:var(--paper);color:var(--ink);border:1px solid var(--line);
+  border-radius:10px;box-shadow:none
 }
-@media(max-width:750px){
-  .reasy-sidebar-collapsed .layout > aside{position:sticky;top:0;z-index:10;height:auto;padding:5px 10px}
-  .reasy-sidebar-collapsed .layout > aside > .sidebar-toggle{width:38px;margin:0;min-height:34px}
+.layout > aside > .sidebar-toggle:hover,
+.layout > aside > .sidebar-toggle:focus-visible {background:var(--surface);outline-offset:3px}
+.layout > aside .nav > button {display:flex;align-items:center;gap:8px;min-width:0}
+.layout > aside .nav-icon {
+  display:inline-grid;place-items:center;flex:0 0 1.3em;
+  width:1.3em;height:1.3em;font-size:1.08em;line-height:1
 }
+.layout > aside .nav-icon svg {margin:0;display:block}
+.layout > aside .nav-label {min-width:0}
+.layout > aside .reasy-logo.sidebar-logo {
+  display:block;width:100%;max-width:196px;height:auto;margin-top:7px;border-radius:0
+}
+.reasy-sidebar-collapsed .layout > aside {padding:12px 7px;gap:8px;overflow-y:auto}
+.reasy-sidebar-collapsed .layout > aside > :is(.brand,.asidefoot) {display:none}
+.reasy-sidebar-collapsed .layout > aside > .sidebar-toggle {align-self:center}
+.reasy-sidebar-collapsed .layout > aside .nav {margin-top:4px;gap:5px}
+.reasy-sidebar-collapsed .layout > aside .nav > button {
+  position:relative;justify-content:center;width:40px;min-height:40px;padding:8px;gap:0
+}
+.reasy-sidebar-collapsed .layout > aside .nav-label {
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap
+}
+.reasy-sidebar-collapsed .layout > aside .nav .srs-nav-count {
+  position:absolute;top:0;right:0;margin:0;min-width:14px;min-height:14px;
+  padding:0 3px;font-size:9px;line-height:14px
+}
+.reasy-sidebar-collapsed .sidebar-chevron {transform:rotate(180deg);transform-origin:15px 12px}
+@media(min-width:751px) {
+  .reasy-sidebar-collapsed .layout {grid-template-columns:58px minmax(0,1fr)}
+  .reasy-sidebar-collapsed .layout > .main {max-width:none;padding-inline:clamp(12px,2vw,30px)}
+}
+@media(max-width:750px) {
+  .reasy-sidebar-collapsed .layout > aside {
+    position:sticky;top:0;z-index:10;height:auto;padding:5px 8px;
+    display:flex;flex-direction:row;align-items:center;overflow:visible
+  }
+  .reasy-sidebar-collapsed .layout > aside .nav {
+    flex:1;min-width:0;margin:0;overflow-x:auto;overflow-y:hidden;padding:3px
+  }
+  .reasy-sidebar-collapsed .layout > aside .nav > button {flex:0 0 40px}
+}
+
 .login{margin:clamp(18px,5vh,56px) auto}
 .login .login-welcome{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;padding:22px 20px 24px}
 .login .login-mascot{display:grid;place-items:center;width:100%;margin-bottom:6px}

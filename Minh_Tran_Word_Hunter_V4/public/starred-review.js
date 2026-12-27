@@ -20,7 +20,7 @@ window.WhStarredReview=(()=>{
     if(!identity())return;
     const button=app.querySelector('.nav [data-act="studentstars"]');if(!button)return;
     const count=due().length,old=button.querySelector('.srs-nav-count');
-    if(!loaded||!count){old?.remove();button.removeAttribute('aria-label');return;}
+    if(!loaded||!count){old?.remove();button.setAttribute('aria-label','Starred Zone');return;}
     if(old){if(old.textContent!==String(count))old.textContent=String(count);}
     else{const el=document.createElement('span');el.className='srs-nav-count';el.textContent=count;button.append(el);}
     button.setAttribute('aria-label','Starred Zone, '+count+' mục đến hạn ôn');

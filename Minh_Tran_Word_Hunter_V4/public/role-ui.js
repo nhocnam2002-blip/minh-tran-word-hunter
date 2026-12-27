@@ -130,12 +130,13 @@ window.WhRoleUI = (() => {
       ['starred','studentstars','★ ','Starred Zone'],
       ['history','studenthistory',libraryIcons.history,t.history],
       ['feedback','studentfeedback',libraryIcons.feedback,t.feedback],
+      ['settings','studentsettings','⚙',t.settings],
     ];
     const content={decoder:'<div id="decoderApp"></div>',classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
     app.innerHTML = `<div class="layout" lang="${vi?'vi':'en'}">
-      <aside>${window.WhDashboard.toggleButton()}<div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></div>
-        <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button class="${page===key?'active':''}" data-act="${action}">${iconHtml}${label}</button>`).join('')}</div>
-        <div class="asidefoot"><button type="button" class="tiny ghost ${page==='settings'?'active':''}" style="color:white;width:100%;text-align:left" data-act="studentsettings">⚙ ${t.settings}</button><br><small>${esc(email || 'Student')}</small><br>
+      <aside>${window.WhDashboard.toggleButton()}<div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo sidebar-logo" src="/reasy-sidebar-logo.webp" alt="Reasy" width="588" height="237"></div>
+        <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button type="button" title="${esc(label)}" aria-label="${esc(label)}" class="${page===key?'active':''}" data-act="${action}">${window.WhDashboard.navContent(iconHtml,label)}</button>`).join('')}</div>
+        <div class="asidefoot"><small>${esc(email || 'Student')}</small><br>
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">${t.logout}</button>
         </div>
       </aside>
