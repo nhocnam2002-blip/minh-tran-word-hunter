@@ -19,7 +19,7 @@ global.HTMLElement=MockElement;global.document={createElement:t=>new MockElement
 global.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
 global.ResizeObserver=class{observe(){}disconnect(){}};
 global.location={origin:'https://reasy.example'};
-const flush=()=>new Promise(r=>setTimeout(r,310));
+const flush=()=>new Promise(r=>setTimeout(r,510));
 (async()=>{
   const source=fs.readFileSync(path.resolve(__dirname,'../reasy-adventure/map.js.txt'),'utf8');
   const {mountAdventureMap,ADVENTURE_AREA_IDS}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
@@ -34,7 +34,7 @@ const flush=()=>new Promise(r=>setTimeout(r,310));
   assert.equal(find(target,'ra-map-image').length,1);
   assert.equal(find(target,'ra-map-image')[0].width,3340);
   assert.equal(find(target,'ra-map-image')[0].height,1800);
-  assert.equal(find(target,'ra-scenery').length,0);assert.equal(find(target,'ra-building-art').length,0);
+  assert.equal(find(target,'ra-markers').length,0);assert.equal(find(target,'ra-area-marker').length,0);assert.equal(find(target,'ra-scenery').length,0);assert.equal(find(target,'ra-building-art').length,0);
   for(const button of buttons){button.emit('pointerenter',{pointerType:'mouse'});await flush();assert.equal(find(target,'ra-active').length,1);assert.equal(find(target,'ra-click-glow').length,0);assert.ok(button.attrs['aria-label'].startsWith(find(target,'ra-tooltip-title')[0].textContent));assert.equal(find(target,'ra-tooltip')[0].hidden,false);button.emit('pointerleave',{pointerType:'mouse'});assert.equal(find(target,'ra-tooltip')[0].hidden,true);}
   const area=id=>buttons.find(b=>b.dataset.area===id);
   handle.updateProgress({completed:['hunting-area'],recommended:'scanning-zone'});
@@ -54,10 +54,19 @@ const flush=()=>new Promise(r=>setTimeout(r,310));
   assert.equal(find(target,'ra-fullscreen').length,1);
   assert.equal(find(target,'ra-local-label').length,11);
   assert.match(find(target,'ra-guide-title')[0].textContent,/Chào mừng/);
-  for(let i=0;i<11;i++){find(target,'ra-guide-actions')[0].children.at(-1).emit('click');}
+  const tourCat=find(target,'ra-tour-cat')[0];const patch=find(target,'ra-cat-home-patch')[0];
+  assert.equal(tourCat.hidden,false);assert.equal(patch.hidden,false);assert.equal(tourCat.dataset.stop,'0');
+  const stops=['library','hunting-area','scanning-zone','decoding-lab','critical-strike','training-ground','escape-room','battlefield','archive','mastery-hub'];
+  for(let i=0;i<11;i++){
+    const prev=tourCat.style.left+','+tourCat.style.top;
+    find(target,'ra-guide-actions')[0].children.at(-1).emit('click');
+    assert.equal(tourCat.dataset.stop,String(i+1));
+    assert.notEqual(tourCat.style.left+','+tourCat.style.top,prev);
+    assert.equal(find(target,'ra-stage')[0].dataset.tour,stops[i]);
+  }
   assert.match(find(target,'ra-guide-title')[0].textContent,/Lời nhắn/);
   find(target,'ra-guide-actions')[0].children.at(-1).emit('click');
-  assert.equal(find(target,'ra-guide-card').length,0);
+  assert.equal(find(target,'ra-guide-card').length,0);assert.equal(tourCat.hidden,true);assert.equal(patch.hidden,true);
   assert.equal(actions.at(-1),'guide-seen');
   const cat=find(target,'ra-cat-guide')[0];cat.emit('click');
   assert.match(find(target,'ra-guide-title')[0].textContent,/Chào mừng/);
@@ -74,4 +83,5 @@ const flush=()=>new Promise(r=>setTimeout(r,310));
   role='admin';const ac=new AbortController();await mountAdventureMap(target,{...opts,signal:ac.signal});ac.abort();assert.equal(target.children.length,0);
   console.log('PASS: one 3340×1800 static map, no object overlays, click-only glow, 11 landmark descriptors, denied non-admin/disabled flag, same-origin asset, hover state, touch state, navigation callbacks, unavailable area, motion toggle, role loss, bilingual map, 12-step cat tutorial and abort cleanup (mock DOM).');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 
