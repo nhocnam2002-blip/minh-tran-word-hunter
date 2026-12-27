@@ -2,14 +2,64 @@
 window.WhStudentSettings=(()=>{
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const profileHtml=(profile,name='')=>'<div class="student-profile-summary"><p><b>Display name:</b> '+esc(profile?.display_name||name||'Not set')+'</p><p><b>Learning goal:</b></p><p style="white-space:pre-wrap">'+esc(profile?.goal||'Not set')+'</p><p><b>Exam date:</b> '+esc(profile?.exam_date||'Not set')+'</p></div>';
- async function mount(root,{api,user,onName,onPasswordChanged}){
+ const modeList=[
+  ['word','Word Hunter','blue'],['scanning','Scanning Zone','mint'],
+  ['studio','Reading Studio','violet'],['escape','Escape Room','amber'],
+  ['decision','Critical Strike','rose'],['battlefield','Battlefield','orange'],
+  ['decoder','Decoding Lab','teal']
+ ];
+ const goal=10;
+ function modeProgress(data,milestones,vi,decoderEnabled){
+  const values={...data?.modes,word:milestones?.games,battlefield:milestones?.battlefield?.wins};
+  const rows=modeList.filter(([id])=>id!=='decoder'||decoderEnabled).map(([id,label,color])=>{
+   const count=Number.isFinite(values[id])?Math.max(0,values[id]):null;
+   const unit=id==='battlefield'?(vi?'trận thắng':'wins'):(vi?'bài hoàn thành':'completed');
+   const value=count===null?'—':count+' '+unit;
+   return '<article class="settings-mode" data-energy="'+color+'"><div class="settings-mode-head"><h3>'+label+'</h3><span>'+value+'</span></div>'+
+    '<progress max="'+goal+'" value="'+Math.min(goal,count??0)+'" aria-label="'+label+' · '+value+'"></progress></article>';
+  }).join('');
+  const note=vi?'Mốc mỗi thanh là 10 bài khác nhau. Battlefield tính 10 trận thắng xếp hạng.':'Each bar targets 10 different completed activities. Battlefield targets 10 ranked wins.';
+  return '<section class="panel settings-modes"><div class="sectionhead"><h2>'+(vi?'Tiến độ theo chế độ':'Mode progress')+'</h2></div><p>'+note+'</p><div class="settings-mode-grid">'+rows+'</div></section>';
+ }
+ async function mount(root,{api,user,onName,onPasswordChanged,language='en',decoderEnabled=false}){
   if(!root)return;
-  root.innerHTML='<section class="panel" role="status">Loading settings…</section>';
-  try{
-   const r=await api('studentSettingsGet',{},true);
-   if(!root.isConnected)return;
-   const p=r.profile||{};
-   root.innerHTML='<section class="panel"><h2>Profile</h2><p class="muted">'+esc(user.email)+'</p><form data-settings="profile"><label class="field"><span>Display name</span><input name="displayName" maxlength="60" required value="'+esc(p.display_name||r.displayName)+'" autocomplete="nickname"></label><p class="muted">Used in your classrooms and new game attempts.</p><label class="field"><span>Learning goal</span><textarea rows="3" maxlength="500" name="goal" placeholder="E.g. IELTS Reading 8.0">'+esc(p.goal)+'</textarea></label><label class="field"><span>Upcoming exam date (optional)</span><input name="examDate" type="date" min="1900-01-01" max="2100-12-31" value="'+esc(p.exam_date)+'"></label><p class="muted">Only you, teachers of your active classrooms and administrators can see your goal and exam date.</p><button class="primary">Save changes</button><p data-settings-status role="status"></p></form></section><section class="panel"><h2>Security</h2><form data-settings="password"><label class="field"><span>Current password</span><input name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"></label><label class="field"><span>New password</span><input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label class="field"><span>Confirm new password</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label class="field"><span>Authenticator code (if enabled)</span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><p class="muted">Changing your password signs you out of your Reasy sessions.</p><button class="primary">Change password</button><p data-settings-status role="status"></p></form></section><section class="panel"><h2>Appearance</h2><p class="muted">Theme selection will be available in a future update.</p></section><div id="settingsAchievements"></div>';
+  const vi=language==='vi';
+  root.innerHTML='<nav class="settings-pages" aria-label="'+(vi?'Trang cài đặt':'Settings pages')+'">'+
+    '<button type="button" class="ghost" data-settings-page="overview" aria-pressed="true" aria-controls="settingsOverview">'+(vi?'Tổng quan':'Overview')+'</button>'+
+    '<button type="button" class="ghost" data-settings-page="account" aria-pressed="false" aria-controls="settingsAccount">'+(vi?'Tài khoản':'Account')+'</button></nav>'+
+    '<div id="settingsOverview"><div id="settingsAchievements"></div><div id="settingsModes"></div></div><div id="settingsAccount" hidden></div>';
+  const overview=root.querySelector('#settingsOverview');
+  const achievement=root.querySelector('#settingsAchievements');
+  const modes=root.querySelector('#settingsModes');
+  const account=root.querySelector('#settingsAccount');
+  achievement.innerHTML=window.WhEngagement.progress(null,'',esc);
+  modes.innerHTML=modeProgress(null,null,vi,decoderEnabled);
+  let accountReady=false,accountLoading=false;
+  let modeData=null,milestones=null;
+  function showModeProgress(){if(modes.isConnected)modes.innerHTML=modeProgress(modeData,milestones,vi,decoderEnabled);}
+  async function loadAccount(){
+   if(accountReady||accountLoading)return;
+   accountLoading=true;
+   account.innerHTML='<section class="panel" role="status">'+(vi?'Đang tải tài khoản…':'Loading account…')+'</section>';
+   try{
+    const r=await api('studentSettingsGet',{},true);
+    if(!account.isConnected)return;
+    const p=r.profile||{};
+    account.innerHTML='<section class="panel"><h2>Profile</h2><p class="muted">'+esc(user.email)+'</p><form data-settings="profile"><label class="field"><span>Display name</span><input name="displayName" maxlength="60" required value="'+esc(p.display_name||r.displayName)+'" autocomplete="nickname"></label><p class="muted">Used in your classrooms and new game attempts.</p><label class="field"><span>Learning goal</span><textarea rows="3" maxlength="500" name="goal" placeholder="E.g. IELTS Reading 8.0">'+esc(p.goal)+'</textarea></label><label class="field"><span>Upcoming exam date (optional)</span><input name="examDate" type="date" min="1900-01-01" max="2100-12-31" value="'+esc(p.exam_date)+'"></label><p class="muted">Only you, teachers of your active classrooms and administrators can see your goal and exam date.</p><button class="primary">Save changes</button><p data-settings-status role="status"></p></form></section><section class="panel"><h2>Security</h2><form data-settings="password"><label class="field"><span>Current password</span><input name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"></label><label class="field"><span>New password</span><input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label class="field"><span>Confirm new password</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label class="field"><span>Authenticator code (if enabled)</span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><p class="muted">Changing your password signs you out of your Reasy sessions.</p><button class="primary">Change password</button><p data-settings-status role="status"></p></form></section>';
+    accountReady=true;
+   }catch(error){
+    if(account.isConnected)account.innerHTML='<section class="panel"><p role="alert">'+esc(error.message)+'</p><button type="button" class="ghost" data-settings-retry>'+(vi?'Thử lại':'Try again')+'</button></section>';
+   }finally{accountLoading=false;}
+  }
+  root.onclick=event=>{
+   if(event.target.closest('[data-settings-retry]')){void loadAccount();return;}
+   const tab=event.target.closest('[data-settings-page]');
+   if(!tab)return;
+   const isAccount=tab.dataset.settingsPage==='account';
+   overview.hidden=isAccount;account.hidden=!isAccount;
+   for(const item of root.querySelectorAll('[data-settings-page]'))item.setAttribute('aria-pressed',String(item===tab));
+   if(isAccount)void loadAccount();
+  };
    root.onsubmit=async e=>{
     const f=e.target.closest('form[data-settings]');if(!f)return;e.preventDefault();
     const status=f.querySelector('[data-settings-status]'),button=f.querySelector('button');if(button.disabled)return;
@@ -25,11 +75,16 @@ window.WhStudentSettings=(()=>{
     }catch(error){status.textContent=error.message;}
     finally{button.disabled=false;}
    };
-   const achievement=root.querySelector('#settingsAchievements');
-   achievement.innerHTML=window.WhEngagement.progress(null,'',esc);
-   try{const data=await api('studentMilestones',{},true);if(achievement.isConnected)achievement.innerHTML=window.WhEngagement.progress(data,'',esc);}
-   catch(error){if(achievement.isConnected)achievement.innerHTML=window.WhEngagement.progress(null,error.message,esc);}
-  }catch(error){if(root.isConnected)root.innerHTML='<section class="panel"><p role="alert">'+esc(error.message)+'</p><button class="ghost" data-act="studentsettings">Try again</button></section>';}
+  await Promise.all([
+   api('studentMilestones',{},true).then(data=>{
+    milestones=data;
+    if(achievement.isConnected)achievement.innerHTML=window.WhEngagement.progress(data,'',esc,{showBattlefield:false});
+    showModeProgress();
+   }).catch(error=>{if(achievement.isConnected)achievement.innerHTML=window.WhEngagement.progress(null,error.message,esc);}),
+   api('studentModeStats',{},true).then(data=>{modeData=data;showModeProgress();}).catch(()=>{
+    if(modes.isConnected){const warning=document.createElement('p');warning.setAttribute('role','status');warning.textContent=vi?'Chưa tải được tiến độ của một số chế độ.':'Some mode statistics could not be loaded.';modes.after(warning);}
+   })
+  ]);
  }
  return {mount,profileHtml};
 })();

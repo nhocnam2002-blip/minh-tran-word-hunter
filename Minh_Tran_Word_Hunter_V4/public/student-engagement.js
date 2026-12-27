@@ -9,7 +9,7 @@ window.WhEngagement=(()=>{
   const shortDay=new Intl.DateTimeFormat('vi-VN',{weekday:'short',timeZone:'UTC'});
   const fullDay=new Intl.DateTimeFormat('vi-VN',{dateStyle:'full',timeZone:'UTC'});
 
-  function progress(data,error,esc){
+  function progress(data,error,esc,{showBattlefield=true}={}){
     if(error)return `<section class="panel"><p role="alert">${esc(error)}</p><button class="ghost" data-act="studentmilestones">Thử lại</button></section>`;
     if(!data)return '<section class="panel" role="status">Đang tải tiến độ…</section>';
     return `<section class="panel streak-panel">
@@ -19,7 +19,7 @@ window.WhEngagement=(()=>{
         return `<div class="streak-day ${day.active?'streak-active':''}" title="${esc(fullDay.format(date))}"><span>${esc(shortDay.format(date))}</span><span class="streak-dot" aria-label="${day.active?'Đã học':'Chưa học'}">${day.active?'✓':'·'}</span></div>`;
       }).join('')}</div>
       <p class="streak-best">Kỷ lục của bạn <strong>${data.best} ngày</strong></p>
-      <p class="streak-best">⚔ Battlefield rank points <strong>${data.battlefield?.points??0}</strong> · ${data.battlefield?.wins??0} wins · ${data.battlefield?.losses??0} losses</p>
+      ${showBattlefield?`<p class="streak-best">⚔ Battlefield rank points <strong>${data.battlefield?.points??0}</strong> · ${data.battlefield?.wins??0} wins · ${data.battlefield?.losses??0} losses</p>`:''}
     </section>
     <section class="panel achievement-panel">
       <div class="sectionhead"><h2>Danh hiệu</h2><span class="tag">${data.games} game đã hoàn thành</span></div>
