@@ -286,3 +286,9 @@
 .read-import{position:relative;display:inline-flex;align-items:center;justify-content:center}
 .read-import input{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .read-import:focus-within{outline:3px solid var(--primary);outline-offset:3px}
+
+.word-hunter-cover img{inset:0;width:100%;height:100%;object-fit:contain}
+.word-hunter-grid .exam-card h2{font-size:clamp(1rem,1.8vw,1.3rem);margin:0}
+.word-hunter-grid .exam-card p{padding:0;margin:0}
+.word-hunter-grid .exam-card[hidden]{display:none}
+.word-hunter-grid .exam-card{background:linear-gradient(165deg,var(--activity-top),var(--activity-bottom) 82%)}

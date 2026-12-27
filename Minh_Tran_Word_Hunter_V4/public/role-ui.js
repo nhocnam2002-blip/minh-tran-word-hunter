@@ -4,6 +4,26 @@ window.WhRoleUI = (() => {
   let authView = 'login';
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
+  const wordHunterThemes = [
+    ['health', /\b(health|body|medicine|medical|disease|fitness|nutrition)\b/],
+    ['education', /\b(people|society|social|education|school|learning|students)\b/],
+    ['history', /\b(history|historical|culture|cultural|museum|heritage|ancient)\b/],
+    ['economy', /\b(work|economy|economic|business|trade|finance|money)\b/],
+    ['research', /\b(reasoning|research|evidence|argument|thinking|analysis)\b/],
+    ['design', /\b(design|technology|engineering|process|innovation)\b/],
+    ['time-space', /\b(time|space|location|movement|direction|travel|place|sequence)\b/],
+    ['nature', /\b(nature|science|biology|environment|climate|animal|plants)\b/],
+  ];
+
+  function wordHunterCover(game) {
+    const subject = [game.title, game.topic, game.folder].join(' ').toLowerCase();
+    const theme = wordHunterThemes.find(([, pattern]) => pattern.test(subject))?.[0] || 'language';
+    return `<div class="read-cover word-hunter-cover" aria-hidden="true">
+      <span class="read-cover-placeholder">📖</span>
+      <img src="/word-hunter-covers/${theme}.webp" alt="" width="320" height="320" loading="lazy" decoding="async">
+    </div>`;
+  }
+
   function login({ app, cat, api, notify, onAuthenticated, notice = '' }) {
     const signup = authView === 'signup';
     app.innerHTML = `<main class="login">
@@ -143,12 +163,16 @@ window.WhRoleUI = (() => {
       <main class="main"><div class="top"><div><div class="eyebrow">${t.workspace} <span class="tag">${t.student}</span></div><h1>${pages.find(([key])=>key===page)?.[3]||(page==='settings'?t.settings:'Word Hunter')}</h1></div>
         ${page==='exams'?`<button class="ghost" data-act="studentlibrary">${t.refresh}</button>`:page==='settings'?`<button class="ghost" data-act="studentexperience">${t.display}</button>`:''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
-        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>${t.search}</span><input type="search" id="examSearch" placeholder="${t.placeholder}"></label><div class="grid">${games.map(game => `<article class="panel exam-card"><div class="row"><span class="tag">${t.published}</span>${game.completed?`<span class="tag completed-tag">${t.completed}</span>`:''}</div>
-          <h2 style="margin:13px 0 7px">${esc(String(game.title||'').replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(game.type)} · ${Number(game.count)||0} ${t.questions} · ${esc(game.level || '')}</p>
-          <button class="primary" data-act="takeactivity" data-id="${esc(game.id)}">${libraryIcons.play}${t.play}</button></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div><p class="empty" data-exam-no-match hidden role="status">${t.noMatch}</p>`}</div>
+        <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>${t.search}</span><input type="search" id="examSearch" placeholder="${t.placeholder}"></label><div class="grid read-illustrated-grid word-hunter-grid">${games.map(game => `<article class="panel exam-card read-illustrated-test">${wordHunterCover(game)}<div class="read-illustrated-content"><div class="read-card-badges"><span class="tag">${t.published}</span>${game.completed?`<span class="tag completed-tag">${t.completed}</span>`:''}</div>
+          <h2>${esc(String(game.title||'').replaceAll('&amp;', '&').replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(game.type)} · ${Number(game.count)||0} ${t.questions} · ${esc(game.level || '')}</p>
+          <div class="read-actions"><button class="primary" data-act="takeactivity" data-id="${esc(game.id)}">${libraryIcons.play}${t.play}</button></div></div></article>`).join('') || `<div class="empty">${emptyMessage}</div>`}</div><p class="empty" data-exam-no-match hidden role="status">${t.noMatch}</p>`}</div>
       </main>
     </div>`;
     if(page==='exams'){
+      const grid=app.querySelector('.word-hunter-grid');
+      grid.addEventListener('error',event=>{
+        if(event.target.matches?.('.word-hunter-cover img'))event.target.remove();
+      },true);
       const input=app.querySelector('#examSearch');
       const cards=[...app.querySelectorAll('.exam-card')];
       const entries=cards.map((card,index)=>({card,text:searchText([card.querySelector('h2').textContent,games[index].topic,games[index].folder,games[index].type].join(' '))}));
