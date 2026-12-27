@@ -20,6 +20,7 @@ const decision=require('./decision.cjs')({db,auth,fail,id,consumeBudget});
 const learningExtras=require('./learning-extras.cjs')({db,auth,fail,hash,consumeBudget});
 const starredReview=require('./starred-review.cjs')({db,auth,fail,hash,consumeBudget});
 const onlineTime=require('./online-time.cjs')({db,auth,fail,accountKey:security.hashedKey,consumeBudget});
+const studentModeStats=require('./student-mode-stats.cjs')({db,auth,consumeBudget});
 const studentSettings=require('./student-settings.cjs')({db,auth,fail,consumeBudget});
 const classroom=require('./classroom.cjs')({db,auth,fail,consumeBudget});
 const createClassroomLearning=require('./classroom-learning.cjs');
@@ -519,6 +520,7 @@ async function handle(b,event,classContext){
     }
     return {adventurePreview:E.ADVENTURE_PREVIEW==='1',counts,total:users.length,growth,users:users.sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))};
   }
+  if(a==='studentModeStats')return studentModeStats(event);
   if(a==='studentMilestones'){
     const user=await auth.requireUser(event,['student']);
     return studentMilestones(user.sub);

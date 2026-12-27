@@ -5494,7 +5494,7 @@ function student(){
   window.WhStarredReview.mount();
   paintAdventure();
   if(studentPage==='classroom')window.WhClassroom.mount($('#classroomApp'),{api,user:currentUser,copy});
-  if(studentPage==='settings')window.WhStudentSettings.mount($('#studentSettingsApp'),{api,user:currentUser,onName:name=>{currentUser.displayName=name;},onPasswordChanged:()=>{notify('Password changed. Sign in again.');document.querySelector('[data-act="logout"]')?.click();}});
+  if(studentPage==='settings')window.WhStudentSettings.mount($('#studentSettingsApp'),{api,user:currentUser,decoderEnabled,language:studentLanguage(),onName:name=>{currentUser.displayName=name;},onPasswordChanged:()=>{notify('Password changed. Sign in again.');document.querySelector('[data-act="logout"]')?.click();}});
   if(studentPage==='feedback')window.WhEngagement.bindFeedback($('#studentFeedbackForm'),api);
 }
 async function loadStudentLibrary(){const result=await api('studentLibrary',{},true);studentGames=result.games||[];student()}

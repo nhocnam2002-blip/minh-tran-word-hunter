@@ -202,6 +202,23 @@ assert.equal((await request('me',{},studentCookie)).statusCode,401);
 
 const adminCookie=await login('admin@example.invalid');
 const presenceCookie=await login('student2@example.invalid');
+const statsUser=accounts['student2@example.invalid'].id;
+const statsFixtures=[
+  ['scan-progress-stat1',{completed:true,levelId:'scan-a'}],
+  ['scan-player-stat2',{completed:true,levelId:'scan-a'}],
+  ['scan-progress-stat3',{completed:true,levelId:'scan-b',userId:'someone-else'}],
+  ['reading-attempt-stat4',{mode:'studio',testId:'text-a',submittedAt:20}],
+  ['reading-attempt-stat5',{mode:'escape',testId:'text-a',submittedAt:20,index:2,count:3}],
+  ['reading-attempt-stat6',{mode:'escape',testId:'text-b',submittedAt:20,index:3,count:3}],
+  ['decision-attempt-stat7',{completed:false,gameId:'decision-a'}],
+  ['decoder-attempt-stat8',{completed:true,resourceId:'decoder-a'}]
+];
+for(const [id,data] of statsFixtures)tables.wh_workspace.set(id,{id,data:{userId:statsUser,...data}});
+assert.equal((await request('studentModeStats',{},teacherCookie)).statusCode,403);
+const statsResult=await request('studentModeStats',{},presenceCookie);
+assert.equal(statsResult.statusCode,200);
+assert.deepEqual(JSON.parse(statsResult.body).modes,{scanning:1,studio:1,escape:1,decision:0,decoder:1});
+for(const [id] of statsFixtures)tables.wh_workspace.delete(id);
 assert.equal((await request('onlineTimeHeartbeat')).statusCode,401);
 assert.equal((await request('onlineTimeSummary',{},presenceCookie)).statusCode,403);
 for(let i=0;i<2;i++)assert.equal((await request('onlineTimeHeartbeat',{},presenceCookie)).statusCode,200);

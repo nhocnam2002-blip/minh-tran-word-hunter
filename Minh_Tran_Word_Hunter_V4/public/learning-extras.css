@@ -38,3 +38,26 @@
 .srs-again{color:#a22e44;background:#fff0f1}.srs-hard{color:#805300;background:#fff5d9}.srs-good{color:#155d36;background:#e7f6e9}.srs-easy{color:var(--ink);background:var(--paper)}
 .srs-finished{padding:20px 0 8px;text-align:center}
 @media(max-width:560px){.srs-ratings{grid-template-columns:repeat(2,minmax(0,1fr))}.srs-total{padding:9px 10px}.srs-summary p{font-size:.86rem}}
+
+/* Student settings overview and account tabs */
+.settings-pages{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.settings-pages button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.settings-modes{padding:clamp(15px,3vw,24px)}
+.settings-modes h2{margin:0}
+.settings-modes > p{margin:6px 0 15px;line-height:1.5}
+.settings-mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.settings-mode{--energy:#316b94;--energy-tint:#e7eff7;padding:12px;border:1px solid var(--line);border-left:4px solid var(--energy);border-radius:11px;background:var(--energy-tint);min-width:0}
+.settings-mode[data-energy=mint]{--energy:#287459;--energy-tint:#e2f2ea}
+.settings-mode[data-energy=violet]{--energy:#6661a3;--energy-tint:#eeebf9}
+.settings-mode[data-energy=amber]{--energy:#8a681a;--energy-tint:#f6edd6}
+.settings-mode[data-energy=rose]{--energy:#a94360;--energy-tint:#f7e7ed}
+.settings-mode[data-energy=orange]{--energy:#a65831;--energy-tint:#f8ebde}
+.settings-mode[data-energy=teal]{--energy:#267888;--energy-tint:#e0f2f3}
+.settings-mode-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.settings-mode h3{margin:0;font-size:.94rem}
+.settings-mode-head span{font-size:.78rem;font-weight:650;font-variant-numeric:tabular-nums}
+.settings-mode progress{appearance:none;display:block;width:100%;height:9px;margin-top:9px;border:0;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--energy) 16%,white);color:var(--energy);accent-color:var(--energy)}
+.settings-mode progress::-webkit-progress-bar{background:transparent}
+.settings-mode progress::-webkit-progress-value{background:repeating-linear-gradient(to right,var(--energy) 0 12px,color-mix(in srgb,var(--energy) 64%,white) 12px 14px)}
+.settings-mode progress::-moz-progress-bar{background:repeating-linear-gradient(to right,var(--energy) 0 12px,color-mix(in srgb,var(--energy) 64%,white) 12px 14px)}
+@media(max-width:620px){.settings-mode-grid{grid-template-columns:minmax(0,1fr)}}
