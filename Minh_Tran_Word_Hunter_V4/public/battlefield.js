@@ -4,6 +4,15 @@ window.WhBattlefield=(()=>{
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const names={exam:'Word Hunter',scan:'Scanning Zone',decision:'Critical Strike',studio:'Reading Studio',escape:'Escape Room'};
   const button=(text,action,cls='ghost')=>`<button type="button" class="${cls}" data-battle="${action}">${text}</button>`;
+  const medals={1:"gold",2:"silver",3:"bronze"};
+  function leaderboardRow(row){
+    const medal=medals[row.rank];
+    const rank=esc(row.rank);
+    return `<tr class="${row.me?'battle-me':''}"${medal?` data-medal="${medal}"`:''}>
+      <td>${medal?`<strong class="battle-medal">${rank}</strong>`:rank}</td>
+      <td>${esc(row.name)}${row.me?'<span class="battle-you">You</span>':''}</td>
+      <td><strong>${esc(row.level)}</strong></td><td>${esc(row.title||'—')}</td><td>${esc(row.totalExp)}</td></tr>`;
+  }
   function mount(root,{api,user,roomId}){
     dispose();const abort=new AbortController(),{signal}=abort;
     let tab='Friendly',maps=[],room=null,me=null,question=null,passage='',busy=false,poll,ticker,waiting=false,matching=false,lastKey='',selected=[],pending=null,feedback='',hint='',range=null,scanSelection=null;
@@ -25,7 +34,7 @@ window.WhBattlefield=(()=>{
         const mine=result.mine;
         show(tabs()+`<section class="battle-hero"><h2>Level Leaderboard</h2>${mine?`<p>Level <strong>${mine.level}</strong> · ${mine.totalExp} EXP${mine.rank?` · Rank #${mine.rank}`: ''}</p>`: ''}</section>
           <section class="panel"><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Level</th><th>Title</th><th>EXP</th></tr></thead>
-          <tbody>${result.rows.map(row=>`<tr class="${row.me?'battle-me':''}"><td>${row.rank}</td><td>${esc(row.name)}</td><td><strong>${row.level}</strong></td><td>${esc(row.title||'—')}</td><td>${row.totalExp}</td></tr>`).join('')||'<tr><td colspan="5">No players have earned EXP yet.</td></tr>'}</tbody></table></div></section>`);return;
+          <tbody>${result.rows.map(leaderboardRow).join('')||'<tr><td colspan="5">No players have earned EXP yet.</td></tr>'}</tbody></table></div></section>`);return;
       }
       const exp=user.role==='student'?await call('studentExp').catch(()=>null):null;
       if(request!==homeRequest)return;
