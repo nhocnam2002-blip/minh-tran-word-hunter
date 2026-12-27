@@ -47,6 +47,23 @@
   aspect-ratio: 1;
   background: linear-gradient(#dbe6eb, #f0f3f4);
 }
+.pet-world {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #e4ebed;
+}
+.pet-world canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.pet-world canvas:active { cursor: grabbing; }
+.pet-world[data-world-lost] { display: none; }
+.pet-stage[data-world-ready] { aspect-ratio: 1.13; }
+.pet-live-controls { display: none; }
+.pet-home:has(.pet-stage[data-world-ready]) .pet-live-controls {
+  display: flex;
+  gap: .4rem;
+  flex-wrap: wrap;
+  margin: .7rem 0;
+}
 .pet-stage button.pet-character {
   position: absolute;
   inset: 0;

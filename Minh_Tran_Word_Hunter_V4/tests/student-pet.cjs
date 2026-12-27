@@ -49,6 +49,11 @@ test('student access, level gifts, hunger and feeding survive separate visits',a
   assert.ok(gifted.cats.tiger.pet);
   assert.ok(gifted.cats.chubby.pet);
   assert.equal(gifted.coins,100);
+  const boughtHouse=await call('buy','house');
+  assert.equal(boughtHouse.placed.house,true);
+  assert.equal((await call('play','house')).cats.cow.pet.plays,1);
+  assert.equal((await call('place','house')).placed.house,false);
+  assert.equal((await call()).placed.house,false);
   assert.equal((await pet({role:'student',id:'two'},null)).food.kibble,1);
 });
 

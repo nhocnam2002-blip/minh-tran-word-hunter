@@ -20,7 +20,10 @@
   const petPages={home:t('Nhà mèo','Cat room'),inventory:t('Kho','Inventory'),shop:'Shop'};
   const level=n=>t('Cấp ','Level ')+n;
   const pageButton=(page,label)=>'<button type="button" class="ghost" data-pet-page="'+page+'">'+label+'</button>';
-  let state,page='home',busy=false,message='',hungryTimer;
+  let state,page='home',busy=false,message='',hungryTimer,visible=false;
+  let world,worldLoading=false,worldFailed=false,pendingAction;
+  const worldHost=document.createElement('div');
+  worldHost.className='pet-world';
 
   function status(text,error=false){
    message=text;
@@ -55,6 +58,7 @@
     '<div class="pet-reaction" aria-hidden="true"></div></div>'+
     '<div class="pet-details"><h2>'+name(id)+'</h2>'+
     '<p class="pet-mood'+(hungry?' pet-hungry':'')+'">'+(hungry?t('Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!'):t('Bé đang thư giãn','Your cat is relaxing'))+'</p>'+
+    '<div class="pet-live-controls">'+button('pet',id,t('Vuốt ve','Pet'))+button('run',id,t('Chạy','Run'))+button('jump',id,t('Nhảy','Jump'))+button('drink',id,t('Uống nước','Drink'))+'</div>'+
     '<p>'+t('Bữa đã ăn','Meals')+' <strong>'+pet.meals+'</strong> · '+t('Lượt chơi','Play sessions')+' <strong>'+pet.plays+'</strong></p>'+
     (pet.outfit?'<p class="pet-accessory">'+picture(pet.outfit)+' '+t('Đang mặc','Wearing')+' '+name(pet.outfit)+'</p>':'')+
     Object.keys(state.placed).filter(item=>state.placed[item]).map(item=>'<p class="pet-accessory">'+picture(item)+' '+name(item)+'</p>').join('')+
@@ -93,15 +97,63 @@
     '</nav><span class="pet-coins" title="'+t('Thắng một trận Battlefield nhận một xu','Win a Battlefield match to earn one coin')+'">'+picture('coin')+' '+state.coins+' '+(state.demo?t('xu mẫu','demo coins'):t('xu','coins'))+'</span></header>'+live+
     '<div class="pet-content">'+{home,inventory,shop:store}[page]()+'</div>';
    status(message);
+   syncWorld();
    const remaining=state.cats[state.active].pet.hungryIn;
    if(remaining&&page==='home')hungryTimer=setTimeout(()=>{
     if(root.isConnected){state.cats[state.active].pet.hungryIn=0;render();}
    },remaining);
   }
 
+  function syncWorld(){
+   const stage=page==='home'&&root.querySelector('.pet-stage');
+   if(!stage||!visible){
+    world?.active(false);
+    return;
+   }
+   if(world){
+    const pet=state.cats[state.active].pet;
+    stage.prepend(worldHost);
+    stage.dataset.worldReady='true';
+    world.update({breed:state.active,outfit:pet.outfit,room:state.placed,needsFood:pet.hungryIn===0});
+    world.active(true);
+    if(pendingAction){
+     world.interact(...pendingAction);
+     pendingAction=null;
+    }
+    return;
+   }
+   if(worldLoading||worldFailed)return;
+   worldLoading=true;
+   import('/pet-world.mjs?v=1').then(({mountPetWorld})=>{
+    if(!root.isConnected)return;
+    world=mountPetWorld(worldHost,{
+     onPet:()=>{status(t('Bé thích được bạn vuốt ve!','Your cat enjoyed the pets!'));react('pet');},
+     onBehavior:behavior=>{
+      const label=root.querySelector('.pet-mood');
+      const messages={
+       sleep:t('Bé đang ngủ trong nhà','Your cat is asleep in its house'),
+       feed:t('Bé đang ăn','Your cat is eating'),
+       drink:t('Bé đang uống nước','Your cat is drinking'),
+       house:t('Bé đang vào nhà','Your cat is going into its house'),
+       idle:t('Bé đang thư giãn','Your cat is relaxing'),
+       hungry:t('Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!')
+      };
+      if(label)label.textContent=messages[behavior]??t('Bé đang chơi','Your cat is playing');
+     }
+    });
+    const observer=new MutationObserver(()=>{
+     if(!root.isConnected){clearTimeout(hungryTimer);observer.disconnect();world.dispose();}
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+    syncWorld();
+   }).catch(()=>{worldFailed=true;pendingAction=null;}).finally(()=>{worldLoading=false;});
+  }
+
   function react(kind,item){
    const stage=root.querySelector('.pet-stage');
    if(!stage)return;
+   if(world&&visible&&!worldHost.dataset.worldLost){world.interact(kind,item);return;}
+   if(worldLoading)pendingAction=[kind,item];
    stage.dataset.reaction='';
    const prop=stage.querySelector('.pet-reaction');
    prop.innerHTML=(kind==='pet'||kind==='equip')?(kind==='equip'?'✦':'♥'):picture(item,false);
@@ -131,6 +183,7 @@
    }
    const {petOp:operation,petTarget:target}=action.dataset;
    if(operation==='retry'){await refresh();return;}
+   if(['run','jump','drink'].includes(operation)){world?.interact(operation,target);return;}
    if(operation==='pet'){
     status(t('Bé thích được bạn vuốt ve!','Your cat enjoyed the pets!'));
     react('pet');return;
@@ -140,7 +193,7 @@
    status(t('Đang lưu…','Saving…'));
    try{
     state=await api('studentPetAction',{operation,target},true);
-    if(['feed','equip','play','place'].includes(operation))page='home';
+    if(['feed','equip','play','place'].includes(operation)||(operation==='buy'&&target==='house'))page='home';
     message={
      feed:t('Bé vừa ăn '+name(target).toLowerCase()+'!', 'Your cat just ate '+name(target).toLowerCase()+'!'),
      buy:t('Đã mua ','Purchased ')+name(target),
@@ -160,7 +213,7 @@
     action.disabled=false;
    }finally{busy=false;}
   };
-  return {refresh};
+  return {refresh,setVisible(value){visible=value;syncWorld();}};
  }
 
  window.WhPet={mount};
