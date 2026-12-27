@@ -4,6 +4,8 @@ const crypto = require('node:crypto');
 const {sessionToken, hashedKey} = require('./security.cjs');
 
 module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBudget }) {
+  const isDemoStudent=(role,email)=>role==='student'&&typeof email==='string'&&
+    hashedKey(email.trim().toLowerCase())===env.DEMO_STUDENT_EMAIL_SHA256;
   const sessionCache = new Map();
   const staffRoleCache = new Map();
   const profileCache=new Map();
@@ -106,7 +108,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
       if(current.mfaRequired&&claims.mfa!==true)fail('Two-step verification required. Sign in again.',401);
     }
     if (roles && !roles.includes(claims.role)) fail('You do not have permission to access this feature.', 403);
-    return { role: claims.role, email: claims.email || null, sub: claims.sub || null, exp: claims.exp, sid: claims.sid || null, ...(claims.role==='student'?{displayName:await displayName(claims.sub,claims.email)}:{}) };
+    return { role: claims.role, email: claims.email || null, sub: claims.sub || null, exp: claims.exp, sid: claims.sid || null, ...(claims.role==='student'?{displayName:await displayName(claims.sub,claims.email)}:{}), ...(isDemoStudent(claims.role,claims.email)?{demoStudent:true}:{}) };
   }
 
   async function issueSession(user, role, verified=false) {
@@ -241,6 +243,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
         id: String(user.id || ''),
         email: String(user.email || ''),
         role: ['teacher', 'student', 'admin'].includes(user.app_metadata?.role) ? user.app_metadata.role : 'student',
+        ...(isDemoStudent(user.app_metadata?.role||'student',user.email)?{demoStudent:true}:{}),
         createdAt: user.created_at || null,
         lastSignInAt: user.last_sign_in_at || null,
       })));

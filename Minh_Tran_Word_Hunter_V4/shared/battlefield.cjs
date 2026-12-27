@@ -26,7 +26,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
   const actor=user=>user.sub||user.sid;
   async function eligibleName(user,name,queued){
     const progress=await studentExp(user.sub);
-    if(progress.totalExp===0){
+    if(progress.totalExp===0&&!user.demoStudent){
       if(queued)await db('rpc/wh_battle_cancel','','POST',{p_user:user.sub});
       fail('Earn EXP in a learning mode before joining Battlefield.',403);
     }

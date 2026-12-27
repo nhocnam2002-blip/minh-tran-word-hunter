@@ -135,7 +135,7 @@ window.WhRoleUI = (() => {
   }
   let examQuery='';
   const searchText=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', language='en', decoderEnabled=false, knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
+  function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', language='en', decoderEnabled=false, demoStudent=false, knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
     const vi=language==='vi',t={classroom:vi?'Lớp học của tôi':'My Classrooms',history:vi?'Lịch sử':'History',feedback:vi?'Phản hồi':'Feedback',settings:vi?'Cài đặt':'Settings',workspace:vi?'Không gian học tập':'Student workspace',student:vi?'Học sinh':'Student',logout:vi?'Đăng xuất':'Sign out',refresh:vi?'Làm mới':'Refresh',display:vi?'Giao diện & ngôn ngữ':'Display & language',search:vi?'Tìm bài trong Word Hunter':'Search Word Hunter',placeholder:vi?'Tên bài, chủ đề hoặc thư mục':'Activity, topic or folder',noMatch:vi?'Không tìm thấy bài phù hợp.':'No matching activities.',published:vi?'Đã phát hành':'Published',completed:vi?'✓ Hoàn thành':'✓ Completed',questions:vi?'câu hỏi':'questions',play:vi?'Bắt đầu':'Play'};
     const pages=[
       ['exams','studentlibrary',libraryIcons.hunter,'Word Hunter'],
@@ -160,7 +160,7 @@ window.WhRoleUI = (() => {
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">${t.logout}</button>
         </div>
       </aside>
-      <main class="main"><div class="top"><div><div class="eyebrow">${t.workspace} <span class="tag">${t.student}</span></div><h1>${pages.find(([key])=>key===page)?.[3]||(page==='settings'?t.settings:'Word Hunter')}</h1></div>
+      <main class="main"><div class="top"><div><div class="eyebrow">${t.workspace} <span class="tag">${demoStudent?(vi?'Học sinh mẫu':'Demo student'):t.student}</span></div><h1>${pages.find(([key])=>key===page)?.[3]||(page==='settings'?t.settings:'Word Hunter')}</h1></div>
         ${page==='exams'?`<button class="ghost" data-act="studentlibrary">${t.refresh}</button>`:page==='settings'?`<button class="ghost" data-act="studentexperience">${t.display}</button>`:''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
         <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>${t.search}</span><input type="search" id="examSearch" placeholder="${t.placeholder}"></label><div class="grid read-illustrated-grid word-hunter-grid">${games.map(game => `<article class="panel exam-card read-illustrated-test">${wordHunterCover(game)}<div class="read-illustrated-content"><div class="read-card-badges"><span class="tag">${t.published}</span>${game.completed?`<span class="tag completed-tag">${t.completed}</span>`:''}</div>

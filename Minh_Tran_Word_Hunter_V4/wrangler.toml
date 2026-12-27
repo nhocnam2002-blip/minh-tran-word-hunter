@@ -16,6 +16,7 @@ fallthrough = true
 
 [vars]
 ADVENTURE_PREVIEW = "1"
+DEMO_STUDENT_EMAIL_SHA256 = "e629d13ff0ad7eb7d60af2f799caeb6fecfba9c7ca297eec44a5fc526c587d5c"
 OPENAI_MODEL = "gpt-6.2-sol"
 DECODER_ENABLED = "admin"
 

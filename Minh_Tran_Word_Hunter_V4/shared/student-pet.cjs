@@ -27,11 +27,11 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
         changed=true;
       }
       for(const [cat,entry] of Object.entries(cats)){
-        if(!owns(state.cats,cat)&&rewards.peakLevel>=entry.level)adopt(cat);
+        if(!owns(state.cats,cat)&&(user.demoStudent||rewards.peakLevel>=entry.level))adopt(cat);
       }
       const unlocked=owns(state.cats,'cow');
-      const balance=()=>Math.max(0,rewards.coins-state.coinsSpent);
-      const count=food=>Math.max(0,rewards.food[food]-(state.foodUsed[food]||0));
+      const balance=()=>Math.max(0,rewards.coins+(user.demoStudent?200:0)-state.coinsSpent);
+      const count=food=>Math.max(0,rewards.food[food]+(user.demoStudent?5:0)-(state.foodUsed[food]||0));
 
       if(request){
         if(!unlocked)fail('Pet unlocks at level 5.',403);
@@ -63,7 +63,8 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
           case 'equip':
           case 'play':
           case 'place':
-            if(item?.kind!==operation||!owns(state.items,target))fail('Buy this item first.',403);
+            if(!owns(state.items,target)||!item)fail('Buy this item first.',403);
+            if(item.kind!==operation&&!(operation==='play'&&item.kind==='place'&&state.placed[target]))fail('This item is unavailable for that action.');
             if(operation==='equip')active.outfit=active.outfit===target?null:target;
             if(operation==='play')active.plays++;
             if(operation==='place')state.placed[target]=!state.placed[target];
@@ -82,7 +83,7 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
         if(!saved.length)continue;
       }
       return {
-        unlocked,level:rewards.level,coins:balance(),active:state.active,items:state.items,placed:state.placed,
+        unlocked,demo:user.demoStudent===true,level:rewards.level,coins:balance(),active:state.active,items:state.items,placed:state.placed,
         food:Object.fromEntries(Object.keys(rewards.food).map(food=>[food,count(food)])),
         cats:Object.fromEntries(Object.entries(cats).map(([id,entry])=>{
           const pet=state.cats[id];

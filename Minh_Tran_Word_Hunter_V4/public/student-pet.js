@@ -3,13 +3,13 @@
 
  const names={
   cow:['Mèo Bò Sữa','Cow Cat'],tiger:['Mèo Con Cọp','Tiger Kitten'],chubby:['Mèo Mập','Chubby Cat'],
-  kibble:['Hạt','Kibble'],jerky:['Thịt khô','Jerky'],soup:['Súp thưởng','Treat soup'],pate:['Patê','Pâté'],shrimp:['Tôm luộc','Cooked shrimp'],
+  kibble:['Hạt','Kibble'],jerky:['Ức gà khô','Dried chicken breast'],soup:['Súp thưởng','Treat soup'],pate:['Patê','Pâté'],shrimp:['Tôm luộc','Cooked shrimp'],
   tank:['Áo ba lỗ','Tank top'],hoodie:['Áo hoodie','Hoodie'],jersey:['Áo cầu thủ','Football jersey'],
   wand:['Cần câu mèo','Feather wand'],ball:['Bóng mèo','Toy ball'],scratch:['Tháp cào móng','Scratching tower'],
   house:['Nhà mèo','Cat house'],mouse:['Chuột giả','Toy mouse']
  };
  const sources={kibble:'Word Hunter',jerky:'Scanning Zone',soup:'Decoding Lab',pate:'Reading Studio',shrimp:'Escape Room'};
- const art=id=>'/pet-art/'+id+'.webp';
+ const art=id=>'/pet-art/'+(id==='jerky'?'dried-chicken-breast':id)+'.webp';
  const picture=(id,lazy=true)=>'<img src="'+art(id)+'" alt="" width="300" height="300"'+(lazy?' loading="lazy"':'')+'>';
  const button=(operation,target,label,disabled=false)=>'<button type="button" class="ghost" data-pet-op="'+operation+'" data-pet-target="'+target+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 
@@ -43,10 +43,15 @@
      play:t('Chơi cùng','Play'),
      place:state.placed[item]?t('Cất đi','Put away'):t('Đặt trong phòng','Place in room')
     }[kind];
-    return card(item,state.placed[item]?t('Đang đặt trong phòng','In the room'):'',button(kind,item,label));
+    const use=state.placed[item]?button('play',item,item==='house'?t('Vào nhà','Enter house'):t('Cào móng','Scratch')):'';
+    return card(item,state.placed[item]?t('Đang đặt trong phòng','In the room'):'','<div class="pet-item-actions">'+button(kind,item,label)+use+'</div>');
    }).join('');
+   const portrait=hungry?id+'-hungry':pet.outfit?id+'-'+pet.outfit:id;
+   const eating=picture(id+(pet.outfit?'-'+pet.outfit:'')+'-eat',false);
+   const furniture=Object.keys(state.placed).filter(item=>state.placed[item]).map(item=>'<span data-pet-furniture="'+item+'">'+picture(item)+'</span>').join('');
    return '<section class="pet-home"><div class="pet-stage" data-pet-cat="'+id+'" data-hungry="'+hungry+'">'+
-    '<button type="button" class="pet-character" data-pet-op="pet" data-pet-target="'+id+'" aria-label="'+t('Vuốt ve ','Pet ')+name(id)+'">'+picture(hungry?id+'-hungry':id,false)+'</button>'+
+    '<button type="button" class="pet-character" data-pet-op="pet" data-pet-target="'+id+'" aria-label="'+t('Vuốt ve ','Pet ')+name(id)+'">'+picture(portrait,false)+eating+'</button>'+
+    '<div class="pet-furniture" aria-hidden="true">'+furniture+'</div>'+
     '<div class="pet-reaction" aria-hidden="true"></div></div>'+
     '<div class="pet-details"><h2>'+name(id)+'</h2>'+
     '<p class="pet-mood'+(hungry?' pet-hungry':'')+'">'+(hungry?t('Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!'):t('Bé đang thư giãn','Your cat is relaxing'))+'</p>'+
@@ -85,7 +90,7 @@
    }
    root.innerHTML='<header class="pet-header"><nav aria-label="Pet">'+Object.entries(petPages).map(([id,label])=>
     '<button type="button" class="ghost" data-pet-page="'+id+'" aria-pressed="'+(page===id)+'">'+label+'</button>').join('')+
-    '</nav><span class="pet-coins" title="'+t('Thắng một trận Battlefield nhận một xu','Win a Battlefield match to earn one coin')+'">'+picture('coin')+' '+state.coins+' '+t('xu','coins')+'</span></header>'+live+
+    '</nav><span class="pet-coins" title="'+t('Thắng một trận Battlefield nhận một xu','Win a Battlefield match to earn one coin')+'">'+picture('coin')+' '+state.coins+' '+(state.demo?t('xu mẫu','demo coins'):t('xu','coins'))+'</span></header>'+live+
     '<div class="pet-content">'+{home,inventory,shop:store}[page]()+'</div>';
    status(message);
    const remaining=state.cats[state.active].pet.hungryIn;
@@ -99,7 +104,8 @@
    if(!stage)return;
    stage.dataset.reaction='';
    const prop=stage.querySelector('.pet-reaction');
-   prop.innerHTML=item?picture(item,false):'♥';
+   prop.innerHTML=(kind==='pet'||kind==='equip')?(kind==='equip'?'✦':'♥'):picture(item,false);
+   stage.dataset.reactionItem=item||'';
    void stage.offsetWidth;
    stage.dataset.reaction=kind;
   }
@@ -134,7 +140,7 @@
    status(t('Đang lưu…','Saving…'));
    try{
     state=await api('studentPetAction',{operation,target},true);
-    if(operation==='feed')page='home';
+    if(['feed','equip','play','place'].includes(operation))page='home';
     message={
      feed:t('Bé vừa ăn '+name(target).toLowerCase()+'!', 'Your cat just ate '+name(target).toLowerCase()+'!'),
      buy:t('Đã mua ','Purchased ')+name(target),
@@ -143,8 +149,11 @@
      place:t('Đã cập nhật phòng.','Room updated.')
     }[operation]||'';
     render();
-    if(operation==='feed'||operation==='play')react(operation,target);
-    if(operation==='feed')root.querySelector('.pet-character')?.focus();
+    if(['feed','play','equip'].includes(operation)||(operation==='place'&&state.placed[target])){
+     root.querySelector('.pet-stage')?.scrollIntoView({block:'nearest'});
+     react(operation,target);
+    }
+    if(['feed','equip','play'].includes(operation))root.querySelector('.pet-character')?.focus({preventScroll:true});
     else root.querySelector('[data-pet-op="'+operation+'"][data-pet-target="'+target+'"]:not(:disabled)')?.focus();
    }catch{
     status(t('Chưa lưu được thao tác. Hãy thử lại.','Could not save this action. Please try again.'),true);

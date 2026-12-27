@@ -131,7 +131,7 @@ module.exports=function createDecoder({db,auth,fail,id=()=>crypto.randomUUID(),c
   if(!enabled)fail('Decoding Lab is currently unavailable.',503);
   const u=await auth.requireUser(event,['student','teacher','admin']);
   if(!u.sub)fail('Invalid session.',401);
-  if(adminOnly&&u.role!=='admin')fail('Decoding Lab is not yet available for this account.',403);
+  if(adminOnly&&u.role!=='admin'&&!u.demoStudent)fail('Decoding Lab is not yet available for this account.',403);
   await ensureBank();
   if(action==='decoderTeacherProgress'){
    if(!['teacher','admin'].includes(u.role))fail('Teacher access required.',403);
