@@ -11,6 +11,7 @@ const copy=value=>structuredClone(value);
 function field(row,key){return key.split(/->>?/).reduce((value,part)=>value?.[part],row);}
 function matches(row,k,v){
  if(['select','order','limit','offset'].includes(k))return true;
+ if(k==='or'&&v==='(id.like.scan-progress-*,id.like.scan-player-*)')return /^scan-(progress|player)-/.test(row.id);
  const val=field(row,k);
  if(v==='is.null')return val==null;
  if(v==='not.is.null')return val!=null;
@@ -203,7 +204,11 @@ assert.equal((await request('me',{},studentCookie)).statusCode,401);
 const adminCookie=await login('admin@example.invalid');
 const presenceCookie=await login('student2@example.invalid');
 const statsUser=accounts['student2@example.invalid'].id;
+const legacyScanLevel='10000000-0000-4000-8000-000000000025';
+const legacyScanCursor=Buffer.from(JSON.stringify({user:statsUser,run:'stats-legacy',levelId:legacyScanLevel,index:3})).toString('base64url')+'.stored';
 const statsFixtures=[
+  ['scan-level-'+legacyScanLevel,{count:4,legacyCompletionCounts:[3]}],
+  ['scan-progress-stats-legacy',{userId:null,index:3,response:{cursor:legacyScanCursor}}],
   ['scan-progress-stat1',{completed:true,levelId:'scan-a'}],
   ['scan-player-stat2',{completed:true,levelId:'scan-a'}],
   ['scan-progress-stat3',{completed:true,levelId:'scan-b',userId:'someone-else'}],
@@ -217,7 +222,7 @@ for(const [id,data] of statsFixtures)tables.wh_workspace.set(id,{id,data:{userId
 assert.equal((await request('studentModeStats',{},teacherCookie)).statusCode,403);
 const statsResult=await request('studentModeStats',{},presenceCookie);
 assert.equal(statsResult.statusCode,200);
-assert.deepEqual(JSON.parse(statsResult.body).modes,{scanning:1,studio:1,escape:1,decision:0,decoder:1});
+assert.deepEqual(JSON.parse(statsResult.body).modes,{scanning:2,studio:1,escape:1,decision:0,decoder:1});
 for(const [id] of statsFixtures)tables.wh_workspace.delete(id);
 assert.equal((await request('onlineTimeHeartbeat')).statusCode,401);
 assert.equal((await request('onlineTimeSummary',{},presenceCookie)).statusCode,403);

@@ -1,6 +1,6 @@
 'use strict';
 
-module.exports = function createStudentModeStats({db, auth, consumeBudget}) {
+module.exports = function createStudentModeStats({db, auth, consumeBudget, completedScanLevels}) {
   async function completedIds(userId, prefix, idField, filters, requireAllRooms=false) {
     const owner = 'data->>userId=eq.' + encodeURIComponent(userId);
     const select = 'id,activityId:data->>' + idField + (requireAllRooms ? ',index:data->index,count:data->count' : '');
@@ -25,9 +25,8 @@ module.exports = function createStudentModeStats({db, auth, consumeBudget}) {
     await consumeBudget('student-mode-stats:' + user.sub, 15, 60);
     const complete = '&data->>completed=eq.true&data->>removedAt=is.null';
     const reading = '&data->>removedAt=is.null&data->>submittedAt=gt.0';
-    const [scanSolo, scanLive, studio, escape, decision, decoder] = await Promise.all([
-      completedIds(user.sub, 'scan-progress-', 'levelId', complete),
-      completedIds(user.sub, 'scan-player-', 'levelId', complete),
+    const [scanning, studio, escape, decision, decoder] = await Promise.all([
+      completedScanLevels(user),
       completedIds(user.sub, 'reading-attempt-', 'testId', reading + '&data->>mode=eq.studio'),
       // Escape Room records all rooms unlocked when the finish reason is completed.
       completedIds(user.sub, 'reading-attempt-', 'testId', reading + '&data->>mode=eq.escape', true),
@@ -35,7 +34,7 @@ module.exports = function createStudentModeStats({db, auth, consumeBudget}) {
       completedIds(user.sub, 'decoder-attempt-', 'resourceId', complete)
     ]);
     return {modes:{
-      scanning:new Set([...scanSolo,...scanLive]).size,
+      scanning:scanning.size,
       studio:studio.size, escape:escape.size, decision:decision.size, decoder:decoder.size
     }};
   };

@@ -245,7 +245,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
 
   async function completedLevels(user,levels){
     const completed=new Set();
-    const counts=new Map(levels.map(level=>[level.id,[level.count,...(level.legacyCompletionCounts||[])]]));
+    const counts=new Map((levels||[]).map(level=>[level.id,[level.count,...(level.legacyCompletionCounts||[])]]));
     const owner='&data->>userId=eq.'+encodeURIComponent(user.sub);
     for(let offset=0;;offset+=200){
       const rows=await db('wh_workspace','or=(id.like.scan-progress-*,id.like.scan-player-*)'+owner+'&data->>completed=eq.true&select=levelId:data->>levelId&order=id&limit=200&offset='+offset);
@@ -264,12 +264,18 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
     for(let offset=0;;offset+=200){
       const rows=await db('wh_workspace','id=like.scan-progress-*&data->>userId=is.null&or=('+filter+')&select=id,index:data->index,cursor:data->response->>cursor&order=id&limit=200&offset='+offset);
       for(const row of rows){
+        let state;
         try{
           const [payload]=row.cursor.split('.');
-          const state=JSON.parse(Buffer.from(payload,'base64url').toString());
-          // The cursor is read from a server-written progress row, including expired runs.
-          if(state.user===user.sub&&row.id==='scan-progress-'+state.run&&state.index===row.index&&row.index>0&&counts.get(state.levelId)?.includes(row.index))completed.add(state.levelId);
-        }catch{}
+          state=JSON.parse(Buffer.from(payload,'base64url').toString());
+        }catch{continue;}
+        // The cursor is read from a server-written progress row, including expired runs.
+        if(state?.user!==user.sub||row.id!=='scan-progress-'+state.run||state.index!==row.index||!(row.index>0))continue;
+        if(!levels&&!counts.has(state.levelId)&&uuid.test(state.levelId)){
+          const [level]=await db('wh_workspace','id=eq.'+prefix+state.levelId+'&select=count:data->count,legacyCompletionCounts:data->legacyCompletionCounts'+active);
+          counts.set(state.levelId,level?[level.count,...(level.legacyCompletionCounts||[])]:[]);
+        }
+        if(counts.get(state.levelId)?.includes(row.index))completed.add(state.levelId);
       }
       if(rows.length<200)break;
     }
@@ -277,7 +283,7 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
   }
 
   const rooms=require('./scanning-room.cjs')({db,auth,fail,id,sign,eq,rowById,useHint,hintRange,defaultHintLimit,consumeBudget});
-  return async function scanningZone(action,b,event,classContext){
+  async function scanningZone(action,b,event,classContext){
     if(action.startsWith('scanRoom'))return rooms(action,b,event);
     const authorAction=['scanSave','scanPublish','scanImport','scanDuplicate','scanRename','scanAssign','scanDelete','scanInvite'].includes(action);
     const roles=action==='scanProtect'?['admin']:authorAction?['teacher','admin']:['teacher','admin','student'];
@@ -397,6 +403,9 @@ module.exports=function createScanningZone({db,auth,fail,id,sign,eq,consumeBudge
       return scanProgress(b,state,user,level,target);
     }
     fail('Unknown action.',404);
-  };
+  }
+
+  scanningZone.completedLevels=completedLevels;
+  return scanningZone;
 };
 
