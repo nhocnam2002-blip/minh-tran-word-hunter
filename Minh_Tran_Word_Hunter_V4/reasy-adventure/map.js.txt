@@ -3,18 +3,22 @@
  * The host MUST authorize via its existing server-side Admin session check.
  * This client module is not an authentication or authorization boundary.
  */
+const W=1670,H=900;
+// Pixel coordinates from the actual cropped island artwork; normalize once.
+const polygon=points=>points.map(([x,y])=>`${(x/W*100).toFixed(3)}% ${(y/H*100).toFixed(3)}%`).join(', ');
+const building=(id,title,description,center,label,points)=>Object.freeze({id,title,description,at:[center[0]/W*100,center[1]/H*100],label,polygon:polygon(points)});
 const buildings = Object.freeze([
-  { id:'home', title:'Home', description:'Your starting point. Manage preferences, profile and feedback.', at:[13,76], polygon:'5% 56%, 11% 59%, 16% 60%, 22% 74%, 21% 91%, 2% 94%, 1% 74%' },
-  { id:'library', title:'Library', description:'Explore reading strategies, theory, vocabulary and learning resources.', at:[21,43], polygon:'11% 32%, 28% 31%, 33% 40%, 32% 54%, 28% 59%, 10% 60%, 8% 50%, 8% 41%' },
-  { id:'hunting-area', title:'Hunting Area', description:'Hunt for synonyms, antonyms and paraphrases to sharpen your vocabulary.', at:[19,18], polygon:'10% 7%, 26% 6%, 26% 29%, 23% 32%, 11% 31%, 9% 23%' },
-  { id:'scanning-zone', title:'Scanning Zone', description:'Practise skimming and scanning to find information quickly.', at:[39,19], polygon:'33% 5%, 48% 5%, 47% 19%, 45% 30%, 35% 31%, 32% 25%, 32% 15%' },
-  { id:'decoding-lab', title:'Decoding Lab', description:'Break down complex sentences, clauses and paragraph relationships.', at:[61,18], polygon:'54% 3%, 71% 2%, 72% 17%, 73% 29%, 51% 30%, 49% 23%, 50% 12%' },
-  { id:'critical-strike', title:'Critical Strike', description:'Train your decision-making and identify IELTS Reading traps.', at:[86,18], polygon:'80% 4%, 95% 4%, 96% 14%, 96% 28%, 91% 31%, 76% 29%, 76% 15%' },
-  { id:'training-ground', title:'Training Ground', description:'Practise IELTS Reading passages, question types and complete tests.', at:[80,46], polygon:'72% 31%, 88% 31%, 90% 38%, 92% 53%, 87% 59%, 69% 60%, 66% 49%, 68% 40%' },
-  { id:'escape-room', title:'Escape Room', description:'Solve reading puzzles and challenges to escape the room.', at:[87,77], polygon:'81% 63%, 93% 63%, 98% 72%, 99% 84%, 95% 94%, 78% 94%, 73% 84%, 75% 74%' },
-  { id:'archive', title:'Archive', description:'Review your attempts in History and saved items in Starred Zone.', at:[63,77], polygon:'59% 63%, 69% 65%, 72% 73%, 73% 90%, 67% 93%, 53% 92%, 52% 73%' },
-  { id:'battlefield', title:'Battlefield', description:'Compete in reading challenges and track your rank.', at:[51,43], polygon:'40% 31%, 60% 30%, 64% 38%, 65% 48%, 62% 57%, 56% 62%, 43% 61%, 38% 55%, 37% 44%' },
-  { id:'mastery-hub', title:'Mastery Hub', description:'Manage learning support, classes, assignments and progress.', at:[41,77], polygon:'33% 62%, 47% 61%, 51% 72%, 51% 89%, 48% 93%, 32% 93%, 30% 80%, 31% 72%' },
+  building('home','Home','Your starting point. Manage preferences, profile and feedback.',[220,725],[225,622,104],[[22,670],[72,578],[120,576],[178,595],[268,592],[318,680],[303,818],[276,853],[52,868],[12,790]]),
+  building('library','Knowledge Library','Explore reading strategies, theory, vocabulary and learning resources.',[298,438],[319,324,300],[[120,350],[175,304],[468,304],[482,380],[469,537],[421,562],[169,565],[114,534]]),
+  building('hunting-area','Hunting Area','Hunt for synonyms, antonyms and paraphrases to sharpen your vocabulary.',[308,191],[307,75,224],[[142,110],[197,52],[414,49],[475,127],[469,266],[428,292],[178,297],[143,250]]),
+  building('scanning-zone','Scanning Zone','Practise skimming and scanning to find information quickly.',[638,183],[641,75,224],[[477,146],[526,101],[539,51],[742,50],[786,137],[794,251],[756,287],[511,289],[483,263]]),
+  building('decoding-lab','Decoding Lab','Break down complex sentences, clauses and paragraph relationships.',[1019,188],[1030,81,214],[[830,170],[929,54],[1123,55],[1198,170],[1199,260],[1131,291],[875,282],[829,258]]),
+  building('critical-strike','Critical Strike','Train your decision-making and identify IELTS Reading traps.',[1412,207],[1412,99,243],[[1265,174],[1292,75],[1534,76],[1586,176],[1585,265],[1514,308],[1300,298],[1264,260]]),
+  building('training-ground','Training Ground','Practise IELTS Reading passages, question types and complete tests.',[1315,449],[1333,329,265],[[1121,445],[1200,308],[1457,307],[1512,414],[1512,546],[1457,577],[1165,575],[1125,528]]),
+  building('escape-room','Reading Escape Room','Solve reading puzzles and challenges to escape the room.',[1407,735],[1436,603,312],[[1210,729],[1277,584],[1591,580],[1643,700],[1655,793],[1609,853],[1312,863],[1213,829]]),
+  building('archive','Archive','Review your attempts in History and saved items in Starred Zone.',[587,746],[600,646,149],[[441,701],[493,635],[532,621],[665,622],[724,689],[727,820],[683,854],[477,850],[442,822]]),
+  building('battlefield','Battlefields','Compete in reading challenges and track your rank.',[818,447],[841,317,224],[[579,386],[658,323],[735,291],[952,293],[1052,343],[1066,459],[1054,535],[992,584],[657,591],[576,525]]),
+  building('mastery-hub','Master Hub','Manage learning support, classes, assignments and progress.',[943,748],[944,615,215],[[753,710],[850,592],[1039,594],[1138,698],[1137,835],[1074,866],[790,867],[746,827]]),
 ]);
 
 const guideSteps = Object.freeze([
@@ -36,18 +40,73 @@ const tourCopy={
 // Visual labels are rendered over the English text baked into the existing image.
 // All positions are percentages of the unchanged map canvas.
 const viLabels={
-  home:['Nhà','Điểm xuất phát. Quản lý hồ sơ, cài đặt và phản hồi.',14.2,65,9.5],
-  library:['Thư viện','Khám phá chiến thuật đọc, lý thuyết và tài nguyên học tập.',22.3,33.5,10.4],
-  'hunting-area':['Săn từ vựng','Săn từ đồng nghĩa, trái nghĩa và paraphrase để mở rộng vốn từ.',19.5,8.3,14.8],
-  'scanning-zone':['Quét thông tin','Luyện skimming và scanning để tìm thông tin nhanh hơn.',40.2,7.5,15.3],
-  'decoding-lab':['Phòng giải mã','Bóc tách cấu trúc câu, mệnh đề và cách liên kết các đoạn văn.',62.1,6.6,15.7],
-  'critical-strike':['Đòn quyết định','Luyện cách nhận diện bẫy của đề và quyết định đáp án chính xác.',87.2,7.3,15.6],
-  'training-ground':['Thao trường','Luyện bài đọc IELTS, các dạng câu hỏi và đề thi hoàn chỉnh.',80.4,34,16.4],
-  'escape-room':['Phòng thoát hiểm','Giải các câu đố đọc hiểu, mở cửa và vượt qua thử thách.',87.7,65.1,16.6],
-  archive:['Kho lưu trữ','Xem lại bài đã làm, câu từng sai và mục đã lưu trong Starred Zone.',64.6,65.1,12.5],
-  battlefield:['Đấu trường','Thử sức với các chiến binh khác và theo dõi bảng xếp hạng.',52.7,33.6,13.6],
-  'mastery-hub':['Tầm sư học đạo','Tham gia lớp học, xem bài tập và nhận hướng dẫn của giáo viên.',40.5,65,15.8]
+  home:['Nhà','Điểm xuất phát. Quản lý hồ sơ, cài đặt và phản hồi.'],
+  library:['Thư viện kiến thức','Khám phá chiến thuật đọc, lý thuyết và tài nguyên học tập.'],
+  'hunting-area':['Săn từ vựng','Săn từ đồng nghĩa, trái nghĩa và paraphrase để mở rộng vốn từ.'],
+  'scanning-zone':['Quét thông tin','Luyện skimming và scanning để tìm thông tin nhanh hơn.'],
+  'decoding-lab':['Phòng giải mã','Bóc tách cấu trúc câu, mệnh đề và cách liên kết các đoạn văn.'],
+  'critical-strike':['Đòn quyết định','Luyện cách nhận diện bẫy của đề và quyết định đáp án chính xác.'],
+  'training-ground':['Thao trường','Luyện bài đọc IELTS, các dạng câu hỏi và đề thi hoàn chỉnh.'],
+  'escape-room':['Phòng thoát hiểm','Giải các câu đố đọc hiểu, mở cửa và vượt qua thử thách.'],
+  archive:['Kho lưu trữ','Xem lại bài đã làm, câu từng sai và mục đã lưu trong Starred Zone.'],
+  battlefield:['Đấu trường','Thử sức với các chiến binh khác và theo dõi bảng xếp hạng.'],
+  'mastery-hub':['Tầm sư học đạo','Tham gia lớp học, xem bài tập và nhận hướng dẫn của giáo viên.']
 };
+// Each route follows the painted paths and avoids crossing buildings.
+const paths={
+  library:'M 407 827 Q 367 770 359 690 Q 336 607 301 565',
+  'hunting-area':'M 301 565 Q 519 559 536 465 Q 538 333 455 290 L 312 291',
+  'scanning-zone':'M 312 291 Q 468 319 523 314 Q 603 313 639 287',
+  'decoding-lab':'M 639 287 Q 730 328 831 311 Q 971 314 1023 285',
+  'critical-strike':'M 1023 285 Q 1184 305 1238 260 Q 1292 293 1412 310',
+  'training-ground':'M 1412 310 Q 1540 346 1541 475 Q 1515 562 1315 578',
+  'escape-room':'M 1315 578 Q 1160 602 1168 714 Q 1204 830 1327 850',
+  battlefield:'M 1327 850 Q 1165 864 1157 746 Q 1163 622 1039 605 Q 902 611 818 581',
+  archive:'M 407 827 Q 437 857 521 859 L 587 855',
+  'mastery-hub':'M 587 855 Q 732 896 943 867',
+  home:'M 407 827 Q 347 865 274 842'
+};
+// CSS-driven vector accents; artwork stays the user's exact raster, not a redraw.
+const sceneMarkup=`<svg class="ra-world" viewBox="0 0 1670 900" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="ra-gold"><stop stop-color="#fff9ba" stop-opacity=".9"/><stop offset=".4" stop-color="#ffcd69" stop-opacity=".46"/><stop offset="1" stop-color="#f0ad43" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ra-radar"><stop stop-color="#a5f3c0" stop-opacity=".72"/><stop offset="1" stop-color="#a5f3c0" stop-opacity="0"/></linearGradient>
+    <clipPath id="ra-dome"><path d="M567 150 Q585 104 637 104 Q690 104 709 151 Q647 172 567 150Z"/></clipPath>
+    <clipPath id="ra-door-cut"><path d="M194 810V754Q194 719 222 719Q249 720 249 754V810Z"/></clipPath>
+    <clipPath id="ra-arena-door"><path d="M776 542V497Q776 460 820 461Q858 463 858 501V542Z"/></clipPath>
+    <clipPath id="ra-hub-door"><path d="M923 838V804Q943 770 963 804V838Z"/></clipPath>
+  </defs>
+  <g class="ra-environment">
+    <g class="ra-wave-line" fill="none" stroke="#eafafa" stroke-width="3" stroke-linecap="round"><path d="M1300 875q12 -7 26 0t27 0m28 8q19 -12 40 0t40 0m43 -9q18 -7 34 0t34 0"/><path d="M1601 549q15 -5 33 -13m-27 85q15 -5 32 -16m-27 119q16 -10 30 -12m-1477 160q28 -7 55 1"/></g>
+    <g class="ra-cloud-drift" fill="#fff9e8" opacity=".27"><ellipse cx="833" cy="34" rx="46" ry="9"/><ellipse cx="850" cy="28" rx="21" ry="11"/><ellipse cx="1455" cy="18" rx="43" ry="9"/></g>
+    <g class="ra-birds" fill="none" stroke="#526760" stroke-width="2.2" stroke-linecap="round"><path d="M1150 52q6 -8 13 0q5 -7 12 -2m14 -7q5 -6 10 0q6 -6 10 0m-85 15q4 -5 8 0q4 -5 9 0"/></g>
+    <g class="ra-fountain-water" fill="none" stroke="#e4f9fa" stroke-width="2.4" stroke-linecap="round"><path d="M516 549Q508 489 488 538M516 549Q520 479 541 530M516 547Q501 512 478 539M518 547Q535 508 552 538"/><ellipse cx="517" cy="565" rx="37" ry="7" opacity=".75"/></g>
+    <g class="ra-chimney-smoke" fill="#fff8e6"><ellipse cx="101" cy="546" rx="13" ry="9"/><ellipse cx="87" cy="528" rx="11" ry="8"/></g>
+    <g class="ra-sway-leaves" fill="#a9b565" opacity=".72"><path d="M46 106q12 -12 19 3q-13 7 -19 -3M459 30q13 -10 19 2q-11 9 -19 -2M1200 329q10 -13 16 -2q-8 11 -16 2M1564 453q14 -6 17 5q-13 5 -17 -5"/></g>
+  </g>
+  <g class="ra-path-layer"><path class="ra-path-halo" fill="none" stroke="#f9d47a" stroke-width="16" stroke-linecap="round"/><path class="ra-path-dots" fill="none" stroke="#fff5c5" stroke-width="6" stroke-dasharray="2 19" stroke-linecap="round"/></g>
+  <g class="ra-landmark-fx" data-fx="home"><g class="ra-home-door" clip-path="url(#ra-door-cut)"><path d="M194 810V754Q194 719 222 719Q249 720 249 754V810Z" fill="#3c3d2c"/><path class="ra-door-leaf" d="M194 810V754Q194 719 222 719Q249 720 249 754V810Z" fill="#6d9991" stroke="#c2c7aa" stroke-width="2"/><circle cx="240" cy="778" r="3" fill="#f6cb69"/></g><circle class="ra-light-pulse" cx="171" cy="744" r="30" fill="url(#ra-gold)"/><path class="ra-wand-spark" d="M417 746l4 9 9 2-8 5-1 10-6-8-10 1 6-7-2-10z" fill="#ffe29c" stroke="#f5bf54" stroke-width="1"/></g>
+  <g class="ra-landmark-fx" data-fx="library"><g class="ra-light-pulse"><rect x="154" y="407" width="53" height="40" rx="11" fill="#f9d982" opacity=".5"/><rect x="392" y="405" width="47" height="42" rx="10" fill="#f9d982" opacity=".5"/><rect x="151" y="475" width="58" height="43" rx="10" fill="#f9d982" opacity=".42"/><rect x="391" y="477" width="49" height="40" rx="9" fill="#f9d982" opacity=".42"/></g><g class="ra-book-move" stroke="#433b2b" stroke-width="1.5"><rect x="176" y="481" width="9" height="24" rx="2" fill="#af7146"/><rect x="187" y="482" width="8" height="23" rx="2" fill="#b9c398"/><path d="M199 482l7 23-8 2-7-23z" fill="#77958b"/></g></g>
+  <g class="ra-landmark-fx" data-fx="hunting-area"><g class="ra-arrow-flight" stroke="#ffe7b0" stroke-width="4" stroke-linecap="round"><path d="M207 200L316 205"/><path d="M303 197l14 8-14 6" fill="#5c6f50" stroke="#f6e2a4" stroke-width="2"/><path d="M210 200l-12 -8 7 8-7 9z" fill="#dcb15b"/></g><circle class="ra-target-hit" cx="319" cy="205" r="23" stroke="#ffe0a0" stroke-width="4" fill="none"/><g class="ra-card-sway" transform-origin="321 154"><path d="M296 151h48l-2 27h-46z" fill="#e7cca2" stroke="#7c644a" stroke-width="1.6"/><text x="320" y="169" text-anchor="middle" font-size="12" font-weight="700" fill="#584536">ADAPT</text></g></g>
+  <g class="ra-landmark-fx" data-fx="scanning-zone"><g clip-path="url(#ra-dome)"><ellipse cx="639" cy="143" rx="71" ry="29" fill="#74caad" opacity=".2"/><g class="ra-radar-spin"><path d="M638 145L719 112 730 154Z" fill="url(#ra-radar)"/><path d="M638 145L719 112" stroke="#c0ffcb" stroke-width="2"/></g><ellipse cx="639" cy="143" rx="44" ry="17" fill="none" stroke="#b5ffd1" stroke-width="1.4" opacity=".64"/><circle cx="639" cy="143" r="5" fill="#d1ffe4"/></g></g>
+  <g class="ra-landmark-fx" data-fx="decoding-lab"><g class="ra-lab-window" style="--delay:0s"><path d="M1006 154l18-3v77l-18-2z" fill="#b6efdd"/></g><g class="ra-lab-window" style="--delay:.16s"><path d="M1029 151l23-2v78l-23 1z" fill="#9edcc9"/></g><g class="ra-lab-window" style="--delay:.32s"><path d="M1057 149l20-4v81l-20 1z" fill="#ffe0a0"/></g><g class="ra-lab-window" style="--delay:.48s"><path d="M1082 145l22-5v84l-22 1z" fill="#ffcf85"/></g><g class="ra-lab-window" style="--delay:.64s"><path d="M1109 142l17 8v80l-17-5z" fill="#b7f0dd"/></g><g class="ra-lab-window" style="--delay:.8s"><path d="M1145 174l14 7v59l-14-6z" fill="#bce8d4"/></g></g>
+  <g class="ra-landmark-fx" data-fx="critical-strike"><g class="ra-impact" stroke="#ffe6a5" stroke-width="5" stroke-linecap="round"><path d="M1424 169l-16 14m17-1 19 12m-18-24 9-18m-10 34-7 21" fill="none"/><circle cx="1425" cy="180" r="25" stroke-width="2.5" fill="none"/></g></g>
+  <g class="ra-landmark-fx" data-fx="training-ground"><g class="ra-light-pulse" fill="url(#ra-gold)"><circle cx="1229" cy="425" r="43"/><circle cx="1270" cy="413" r="40"/><circle cx="1374" cy="414" r="40"/><circle cx="1418" cy="429" r="43"/></g><path class="ra-training-clock" d="M1325 432l0-13 8-4" stroke="#885c37" stroke-width="3" stroke-linecap="round" fill="none"/><path class="ra-page-flip" d="M1219 488q10-18 26-9l-8 17-18-3z" fill="#fff1cc" stroke="#a88c65" stroke-width="1"/></g>
+  <g class="ra-landmark-fx" data-fx="escape-room"><g class="ra-lamp-flicker" fill="url(#ra-gold)"><circle cx="1304" cy="721" r="54"/><circle cx="1492" cy="727" r="54"/></g><g class="ra-lock-turn"><circle cx="1399" cy="771" r="14" fill="#d6a358" stroke="#f5d791" stroke-width="2"/><circle cx="1399" cy="767" r="4" fill="#5e4930"/><path d="M1399 769v7" stroke="#5e4930" stroke-width="3" stroke-linecap="round"/></g></g>
+  <g class="ra-landmark-fx" data-fx="battlefield"><circle class="ra-trophy-glow" cx="819" cy="418" r="50" fill="url(#ra-gold)"/><g clip-path="url(#ra-arena-door)"><path d="M776 542V497Q776 460 820 461Q858 463 858 501V542Z" fill="#302c24"/><path class="ra-arena-gate-left" d="M775 542V496Q775 462 820 460V542Z" fill="#b4804b" stroke="#62472c" stroke-width="3"/><path class="ra-arena-gate-right" d="M820 460Q858 463 858 502V542H820Z" fill="#b4804b" stroke="#62472c" stroke-width="3"/></g></g>
+  <g class="ra-landmark-fx" data-fx="archive"><path class="ra-clock-rewind" d="M591 693l0-14m0 14 10 5" stroke="#795738" stroke-width="3.5" stroke-linecap="round" fill="none"/><g class="ra-drawer-slide"><path d="M588 775h31v20h-31z" fill="#7a593a" stroke="#c1a67c" stroke-width="1.5"/><rect x="588" y="785" width="32" height="16" rx="2" fill="#b69c70"/><rect x="598" y="789" width="12" height="4" rx="2" fill="#e2ca95"/></g></g>
+  <g class="ra-landmark-fx" data-fx="mastery-hub"><g class="ra-light-pulse" fill="url(#ra-gold)"><circle cx="806" cy="748" r="24"/><circle cx="845" cy="751" r="24"/><circle cx="876" cy="747" r="22"/><circle cx="1016" cy="750" r="24"/><circle cx="1054" cy="747" r="24"/><circle cx="1091" cy="750" r="24"/><circle cx="943" cy="679" r="34"/></g><g clip-path="url(#ra-hub-door)"><path d="M923 838V804Q943 770 963 804V838Z" fill="#302c24"/><path class="ra-hub-door-leaf" d="M923 838V804Q943 770 963 804V838Z" fill="#80623e" stroke="#bb9b68" stroke-width="2"/></g></g>
+  <g class="ra-cat-welcome"><path class="ra-wand-spark" d="M411 744l3 8 9 1-7 6 1 9-7-5-8 4 3-8-6-6 9-1z" fill="#ffda79" stroke="#f3ba54" stroke-width="1.5"/></g>
+</svg>`;
+const sprites=[
+  // Bounding rectangles and masks sample the same raster, so details match its linework.
+  ['cat-wand',381,748,36,54,'polygon(0 80%,12% 58%,45% 49%,72% 9%,98% 0,100% 21%,67% 70%,49% 88%,26% 100%)'],
+  ['ship',1549,27,47,56,'polygon(42% 0,64% 15%,97% 75%,97% 94%,4% 100%,0 85%,28% 62%)'],
+  ['flag-left',671,307,64,43,'polygon(0 2%,33% 1%,70% 34%,100% 32%,86% 58%,52% 77%,0 98%)'],
+  ['flag-right',980,308,70,40,'polygon(0 0,42% 1%,70% 34%,100% 52%,75% 75%,43% 95%,0 93%)'],
+  ['dummy',1388,127,69,116,'polygon(33% 0,68% 0,76% 22%,100% 40%,91% 63%,65% 70%,66% 82%,82% 84%,87% 98%,14% 98%,17% 84%,35% 81%,36% 70%,6% 60%,0 37%,25% 24%)'],
+  ['cat-blink',329,755,55,15,'ellipse(49% 44% at 50% 52%)']
+];
 
 function el(tag, className, label) {
   const node = document.createElement(tag);
@@ -102,25 +161,26 @@ export async function mountAdventureMap(target, options = {}) {
   stage.style.setProperty('--ra-map', 'url("' + url.href.replace(/["\\\n\r]/g, '') + '")');
   root.style.setProperty('--ra-map',stage.style.getPropertyValue?.('--ra-map')||stage.style['--ra-map']);
   const image = el('img', 'ra-map-image');
-  image.src = url.href; image.alt = ''; image.width = 1671; image.height = 941; image.decoding = 'async';
+  image.src = url.href; image.alt = ''; image.width = W; image.height = H; image.decoding = 'async';
   image.draggable = false;
   stage.append(image);
 
-  const scenery = el('div', 'ra-scenery');
-  scenery.setAttribute('aria-hidden','true');
-  for (const [cls, x, y] of [
-    ['ra-fountain',34.5,57.7], ['ra-smoke',6.1,54.5], ['ra-torch',77.7,79.0], ['ra-torch',90.6,79.2],
-    ['ra-flag',41.9,32.4], ['ra-flag',61.8,33.4], ['ra-water',35,4.7], ['ra-water',75,5.6],
-    ['ra-water',97,58], ['ra-water',97,74], ['ra-water',94,97], ['ra-water',1.5,98],
-    ['ra-leaf',12,12], ['ra-leaf',28,18], ['ra-leaf',53,8], ['ra-leaf',77,13], ['ra-leaf',97,32],
-    ['ra-leaf',4,36], ['ra-leaf',69,69],
-  ]) {
-    const fx = el('i', 'ra-fx ' + cls);
-    fx.style.setProperty('--x',x+'%'); fx.style.setProperty('--y',y+'%');
-    fx.style.setProperty('--d',(-((x+y)%7))+'s');
-    scenery.append(fx);
+  const artLayer=el('div','ra-art-layer');artLayer.setAttribute('aria-hidden','true');
+  const artById=new Map();
+  for(const b of buildings){
+    const art=el('div','ra-building-art');art.dataset.art=b.id;
+    art.style.setProperty('--shape',b.polygon);art.style.setProperty('--ox',b.at[0]+'%');art.style.setProperty('--oy',b.at[1]+'%');
+    artLayer.append(art);artById.set(b.id,art);
+  }
+  stage.append(artLayer);
+  const scenery=el('div','ra-scenery');scenery.setAttribute('aria-hidden','true');scenery.innerHTML=sceneMarkup;
+  for(const [name,x,y,w,h,mask] of sprites){
+    const sprite=el('i','ra-sprite ra-sprite-'+name);
+    for(const [key,value] of Object.entries({x:x/W*100+'%',y:y/H*100+'%',w:w/W*100+'%',h:h/H*100+'%',sx:W/w*100+'%',sy:H/h*100+'%',px:x/(W-w)*100+'%',py:y/(H-h)*100+'%',mask}))sprite.style.setProperty('--'+key,value);
+    scenery.append(sprite);
   }
   stage.append(scenery);
+  const markers=el('div','ra-markers');markers.setAttribute('aria-hidden','true');stage.append(markers);
   const tooltip = el('div', 'ra-tooltip');
   tooltip.id = 'ra-tooltip-' + Math.random().toString(36).slice(2);
   tooltip.setAttribute('role','tooltip'); tooltip.hidden = true;
@@ -131,25 +191,57 @@ export async function mountAdventureMap(target, options = {}) {
   const status = el('p','ra-sr');
   status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
   const byId = new Map();
-  let current = null, disposed = false, busy = false, tapId = null;
+  let current = null, disposed = false, busy = false, tapId = null, hoverTimer, clickTimer, clickResolve, motionChoice=options.motion!==false;
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  let motion = !media.matches;
+  let motion = motionChoice && !media.matches;
   const available = id => options.isAvailable?.(id) !== false;
 
-  function show(b, button) {
-    if (disposed) return;
-    if (current) {
-      current.classList.remove('ra-active');
-      current.removeAttribute('aria-describedby');
+  const markerById=new Map(),labelById=new Map();
+  let progress=options.progress||null, previousAvailability=new Map(Object.entries(options.previousAvailability||{}));
+  const wording=language==='vi'?{recommended:'Gợi ý tiếp theo',earned:'Đã hoàn thành thử thách',locked:'Chưa mở khóa',welcome:'Chào chiến binh!',review:'Cùng ôn lại ở Kho lưu trữ nhé!',congrats:'Làm tốt lắm, chiến binh!',guide:'Hướng dẫn'}:{recommended:'Recommended next',earned:'Challenge completed',locked:'Not unlocked yet',welcome:'Welcome, warrior!',review:'Let’s review in Archive!',congrats:'Well done, warrior!',guide:'Guide'};
+  function setHighlight(b,button,instant=false){
+    if(disposed||busy)return;
+    if(current!==button)hide();
+    current=button;button.classList.add('ra-active');artById.get(b.id)?.classList.add('ra-art-active');
+    labelById.get(b.id)?.classList.add('ra-label-active');
+    stage.dataset.active=b.id;clearTimeout(hoverTimer);
+    const reveal=()=>{
+      if(disposed||current!==button)return;
+      button.setAttribute('aria-describedby',tooltip.id);tooltipTitle.textContent=b.title;
+      tooltipText.textContent=b.description;
+      tooltipHint.textContent=available(b.id)?(progress?.recommended===b.id?wording.recommended+' · '+l.open:l.open):l.unavailable;
+      tooltip.hidden=false;position(b);
+    };
+    if(instant)reveal();else hoverTimer=setTimeout(reveal,300);
+  }
+  function resetHighlight(){
+    if(!current)return;
+    const id=current.dataset.area;
+    current.classList.remove('ra-active');current.removeAttribute('aria-describedby');
+    artById.get(id)?.classList.remove('ra-art-active');labelById.get(id)?.classList.remove('ra-label-active');
+  }
+  function updateProgress(next){
+    progress=next||null;
+    const completed=new Set(Array.isArray(progress?.completed)?progress.completed:[]);
+    const recommendation=progress?.recommended;
+    for(const b of buildings){
+      const button=byId.get(b.id),marker=markerById.get(b.id);
+      if(!button||!marker)continue;
+      const canOpen=available(b.id),wasOpen=previousAvailability.get(b.id);
+      button.setAttribute('aria-disabled',String(!canOpen));
+      const earned=canOpen&&completed.has(b.id),suggested=canOpen&&recommendation===b.id;
+      button.setAttribute('aria-label',localized.find(x=>x.id===b.id).title+(!canOpen?' — '+wording.locked:earned?' — '+wording.earned:suggested?' — '+wording.recommended:''));
+      marker.textContent=!canOpen?'🔒':earned?'★':suggested?'✦':'';
+      marker.className='ra-area-marker'+(!canOpen?' ra-locked':earned?' ra-earned':suggested?' ra-recommended':'')+(marker.classList.contains('ra-unlocked')?' ra-unlocked':'');
+      if(wasOpen===false&&canOpen&&motion){marker.classList.add('ra-unlocked');marker.dataset.unlock='true';marker.addEventListener('animationend',()=>{marker.classList.remove('ra-unlocked');delete marker.dataset.unlock;marker.hidden=!marker.textContent;},{once:true});}
+      marker.hidden=!marker.textContent&&!marker.classList.contains('ra-unlocked');
+      previousAvailability.set(b.id,canOpen);
     }
-    current = button;
-    button.classList.add('ra-active');
-    button.setAttribute('aria-describedby', tooltip.id);
-    tooltipTitle.textContent = b.title;
-    tooltipText.textContent = b.description;
-    tooltipHint.textContent = available(b.id) ? l.open : l.unavailable;
-    tooltip.hidden = false;
-    position(b);
+    try{options.onAvailabilityChange?.(Object.fromEntries(previousAvailability));}catch{}
+    const path=recommendation&&available(recommendation)&&paths[recommendation]||'';
+    scenery.querySelectorAll?.('.ra-path-layer path').forEach(p=>p.setAttribute('d',path));
+    scenery.classList.toggle('ra-has-path',Boolean(path));
+    if(progress?.feedback){greeting.textContent=progress.feedback==='review'?wording.review:wording.congrats;greeting.hidden=false;}
   }
   function position(b) {
     const w = stage.clientWidth, h = stage.clientHeight;
@@ -160,38 +252,52 @@ export async function mountAdventureMap(target, options = {}) {
     tooltip.style.left = x+'px'; tooltip.style.top = y+'px';
   }
   function hide() {
-    current?.classList.remove('ra-active'); current?.removeAttribute('aria-describedby');
+    clearTimeout(hoverTimer);resetHighlight();delete stage.dataset.active;
     current = null; tooltip.hidden = true; tapId = null;
   }
   async function activate(b, button, e) {
     if (disposed || busy) return;
-    show(b,button);
+    setHighlight(b,button,true);
     if (e?.pointerType === 'touch' && tapId !== b.id) {
       tapId = b.id; status.textContent = b.description + l.tap; return;
     }
     if (!available(b.id)) { status.textContent = l.unavailableMsg; return; }
     busy = true; button.setAttribute('aria-busy','true');
+    stage.dataset.click=b.id;artById.get(b.id)?.classList.add('ra-art-click');
+    if(motion&&b.id==='escape-room')playLockClick();
+    const delay=motion?new Promise(resolve=>{clickResolve=resolve;clickTimer=setTimeout(resolve,260);}):Promise.resolve();
     try {
       if (!validAuth(await authorize())) {
         status.textContent = l.denied;
         dispose(); await onExit(); return;
       }
+      await delay;
       if (disposed) return;
       await navigate(b.id);
       if (!disposed) hide();
     } catch {
       status.textContent = l.failed;
-    } finally { busy = false; button.removeAttribute('aria-busy'); }
+    } finally { clearTimeout(clickTimer);clickResolve?.();busy = false;delete stage.dataset.click;artById.get(b.id)?.classList.remove('ra-art-click');button.removeAttribute('aria-busy'); }
+  }
+  function playLockClick(){
+    // A short, synthesized mechanical tick; no network/media and only after a user gesture.
+    try{
+      const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)return;
+      const ctx=new Audio(),now=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(170,now);o.frequency.exponentialRampToValueAtTime(62,now+.08);
+      g.gain.setValueAtTime(.045,now);g.gain.exponentialRampToValueAtTime(.001,now+.1);
+      o.connect(g).connect(ctx.destination);o.start(now);o.stop(now+.11);o.onended=()=>ctx.close().catch(()=>{});
+    }catch{}
   }
   for (const b of localized) {
     const button = el('button','ra-building');
     button.type = 'button'; button.setAttribute('aria-label',b.title);
     button.dataset.area = b.id;
     button.style.setProperty('--shape', b.polygon);
-    button.addEventListener('pointerenter', e => {if(e.pointerType !== 'touch') show(b,button);});
-    button.addEventListener('pointerleave', e => {if(e.pointerType !== 'touch' && document.activeElement !== button) hide();});
-    button.addEventListener('focus', () => show(b,button));
-    button.addEventListener('blur', () => {if(tapId !== b.id) hide();});
+    button.addEventListener('pointerenter', e => {if(e.pointerType !== 'touch') setHighlight(b,button);});
+    button.addEventListener('pointerleave', e => {if(!busy&&e.pointerType !== 'touch' && document.activeElement !== button) hide();});
+    button.addEventListener('focus', () => setHighlight(b,button,true));
+    button.addEventListener('blur', () => {if(!busy&&tapId !== b.id) hide();});
     let lastPointer = '';
     button.addEventListener('pointerdown', e => {lastPointer = e.pointerType;});
     button.addEventListener('click', e => {
@@ -200,15 +306,22 @@ export async function mountAdventureMap(target, options = {}) {
       activate(b,button,{pointerType});
     });
     stage.append(button); byId.set(b.id,button);
+    const marker=el('span','ra-area-marker');marker.style.setProperty('--mx',(b.label[0]+b.label[2]/2+13)/W*100+'%');marker.style.setProperty('--my',b.label[1]/H*100+'%');marker.hidden=true;markers.append(marker);markerById.set(b.id,marker);
   }
   if(language==='vi'){
-    for(const [key,[name,unused,x,y,width]] of Object.entries(viLabels)){
-      const label=el('span','ra-local-label',name);label.setAttribute('aria-hidden','true');
-      label.style.setProperty('--label-x',x+'%');label.style.setProperty('--label-y',y+'%');label.style.setProperty('--label-width',width+'%');stage.append(label);
+    for(const b of buildings){
+      const [x,y,width]=b.label;
+      const label=el('span','ra-local-label',viLabels[b.id][0]);label.setAttribute('aria-hidden','true');
+      label.style.setProperty('--label-x',x/W*100+'%');label.style.setProperty('--label-y',y/H*100+'%');label.style.setProperty('--label-width',(width+18)/W*100+'%');
+      stage.append(label);labelById.set(b.id,label);
     }
   }
   const cat=el('button','ra-cat-guide');cat.type='button';cat.dataset.guideCat='';cat.setAttribute('aria-label',l.guideName);
   cat.title=l.guideName;stage.append(cat);
+  const greeting=el('span','ra-cat-greeting',wording.welcome);greeting.hidden=!options.greet;greeting.setAttribute('role','status');stage.append(greeting);
+  if(options.greet)root.classList.add('ra-greeting');
+  updateProgress(progress);
+  if(options.progressPromise)Promise.resolve(options.progressPromise).then(next=>{if(!disposed)updateProgress(next);}).catch(()=>{});
   stage.append(tooltip,status);
   const frame=el('div','ra-stage-frame');frame.append(stage);
   root.append(header,frame);
@@ -217,18 +330,18 @@ export async function mountAdventureMap(target, options = {}) {
     if(!guideOverlay)return;
     guideOverlay.remove();guideOverlay=null;
     header.inert=false;frame.inert=false;
-    for(const button of byId.values())button.classList.remove('ra-tour-focus');
+    for(const button of byId.values())button.classList.remove('ra-tour-focus');for(const art of artById.values())art.classList.remove('ra-art-tour');delete stage.dataset.tour;
     if(markSeen&&typeof options.onGuideSeen==='function')Promise.resolve(options.onGuideSeen()).catch(()=>{});
     guideReturn?.focus?.();guideReturn=null;
   }
   function renderGuide(){
     const overlay=guideOverlay;if(!overlay)return;
-    for(const button of byId.values())button.classList.remove('ra-tour-focus');
+    for(const button of byId.values())button.classList.remove('ra-tour-focus');for(const art of artById.values())art.classList.remove('ra-art-tour');delete stage.dataset.tour;
     const step=guideIndex>0&&guideIndex<=guideSteps.length?guideSteps[guideIndex-1]:null;
     const last=guideSteps.length+1,final=guideIndex===last;
     const heading=step?step[language==='vi'?1:3]:final?l.finalTitle:l.introTitle;
     const paragraphs=step?[step[language==='vi'?2:4]]:final?l.final:l.intro;
-    if(step)byId.get(step[0])?.classList.add('ra-tour-focus');
+    if(step){byId.get(step[0])?.classList.add('ra-tour-focus');artById.get(step[0])?.classList.add('ra-art-tour');stage.dataset.tour=step[0];}
     overlay.replaceChildren();
     const card=el('section','ra-guide-card');card.setAttribute('role','region');card.setAttribute('aria-label',heading);
     const top=el('div','ra-guide-top');const speaker=el('div','ra-guide-speaker');const portrait=el('span','ra-guide-avatar');portrait.setAttribute('aria-hidden','true');const speakerText=el('div','');speakerText.append(el('strong','','Reasy'),el('span','ra-guide-progress',l.step+' '+(guideIndex+1)+' / '+(last+1)));speaker.append(portrait,speakerText);const skip=el('button','ra-control',l.skip);skip.type='button';skip.addEventListener('click',()=>stopGuide());top.append(speaker,skip);const progress=speakerText.children[1];
@@ -241,28 +354,28 @@ export async function mountAdventureMap(target, options = {}) {
     card.append(top,meter,title,body,actions);overlay.append(card);title.focus?.();
   }
   function openGuide(trigger){
-    if(guideOverlay||disposed)return;
+    if(guideOverlay||disposed||busy)return;
     hide();guideReturn=trigger;guideIndex=0;
     guideOverlay=el('div','ra-guide-overlay');header.inert=true;frame.inert=true;root.append(guideOverlay);renderGuide();
   }
   cat.addEventListener('click',()=>openGuide(cat));guideButton.addEventListener('click',()=>openGuide(guideButton));
   const resize = new ResizeObserver(() => {
-    if(current) position(localized.find(b=>b.id===current.dataset.area));
+    if(current&&!tooltip.hidden) position(localized.find(b=>b.id===current.dataset.area));
   });
   function setMotion(enabled) {
-    motion = !!enabled && !media.matches;
+    motionChoice=!!enabled;motion = motionChoice && !media.matches;
     root.classList.toggle('ra-motion-off',!motion);
     motionButton.textContent = motion ? l.pause : l.resume;
     motionButton.setAttribute('aria-pressed',String(!motion));
     motionButton.disabled = media.matches;
   }
-  function onPreference() {setMotion(!media.matches);}
+  function onPreference() {setMotion(motionChoice);}
   function dispose() {
     if(disposed) return;
-    disposed = true; stopGuide(false); resize.disconnect(); media.removeEventListener('change',onPreference);
+    disposed = true; clearTimeout(hoverTimer);clearTimeout(clickTimer);clickResolve?.();stopGuide(false); resize.disconnect(); media.removeEventListener('change',onPreference);
     signal?.removeEventListener('abort',dispose); root.remove();
   }
-  motionButton.addEventListener('click',()=>setMotion(!motion));
+  motionButton.addEventListener('click',()=>{setMotion(!motion);try{options.onMotionChange?.(motionChoice);}catch{}});
   exit.addEventListener('click',async()=>{dispose(); await onExit();});
   root.addEventListener('keydown',e=>{if(e.key==='Escape'){if(guideOverlay){e.preventDefault();e.stopPropagation();stopGuide();}else hide();}});
   stage.addEventListener('click',e=>{if(e.target===stage||e.target===image)hide();});
@@ -273,9 +386,9 @@ export async function mountAdventureMap(target, options = {}) {
   });
   target.append(root); resize.observe(stage); media.addEventListener('change',onPreference);
   signal?.addEventListener('abort',dispose,{once:true});
-  setMotion(motion);
+  setMotion(motionChoice);
   if(options.autoGuide)openGuide(cat);
-  return {dispose,setMotion,openGuide:()=>openGuide(cat)};
+  return {dispose,setMotion,updateProgress,openGuide:()=>openGuide(cat)};
 }
 
 export const ADVENTURE_AREA_IDS = Object.freeze(buildings.map(b=>b.id));
