@@ -12,6 +12,19 @@ window.WhKnowledgeLibrary = (() => {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[char]);
 
+  const specialtyCovers = new Map([
+    ['paraphrase-lexical-trap-bank', '/knowledge-covers/lexical-trap.webp'],
+    ['ielts-reading-paraphrasing', '/knowledge-covers/paraphrasing-handbook.webp'],
+  ]);
+
+  function bookCover(item) {
+    const volume = /^boost-cam(\d+)$/.exec(item.id)?.[1];
+    const passage = volume && window.WhReadingCovers?.getOrange({book:volume,test:1,passage:1});
+    const src = passage?.src || specialtyCovers.get(item.id) || '/word-hunter-covers/language.webp';
+    const crop = passage ? ` style="width:${passage.cols*100}%;height:${passage.rows*100}%;left:-${passage.col*100}%;top:-${passage.row*100}%"` : '';
+    return `<div class="read-cover knowledge-book-cover" aria-hidden="true"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"${crop}></div>`;
+  }
+
   async function readJson(path) {
     const response = await fetch(path, {cache:'force-cache'});
     if (!response.ok) throw new Error('Không tải được nội dung. Bạn thử lại nhé.');
@@ -116,7 +129,16 @@ window.WhKnowledgeLibrary = (() => {
 
   function render() {
     if (!books) return '<section class="panel"><p>Đang tải thư viện…</p></section>';
-    if (!book) return `<section class="knowledge-library"><div class="grid">${books.map(item => `<article class="panel library-card"><span class="tag">${esc(item.level)}</span><h2>${esc(item.title.replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2><p>${esc(item.description)}</p><button class="primary" data-act="knowledge-book" data-id="${esc(item.id)}">Open</button></article>`).join('') || '<p class="empty">Chưa có bộ sách.</p>'}</div></section>`;
+    if (!book) return `<section class="knowledge-library"><div class="grid read-illustrated-grid knowledge-book-grid">
+      ${books.map(item => `<article class="panel library-card read-illustrated-test">
+        ${bookCover(item)}
+        <div class="read-illustrated-content">
+          <div class="read-card-badges"><span class="tag">${esc(item.level)}</span></div>
+          <h2>${esc(item.title.replace(/^Boost Your Vocabulary\s*·\s*/i, ''))}</h2>
+          <p>${esc(item.description)}</p>
+          <div class="read-actions"><button class="primary" data-act="knowledge-book" data-id="${esc(item.id)}">Open</button></div>
+        </div></article>`).join('') || '<p class="empty">Chưa có bộ sách.</p>'}
+    </div></section>`;
     const chapters = filteredChapters();
     let activeChapter = chapters.find(chapter => chapter.id === chapterId) || chapters[0];
     if (activeChapter && activeChapter.id !== chapterId) {
