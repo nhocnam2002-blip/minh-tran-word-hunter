@@ -5515,7 +5515,7 @@ function student(){
     language:studentLanguage(),
     decoderEnabled,
     games:studentGames.filter(game=>gameMatchesCategory(game,examLibraryCategory)).map(game=>({
-      ...game, title:esc(game.title), type:esc(kinds[game.type]||'Learning activity'), level:esc(game.level||'')
+      ...game, type:kinds[game.type]||'Learning activity'
     })),
     categoryHtml:libraryCategoryButtons(examLibraryCategory),
     emptyMessage:studentLanguage()==='vi'?(studentGames.length?'Chưa có hoạt động được giao trong danh mục này.':'Giáo viên chưa giao hoạt động nào.'):(studentGames.length?'No assigned activities in this category.':'No activities have been assigned by your teacher yet.'),
