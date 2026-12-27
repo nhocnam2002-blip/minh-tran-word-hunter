@@ -91,6 +91,7 @@ window.WhStudentSettings=(()=>{
    if(!tab)return;
    const page=tab.dataset.settingsPage;
    overview.hidden=page!=='overview';pet.hidden=page!=='pet';account.hidden=page!=='account';
+   petPage.setVisible(page==='pet');
    for(const item of root.querySelectorAll('[data-settings-page]'))item.setAttribute('aria-pressed',String(item===tab));
    if(page==='pet')void petPage.refresh();
    if(page==='account'){

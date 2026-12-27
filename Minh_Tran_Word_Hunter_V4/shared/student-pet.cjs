@@ -22,6 +22,10 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
       const current=(await db('wh_workspace',query+'&select=data'))[0]?.data;
       const state=current||{revision:0,coinsSpent:0,foodUsed:{},cats:{},items:{},placed:{},active:'cow'};
       let changed=false;
+      if(owns(state.items,'house')&&!owns(state.placed,'house')){
+        state.placed.house=true;
+        changed=true;
+      }
       function adopt(cat){
         state.cats[cat]={adoptedAt:at,meals:0,plays:0};
         changed=true;
@@ -47,7 +51,10 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
             if(balance()<(item||cat).cost)fail('Not enough Pet coins.',409);
             state.coinsSpent+=(item||cat).cost;
             if(cat)adopt(target);
-            else state.items[target]=true;
+            else {
+              state.items[target]=true;
+              if(target==='house')state.placed.house=true;
+            }
             break;
           case 'select':
             if(!owns(state.cats,target))fail('Adopt this cat first.',403);
