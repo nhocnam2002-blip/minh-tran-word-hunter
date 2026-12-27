@@ -12,3 +12,10 @@
 @media(max-width:760px){.battle-create,.battle-teams,.battle-play{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.battle-countdown,.battle-victory,.battle-countdown>div,.battle-trophy{animation:none}}
 .battle-hero,.battle-countdown,.battle-victory{background:var(--primary);color:white}
 .battle-hero p{color:white}
+.battle-hero.battle-arena{background:linear-gradient(115deg,#101d36 12%,#28254b 60%,#4e2448);color:#fff;border:1px solid #384767;box-shadow:0 12px 25px #161a3126}
+.battle-arena h2{color:#fff;font-weight:850}
+.battle-arena p{color:#eeeaf6;font-weight:550;margin-bottom:14px}
+.battle-arena button[data-battle="match"]{background:#ffe09a;color:#211830;border-color:#ffe09a;box-shadow:0 4px 0 #a36c27}
+.battle-arena button[data-battle="match"]:not(:disabled):hover{background:#fff0c2}
+.battle-arena button[data-battle="cancel"]{margin-inline-start:8px;background:transparent;color:#fff;border-color:#a5a9c1}
+.battle-arena button:focus-visible{outline:3px solid #fff;outline-offset:4px}

@@ -32,6 +32,13 @@ window.WhStudentSettings=(()=>{
    '<progress max="'+progress.nextExp+'" value="'+progress.exp+'" aria-label="'+next+'"></progress>'+
    '<p>'+progress.exp+' / '+progress.nextExp+' EXP · '+next+'</p></section>';
  }
+ function learningGoal(text,vi){
+  const heading=vi?'Mục tiêu học tập':'Learning goal';
+  const message=text===undefined?(vi?'Đang tải…':'Loading…'):text===null?(vi?'Chưa tải được mục tiêu.':'Learning goal is unavailable.'):(text||(vi?'Bạn chưa đặt mục tiêu.':'You have not set a goal yet.'));
+  const edit=vi?(text?'Chỉnh sửa mục tiêu':'Đặt mục tiêu'):(text?'Edit goal':'Set goal');
+  return '<section class="panel settings-goal"><h2>'+heading+'</h2><p class="settings-goal-text">'+esc(message)+'</p>'+
+   '<button type="button" class="ghost tiny" data-settings-goal-edit>'+edit+'</button></section>';
+ }
  async function mount(root,{api,user,onName,onPasswordChanged,loadExp=()=>api('studentExp',{},true),language='en',decoderEnabled=false}){
   if(!root)return;
   const vi=language==='vi';
@@ -44,18 +51,29 @@ window.WhStudentSettings=(()=>{
   const level=root.querySelector('#settingsLevel');
   const modes=root.querySelector('#settingsModes');
   const account=root.querySelector('#settingsAccount');
-  achievement.innerHTML=window.WhEngagement.progress(null,'',esc);
   level.innerHTML=levelPanel(null,vi);
   modes.innerHTML=modeProgress(null,null,vi,decoderEnabled);
   let accountReady=false,accountLoading=false;
-  let modeData=null,milestones=null;
+  let modeData=null,milestones=null,milestoneError='',goalText,profileRequest;
+  function showAchievements(){
+   if(achievement.isConnected)achievement.innerHTML=window.WhEngagement.progress(milestones,milestoneError,esc,{showBattlefield:false,goalPanel:learningGoal(goalText,vi)});
+  }
+  async function fetchProfile(){
+   if(!profileRequest)profileRequest=api('studentSettingsGet',{},true).then(result=>{
+    goalText=result.profile?.goal||'';showAchievements();return result;
+   }).catch(error=>{
+    profileRequest=null;goalText=null;showAchievements();throw error;
+   });
+   return profileRequest;
+  }
+  showAchievements();
   function showModeProgress(){if(modes.isConnected)modes.innerHTML=modeProgress(modeData,milestones,vi,decoderEnabled);}
   async function loadAccount(){
    if(accountReady||accountLoading)return;
    accountLoading=true;
    account.innerHTML='<section class="panel" role="status">'+(vi?'Đang tải tài khoản…':'Loading account…')+'</section>';
    try{
-    const r=await api('studentSettingsGet',{},true);
+    const r=await fetchProfile();
     if(!account.isConnected)return;
     const p=r.profile||{};
     account.innerHTML='<section class="panel"><h2>Profile</h2><p class="muted">'+esc(user.email)+'</p><form data-settings="profile"><label class="field"><span>Display name</span><input name="displayName" maxlength="60" required value="'+esc(p.display_name||r.displayName)+'" autocomplete="nickname"></label><p class="muted">Used in your classrooms and new game attempts.</p><label class="field"><span>Learning goal</span><textarea rows="3" maxlength="500" name="goal" placeholder="E.g. IELTS Reading 8.0">'+esc(p.goal)+'</textarea></label><label class="field"><span>Upcoming exam date (optional)</span><input name="examDate" type="date" min="1900-01-01" max="2100-12-31" value="'+esc(p.exam_date)+'"></label><p class="muted">Only you, teachers of your active classrooms and administrators can see your goal and exam date.</p><button class="primary">Save changes</button><p data-settings-status role="status"></p></form></section><section class="panel"><h2>Security</h2><form data-settings="password"><label class="field"><span>Current password</span><input name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"></label><label class="field"><span>New password</span><input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label class="field"><span>Confirm new password</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label class="field"><span>Authenticator code (if enabled)</span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><p class="muted">Changing your password signs you out of your Reasy sessions.</p><button class="primary">Change password</button><p data-settings-status role="status"></p></form></section>';
@@ -64,14 +82,18 @@ window.WhStudentSettings=(()=>{
     if(account.isConnected)account.innerHTML='<section class="panel"><p role="alert">'+esc(error.message)+'</p><button type="button" class="ghost" data-settings-retry>'+(vi?'Thử lại':'Try again')+'</button></section>';
    }finally{accountLoading=false;}
   }
-  root.onclick=event=>{
+  root.onclick=async event=>{
    if(event.target.closest('[data-settings-retry]')){void loadAccount();return;}
-   const tab=event.target.closest('[data-settings-page]');
+   const editGoal=event.target.closest('[data-settings-goal-edit]');
+   const tab=editGoal?root.querySelector('[data-settings-page="account"]'):event.target.closest('[data-settings-page]');
    if(!tab)return;
    const isAccount=tab.dataset.settingsPage==='account';
    overview.hidden=isAccount;account.hidden=!isAccount;
    for(const item of root.querySelectorAll('[data-settings-page]'))item.setAttribute('aria-pressed',String(item===tab));
-   if(isAccount)void loadAccount();
+   if(isAccount){
+    await loadAccount();
+    if(editGoal)account.querySelector('[name=goal]')?.focus();
+   }
   };
    root.onsubmit=async e=>{
     const f=e.target.closest('form[data-settings]');if(!f)return;e.preventDefault();
@@ -79,7 +101,9 @@ window.WhStudentSettings=(()=>{
     const values=Object.fromEntries(new FormData(f));button.disabled=true;status.textContent='';
     try{
       if(f.dataset.settings==='profile'){
-        const result=await api('studentSettingsSave',values,true);onName(result.displayName);status.textContent='Changes saved.';
+        const result=await api('studentSettingsSave',values,true);
+        goalText=result.profile?.goal??values.goal.trim();
+        showAchievements();onName(result.displayName);status.textContent='Changes saved.';
       }else{
         if(values.newPassword!==values.confirmPassword)throw Error('Passwords do not match.');
         await api('studentPasswordChange',{currentPassword:values.currentPassword,newPassword:values.newPassword,code:values.code},true);
@@ -89,13 +113,14 @@ window.WhStudentSettings=(()=>{
     finally{button.disabled=false;}
    };
   await Promise.all([
+   fetchProfile().catch(()=>{}),
    loadExp().then(data=>{if(level.isConnected)level.innerHTML=levelPanel(data,vi);})
     .catch(()=>{if(level.isConnected)level.innerHTML=levelPanel(null,vi,true);}),
    api('studentMilestones',{},true).then(data=>{
     milestones=data;
-    if(achievement.isConnected)achievement.innerHTML=window.WhEngagement.progress(data,'',esc,{showBattlefield:false});
+    showAchievements();
     showModeProgress();
-   }).catch(error=>{if(achievement.isConnected)achievement.innerHTML=window.WhEngagement.progress(null,error.message,esc);}),
+   }).catch(error=>{milestoneError=error.message;showAchievements();}),
    api('studentModeStats',{},true).then(data=>{modeData=data;showModeProgress();}).catch(()=>{
     if(modes.isConnected){const warning=document.createElement('p');warning.setAttribute('role','status');warning.textContent=vi?'Chưa tải được tiến độ của một số chế độ.':'Some mode statistics could not be loaded.';modes.after(warning);}
    })
