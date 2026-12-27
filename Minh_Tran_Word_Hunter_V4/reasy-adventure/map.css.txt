@@ -13,21 +13,15 @@
 .ra-stage {position:relative;aspect-ratio:1670 / 900;isolation:isolate;overflow:hidden;background:#446b47;}
 .ra-map-image {position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;image-rendering:auto;user-select:none;pointer-events:none;}
 /* One static, high-resolution map. Transparent hotspot buttons never scale or shift it. */
-.ra-markers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .ra-building{position:absolute;inset:0;width:100%;height:100%;clip-path:polygon(var(--shape));border:0;background:transparent;padding:0;margin:0;border-radius:0;cursor:pointer;appearance:none;z-index:3;-webkit-tap-highlight-color:transparent}
 .ra-building[aria-disabled="true"]{cursor:not-allowed}
 .ra-building:focus-visible{outline:0}
 .ra-building:focus-visible::after{content:'';position:absolute;left:var(--focus-x);top:var(--focus-y);width:var(--focus-w);height:4.8%;transform:translate(-50%,-50%);border:2px solid #fff0be;border-radius:7px;pointer-events:none}
-.ra-building.ra-click-glow::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 16% 21% at var(--ox) var(--oy),#fff3b65c 0%,#ffdc7e35 53%,transparent 100%);pointer-events:none;animation:ra-click-light .22s ease-out both}
-@keyframes ra-click-light{0%{opacity:.25}35%,65%{opacity:1}100%{opacity:0}}
+/* The only building animation: a bright, warm light on click, no scaling. */
+.ra-building.ra-click-glow::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 15% 21% at var(--ox) var(--oy),#fff8cbbf 0%,#ffdf7e8c 39%,#ffc34b40 72%,transparent 100%);pointer-events:none;animation:ra-click-light .46s ease-out both}
+@keyframes ra-click-light{0%{opacity:.3}22%,68%{opacity:1}100%{opacity:0}}
 .ra-motion-off .ra-building.ra-click-glow::before{display:none}
 @media(prefers-reduced-motion:reduce){.ra-building.ra-click-glow::before{display:none}}
-.ra-markers{z-index:5;overflow:visible}
-.ra-area-marker{position:absolute;left:var(--mx);top:var(--my);transform:translate(-50%,-50%);width:clamp(20px,2.1cqw,34px);aspect-ratio:1;display:grid;place-items:center;border:1.5px solid #ab8750;border-radius:50%;background:#fff0cc;color:#7d5723;font-weight:900;font-size:clamp(12px,1.5cqw,24px);box-shadow:0 2px 5px #27352055}
-.ra-area-marker[hidden]{display:none}
-.ra-earned{background:#e5f0ce;color:#426b31;border-color:#648a46}
-.ra-locked{background:#e5dac4;border-color:#8b775d;font-size:clamp(12px,1.2cqw,20px)}
-.ra-recommended{background:#fff4ce;border-color:#b28936}
 .ra-tooltip {z-index:10;position:absolute;width:min(260px,46%);pointer-events:none;color:#443b2b;background:#fff2d7;border:1.5px solid #9b7951;border-radius:10px;box-shadow:0 4px 13px #231b1444;padding:10px 13px;font-size:clamp(11px,1.2cqw,15px);line-height:1.4;}
 .ra-tooltip[hidden]{display:none}
 .ra-tooltip-title{display:block;font-size:1.12em;color:#3b5038}
@@ -36,7 +30,7 @@
 .ra-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .ra-cat-greeting{position:absolute;z-index:7;left:19.2%;top:75.8%;transform:translate(-10%,-100%);max-width:26%;padding:.4em .65em;border:1px solid #9d8258;border-radius:9px;background:#fff1d1;color:#365037;font-size:clamp(10px,1.05cqw,16px);font-weight:700;pointer-events:none;box-shadow:0 2px 8px #233b3040}
 .ra-cat-greeting[hidden]{display:none}
-.ra-image-error :is(.ra-building,.ra-markers,.ra-local-label,.ra-cat-guide,.ra-cat-greeting){display:none}
+.ra-image-error :is(.ra-building,.ra-local-label,.ra-cat-guide,.ra-cat-greeting,.ra-cat-home-patch,.ra-tour-cat){display:none}
 @media(max-width:650px){.ra-toolbar{padding:7px 8px;gap:6px}.ra-preview-label{font-size:13px}.ra-control{font-size:11px;padding:6px 7px}.ra-tooltip{padding:6px 7px;border-radius:7px}}
 /* Keep the original map coordinate system; fullscreen fits the complete illustration. */
 .ra-root {position:relative; container-type:inline-size}
@@ -50,8 +44,16 @@
 .ra-cat-guide:focus-visible {outline:2px solid #ffe494;background:#fff3aa1a}
 .ra-cat-guide:focus-visible{outline-offset:-3px}
 
-.ra-guide-overlay {position:absolute;inset:0;z-index:22;background:linear-gradient(90deg,#12251c20,#0f261caa);display:flex;align-items:center;justify-content:flex-end;padding:clamp(12px,3cqw,42px);overflow:auto;overscroll-behavior:contain}
-.ra-guide-card {width:min(465px,100%);max-height:100%;overflow:auto;background:#fff6df;color:#3e3227;border:3px solid #9b7248;border-radius:19px;padding:clamp(16px,2.3cqw,26px);box-shadow:0 16px 46px #1d261a80;line-height:1.6}
+/* Guide-only layers sourced from the unchanged high-res map. */
+.ra-cat-home-patch{position:absolute;z-index:2;left:18.62%;top:80.05%;width:6.99%;height:15.85%;pointer-events:none;background-image:var(--ra-map);background-size:2650.79% 1730.77%;background-position:19.228% 67.57%;mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect;clip-path:polygon(4% 16%,13% 9%,29% 12%,45% 5%,58% 1%,67% 9%,72% 25%,86% 11%,98% 16%,95% 33%,85% 46%,81% 66%,78% 85%,65% 97%,24% 99%,12% 90%,5% 74%,6% 57%,0 40%)}
+.ra-tour-cat{position:absolute;z-index:9;width:5.988%;height:14.111%;transform:translate(-40%,-100%);pointer-events:none;filter:drop-shadow(1px 3px 2px #302b2366)}
+.ra-tour-cat-art{display:block;width:100%;height:100%;background-image:var(--ra-map);background-size:1670% 708.661%;background-position:20.3822% 94.0492%;clip-path:polygon(6.00% 12.60%,10.00% 10.63%,23.50% 13.39%,27.50% 11.81%,40.50% 9.84%,52.50% 1.97%,56.50% 1.97%,60.00% 7.48%,63.00% 15.75%,70.00% 22.83%,73.50% 31.10%,73.50% 37.01%,68.50% 42.91%,63.00% 46.06%,69.50% 50.39%,75.00% 43.31%,80.50% 42.52%,86.50% 25.59%,83.50% 21.26%,86.50% 15.75%,90.50% 17.32%,96.50% 18.50%,95.00% 21.65%,97.00% 23.62%,91.00% 26.38%,85.00% 45.67%,86.00% 49.21%,81.00% 54.33%,71.50% 62.60%,71.50% 75.59%,67.50% 83.86%,59.50% 88.98%,59.50% 92.91%,57.50% 96.46%,45.00% 97.64%,40.00% 92.52%,37.50% 96.85%,24.50% 97.64%,19.50% 94.49%,19.00% 89.37%,9.50% 85.04%,7.50% 77.17%,9.00% 74.41%,4.50% 69.29%,4.00% 61.81%,7.00% 54.33%,12.50% 49.61%,6.00% 45.67%,2.50% 41.34%,2.50% 35.43%,5.00% 27.95%,8.50% 25.20%,5.00% 21.26%)}
+.ra-cat-home-patch[hidden],.ra-tour-cat[hidden],.ra-guide-open .ra-cat-greeting{display:none}
+.ra-guide-open .ra-cat-guide{visibility:hidden}
+
+.ra-guide-overlay {position:absolute;inset:0;z-index:22;background:linear-gradient(90deg,transparent 50%,#142b1b55);display:flex;align-items:center;justify-content:flex-end;padding:clamp(12px,2.2cqw,32px);overflow:auto;overscroll-behavior:contain}
+.ra-guide-overlay[data-side="left"]{justify-content:flex-start;background:linear-gradient(270deg,transparent 50%,#142b1b55)}
+.ra-guide-card {width:min(390px,35%,100%);max-height:100%;overflow:auto;background:#fff6df;color:#3e3227;border:3px solid #9b7248;border-radius:19px;padding:clamp(16px,2.3cqw,26px);box-shadow:0 16px 46px #1d261a80;line-height:1.6}
 .ra-guide-top {display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:8px}
 .ra-guide-progress {color:#665333;font-size:.84rem;font-weight:700}
 .ra-guide-meter {width:100%;height:9px;accent-color:#69864c;display:block;margin:0 0 13px}
@@ -64,8 +66,12 @@
   .ra-fullscreen .ra-stage-frame{place-items:center start}
   .ra-fullscreen .ra-stage{width:max(100cqw,740px);max-height:none}
   .ra-fullscreen .ra-stage .ra-local-label{font-size:12px}
-  .ra-guide-overlay{justify-content:center;align-items:center;padding:12px}
-  .ra-guide-card{max-height:94%;width:min(100%,460px)}
+  /* On narrow screens the card lives below the map instead of blocking it. */
+  .ra-guide-open .ra-stage-frame{place-items:start start}
+  .ra-guide-overlay,.ra-guide-overlay[data-side="left"]{position:relative;inset:auto;flex:0 0 auto;justify-content:center;align-items:stretch;padding:8px;background:#203b2f;max-height:50%;overflow:auto}
+  .ra-guide-card{max-height:none;width:min(100%,460px);padding:12px;border-width:2px}
+  .ra-guide-card .ra-guide-copy p{font-size:.86rem;line-height:1.4;margin:0 0 8px}
+  .ra-guide-card .ra-guide-actions{margin-top:7px}
   .ra-guide-title{font-size:1.2rem}
   .ra-guide-actions{flex-wrap:wrap}
 }
@@ -117,4 +123,5 @@
 }
 @media(max-width:350px){.ra-archive-deck{grid-template-columns:1fr;width:min(100%,210px)}.ra-archive-card{aspect-ratio:4/5;min-height:215px}}
 @media(prefers-reduced-motion:reduce){.ra-archive-card{transition:none}.ra-archive-card:hover,.ra-archive-card:focus-visible{transform:none}}
+
 

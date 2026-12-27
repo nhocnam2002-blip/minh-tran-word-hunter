@@ -33,6 +33,21 @@ const guideSteps = Object.freeze([
   ['archive','📜 09. Archive – Nhìn lại để tiến xa','Mỗi lần thất bại đều để lại một bài học. Tại đây, bạn có thể xem lại những từ vựng chưa thuộc, những câu hỏi từng làm sai và biến điểm yếu hôm nay thành thế mạnh ngày mai. Hãy thường xuyên quay lại đây trong suốt hành trình nhé!','📜 09. Archive – Learn from Every Defeat',"Every defeat holds a valuable lesson. Revisit forgotten words, review questions you got wrong, and turn today's weaknesses into tomorrow's strengths. Remember to return here regularly throughout your adventure!"],
   ['mastery-hub','🎓 10. Master Hub – Tầm sư học đạo','Ngay cả những chiến binh xuất sắc nhất cũng cần một người thầy. Hãy tìm đến những vị sư phụ giàu kinh nghiệm, tham gia các lớp học và nhận sự hướng dẫn để vượt qua những giới hạn của bản thân.','🎓 10. Master Hub – Learn from the Masters','Even the greatest warriors need a mentor. Seek guidance from experienced masters, join their classes, and discover how far you can go with the right support.']
 ]);
+// Feet of the guide at each stop; adjacent steps follow the illustrated stone paths.
+const guideStops=Object.freeze([[360,852],[322,583],[464,309],[640,306],[1038,303],[1482,334],[1320,595],[1278,854],[815,604],[540,854],[941,875],[360,852]]);
+const guidePaths=Object.freeze([
+  [[370,721],[360,664],[339,621]],
+  [[400,577],[474,570],[543,507],[559,444],[527,372],[487,331]],
+  [[500,311],[565,311]],
+  [[760,300],[820,294],[924,305]],
+  [[1150,290],[1240,305],[1368,319]],
+  [[1533,360],[1555,415],[1545,486],[1505,550],[1445,580]],
+  [[1156,600],[1185,674],[1212,746],[1202,816]],
+  [[1202,816],[1212,746],[1185,674],[1100,620],[1010,594]],
+  [[734,613],[680,630],[725,710],[735,811],[690,852]],
+  [[690,852],[765,865]],
+  [[765,865],[690,852],[540,866]]
+]);
 const tourCopy={
   vi:{introTitle:'🏝️ Chào mừng bạn đến với Reasy Island!',intro:["Xin chào, chiến binh! Mình là Reasy, người bạn đồng hành của bạn trong hành trình chinh phục IELTS Reading. 🐱","Trên hòn đảo này, mỗi vùng đất đều ẩn chứa một thử thách giúp bạn mở khóa một kỹ năng mới. Hãy để mình hướng dẫn bạn cách rèn luyện từng bước để trở thành một cao thủ Reading nhé!"],finalTitle:'🐱 Lời nhắn nhỏ từ Reasy',final:["Bạn không cần phải giỏi mới bắt đầu, nhưng bạn phải bắt đầu để trở nên giỏi.","Đừng ngại mắc lỗi, đối mặt với thử thách hay vấp ngã. Quan trọng nhất, hãy tận hưởng chuyến phiêu lưu!","Mỗi từ bạn ghi nhớ, mỗi câu bạn giải mã và mỗi câu hỏi bạn chinh phục đều đưa bạn tiến gần hơn đến band điểm mơ ước.","Mình sẽ luôn đồng hành cùng bạn trong từng bước.","Nào, chiến binh… bạn đã sẵn sàng khám phá Reasy Island chưa?"],begin:'🚀 Bắt đầu cuộc phiêu lưu',next:'Tiếp theo',back:'Quay lại',skip:'Bỏ qua',guide:'Hướng dẫn',title:'Reasy · Phiêu lưu',pause:'Tạm dừng hiệu ứng',resume:'Bật hiệu ứng',classic:'Giao diện Classic',label:'Bản đồ phiêu lưu Reasy',open:'Mở khu vực',unavailable:'Chưa khả dụng',tap:' Chạm lần nữa để mở.',unavailableMsg:'Khu vực này chưa khả dụng.',denied:'Adventure không còn khả dụng.',failed:'Không thể mở khu vực. Vui lòng thử lại.',imageError:'Không tải được bản đồ. Hãy về giao diện Classic.',step:'Bước',guideName:'Mở hướng dẫn của mèo Reasy'},
   en:{introTitle:'🏝️ Welcome to Reasy Island!',intro:["Hey there, warrior! I'm Reasy, your trusty companion on your journey to mastering IELTS Reading. 🐱","Every corner of this island holds a unique challenge waiting for you to conquer and a new skill waiting to be unlocked. Let me show you how to train, grow, and become a true Reading Master!"],finalTitle:'🐱 A Little Message from Reasy',final:["You don't have to be great to start, but you have to start to become great.","Don't be afraid to make mistakes, face challenges, or stumble along the way. And most importantly, remember to enjoy the adventure!","Every word you master, every sentence you decode, and every question you conquer brings you one step closer to your dream band score.","I'll be right here beside you, every step of the way.","So, warrior… are you ready to explore Reasy Island?"],begin:'🚀 Begin Your Adventure',next:'Next',back:'Back',skip:'Skip',guide:'Guide',title:'Reasy · Adventure',pause:'Pause effects',resume:'Resume effects',classic:'Classic view',label:'Reasy adventure map',open:'Open area',unavailable:'Not available yet',tap:' Tap again to open.',unavailableMsg:'This area is not available yet.',denied:'Adventure no longer available.',failed:'Could not open this area. Please try again.',imageError:'Map could not load. Use Classic view to return.',step:'Step',guideName:'Open the Reasy cat guide'}
@@ -109,7 +124,6 @@ export async function mountAdventureMap(target, options = {}) {
   image.draggable = false;
   stage.append(image);
 
-  const markers=el('div','ra-markers');markers.setAttribute('aria-hidden','true');stage.append(markers);
   const tooltip = el('div', 'ra-tooltip');
   tooltip.id = 'ra-tooltip-' + Math.random().toString(36).slice(2);
   tooltip.setAttribute('role','tooltip'); tooltip.hidden = true;
@@ -125,7 +139,6 @@ export async function mountAdventureMap(target, options = {}) {
   let motion = motionChoice && !media.matches;
   const available = id => options.isAvailable?.(id) !== false;
 
-  const markerById=new Map();
   let progress=options.progress||null, previousAvailability=new Map(Object.entries(options.previousAvailability||{}));
   const wording=language==='vi'?{recommended:'Gợi ý tiếp theo',earned:'Đã hoàn thành thử thách',locked:'Chưa mở khóa',welcome:'Chào chiến binh!',review:'Cùng ôn lại ở Kho lưu trữ nhé!',congrats:'Làm tốt lắm, chiến binh!',guide:'Hướng dẫn'}:{recommended:'Recommended next',earned:'Challenge completed',locked:'Not unlocked yet',welcome:'Welcome, warrior!',review:'Let’s review in Archive!',congrats:'Well done, warrior!',guide:'Guide'};
   function setHighlight(b,button,instant=false){
@@ -151,15 +164,12 @@ export async function mountAdventureMap(target, options = {}) {
     const completed=new Set(Array.isArray(progress?.completed)?progress.completed:[]);
     const recommendation=progress?.recommended;
     for(const b of buildings){
-      const button=byId.get(b.id),marker=markerById.get(b.id);
-      if(!button||!marker)continue;
+      const button=byId.get(b.id);
+      if(!button)continue;
       const canOpen=available(b.id);
       button.setAttribute('aria-disabled',String(!canOpen));
       const earned=canOpen&&completed.has(b.id),suggested=canOpen&&recommendation===b.id;
       button.setAttribute('aria-label',localized.find(x=>x.id===b.id).title+(!canOpen?' — '+wording.locked:earned?' — '+wording.earned:suggested?' — '+wording.recommended:''));
-      marker.textContent=!canOpen?'🔒':earned?'★':suggested?'✦':'';
-      marker.className='ra-area-marker'+(!canOpen?' ra-locked':earned?' ra-earned':suggested?' ra-recommended':'');
-      marker.hidden=!marker.textContent;
       previousAvailability.set(b.id,canOpen);
     }
     try{options.onAvailabilityChange?.(Object.fromEntries(previousAvailability));}catch{}
@@ -183,7 +193,7 @@ export async function mountAdventureMap(target, options = {}) {
   function flashGlow(button){
     clearGlow();if(!motion)return;
     glowButton=button;button.classList.add('ra-click-glow');
-    glowTimer=setTimeout(clearGlow,220);
+    glowTimer=setTimeout(clearGlow,460);
   }
   async function activate(b, button, e) {
     if (disposed || busy) return;
@@ -193,9 +203,11 @@ export async function mountAdventureMap(target, options = {}) {
       tapId = b.id; status.textContent = b.description + l.tap; return;
     }
     if (!available(b.id)) { status.textContent = l.unavailableMsg; return; }
+    // Show the light unobstructed before navigation; first-tap/locked tooltips stay visible.
+    tooltip.hidden=true;button.removeAttribute('aria-describedby');
     busy = true; button.setAttribute('aria-busy','true');
     // A short light pulse is the only map animation. No enlargement or sound.
-    const delay=motion?new Promise(resolve=>{clickResolve=resolve;clickTimer=setTimeout(resolve,180);}):Promise.resolve();
+    const delay=motion?new Promise(resolve=>{clickResolve=resolve;clickTimer=setTimeout(resolve,390);}):Promise.resolve();
     try {
       if (!validAuth(await authorize())) {
         status.textContent = l.denied;
@@ -228,7 +240,6 @@ export async function mountAdventureMap(target, options = {}) {
       activate(b,button,{pointerType});
     });
     stage.append(button); byId.set(b.id,button);
-    const marker=el('span','ra-area-marker');marker.style.setProperty('--mx',(b.label[0]+b.label[2]/2+13)/W*100+'%');marker.style.setProperty('--my',b.label[1]/H*100+'%');marker.hidden=true;markers.append(marker);markerById.set(b.id,marker);
   }
   if(language==='vi'){
     for(const b of buildings){
@@ -246,12 +257,52 @@ export async function mountAdventureMap(target, options = {}) {
   stage.append(tooltip,status);
   const frame=el('div','ra-stage-frame');frame.append(stage);
   root.append(header,frame);
-  let guideOverlay=null,guideIndex=0,guideReturn=null;
+  // The travelling character is a clipped region of the same image, not a second
+  // full-map layer. A small matching path texture covers its original resting spot
+  // only during the tour; the base illustration itself remains unchanged.
+  const catPatch=el('div','ra-cat-home-patch');catPatch.setAttribute('aria-hidden','true');catPatch.hidden=true;
+  const tourCat=el('div','ra-tour-cat');tourCat.setAttribute('aria-hidden','true');tourCat.hidden=true;
+  tourCat.append(el('span','ra-tour-cat-art'));stage.append(catPatch,tourCat);
+  let guideOverlay=null,guideIndex=0,guideReturn=null,catAnimation=null,catStop=0,guideScroll=null;
+  const catStyle=([x,y])=>({left:x/W*100+'%',top:y/H*100+'%'});
+  function setCatPoint(point){const value=catStyle(point);tourCat.style.left=value.left;tourCat.style.top=value.top;}
+  function scrollToCat(){
+    if(!guideOverlay||typeof frame.scrollTo!=='function')return;
+    const [x,y]=guideStops[guideIndex];
+    const w=stage.clientWidth,h=stage.clientHeight;
+    if(w<=frame.clientWidth&&h<=frame.clientHeight)return;
+    frame.scrollTo({left:Math.max(0,w*x/W-frame.clientWidth/2),top:Math.max(0,h*y/H-frame.clientHeight*.76),behavior:motion?'smooth':'instant'});
+  }
+  function moveCat(index){
+    const old=catStop,destination=guideStops[index];
+    let start=guideStops[old];
+    let interrupted=false;
+    if(catAnimation){
+      interrupted=catAnimation.playState==='running';
+      if(interrupted&&typeof getComputedStyle==='function'){
+        const cs=getComputedStyle(tourCat);
+        const x=parseFloat(cs.left),y=parseFloat(cs.top);
+        if(Number.isFinite(x)&&Number.isFinite(y))start=[x/stage.clientWidth*W,y/stage.clientHeight*H];
+      }
+      catAnimation.cancel();catAnimation=null;
+    }
+    catStop=index;setCatPoint(destination);tourCat.dataset.stop=String(index);
+    if(!motion||old===index||typeof tourCat.animate!=='function')return;
+    const waypoints=!interrupted&&index===old+1?guidePaths[old]:!interrupted&&index===old-1?[...guidePaths[index]].reverse():[];
+    const points=[start,...waypoints,destination],distances=[0];
+    for(let i=1;i<points.length;i++) distances.push(distances[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+    const distance=distances.at(-1);
+    if(distance<1)return;
+    catAnimation=tourCat.animate(points.map((point,i)=>({...catStyle(point),offset:distances[i]/distance})),{duration:Math.min(1750,Math.max(540,distance*1.7)),easing:'ease-in-out'});
+    const running=catAnimation;running.onfinish=()=>{if(catAnimation===running)catAnimation=null;};
+  }
   function stopGuide(markSeen=true){
     if(!guideOverlay)return;
     guideOverlay.remove();guideOverlay=null;
     header.inert=false;frame.inert=false;
-    delete stage.dataset.tour;
+    catAnimation?.cancel();catAnimation=null;catStop=0;setCatPoint(guideStops[0]);tourCat.hidden=true;catPatch.hidden=true;
+    root.classList.remove('ra-guide-open');delete stage.dataset.tour;
+    if(guideScroll){frame.scrollLeft=guideScroll[0];frame.scrollTop=guideScroll[1];guideScroll=null;}
     if(markSeen&&typeof options.onGuideSeen==='function')Promise.resolve(options.onGuideSeen()).catch(()=>{});
     guideReturn?.focus?.();guideReturn=null;
   }
@@ -263,6 +314,9 @@ export async function mountAdventureMap(target, options = {}) {
     const heading=step?step[language==='vi'?1:3]:final?l.finalTitle:l.introTitle;
     const paragraphs=step?[step[language==='vi'?2:4]]:final?l.final:l.intro;
     if(step)stage.dataset.tour=step[0];
+    // Keep the introduction on the side opposite the current stop.
+    overlay.dataset.side=guideStops[guideIndex][0]>W/2?'left':'right';
+    moveCat(guideIndex);
     overlay.replaceChildren();
     const card=el('section','ra-guide-card');card.setAttribute('role','region');card.setAttribute('aria-label',heading);
     const top=el('div','ra-guide-top');const speaker=el('div','ra-guide-speaker');const portrait=el('span','ra-guide-avatar');portrait.setAttribute('aria-hidden','true');const speakerText=el('div','');speakerText.append(el('strong','','Reasy'),el('span','ra-guide-progress',l.step+' '+(guideIndex+1)+' / '+(last+1)));speaker.append(portrait,speakerText);const skip=el('button','ra-control',l.skip);skip.type='button';skip.addEventListener('click',()=>stopGuide());top.append(speaker,skip);const progress=speakerText.children[1];
@@ -272,20 +326,22 @@ export async function mountAdventureMap(target, options = {}) {
     if(guideIndex>0){const back=el('button','ra-control',l.back);back.type='button';back.addEventListener('click',()=>{guideIndex--;renderGuide();});actions.append(back);}
     const next=el('button','ra-control ra-exit',final?l.begin:l.next+' →');next.type='button';next.addEventListener('click',()=>{if(final)stopGuide();else{guideIndex++;renderGuide();}});actions.append(next);
     const meter=el('progress','ra-guide-meter');meter.max=last+1;meter.value=guideIndex+1;meter.setAttribute('aria-label',progress.textContent);
-    card.append(top,meter,title,body,actions);overlay.append(card);title.focus?.();
+    card.append(top,meter,title,body,actions);overlay.append(card);title.focus?.({preventScroll:true});scrollToCat();
   }
   function openGuide(trigger){
     if(guideOverlay||disposed||busy)return;
-    hide();guideReturn=trigger;guideIndex=0;
+    hide();guideReturn=trigger;guideIndex=0;catStop=0;setCatPoint(guideStops[0]);guideScroll=[frame.scrollLeft||0,frame.scrollTop||0];
+    catPatch.hidden=false;tourCat.hidden=false;root.classList.add('ra-guide-open');
     guideOverlay=el('div','ra-guide-overlay');header.inert=true;frame.inert=true;root.append(guideOverlay);renderGuide();
   }
   cat.addEventListener('click',()=>openGuide(cat));guideButton.addEventListener('click',()=>openGuide(guideButton));
   const resize = new ResizeObserver(() => {
     if(current&&!tooltip.hidden) position(localized.find(b=>b.id===current.dataset.area));
+    if(guideOverlay)scrollToCat();
   });
   function setMotion(enabled) {
     motionChoice=!!enabled;motion = motionChoice && !media.matches;
-    root.classList.toggle('ra-motion-off',!motion);if(!motion)clearGlow();
+    root.classList.toggle('ra-motion-off',!motion);if(!motion){clearGlow();catAnimation?.cancel();catAnimation=null;}
     motionButton.textContent = motion ? l.pause : l.resume;
     motionButton.setAttribute('aria-pressed',String(!motion));
     motionButton.disabled = media.matches;
@@ -303,7 +359,7 @@ export async function mountAdventureMap(target, options = {}) {
   image.addEventListener('error',()=> {
     status.textContent=l.imageError;
     root.classList.add('ra-image-error');
-    hide();
+    hide();stopGuide(false);
   });
   target.append(root); resize.observe(stage); media.addEventListener('change',onPreference);
   signal?.addEventListener('abort',dispose,{once:true});
@@ -313,3 +369,4 @@ export async function mountAdventureMap(target, options = {}) {
 }
 
 export const ADVENTURE_AREA_IDS = Object.freeze(buildings.map(b=>b.id));
+
