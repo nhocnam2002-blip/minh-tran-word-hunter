@@ -22,6 +22,12 @@ global.ResizeObserver=class{observe(){}disconnect(){}};
 global.location={origin:'https://reasy.example'};
 const flush=()=>new Promise(r=>setTimeout(r,510));
 (async()=>{
+  const css=fs.readFileSync(path.resolve(__dirname,'../reasy-adventure/map.css.txt'),'utf8');
+  // Fullscreen image and hotspots must share a stage without contain/letterbox margins.
+  assert.match(css,/\.ra-fullscreen\s+\.ra-stage\s*\{width:100cqw;height:100cqh;aspect-ratio:auto/);
+  assert.match(css,/\.ra-fullscreen\s+\.ra-map-image\s*\{object-fit:fill\}/);
+  assert.match(css,/width:max\(100cqw,740px,calc\(100cqh \* 1670 \/ 900\)\);height:auto;aspect-ratio:1670 \/ 900/);
+  assert.doesNotMatch(css,/width:min\(100cqw,calc\(100cqh \* 1670 \/ 900\)\)/);
   const source=fs.readFileSync(path.resolve(__dirname,'../reasy-adventure/map.js.txt'),'utf8');
   const {mountAdventureMap,ADVENTURE_AREA_IDS}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   assert.equal(new Set(ADVENTURE_AREA_IDS).size,11);
