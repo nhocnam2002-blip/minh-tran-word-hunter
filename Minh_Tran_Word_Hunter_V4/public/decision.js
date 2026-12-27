@@ -118,14 +118,22 @@ window.WhDecision=(()=>{
     lifetime.signal.addEventListener('abort',()=>clearTimeout(markTimer),{once:true});
     const show=html=>{if(visible())root.innerHTML=html;};
     const status=message=>{const el=root.querySelector('[data-decision-status]');if(el)el.textContent=message;};
+    function cover(game){
+      const type=['tfng','ynng','sentence','summary','note'].includes(game.type)?game.type:'general';
+      return `<div class="read-cover decision-cover" aria-hidden="true"><span class="read-cover-placeholder">📖</span>
+        <img src="/critical-strike-covers/${type}.webp" alt="" width="320" height="320" loading="lazy" decoding="async"></div>`;
+    }
+    root.addEventListener('error',event=>{
+      if(event.target.matches?.('.decision-cover img'))event.target.remove();
+    },{capture:true,signal:lifetime.signal});
     function cards(){
       const gamesShown=games.filter(game=>(!category||game.type===category)&&game.title.toLowerCase().includes(query.toLowerCase()));
-      return gamesShown.map(game=>`<article class="panel decision-card"><div class="row"><span class="tag">${esc(types.find(type=>type.id===game.type)?.label)}</span>${game.completed&&user.role==='student'?'<span class="tag completed-tag">✓ Completed</span>':''}</div><h3>${esc(game.title)}</h3><p>${game.count} questions${game.type==='summary'?' · 2 passages':''}</p>${button(user.role==='student'?'Play':'Preview','start',game.id,'primary')}${user.role!=='student'?button('Live Room','room-create',game.id):''}</article>`).join('')||'<div class="empty">No matching activities.</div>';
+      return gamesShown.map(game=>`<article class="panel decision-card read-illustrated-test">${cover(game)}<div class="read-illustrated-content"><div class="read-card-badges"><span class="tag">${esc(types.find(type=>type.id===game.type)?.label)}</span>${game.completed&&user.role==='student'?'<span class="tag completed-tag">✓ Completed</span>':''}</div><h3>${esc(game.title)}</h3><p>${game.count} questions${game.type==='summary'?' · 2 passages':''}</p><div class="row read-actions">${button(user.role==='student'?'Play':'Preview','start',game.id,'primary')}${user.role!=='student'?button('Live Room','room-create',game.id):''}</div></div></article>`).join('')||'<div class="empty">No matching activities.</div>';
     }
     async function library(){
       show('<section class="panel">Loading Critical Strike…</section>');
       ({games,types}=await call('decisionList'));state=null;review=null;marks=[];selection=null;
-      show(`<section class="panel decision-intro"><h2>Critical Strike</h2><p>Practise choosing answers using the information in the passage. Review the evidence and paraphrases after each answer.</p><div class="row decision-categories">${button('All types','category','','ghost '+(!category?'active':''))}${types.map(type=>button(esc(type.label),'category',type.id,'ghost '+(category===type.id?'active':''))).join('')}</div></section><label class="field"><span>Search activities</span><input type="search" data-decision-search value="${esc(query)}" placeholder="Find an activity"></label><div class="decision-grid" data-decision-grid>${cards()}</div><p data-decision-status role="status"></p>`);
+      show(`<section class="panel decision-intro"><h2>Critical Strike</h2><p>Practise choosing answers using the information in the passage. Review the evidence and paraphrases after each answer.</p><div class="row decision-categories">${button('All types','category','','ghost '+(!category?'active':''))}${types.map(type=>button(esc(type.label),'category',type.id,'ghost '+(category===type.id?'active':''))).join('')}</div></section><label class="field"><span>Search activities</span><input type="search" data-decision-search value="${esc(query)}" placeholder="Find an activity"></label><div class="decision-grid read-illustrated-grid" data-decision-grid>${cards()}</div><p data-decision-status role="status"></p>`);
     }
     function questionView(){
       const {question:q,game,attempt}=state;

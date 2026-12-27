@@ -33,3 +33,8 @@
 .decision-mark-source{user-select:text;-webkit-user-select:text;white-space:pre-line}
 .decision-user-mark{background:#ffe477;color:#252014;border-radius:2px;padding:0}
 .decision-categories button.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+.decision-grid.read-illustrated-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr))}
+.decision-cover img{inset:0;width:100%;height:100%;object-fit:contain}
+.decision-grid .read-illustrated-content p{margin:0}
+.decision-grid .read-actions .ghost{width:100%;min-height:44px}

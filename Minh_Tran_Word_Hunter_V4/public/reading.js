@@ -58,7 +58,7 @@ window.WhReading=(()=>{
     return '<div class="read-review-details">'+(blocks.join('')||'<p>No explanation is available for this question.</p>')+'</div>';
   }
 
-  function mount(root,{api,user,mode,roomId,attemptId,historyView=false,copy,host=false}){
+  function mount(root,{api,user,mode,roomId,attemptId,historyView=false,copy,host=false,adventure=user?.adventure?.active===true}){
     dispose();
     const controller=new AbortController(),{signal}=controller;
     let tests=[],state=null,room=null,editor=null,board=[],selectedAttempt='',poll,clock,saveTimer,saving=null,draft=null,busy=false,guestToken='',screen='',message='',editorGroups=[],drawing=false,stroke=null,contextMark=null;
@@ -66,17 +66,20 @@ window.WhReading=(()=>{
     let classData=null,classPending=null,classSelected=null,classEvidence=[],classEvidenceIndex=null,classSourceText=new Map(),classIndex=0;
     const classTeacherAnswers=new Map();
     const teacher=Boolean(user&&user.role!=='student');
+    const adventureEscape=mode==='escape'&&adventure;
+    const illustratedLibrary=!teacher||mode==='escape';
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
     let escapeSync=0,escapeCountdownEnd=0,liveChecking=false;
     const escapeNow=()=>escapeSync?escapeSync+performance.now():Date.now();
     const lockSeconds=()=>Math.max(0,Math.ceil((escapeCountdownEnd-performance.now())/1000));
     const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(mode==='escape'&&!document.querySelector('link[data-escape-theme]')){
+    if(adventureEscape&&!document.querySelector('link[data-escape-theme]')){
       const theme=document.createElement('link');
       theme.rel='stylesheet';theme.href='/reading-escape.css?v=correction-3';theme.dataset.escapeTheme='';
       document.head.append(theme);
     }
-    root.classList.toggle('escape-theme',mode==='escape');
+    root.classList.toggle('escape-theme',adventureEscape);
+    root.classList.toggle('escape-classic',mode==='escape'&&!adventureEscape);
     const visible=()=>!signal.aborted&&root.isConnected;
     const call=(action,body={})=>api(action,body,Boolean(user));
     const voice=window.WhReadingVoice.create({call,root});
@@ -110,27 +113,29 @@ window.WhReading=(()=>{
       voice.stop();
       if(draft&&screen==='studio')void flush().catch(()=>{});
       clearTimers();controller.abort();
-      root.classList.remove('escape-theme','escape-light');
+      root.classList.remove('escape-theme','escape-light','escape-classic');
       delete root.dataset.escapeScreen;
     }
     dispose=exit;
 
-    function studioStudentCard(test,attrs){
+    function readingCover(test){
+      const cover=window.WhReadingCovers?.get(test)||window.WhReadingCovers?.get({id:'cam10-t2-p2'});
+      const artwork=cover?`<img src="${esc(cover.src)}" alt="" loading="lazy" decoding="async" style="width:${cover.cols*100}%;height:${cover.rows*100}%;left:-${cover.col*100}%;top:-${cover.row*100}%">`:'';
+      return `<div class="read-cover" aria-hidden="true"><span class="read-cover-placeholder">📖</span>${artwork}</div>`;
+    }
+    function readingStudentCard(test,attrs){
       const source=test.source||'IELTS Reading';
       const prefix=source+' – ';
       const title=String(test.title||'Reading test');
       const shortTitle=title.startsWith(prefix)?title.slice(prefix.length):title;
       const passage=source.match(/Passage\s+(\d+)/i);
       const badge=test.id==='sample-garden'?'Sample test':passage?'Passage '+passage[1]:'Reading test';
-      const cover=window.WhReadingCovers?.get(test);
-      // Covers are trusted static atlas entries, not test content or answer diagrams.
-      const artwork=cover?`<img src="${esc(cover.src)}" alt="" loading="lazy" decoding="async" style="width:${cover.cols*100}%;height:${cover.rows*100}%;left:-${cover.col*100}%;top:-${cover.row*100}%">`:'';
       return `<article class="panel read-test read-illustrated-test" ${attrs}>
-        <div class="read-cover" aria-hidden="true"><span class="read-cover-placeholder">📖</span>${artwork}</div>
+        ${readingCover(test)}
         <div class="read-illustrated-content"><div class="read-card-badges"><span class="tag read-passage-badge">${esc(badge)}</span>${test.completedModes?.includes(mode)?'<span class="tag completed-tag">✓ Completed</span>':''}</div>
           <h3 title="${esc(title)}">${esc(shortTitle)}</h3><p class="read-card-source">${esc(source)}</p>
           <p class="read-card-metadata"><span>${esc(test.count)} questions</span><span>${esc(test.minutes?test.minutes+' min':'Unlimited')}</span></p>
-          <div class="row read-actions">${button('Start test','start',test.id,'primary')}</div>
+          <div class="row read-actions">${button(mode==='escape'?'Play':'Start test','start',test.id,'primary')}</div>
         </div></article>`;
     }
     async function library(){
@@ -145,12 +150,13 @@ window.WhReading=(()=>{
       </section>
       <div class="read-library-tabs" role="group" aria-label="Reading collections">${button('ORANGE','collection','orange',libraryCategory==='orange'?'primary':'ghost')}${button('VOL','collection','vol',libraryCategory==='vol'?'primary':'ghost')}</div>
       <label class="field read-search"><span>Search shared Reading Library</span><input type="search" data-reading-search placeholder="Title or source"></label>
-      <div class="read-test-grid${!teacher&&mode==='studio'?' read-illustrated-grid':''}">${tests.map(test=>{
+      <div class="read-test-grid${illustratedLibrary?' read-illustrated-grid':''}">${tests.map(test=>{
         const editable=test.id!=='sample-garden'&&(user?.role==='admin'||!test.protected&&test.owner===(user?.sub||user?.sid));
         const category=/^VOL\s/i.test(test.source||test.title)?'vol':'orange';
         const attrs=`data-read-category="${category}" ${libraryCategory!==category?'hidden':''} data-read-search-text="${esc((test.title+' '+(test.source||'')+' '+(test.source||'').replace(/^Orange /i,'CAM ')).toLowerCase())}"`;
-        if(!teacher&&mode==='studio')return studioStudentCard(test,attrs);
-        return `<article class="panel read-test" ${attrs}>
+        if(!teacher)return readingStudentCard(test,attrs);
+        return `<article class="panel read-test${illustratedLibrary?' read-illustrated-test read-staff-test':''}" ${attrs}>
+          ${illustratedLibrary?readingCover(test):''}<div class="${illustratedLibrary?'read-illustrated-content':''}">
           ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.reviewRequired?'<span class="tag warn">Needs editorial review</span>':''}${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:test.completedModes?.includes(mode)?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
           <h3>${esc(test.title)}</h3><p>${esc(test.source||'IELTS Reading')}</p><p>${test.count} questions · ${test.minutes?test.minutes+' min':'Unlimited'}</p>
           <div class="row read-actions">${button(teacher?'Preview':mode==='escape'?'Play':'Start test','start',test.id,'primary')}
@@ -159,7 +165,7 @@ window.WhReading=(()=>{
               (editable&&user.role==='admin'?button(test.protected?'Unlock':'Protect','protect',test.id):'')+
               (test.published?button(mode==='studio'?'Create online room':'Create Live Room','create-room',test.id,'primary'):''):''}
           </div>
-        </article>`;
+        </div></article>`;
       }).join('')||'<p>No tests published.</p>'}</div><p data-reading-empty hidden>No matching tests.</p>${statusBox()}`);
       filterReadingLibrary();
     }
@@ -393,7 +399,7 @@ window.WhReading=(()=>{
     }
     const paperLabel=()=>root.classList.contains('escape-light')?'Dark mode':'Light mode';
     function timerHead(title,detail){
-      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${screen==='escape'?button(paperLabel(),'escape-paper'):''}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
+      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${adventureEscape&&screen==='escape'?button(paperLabel(),'escape-paper'):''}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
     }
     function renderState(){
       if(!visible())return;
@@ -507,7 +513,7 @@ window.WhReading=(()=>{
         <div class="panel read-race-progress"><strong>${index} / ${test.questions.length} rooms unlocked</strong><progress aria-label="Rooms unlocked" value="${index}" max="${test.questions.length}"></progress><span>${wrong} wrong ${wrong===1?'attempt':'attempts'}</span></div>
         <div class="read-workbench">${passagePanel(test,state.annotations||[],hints)}
         <section class="panel read-escape-card">
-          <div class="escape-room-title"><span class="escape-lock" aria-hidden="true"></span><div><span>${esc(labels[q.type]||'Reading')} · ${index+1} / ${test.questions.length}</span><h2 tabindex="-1">${esc(roomName)}</h2></div></div>
+          <div class="escape-room-title"><span class="escape-lock" aria-hidden="true">${adventureEscape?'':'🔒'}</span><div><span>${esc(labels[q.type]||'Reading')} · ${index+1} / ${test.questions.length}</span><h2 tabindex="-1">${esc(roomName)}</h2></div></div>
           ${q.limit?`<small>Maximum ${q.limit} ${q.limit===1?'word':'words'}</small>`:''}
           <form data-escape-form><fieldset class="escape-controls" ${locked?'disabled':''}>
             ${header?.html||''}${header?.inline.has(index)?'':`<p>${prompt.html}</p>${prompt.inline?'':answerInput(q,index)}`}
@@ -525,7 +531,7 @@ window.WhReading=(()=>{
       if(state.room)poll=setInterval(()=>void liveFeedback(),2500);
     }
     function openEscapeDoor(){
-      if(!visible()||reducedMotion())return;
+      if(!adventureEscape||!visible()||reducedMotion())return;
       const overlay=document.createElement('div');
       overlay.className='escape-gate';
       overlay.setAttribute('aria-hidden','true');
@@ -682,8 +688,7 @@ window.WhReading=(()=>{
         <span class="eyebrow">Escape Room</span>
         <h2>All rooms unlocked!</h2>
         <button type="button" class="escape-chest" data-read="open-treasure" aria-expanded="false" aria-controls="escape-prize-message">
-          <span class="escape-chest-closed" aria-hidden="true"></span>
-          <span class="escape-chest-open" aria-hidden="true"></span>
+          ${adventureEscape?'<span class="escape-chest-closed" aria-hidden="true"></span><span class="escape-chest-open" aria-hidden="true"></span>':''}
           <span class="escape-chest-label">Open treasure chest</span>
         </button>
         <div id="escape-prize-message" role="status" hidden></div>
@@ -922,7 +927,7 @@ window.WhReading=(()=>{
       if(!keepLocation){classEvidence=[];classEvidenceIndex=null;}classSourceText=new Map();
       const {test,questions,students}=classData,answers=classAnswers();
       selectedCard=null;
-      const head=`<div class="read-play-head"><div><h2>${esc(test.title)}</h2><p>Teacher correction · ${students.length} students</p></div><div class="row">${mode==='escape'?button(paperLabel(),'escape-paper'):''}${button('← Analysis','class-analysis')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>`;
+      const head=`<div class="read-play-head"><div><h2>${esc(test.title)}</h2><p>Teacher correction · ${students.length} students</p></div><div class="row">${adventureEscape?button(paperLabel(),'escape-paper'):''}${button('← Analysis','class-analysis')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>`;
       const noteOpen=continuing&&root.querySelector('[data-class-notes]')?.open;
       const notes=`<details class="panel read-class-notes" data-class-notes ${noteOpen?'open':''}><summary>Synonyms &amp; paraphrases <span data-class-note-count></span></summary><div class="read-class-toolbar"><div><strong data-class-note-instruction></strong></div><div class="row">${button('Take note','class-add-note','','primary')}${button('Cancel pair','class-cancel-note')}</div></div><div data-class-notes-list></div><div class="row">${button('Export Excel','class-export','','primary')}</div></details>`;
       let right;
@@ -930,7 +935,7 @@ window.WhReading=(()=>{
       else{
         const i=classIndex,q=test.questions[i],group=test.questionGroups.find(g=>g.id===q.groupId),header=groupHeader(group,test,answers,i),prompt=questionPrompt(q,i,answers[i]);
         const name=q.room&&q.room!=='Room '+(i+1)?q.room:'Room '+(i+1);
-        right=`<section class="panel read-escape-card"><div class="escape-room-title"><span class="escape-lock" aria-hidden="true"></span><div><span>${esc(labels[q.type]||'Reading')} · ${i+1} / ${test.questions.length}</span><h2>${esc(name)}</h2></div></div>${classTools(i)}${q.limit?`<small>Maximum ${q.limit} ${q.limit===1?'word':'words'}</small>`:''}<form data-class-form><fieldset class="escape-controls">${header?.html||''}${header?.inline.has(i)?'':`<p>${prompt.html}</p>${prompt.inline?'':answerInput(q,i,answers[i])}`}</fieldset></form><div class="row">${i>0?button('← Previous','class-jump',i-1):''}${i+1<test.questions.length?button('Next room →','class-jump',i+1,'primary'):''}</div></section>`;
+        right=`<section class="panel read-escape-card"><div class="escape-room-title"><span class="escape-lock" aria-hidden="true">${adventureEscape?'':'🔒'}</span><div><span>${esc(labels[q.type]||'Reading')} · ${i+1} / ${test.questions.length}</span><h2>${esc(name)}</h2></div></div>${classTools(i)}${q.limit?`<small>Maximum ${q.limit} ${q.limit===1?'word':'words'}</small>`:''}<form data-class-form><fieldset class="escape-controls">${header?.html||''}${header?.inline.has(i)?'':`<p>${prompt.html}</p>${prompt.inline?'':answerInput(q,i,answers[i])}`}</fieldset></form><div class="row">${i>0?button('← Previous','class-jump',i-1):''}${i+1<test.questions.length?button('Next room →','class-jump',i+1,'primary'):''}</div></section>`;
       }
       show(`${mode==='escape'?'<div class="escape-mast">'+head+'</div>':head}${notes}<div class="row read-class-scale">${classLegend()}${statusBox()}</div>${classData.legacyEscape?'<p class="notice">Older Escape attempts lack full retry history. Some wrong rates may be lower than the actual rates.</p>':''}<div class="read-workbench read-class-student-workbench">${passagePanel(test,[],[])}${right}</div>
         <nav class="read-question-nav read-class-nav" aria-label="Class question navigation"><span class="read-nav-count">Wrong rate</span><div class="read-nav-buttons">${questions.map(q=>`<button type="button" class="rate-${q.severity}" data-read="class-jump" data-id="${q.index}" title="Question ${q.number}: ${classRate(q)} wrong" aria-label="Question ${q.number}: ${classRate(q)} wrong">${q.number}</button>`).join('')}</div></nav>`);
@@ -1284,7 +1289,7 @@ window.WhReading=(()=>{
       try{
         if(action==='collection'){libraryCategory=id;for(const tab of root.querySelectorAll('[data-read=collection]')){tab.className=tab.dataset.id===id?'primary':'ghost';}filterReadingLibrary();}
         else if(action==='library'){if(screen==='studio')await flush();if(!user){location.assign('/');return;}await library();}
-        else if(action==='escape-paper'&&(screen==='escape'||screen==='class-review')){
+        else if(action==='escape-paper'&&adventureEscape&&(screen==='escape'||screen==='class-review')){
           root.classList.toggle('escape-light');
           control.textContent=paperLabel();
         }
