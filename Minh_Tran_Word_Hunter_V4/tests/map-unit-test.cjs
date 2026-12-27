@@ -31,17 +31,22 @@ const flush=()=>new Promise(r=>setTimeout(r,310));
   await assert.rejects(mountAdventureMap(target,{...opts,mapUrl:'https://external.example/map.webp'}),/same-origin/);
   const handle=await mountAdventureMap(target,opts);
   const buttons=find(target,'ra-building');assert.equal(buttons.length,11);
-  for(const button of buttons){button.emit('pointerenter',{pointerType:'mouse'});await flush();assert.equal(find(target,'ra-active').length,1);assert.ok(button.attrs['aria-label'].startsWith(find(target,'ra-tooltip-title')[0].textContent));assert.equal(find(target,'ra-tooltip')[0].hidden,false);button.emit('pointerleave',{pointerType:'mouse'});assert.equal(find(target,'ra-tooltip')[0].hidden,true);}
+  assert.equal(find(target,'ra-map-image').length,1);
+  assert.equal(find(target,'ra-map-image')[0].width,3340);
+  assert.equal(find(target,'ra-map-image')[0].height,1800);
+  assert.equal(find(target,'ra-scenery').length,0);assert.equal(find(target,'ra-building-art').length,0);
+  for(const button of buttons){button.emit('pointerenter',{pointerType:'mouse'});await flush();assert.equal(find(target,'ra-active').length,1);assert.equal(find(target,'ra-click-glow').length,0);assert.ok(button.attrs['aria-label'].startsWith(find(target,'ra-tooltip-title')[0].textContent));assert.equal(find(target,'ra-tooltip')[0].hidden,false);button.emit('pointerleave',{pointerType:'mouse'});assert.equal(find(target,'ra-tooltip')[0].hidden,true);}
   const area=id=>buttons.find(b=>b.dataset.area===id);
   handle.updateProgress({completed:['hunting-area'],recommended:'scanning-zone'});
   assert.match(area('hunting-area').attrs['aria-label'],/Challenge completed/);
   assert.match(area('scanning-zone').attrs['aria-label'],/Recommended next/);
   assert.equal(area('escape-room').attrs['aria-disabled'],'true');
-  area('decoding-lab').emit('click',{detail:1,pointerType:'mouse'});await flush();assert.equal(actions.at(-1),'decoding-lab');
+  area('decoding-lab').emit('click',{detail:1,pointerType:'mouse'});assert.equal(find(target,'ra-click-glow').length,1);await flush();assert.equal(actions.at(-1),'decoding-lab');assert.equal(find(target,'ra-click-glow').length,0);
   area('escape-room').emit('click',{detail:1,pointerType:'mouse'});await flush();assert(!actions.includes('escape-room'));
   area('hunting-area').emit('pointerdown',{pointerType:'touch'});area('hunting-area').emit('click',{detail:1,pointerType:'touch'});await flush();assert(!actions.includes('hunting-area'));
   area('hunting-area').emit('click',{detail:1,pointerType:'touch'});await flush();assert(actions.includes('hunting-area'));
   handle.setMotion(false);assert.equal(find(target,'ra-motion-off').length,1);
+  area('archive').emit('click',{detail:1,pointerType:'mouse'});assert.equal(find(target,'ra-click-glow').length,0);await flush();assert.equal(actions.at(-1),'archive');
   role='teacher';area('home').emit('click',{detail:0});await flush();assert.equal(target.children.length,0);assert.equal(actions.at(-1),'classic');
   // Granted students see language-specific labels and the entire bilingual guide.
   role='student';const localOptions={...opts,authorize:async()=>({allowed:true,role,granted:true}),language:'vi',fullscreen:true,autoGuide:true,onGuideSeen:()=>actions.push('guide-seen')};
@@ -67,6 +72,6 @@ const flush=()=>new Promise(r=>setTimeout(r,310));
   find(target,'ra-guide-actions')[0].children.at(-1).emit('click');
   assert.match(find(target,'ra-guide-title')[0].textContent,/Build Your Foundation/);en.dispose();
   role='admin';const ac=new AbortController();await mountAdventureMap(target,{...opts,signal:ac.signal});ac.abort();assert.equal(target.children.length,0);
-  console.log('PASS: 11 landmark descriptors, denied non-admin/disabled flag, same-origin asset, hover state, touch state, navigation callbacks, unavailable area, motion toggle, role loss, bilingual map, 12-step cat tutorial and abort cleanup (mock DOM).');
+  console.log('PASS: one 3340×1800 static map, no object overlays, click-only glow, 11 landmark descriptors, denied non-admin/disabled flag, same-origin asset, hover state, touch state, navigation callbacks, unavailable area, motion toggle, role loss, bilingual map, 12-step cat tutorial and abort cleanup (mock DOM).');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
