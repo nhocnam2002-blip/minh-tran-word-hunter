@@ -45,7 +45,7 @@ const app=$('#app'); let currentUser=null, studentGames=[], authNotice=''; const
 const roomRoute=()=>new URLSearchParams(location.search).get('room');
 const accountDisplayName=()=>String(currentUser?.displayName||String(currentUser?.email||'').split('@')[0]).trim().slice(0,80)||'Student';
 const apiPath=location.hostname.endsWith('.netlify.app')?'/.netlify/functions/api':'/api';
-const api=async(action,payload={},auth=false)=>{const r=await fetch(apiPath,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(auth?(token==='cookie'?{'X-Reasy-Session':'1'}:{Authorization:'Bearer '+token}):{})},body:JSON.stringify({action,...payload})});let v;try{v=await r.json()}catch{throw Object.assign(Error('Server is unavailable.'),{status:r.status})}if(!r.ok){if(auth&&r.status===401&&currentUser){sessionStorage.setItem('wh_return_to',location.pathname+location.search);token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');history.replaceState({},'','/login'+location.search);login()}throw Object.assign(Error(v.error||'Request failed'),{status:r.status})}if(action==='me'&&v.session&&token!=='cookie'){if(load('token',''))store('token','cookie');else sessionStorage.setItem('wh_session','cookie');token='cookie';}if(currentUser?.role==='student'&&expResult(action,v))void syncStudentExp(true).catch(()=>{});return v;};
+const api=async(action,payload={},auth=false)=>{const requestUser=currentUser;const r=await fetch(apiPath,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(auth?(token==='cookie'?{'X-Reasy-Session':'1'}:{Authorization:'Bearer '+token}):{})},body:JSON.stringify({action,...payload})});let v;try{v=await r.json()}catch{throw Object.assign(Error('Server is unavailable.'),{status:r.status})}if(!r.ok){if(auth&&r.status===401&&currentUser){sessionStorage.setItem('wh_return_to',location.pathname+location.search);token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');history.replaceState({},'','/login'+location.search);login()}throw Object.assign(Error(v.error||'Request failed'),{status:r.status})}if(action==='me'&&v.session&&token!=='cookie'){if(load('token',''))store('token','cookie');else sessionStorage.setItem('wh_session','cookie');token='cookie';}if(currentUser?.role==='student'&&expResult(action,v))void syncStudentExp(true).catch(()=>{});if(auth&&requestUser===currentUser&&currentUser?.adventure?.active){try{window.WhAdventureLearning?.result(currentUser,action,v,payload,studentLanguage()==='vi');}catch{}}return v;};
 function notify(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200)}
 let expAccount=null, expRequest=null, expToastTimer, seenBattleExp=null;
 function expResult(action,result){
@@ -294,11 +294,15 @@ async function openAdventure(trigger){
     shadow.append(css,target);
     document.body.append(dialog);
     const [{mountAdventureMap}]=await Promise.all([import('/api/adventure/map.js'),ready]);
-    await mountAdventureMap(target,{signal,authorize,onExit:classic,language,fullscreen:studentView,
+    const availableArea=id=>id==='archive'||!!destination(id);
+    const learner=studentView?window.WhAdventureLearning:null;
+    const adventurePrefs=learner?.preferences(owner)||{};
+    await mountAdventureMap(target,{...adventurePrefs,signal,authorize,onExit:classic,language,fullscreen:studentView,
+      progressPromise:learner?.progress(owner,api,availableArea,studentGames),
       autoGuide:studentView&&!owner.adventure.guideSeen,
       onGuideSeen:studentView?async()=>{if(currentUser!==owner||owner.adventure?.guideSeen)return;await api('adventureGuideSeen',{},true);if(currentUser===owner&&owner.adventure)owner.adventure.guideSeen=true;}:undefined,
-      isAvailable:id=>id==='archive'||!!destination(id),
-      navigate(id){if(id==='archive')return showArchive();const button=destination(id);exit();button?.click();}});
+      isAvailable:availableArea,
+      navigate(id){learner?.visited(owner,id);if(id==='archive')return showArchive();const button=destination(id);exit();button?.click();}});
     await target.querySelector('img').decode();
     if(signal.aborted)return;
     await remember(true);

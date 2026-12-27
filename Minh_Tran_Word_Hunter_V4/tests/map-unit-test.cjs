@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 class MockElement {
-  constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this.events={};this.dataset={};this.style={setProperty:(k,v)=>this.style[k]=v};this.className='';this.hidden=false;this.clientWidth=1440;this.clientHeight=811;this.offsetWidth=250;this.offsetHeight=110;this.classList={add:(c)=>{if(!this.className.split(' ').includes(c))this.className+=' '+c;},remove:c=>{this.className=this.className.split(' ').filter(x=>x!==c).join(' ')},toggle:(c,on)=>on?this.classList.add(c):this.classList.remove(c)};}
+  constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this.events={};this.dataset={};this.style={setProperty:(k,v)=>this.style[k]=v};this.className='';this.hidden=false;this.clientWidth=1440;this.clientHeight=811;this.offsetWidth=250;this.offsetHeight=110;this.classList={contains:c=>this.className.split(' ').includes(c),add:(c)=>{if(!this.className.split(' ').includes(c))this.className+=' '+c;},remove:c=>{this.className=this.className.split(' ').filter(x=>x!==c).join(' ')},toggle:(c,on)=>on?this.classList.add(c):this.classList.remove(c)};}
   replaceChildren(...children){this.children=[];this.append(...children)}
   focus(){}
   append(...children){for(const child of children){child.parent=this;this.children.push(child)}}
@@ -19,7 +19,7 @@ global.HTMLElement=MockElement;global.document={createElement:t=>new MockElement
 global.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
 global.ResizeObserver=class{observe(){}disconnect(){}};
 global.location={origin:'https://reasy.example'};
-const flush=()=>new Promise(r=>setImmediate(r));
+const flush=()=>new Promise(r=>setTimeout(r,310));
 (async()=>{
   const source=fs.readFileSync(path.resolve(__dirname,'../reasy-adventure/map.js.txt'),'utf8');
   const {mountAdventureMap,ADVENTURE_AREA_IDS}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
@@ -31,8 +31,12 @@ const flush=()=>new Promise(r=>setImmediate(r));
   await assert.rejects(mountAdventureMap(target,{...opts,mapUrl:'https://external.example/map.webp'}),/same-origin/);
   const handle=await mountAdventureMap(target,opts);
   const buttons=find(target,'ra-building');assert.equal(buttons.length,11);
-  for(const button of buttons){button.emit('pointerenter',{pointerType:'mouse'});assert.equal(find(target,'ra-active').length,1);assert.equal(find(target,'ra-tooltip-title')[0].textContent,button.attrs['aria-label']);assert.equal(find(target,'ra-tooltip')[0].hidden,false);button.emit('pointerleave',{pointerType:'mouse'});assert.equal(find(target,'ra-tooltip')[0].hidden,true);}
+  for(const button of buttons){button.emit('pointerenter',{pointerType:'mouse'});await flush();assert.equal(find(target,'ra-active').length,1);assert.ok(button.attrs['aria-label'].startsWith(find(target,'ra-tooltip-title')[0].textContent));assert.equal(find(target,'ra-tooltip')[0].hidden,false);button.emit('pointerleave',{pointerType:'mouse'});assert.equal(find(target,'ra-tooltip')[0].hidden,true);}
   const area=id=>buttons.find(b=>b.dataset.area===id);
+  handle.updateProgress({completed:['hunting-area'],recommended:'scanning-zone'});
+  assert.match(area('hunting-area').attrs['aria-label'],/Challenge completed/);
+  assert.match(area('scanning-zone').attrs['aria-label'],/Recommended next/);
+  assert.equal(area('escape-room').attrs['aria-disabled'],'true');
   area('decoding-lab').emit('click',{detail:1,pointerType:'mouse'});await flush();assert.equal(actions.at(-1),'decoding-lab');
   area('escape-room').emit('click',{detail:1,pointerType:'mouse'});await flush();assert(!actions.includes('escape-room'));
   area('hunting-area').emit('pointerdown',{pointerType:'touch'});area('hunting-area').emit('click',{detail:1,pointerType:'touch'});await flush();assert(!actions.includes('hunting-area'));
@@ -54,7 +58,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
   assert.match(find(target,'ra-guide-title')[0].textContent,/Chào mừng/);
   find(target,'ra-guide-top')[0].children.at(-1).emit('click');
   const scanning=find(target,'ra-building').find(b=>b.dataset.area==='scanning-zone');
-  scanning.emit('pointerenter',{pointerType:'mouse'});
+  scanning.emit('pointerenter',{pointerType:'mouse'});await flush();
   assert.equal(find(target,'ra-tooltip-title')[0].textContent,'Quét thông tin');
   assert.match(find(target,'ra-tooltip-copy')[0].textContent,/Luyện skimming/);
   find(target,'ra-exit')[0].emit('click');await flush();

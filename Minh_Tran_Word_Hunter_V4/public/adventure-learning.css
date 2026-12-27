@@ -1,0 +1,11 @@
+/* Only inserted for an Adventure student's real challenge result. */
+.ra-learning-notice{position:fixed;z-index:12000;right:clamp(12px,3vw,44px);bottom:clamp(12px,3vw,32px);display:flex;align-items:center;gap:12px;width:min(420px,calc(100vw - 24px));padding:13px 14px;border:1px solid #a28a61;border-radius:14px;background:#fff3da;color:#354839;box-shadow:0 7px 30px #26372a33;font:inherit;animation:ra-notice-enter .3s ease-out}
+.ra-learning-portrait{width:58px;height:58px;flex:0 0 58px;border-radius:50%;border:2px solid #a98e5f;background:#e4d6bc url('/api/adventure/map.webp') 20.3% 87.5% / 1700% auto no-repeat}
+.ra-learning-notice strong,.ra-learning-notice div span{display:block;line-height:1.4}
+.ra-learning-notice div span{font-size:.84em;margin-top:.25em}
+.ra-learning-notice button{align-self:flex-start;margin-left:auto;flex:none;background:#f4e1bd;color:#354839;border:1px solid #a28a61;border-radius:8px;min-width:32px;min-height:32px;cursor:pointer;font:inherit}
+.ra-learning-notice button:focus-visible{outline:2px solid #3e5c67;outline-offset:2px}
+@keyframes ra-notice-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ra-learning-notice{animation:none}}
+
+.ra-learning-notice.ra-still{animation:none}
