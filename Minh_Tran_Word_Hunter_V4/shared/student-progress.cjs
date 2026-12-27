@@ -1,0 +1,172 @@
+'use strict';
+
+const {winnerFor,matchExp}=require('./battlefield.cjs');
+
+function levelFor(totalExp) {
+  const level = Math.floor((Math.sqrt(1 + 8 * totalExp / 50) - 1) / 2);
+  return {
+    level,
+    totalExp,
+    exp: totalExp - 25 * level * (level + 1),
+    nextExp: 50 * (level + 1)
+  };
+}
+
+function titleFor(games) {
+  if (games >= 100) return 'Grand Scholar';
+  if (games >= 50) return 'Scholarly Strategist';
+  if (games >= 10) return 'Curious Explorer';
+  return '';
+}
+
+function earnedExp(mode, row) {
+  switch (mode) {
+    case 'word':
+      return row.attempts > 0 && row.total > 0 && row.completed !== false ? (row.accuracy > 80 ? 15 : 10) : 0;
+    case 'scan':
+      return Number.isFinite(row.wrong) ? (row.wrong < 20 ? 20 : 15) : 0;
+    case 'decision':
+      return row.answers?.length ? (row.answers.filter(answer => answer.correct === true).length * 5 > row.answers.length * 4 ? 25 : 20) : 0;
+    case 'reading':
+      if (!(row.count > 0)) return 0;
+      if (row.mode === 'studio') {
+        return row.answers?.some(Boolean) ? (row.score * 5 > row.count * 4 ? 30 : 25) : 0;
+      }
+      if (row.mode === 'escape' && row.index >= row.count) {
+        return row.count * 5 >= (row.count + (row.wrong || 0)) * 4 ? 35 : 30;
+      }
+      return 0;
+    default: return 0;
+  }
+}
+
+function balance(events) {
+  return events.sort((a,b) => a.at-b.at || b.exp-a.exp).reduce((exp,event) => Math.max(0,exp+event.exp),0);
+}
+
+const timestamp = value => (typeof value === 'number' ? value : Date.parse(value)) || 0;
+
+async function visitRows(db, table, base, visit) {
+  let query = base;
+  for (;;) {
+    const rows = await db(table,query);
+    rows.forEach(visit);
+    if (rows.length < 400) return;
+    query = base+'&id=gt.'+encodeURIComponent(rows.at(-1).id);
+  }
+}
+
+const sources = [
+  {mode:'word', table:'wh_results', doc:'result', fields:['gameId','total','completed','accuracy','attempts'], filters:'&result->>attempts=gt.0&result->>gameId=not.is.null'},
+  {mode:'scan', prefix:'scan-progress-', fields:['wrong'], filters:'&data->>completed=eq.true'},
+  {mode:'scan', prefix:'scan-player-', fields:['wrong'], filters:'&data->>completed=eq.true'},
+  {mode:'decision', prefix:'decision-attempt-', fields:['answers'], filters:'&data->>completed=eq.true'},
+  {mode:'reading', prefix:'reading-attempt-', fields:['mode','score','count','index','wrong','answers'], filters:'&data->>submittedAt=gt.0'}
+];
+
+module.exports = function createStudentProgress({db, auth, consumeBudget}) {
+  let rankingCache;
+  let rankingRequest;
+
+  async function collect(userId) {
+    const totals = new Map();
+
+    function record(userId, exp, at, name, gameId) {
+      if (!userId || !exp) return;
+      const entry = totals.get(userId) || {events:[], games:new Set(), name:''};
+      entry.events.push({exp,at});
+      if (name && (!entry.name || name.localeCompare(entry.name) < 0)) entry.name = name;
+      if (gameId) entry.games.add(gameId);
+      totals.set(userId,entry);
+    }
+
+    const learning = sources.map(({mode, table='wh_workspace', prefix, doc='data', fields, filters}) => {
+      const dates = mode==='word' ? ['at:created_at'] : ['completedAt:data->completedAt','createdAt:data->createdAt','submittedAt:data->submittedAt'];
+      const select = ['id','userId:'+doc+'->>userId','name:'+doc+'->>name',...dates,...fields.map(field=>field+':'+doc+'->'+field)].join(',');
+      const owner = '&'+doc+'->>userId='+(userId ? 'eq.'+encodeURIComponent(userId) : 'not.is.null');
+      const prefixFilter = prefix ? '&id=like.'+prefix+'*' : '';
+      const query = 'select='+select+'&order=id.asc&limit=400'+owner+prefixFilter+filters+'&'+doc+'->>removedAt=is.null';
+      return visitRows(db,table,query,row=>record(row.userId,earnedExp(mode,row),
+        timestamp(row.at||row.completedAt||row.submittedAt||row.createdAt),row.name,mode==='word'?row.gameId:null));
+    });
+
+    const now=Date.now();
+    const participant=userId?'&data->players=cs.'+encodeURIComponent(JSON.stringify([{id:userId}])):'';
+    const columns='id,kind:data->>kind,status:data->>status,players:data->players,winner:data->winner,deadline:data->deadline,finishedAt:data->finishedAt';
+    const ready='&or=(data->>status.eq.finished,and(data->>status.eq.active,data->>deadline.lte.'+now+'))';
+    const battles=visitRows(db,'wh_workspace','id=like.battle-room-*&select='+columns+'&order=id.asc&limit=400'+participant+ready,room=>{
+      if(!Array.isArray(room.players)||!['Friendly','Tournament'].includes(room.kind))return;
+      const closed=room.status==='finished'||(room.status==='active'&&room.deadline>0&&room.deadline<=now);
+      if(!closed)return;
+      const winner=room.winner??winnerFor(room.players);
+      if(!winner)return;
+      const at=Math.min(room.finishedAt||Infinity,room.deadline||Infinity);
+      for(const player of room.players){
+        if(userId&&player.id!==userId)continue;
+        record(player.id,matchExp(room.kind,winner,player.team),Number.isFinite(at)?at:0);
+      }
+    });
+    await Promise.all([...learning,battles]);
+    return totals;
+  }
+
+  async function progress(userId) {
+    const entry = (await collect(userId)).get(userId);
+    return {...levelFor(entry ? balance(entry.events) : 0), title:titleFor(entry?.games.size || 0)};
+  }
+
+  async function account(event) {
+    const user = await auth.requireUser(event, ['student']);
+    await consumeBudget('student-exp:'+user.sub, 45, 60);
+    return progress(user.sub);
+  }
+
+  async function roomName(user, name, snapshot) {
+    if (user?.role !== 'student') return name;
+    try {
+      const {level,title} = snapshot || await progress(user.sub);
+      return name+' · Lv. '+level+(title ? ' · '+title : '');
+    } catch (error) {
+      console.error('Room level unavailable', error.status || error.name);
+      return name;
+    }
+  }
+
+  async function leaderboard() {
+    const [totals, users] = await Promise.all([collect(), auth.listUsers()]);
+    const ranked = users.filter(user => user.role === 'student' && totals.has(user.id));
+    const names = new Map();
+    for (let i=0; i<ranked.length; i+=50) {
+      const ids = ranked.slice(i,i+50).map(user => encodeURIComponent(user.id)).join(',');
+      const profiles = await db('wh_student_profiles','student_id=in.('+ids+')&select=student_id,display_name');
+      for (const profile of profiles) names.set(profile.student_id,profile.display_name);
+    }
+    return ranked.map(user => {
+      const entry = totals.get(user.id);
+      return {id:user.id, name:names.get(user.id)||entry.name||'Student', ...levelFor(balance(entry.events)), title:titleFor(entry.games.size)};
+    }).sort((a,b) => b.level-a.level || b.totalExp-a.totalExp || a.id.localeCompare(b.id));
+  }
+
+  async function rankings(user) {
+    await consumeBudget('level-leaderboard:'+user.sub,30,60);
+    if (!rankingCache || rankingCache.until <= Date.now()) {
+      if (!rankingRequest) rankingRequest = leaderboard().then(rows => {
+        rankingCache = {rows, until:Date.now()+20_000};
+        return rows;
+      }).finally(() => { rankingRequest=null; });
+      await rankingRequest;
+    }
+    const rows = rankingCache.rows;
+    const index = user.role === 'student' ? rows.findIndex(row => row.id === user.sub) : -1;
+    const publicRow = ({id, level, name, title, totalExp}, offset) => ({rank:offset+1, level, name, title, totalExp, me:id===user.sub});
+    return {
+      rows:rows.slice(0,100).map(publicRow),
+      mine:index >= 0 ? publicRow(rows[index],index) : user.role === 'student' ? {rank:null,...levelFor(0)} : null
+    };
+  }
+
+  return {account, roomName, rankings, progress};
+};
+
+module.exports.levelFor = levelFor;
+module.exports.earnedExp = earnedExp;

@@ -7,7 +7,7 @@ const gamesById=new Map(bank.games.map(game=>[game.id,game]));
 const attemptKey=id=>'decision-attempt-'+id;
 const uuid=/^[a-f0-9-]{36}$/i;
 
-module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{}}){
+module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{},roomName=async (_,name)=>name}){
   const item=(game,index)=>bank.questions[game.questions[index]];
   const gameInfo=game=>({id:game.id,type:game.type,title:game.title,count:game.questions.length});
   const summary=attempt=>({id:attempt.id,gameId:attempt.gameId,answered:attempt.answers.length,score:attempt.answers.filter(answer=>answer.correct).length,completed:attempt.completed});
@@ -37,14 +37,14 @@ module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{
     const game=gamesById.get(room.gameId);
     if(action==='decisionRoomBoard'){
       const list=await db('wh_workspace','id=like.decision-attempt-*&data->>roomId=eq.'+room.id+'&select=data&order=id&limit=250');
-      const board=list.map(r=>r.data).filter(p=>!p.removedAt).map(p=>({id:p.id,name:p.name,answered:p.answers.length,score:p.answers.filter(a=>a.correct).length,completed:p.completed,answers:p.answers.map(a=>a.correct)}));
+      const board=list.map(r=>r.data).filter(p=>!p.removedAt).map(p=>({id:p.id,name:p.roomName||p.name,answered:p.answers.length,score:p.answers.filter(a=>a.correct).length,completed:p.completed,answers:p.answers.map(a=>a.correct)}));
       return {room:roomSummary(room),board:board.sort((a,b)=>b.score-a.score||b.answered-a.answered||a.name.localeCompare(b.name))};
     }
     if(['decisionRoomDetail','decisionRoomRemove'].includes(action)){
       if(typeof b.player!=='string'||!uuid.test(b.player))fail('Student not found.',404);
       const [row]=await db('wh_workspace','id=eq.'+attemptKey(b.player)+'&select=data');
       const p=row?.data;if(!p||p.roomId!==room.id||p.removedAt)fail('Student not found.',404);
-      if(action==='decisionRoomDetail')return {name:p.name,questions:game.questions.map((_,i)=>({number:i+1,question:item(game,i).question,chosen:p.answers[i]?.values??[],correct:p.answers[i]?.correct??null}))};
+      if(action==='decisionRoomDetail')return {name:p.roomName||p.name,questions:game.questions.map((_,i)=>({number:i+1,question:item(game,i).question,chosen:p.answers[i]?.values??[],correct:p.answers[i]?.correct??null}))};
       if(roomStatus(room)==='finished')fail('Room has ended.',409);
       const updated=await db('wh_workspace','id=eq.'+attemptKey(p.id)+'&data->>revision=eq.'+p.revision,'PATCH',{data:{...p,removedAt:Date.now(),revision:id()}});if(!updated.length)fail('Student changed. Retry.',409);
       return {ok:true};
@@ -77,6 +77,7 @@ module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{
         if(roomStatus(room)!=='waiting')fail('Room has already started or ended.',409);
         await consumeBudget('decision-room-capacity:'+room.id,250,21600);
         attempt={id:playerId(room.id,user.sub),userId:user.sub,name:String(user.displayName||String(user.email||'Student').split('@')[0]).slice(0,100),actorRole:user.role,roomId:room.id,gameId:room.gameId,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
+        attempt.roomName=await roomName(user,attempt.name);
         await db('wh_workspace','','POST',{id:attemptKey(attempt.id),data:attempt},true);
         attempt=await roomPlayer(room,user);
       }

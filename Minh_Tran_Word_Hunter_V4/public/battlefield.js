@@ -8,6 +8,7 @@ window.WhBattlefield=(()=>{
     dispose();const abort=new AbortController(),{signal}=abort;
     let tab='Friendly',maps=[],room=null,me=null,question=null,passage='',busy=false,poll,ticker,waiting=false,matching=false,lastKey='',selected=[],pending=null,feedback='',hint='',range=null,scanSelection=null;
     const call=(action,payload={})=>api(action,payload,true);
+    let expChange=null,homeRequest=0;
     const alive=()=>!signal.aborted&&root.isConnected;
     const clear=()=>{clearInterval(poll);clearInterval(ticker);};
     dispose=()=>{clear();abort.abort();if(waiting)void call('battleCancel').catch(()=>{});};
@@ -15,17 +16,27 @@ window.WhBattlefield=(()=>{
     const setStatus=value=>{const el=root.querySelector('[data-battle-status]');if(el)el.textContent=value;};
     function tabs(){return `<nav class="battle-tabs">${['Friendly','Tournament','Leaderboard'].map(name=>button(name,'tab-'+name,tab===name?'primary':'ghost')).join('')}</nav>`;}
     async function home(){
+      const request=++homeRequest;
       clear();room=null;lastKey='';history.replaceState({},'','/battlefield');
       show(tabs()+'<div class="panel">Loading Battlefield…</div>');
       if(tab==='Leaderboard'){
         const result=await call('battleRankings');
-        show(tabs()+`<section class="battle-hero"><h2>Overall Leaderboard</h2><p>Your points <strong>${result.mine.points}</strong> · ${result.mine.wins} wins · ${result.mine.losses} losses</p></section><section class="panel"><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Wins</th><th>Losses</th></tr></thead><tbody>${result.rows.map(row=>`<tr class="${row.me?'battle-me':''}"><td>${row.rank}</td><td>${esc(row.name)}</td><td><strong>${row.points}</strong></td><td>${row.wins}</td><td>${row.losses}</td></tr>`).join('')||'<tr><td colspan="5">No ranked matches yet.</td></tr>'}</tbody></table></div></section>`);return;
+        if(request!==homeRequest)return;
+        const mine=result.mine;
+        show(tabs()+`<section class="battle-hero"><h2>Level Leaderboard</h2>${mine?`<p>Level <strong>${mine.level}</strong> · ${mine.totalExp} EXP${mine.rank?` · Rank #${mine.rank}`: ''}</p>`: ''}</section>
+          <section class="panel"><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Level</th><th>Title</th><th>EXP</th></tr></thead>
+          <tbody>${result.rows.map(row=>`<tr class="${row.me?'battle-me':''}"><td>${row.rank}</td><td>${esc(row.name)}</td><td><strong>${row.level}</strong></td><td>${esc(row.title||'—')}</td><td>${row.totalExp}</td></tr>`).join('')||'<tr><td colspan="5">No players have earned EXP yet.</td></tr>'}</tbody></table></div></section>`);return;
       }
+      const exp=user.role==='student'?await call('studentExp').catch(()=>null):null;
+      if(request!==homeRequest)return;
+      const locked=exp?.totalExp===0;
+      const lockMessage='<p>Earn EXP in a learning mode to join or create a battle.</p>';
       if(tab==='Tournament'){
-        show(tabs()+`<section class="battle-hero game-card"><h2>Online Arena</h2><p>Random opponent. Random map. Win +100 · Lose −50 · Draw 0.</p>${user.role==='student'?button('⚔ Find opponent','match','primary'):'<p>Ranked matches are available to Student accounts.</p>'}</section><p role="status" data-battle-status></p>`);return;
+        show(tabs()+`<section class="battle-hero game-card"><h2>Online Arena</h2><p>Random opponent. Random map. Win +40 EXP · Loss −15 EXP.</p>${user.role==='student'?(locked?lockMessage:button('⚔ Find opponent','match','primary')):'<p>Ranked matches are available to Student accounts.</p>'}</section><p role="status" data-battle-status></p>`);return;
       }
       if(!maps.length)maps=(await call('battleMaps')).maps;
-      show(tabs()+`<section class="battle-hero"><h2>Challenge your friends</h2><p>Play head-to-head or compete in two teams.</p></section><div class="battle-create"><section class="panel game-card"><h2>Create battle</h2><form data-battle-create><label class="field"><span>Match type</span><select name="mode"><option value="duel">Duel · 1 vs 1</option><option value="team">Team battle</option></select></label><label class="field"><span>Map library</span><select name="kind">${Object.entries(names).map(([kind,label])=>`<option value="${kind}">${label}</option>`).join('')}</select></label><label class="field"><span>Map</span><select name="mapId"></select></label><label class="field"><span>Time limit (minutes)</span><input type="number" min="1" max="60" name="minutes" value="10" required></label><label class="checkline"><input type="checkbox" name="helps" checked> Allow help tools</label><button type="submit" class="primary">Create room</button></form></section><section class="panel game-card"><h2>Join with a code</h2><form data-battle-join><label class="field"><span>Room code</span><input name="code" maxlength="8" placeholder="8-character code" required></label><button type="submit" class="primary">Join battle</button></form></section></div><p role="status" data-battle-status></p>`);
+      if(request!==homeRequest)return;
+      show(tabs()+`<section class="battle-hero"><h2>Challenge your friends</h2><p>Play head-to-head or compete in two teams. Win +35 EXP · Loss −15 EXP.</p>${locked?lockMessage:''}</section><div class="battle-create"><section class="panel game-card"><h2>Create battle</h2><form data-battle-create><label class="field"><span>Match type</span><select name="mode"><option value="duel">Duel · 1 vs 1</option><option value="team">Team battle</option></select></label><label class="field"><span>Map library</span><select name="kind">${Object.entries(names).map(([kind,label])=>`<option value="${kind}">${label}</option>`).join('')}</select></label><label class="field"><span>Map</span><select name="mapId"></select></label><label class="field"><span>Time limit (minutes)</span><input type="number" min="1" max="60" name="minutes" value="10" required></label><label class="checkline"><input type="checkbox" name="helps" checked> Allow help tools</label><button type="submit" class="primary" ${locked?'disabled':''}>Create room</button></form></section><section class="panel game-card"><h2>Join with a code</h2><form data-battle-join><label class="field"><span>Room code</span><input name="code" maxlength="8" placeholder="8-character code" required></label><button type="submit" class="primary" ${locked?'disabled':''}>Join battle</button></form></section></div><p role="status" data-battle-status></p>`);
       updateMaps();
     }
     function updateMaps(){
@@ -48,7 +59,7 @@ window.WhBattlefield=(()=>{
       if(room.status==='waiting'){
         body=`<section class="panel"><h2>Battle lobby</h2><p>Room code <strong class="battle-code">${esc(room.code)}</strong></p><label class="field"><span>Invite link</span><input readonly value="${location.origin}/battlefield/${room.id}"></label><div class="row">${button('Copy link','copy')}${isHost()?button('Random teams','random')+button('Start battle','start','primary'):'Waiting for the host…'}</div></section>`;
       }else if(room.status==='finished'){
-        body=`<section class="battle-victory"><div class="battle-trophy">🏆</div><h2>${room.winner===0?'Draw!':(room.winner===me?.team?'Victory!':me?'Battle finished':'Team '+(room.winner===1?'Blue':'Red')+' wins!')}</h2><p>${room.winner?'Winning team: '+(room.winner===1?'Blue':'Red'):'Both teams scored equally.'}</p>${room.kind==='Tournament'&&me?`<p class="battle-points">${room.winner===0?'0':room.winner===me.team?'+100':'−50'} ranking points</p>`:''}${button('View Leaderboard','tab-Leaderboard','primary')}</section>`;
+        body=`<section class="battle-victory"><div class="battle-trophy">🏆</div><h2>${room.winner===0?'Draw!':(room.winner===me?.team?'Victory!':me?'Battle finished':'Team '+(room.winner===1?'Blue':'Red')+' wins!')}</h2><p>${room.winner?'Winning team: '+(room.winner===1?'Blue':'Red'):'Both teams scored equally.'}</p>${expChange===null?'':`<p class="battle-points">${expChange>0?'+':''}${expChange} EXP</p>`}${button('View Leaderboard','tab-Leaderboard','primary')}</section>`;
       }else if(Date.now()<room.startedAt||me&&!me.finishedAt&&!question){
         body='<section class="battle-countdown"><div>⚔</div><h2>Get ready!</h2><strong data-battle-countdown></strong></section>';
       }else if(!me||me.finishedAt){body='<section class="panel"><h2>Battle in progress</h2><p>Waiting for the other players to finish.</p></section>';}
@@ -68,11 +79,13 @@ window.WhBattlefield=(()=>{
     }
     function receive(value,force=false){
       room=value.room;me=value.me;question=value.question;hostId=value.actor||hostId;
+      expChange=Number.isFinite(value.expChange)?value.expChange:null;
       if(value.passage!==undefined)passage=value.passage;
       if(value.feedback){feedback=value.feedback.correct===undefined?'':value.feedback.correct?'Correct! +'+value.feedback.points:'Incorrect · 0 points';}
       render(force);
     }
     async function enter(id){
+      homeRequest++;
       clear();waiting=false;selected=[];pending=null;feedback='';hint='';range=null;lastKey='';history.replaceState({},'','/battlefield/'+id);
       receive(await call('battleJoin',{roomId:id,includePassage:true}),true);
       poll=setInterval(()=>void refresh(),2000);ticker=setInterval(tick,250);

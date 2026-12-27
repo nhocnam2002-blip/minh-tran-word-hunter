@@ -45,8 +45,43 @@ const app=$('#app'); let currentUser=null, studentGames=[], authNotice=''; const
 const roomRoute=()=>new URLSearchParams(location.search).get('room');
 const accountDisplayName=()=>String(currentUser?.displayName||String(currentUser?.email||'').split('@')[0]).trim().slice(0,80)||'Student';
 const apiPath=location.hostname.endsWith('.netlify.app')?'/.netlify/functions/api':'/api';
-const api=async(action,payload={},auth=false)=>{const r=await fetch(apiPath,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(auth?(token==='cookie'?{'X-Reasy-Session':'1'}:{Authorization:'Bearer '+token}):{})},body:JSON.stringify({action,...payload})});let v;try{v=await r.json()}catch{throw Object.assign(Error('Server is unavailable.'),{status:r.status})}if(!r.ok){if(auth&&r.status===401&&currentUser){sessionStorage.setItem('wh_return_to',location.pathname+location.search);token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');history.replaceState({},'','/login'+location.search);login()}throw Object.assign(Error(v.error||'Request failed'),{status:r.status})}if(action==='me'&&v.session&&token!=='cookie'){if(load('token',''))store('token','cookie');else sessionStorage.setItem('wh_session','cookie');token='cookie';}return v;};
+const api=async(action,payload={},auth=false)=>{const r=await fetch(apiPath,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(auth?(token==='cookie'?{'X-Reasy-Session':'1'}:{Authorization:'Bearer '+token}):{})},body:JSON.stringify({action,...payload})});let v;try{v=await r.json()}catch{throw Object.assign(Error('Server is unavailable.'),{status:r.status})}if(!r.ok){if(auth&&r.status===401&&currentUser){sessionStorage.setItem('wh_return_to',location.pathname+location.search);token='';currentUser=null;store('token','');sessionStorage.removeItem('wh_session');history.replaceState({},'','/login'+location.search);login()}throw Object.assign(Error(v.error||'Request failed'),{status:r.status})}if(action==='me'&&v.session&&token!=='cookie'){if(load('token',''))store('token','cookie');else sessionStorage.setItem('wh_session','cookie');token='cookie';}if(currentUser?.role==='student'&&expResult(action,v))void syncStudentExp(true).catch(()=>{});return v;};
 function notify(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200)}
+let expAccount=null, expRequest=null, expToastTimer, seenBattleExp=null;
+function expResult(action,result){
+  if(action==='finish')return result.result?.completed===true;
+  if(action==='scanAnswer'||action==='scanRoomAnswer')return result.completed===true;
+  if(action==='decisionAnswer')return result.attempt?.completed===true;
+  if(['battleState','battleAnswer','battleJoin'].includes(action)&&result.me&&result.expChange!==null&&result.expChange!==undefined){
+    if(seenBattleExp===result.room.id)return false;
+    seenBattleExp=result.room.id;
+    return true;
+  }
+  return ['readingSubmit','readingAnswer','readingState'].includes(action)&&Boolean(result.attempt?.submittedAt);
+}
+function syncStudentExp(refresh=false){
+  const user=currentUser;
+  if(user?.role!=='student')return Promise.resolve(null);
+  if(!refresh&&expAccount===user)return expRequest;
+  expAccount=user;
+  const request=api('studentExp',{},true).then(progress=>{
+    if(currentUser!==user||expRequest!==request)return progress;
+    const key='student-level:'+(user.sub||user.email);
+    const seen=Number(load(key,0))||0;
+    if(progress.level>seen){
+      const banner=document.getElementById('levelUpNotice');
+      const vi=studentLanguage()==='vi';
+      banner.textContent=(vi?'Thăng cấp! Bạn đã đạt cấp ':'Level up! You reached Level ')+progress.level;
+      banner.hidden=false;
+      clearTimeout(expToastTimer);
+      expToastTimer=setTimeout(()=>{banner.hidden=true;banner.textContent='';},7000);
+    }
+    if(progress.level!==seen)store(key,progress.level);
+    return progress;
+  }).catch(error=>{if(expRequest===request)expAccount=null;throw error;});
+  expRequest=request;
+  return request;
+}
 const pendingGameDeletes=new Map();
 let gameDeleteBatch=null;
 let workspaceRevision='';
@@ -5465,6 +5500,7 @@ function historyPage(){
     </tr>`).join('')||'<tr><td colspan="5">No Reading attempts yet.</td></tr>'}</tbody></table></div></section>`;
 }
 function student(){
+  if(studentPage!=='settings')void syncStudentExp().catch(()=>{});
   window.WhDecoder?.unmount();
   resetStudentStarAccount();
   window.WhBattlefield?.unmount();window.WhDecision?.unmount();
@@ -5494,7 +5530,7 @@ function student(){
   window.WhStarredReview.mount();
   paintAdventure();
   if(studentPage==='classroom')window.WhClassroom.mount($('#classroomApp'),{api,user:currentUser,copy});
-  if(studentPage==='settings')window.WhStudentSettings.mount($('#studentSettingsApp'),{api,user:currentUser,decoderEnabled,language:studentLanguage(),onName:name=>{currentUser.displayName=name;},onPasswordChanged:()=>{notify('Password changed. Sign in again.');document.querySelector('[data-act="logout"]')?.click();}});
+  if(studentPage==='settings')window.WhStudentSettings.mount($('#studentSettingsApp'),{api,user:currentUser,decoderEnabled,language:studentLanguage(),loadExp:()=>syncStudentExp(true),onName:name=>{currentUser.displayName=name;},onPasswordChanged:()=>{notify('Password changed. Sign in again.');document.querySelector('[data-act="logout"]')?.click();}});
   if(studentPage==='feedback')window.WhEngagement.bindFeedback($('#studentFeedbackForm'),api);
 }
 async function loadStudentLibrary(){const result=await api('studentLibrary',{},true);studentGames=result.games||[];student()}
