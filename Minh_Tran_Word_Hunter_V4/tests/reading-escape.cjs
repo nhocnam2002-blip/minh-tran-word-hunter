@@ -139,3 +139,13 @@ test('passage and question highlights survive a locked retry without extending i
   assert.deepEqual(s.annotations,marks);
   assert.equal(s.index,1);
 });
+
+test('flowchart answer pairs work in either order and reject reusing an answer',()=>{
+  const {parseTest,correctAt}=require('../shared/reading-rules.cjs');
+  const parsed=parseTest({title:'Water filter',passage:'Mix clay and water.',questions:[1,2].map(originalNumber=>({
+    originalNumber,type:'flowchart-completion',prompt:'Complete the mix.',pairGroup:'mix',answers:['clay','water'],limit:1
+  }))},message=>{throw new Error(message);});
+  assert.equal(correctAt(parsed,['clay','water'],1),true);
+  assert.equal(correctAt(parsed,['water','clay'],1),true);
+  assert.equal(correctAt(parsed,['water','water'],1),false);
+});
