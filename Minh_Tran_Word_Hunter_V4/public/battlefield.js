@@ -32,7 +32,7 @@ window.WhBattlefield=(()=>{
       const locked=exp?.totalExp===0;
       const lockMessage='<p>Earn EXP in a learning mode to join or create a battle.</p>';
       if(tab==='Tournament'){
-        show(tabs()+`<section class="battle-hero game-card"><h2>Online Arena</h2><p>Random opponent. Random map. Win +40 EXP · Loss −15 EXP.</p>${user.role==='student'?(locked?lockMessage:button('⚔ Find opponent','match','primary')):'<p>Ranked matches are available to Student accounts.</p>'}</section><p role="status" data-battle-status></p>`);return;
+        show(tabs()+`<section class="battle-hero battle-arena"><h2>Online Arena</h2><p>Random opponent. Random map. Win +40 EXP · Loss −15 EXP.</p>${user.role==='student'?(locked?lockMessage:button('⚔ Find opponent','match','primary')):'<p>Ranked matches are available to Student accounts.</p>'}</section><p role="status" data-battle-status></p>`);return;
       }
       if(!maps.length)maps=(await call('battleMaps')).maps;
       if(request!==homeRequest)return;

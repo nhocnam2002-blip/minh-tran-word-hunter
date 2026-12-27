@@ -67,3 +67,9 @@
 .settings-level-badge{font-size:1.65rem;font-weight:800;color:var(--text);line-height:1.1;margin:.45em 0}
 .settings-level progress{display:block;width:100%;height:12px;accent-color:#997223;margin:.65rem 0}
 .level-up-notice{position:fixed;top:1rem;right:1rem;z-index:10000;max-width:calc(100vw - 2rem);padding:.85rem 1.1rem;border:1px solid #997223;border-radius:12px;background:#fff3cd;color:#432f08;box-shadow:0 8px 24px #20170024;font-weight:800;pointer-events:none}
+
+.settings-streak-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;margin-bottom:20px}
+.settings-streak-row>.panel{min-width:0;margin:0}
+.settings-goal{background:linear-gradient(140deg,#e2f2f6,#f8fbfd);border-color:#9cbbc7;border-top:4px solid #286079}
+.settings-goal-text{margin:10px 0 18px;font-size:clamp(1.08rem,2vw,1.42rem);line-height:1.45;font-weight:750;color:#183c51;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){.settings-streak-row{grid-template-columns:minmax(0,1fr)}}

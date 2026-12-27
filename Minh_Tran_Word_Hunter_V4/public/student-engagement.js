@@ -9,10 +9,11 @@ window.WhEngagement=(()=>{
   const shortDay=new Intl.DateTimeFormat('vi-VN',{weekday:'short',timeZone:'UTC'});
   const fullDay=new Intl.DateTimeFormat('vi-VN',{dateStyle:'full',timeZone:'UTC'});
 
-  function progress(data,error,esc,{showBattlefield=true}={}){
-    if(error)return `<section class="panel"><p role="alert">${esc(error)}</p><button class="ghost" data-act="studentmilestones">Thử lại</button></section>`;
-    if(!data)return '<section class="panel" role="status">Đang tải tiến độ…</section>';
-    return `<section class="panel streak-panel">
+  function progress(data,error,esc,{showBattlefield=true,goalPanel=''}={}){
+    const withGoal=panel=>goalPanel?`<div class="settings-streak-row">${goalPanel}${panel}</div>`:panel;
+    if(error)return withGoal(`<section class="panel"><p role="alert">${esc(error)}</p><button class="ghost" data-act="studentmilestones">Thử lại</button></section>`);
+    if(!data)return withGoal('<section class="panel" role="status">Đang tải tiến độ…</section>');
+    const streak=`<section class="panel streak-panel">
       <div class="streak-score"><span class="streak-flame" aria-hidden="true">🔥</span><div><h2>${data.streak} ngày liên tiếp</h2><p>${data.playedToday?'Bạn đã giữ chuỗi hôm nay!':'Hoàn thành một game hôm nay để '+(data.streak?'giữ chuỗi.':'bắt đầu chuỗi.')}</p></div></div>
       <div class="streak-days" aria-label="Hoạt động 7 ngày gần nhất">${data.week.map(day=>{
         const date=new Date(day.date+'T00:00:00Z');
@@ -20,8 +21,8 @@ window.WhEngagement=(()=>{
       }).join('')}</div>
       <p class="streak-best">Kỷ lục của bạn <strong>${data.best} ngày</strong></p>
       ${showBattlefield?`<p class="streak-best">⚔ Battlefield · ${data.battlefield?.wins??0} wins · ${data.battlefield?.losses??0} losses</p>`:''}
-    </section>
-    <section class="panel achievement-panel">
+    </section>`;
+    return withGoal(streak)+`<section class="panel achievement-panel">
       <div class="sectionhead"><h2>Danh hiệu</h2><span class="tag">${data.games} game đã hoàn thành</span></div>
       <p>Mỗi game được tính một lần vào danh hiệu. Chơi lại vẫn có thể giữ chuỗi ngày học.</p>
       <div class="achievement-grid">${milestones.map(({count,title,image,color})=>`<article class="achievement-card ${color}" data-earned="${data.games>=count}">
