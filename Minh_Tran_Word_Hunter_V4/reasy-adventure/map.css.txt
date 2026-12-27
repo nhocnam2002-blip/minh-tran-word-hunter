@@ -37,13 +37,19 @@
 .ra-cat-greeting[hidden]{display:none}
 .ra-image-error :is(.ra-building,.ra-local-label,.ra-cat-guide,.ra-cat-greeting,.ra-cat-home-patch,.ra-tour-cat){display:none}
 @media(max-width:650px){.ra-toolbar{padding:7px 8px;gap:6px}.ra-preview-label{font-size:13px}.ra-control{font-size:11px;padding:6px 7px}.ra-tooltip{padding:6px 7px;border-radius:7px}}
-/* Keep the original map coordinate system; fullscreen fits the complete illustration. */
+/* Full-bleed map: the stage, illustration, hit polygons and Guide all use the same percentage coordinate space. No artwork is cropped or replaced. */
 .ra-root {position:relative; container-type:inline-size}
 .ra-stage-frame {width:100%}
 .ra-fullscreen {height:100%;display:flex;flex-direction:column;border-radius:0}
 .ra-fullscreen .ra-toolbar {flex:0 0 auto;min-height:48px;z-index:12}
-.ra-fullscreen .ra-stage-frame {flex:1;min-height:0;min-width:0;display:grid;place-items:center;container-type:size;overflow:auto;background:var(--ra-surround)}
-.ra-fullscreen .ra-stage {width:min(100cqw,calc(100cqh * 1670 / 900));max-height:100%;min-width:0}
+.ra-fullscreen .ra-stage-frame {flex:1;min-height:0;min-width:0;display:block;container-type:size;overflow:auto;background:var(--ra-surround)}
+.ra-fullscreen .ra-stage {width:100cqw;height:100cqh;aspect-ratio:auto;max-height:none;min-width:0}
+.ra-fullscreen .ra-map-image {object-fit:fill}
+/* Portrait and small displays preserve the art's proportions and allow map panning,
+   rather than squeezing the landmarks. Cover the frame even when it is very tall. */
+@media(max-width:660px),(orientation:portrait){
+  .ra-fullscreen .ra-stage {width:max(100cqw,740px,calc(100cqh * 1670 / 900));height:auto;aspect-ratio:1670 / 900}
+}
 .ra-local-label {position:absolute;z-index:5;pointer-events:none;top:var(--label-y);left:var(--label-x);width:var(--label-width);min-height:4.4%;transform:translate(-50%,-50%);display:grid;place-items:center;padding:.15em .2em;color:#f8eedb;font-family:inherit;font-size:clamp(8px,1.14cqw,21px);font-weight:850;line-height:1.05;text-align:center;border:1px solid #7b8262;border-radius:9px;background:#394c35;box-shadow:0 2px 4px #28322580;white-space:nowrap}
 .ra-cat-guide {position:absolute;left:19%;top:80%;width:6.4%;height:15%;z-index:6;clip-path:polygon(14% 0,61% 0,100% 15%,100% 54%,75% 98%,8% 100%,0 38%);border:0;background:transparent;cursor:pointer;padding:0}
 .ra-cat-guide:focus-visible {outline:2px solid #ffe494;background:#fff3aa1a}
@@ -68,11 +74,8 @@
 .ra-guide-card .ra-control {font-size:.88rem;padding:10px 14px}
 .ra-guide-card .ra-guide-actions .ra-exit {background:#365f3d;color:#fff5df;border-color:#26482c}
 @media(max-width:660px){
-  .ra-fullscreen .ra-stage-frame{place-items:center start}
-  .ra-fullscreen .ra-stage{width:max(100cqw,740px);max-height:none}
   .ra-fullscreen .ra-stage .ra-local-label{font-size:12px}
   /* On narrow screens the card lives below the map instead of blocking it. */
-  .ra-guide-open .ra-stage-frame{place-items:start start}
   .ra-guide-overlay,.ra-guide-overlay[data-side="left"]{position:relative;inset:auto;flex:0 0 auto;justify-content:center;align-items:stretch;padding:8px;background:#203b2f;max-height:50%;overflow:auto}
   .ra-guide-card{max-height:none;width:min(100%,460px);padding:12px;border-width:2px}
   .ra-guide-card .ra-guide-copy p{font-size:.86rem;line-height:1.4;margin:0 0 8px}
