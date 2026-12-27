@@ -350,3 +350,37 @@ th{background:var(--surface);color:var(--ink)}
 .admin-dashboard [style*="background:#315fda"]{background:var(--primary)!important}
 .admin-dashboard [style*="background:#31a88a"]{background:var(--line)!important}
 .admin-dashboard [style*="background:#8c55d8"]{background:var(--ink)!important}
+
+/* A shared smoky palette for activity selections. Question and status states keep their own colors. */
+:where(.game-card,.word-hunter-card,.exam-card,.scan-level-card,.read-test,.decision-card,
+  .decoder-cards > .decoder-card,.classroom-card,.library-card,.study-card) {
+  --activity-top:#e7eff7;
+  --activity-bottom:#f7fafc;
+  --activity-edge:#9aafc1;
+  --activity-shadow:rgb(71 96 125/.12);
+}
+:where(.game-card,.word-hunter-card,.exam-card,.scan-level-card,.read-test,.decision-card,
+  .decoder-cards > .decoder-card,.classroom-card,.library-card,.study-card):nth-child(3n+2) {
+  --activity-top:#f3e7e6;
+  --activity-bottom:#fcf8f7;
+  --activity-edge:#c4a1a2;
+  --activity-shadow:rgb(137 78 86/.11);
+}
+:where(.game-card,.word-hunter-card,.exam-card,.scan-level-card,.read-test,.decision-card,
+  .decoder-cards > .decoder-card,.classroom-card,.library-card,.study-card):nth-child(3n) {
+  --activity-top:#f3ebd7;
+  --activity-bottom:#fdfaf3;
+  --activity-edge:#beac83;
+  --activity-shadow:rgb(120 99 55/.12);
+}
+:is(.game-card,.word-hunter-card,.exam-card,.scan-level-card,.read-test,.decision-card,
+  .decoder-cards > .decoder-card,.classroom-card,.library-card,.study-card) {
+  background:linear-gradient(165deg,var(--activity-top),var(--activity-bottom) 82%);
+  border-color:var(--activity-edge);
+  box-shadow:0 3px 12px var(--activity-shadow)
+}
+:is(.game-card,.word-hunter-card,.exam-card,.scan-level-card,.read-test,.decision-card,
+  .decoder-cards > .decoder-card,.classroom-card,.library-card,.study-card):hover {
+  border-color:color-mix(in srgb,var(--activity-edge),var(--ink) 20%);
+  box-shadow:0 5px 15px var(--activity-shadow)
+}
