@@ -73,11 +73,7 @@ test('admin feedback starts unread, marking visible item clears only that adminâ
 });
 
 test('sentence paraphrasing: every handbook option has a Vietnamese meaning, even in historical reviews',()=>{
-  const fs=require('node:fs'),vm=require('node:vm');
-  const app=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
-  const dictionary=app.slice(app.indexOf('const translatedOptionMeanings='),app.indexOf('let studentStars='));
-  const context=vm.createContext({builtInOptionMeanings:{},esc:s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])});
-  vm.runInContext(dictionary,context);
+  const context=require('../public/word-hunter/study-review.js');
   const questions=require('../shared/knowledge-catalog.cjs').bank.filter(q=>q.id.startsWith('kl-ielts-reading-paraphrasing-'));
   assert.equal(questions.length,440);
   let options=0;
