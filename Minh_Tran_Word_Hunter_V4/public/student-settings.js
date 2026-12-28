@@ -41,10 +41,15 @@ window.WhStudentSettings=(()=>{
  async function mount(root,{api,user,celebrations,onName,onPasswordChanged,loadExp=()=>api('studentExp',{},true),language='en',decoderEnabled=false}){
   if(!root)return;
   const vi=language==='vi';
+  const rewardPreview=user.role==='student'&&user.demoStudent===true&&user.email?.toLowerCase()==='nhocnam2002@gmail.com';
   root.innerHTML='<nav class="settings-pages" aria-label="Home">'+
     '<button type="button" class="ghost" data-settings-page="overview" aria-pressed="true" aria-controls="settingsOverview">'+(vi?'Tổng quan':'Overview')+'</button>'+
     '<button type="button" class="ghost" data-settings-page="pet" aria-pressed="false" aria-controls="settingsPet">Pet</button>'+
     '<button type="button" class="ghost" data-settings-page="account" aria-pressed="false" aria-controls="settingsAccount">'+(vi?'Tài khoản':'Account')+'</button></nav>'+
+    (rewardPreview?'<section class="reward-preview"><div><h2>'+(vi?'Xem thử thông báo':'Preview celebrations')+'</h2><p>'+
+     (vi?'Trải nghiệm lại hiệu ứng bằng tài khoản mẫu.':'Replay the effects with your demo account.')+'</p></div><div class="reward-preview-actions">'+
+     '<button type="button" class="ghost" data-reward-preview="level">'+(vi?'Xem thử thăng cấp':'Preview level up')+'</button>'+
+     '<button type="button" class="ghost" data-reward-preview="cat">'+(vi?'Xem thử nhận mèo':'Preview cat gift')+'</button></div></section>':'')+
     '<div id="settingsOverview"><div id="settingsAchievements"></div><div id="settingsLevel"></div><div id="settingsModes"></div></div><div id="settingsPet" class="student-pet" hidden></div><div id="settingsAccount" hidden></div>';
   const overview=root.querySelector('#settingsOverview');
   const achievement=root.querySelector('#settingsAchievements');
@@ -85,6 +90,8 @@ window.WhStudentSettings=(()=>{
    }finally{accountLoading=false;}
   }
   root.onclick=async event=>{
+   const preview=event.target.closest('[data-reward-preview]');
+   if(preview&&rewardPreview){celebrations?.preview(user,language,preview.dataset.rewardPreview);return;}
    if(event.target.closest('[data-settings-retry]')){void loadAccount();return;}
    const editGoal=event.target.closest('[data-settings-goal-edit]');
    const tab=editGoal?root.querySelector('[data-settings-page="account"]'):event.target.closest('[data-settings-page]');
