@@ -9,11 +9,18 @@ change is required for this phase.
 
 | Path | Owns |
 | --- | --- |
-| `public/app.js` | Application composition, navigation, existing page orchestration and remaining Word Hunter flows |
+| `public/app.js` | Application composition, shared shell rendering, existing Word Hunter authoring/playback views and feature-local state |
 | `public/core/session.js` | Current account, credential and session generation; restoration, remember choice and login return route |
 | `public/core/api-client.js` | API transport, authorization headers, status errors and stale-response checks |
 | `public/core/app-state.js` | Shared online/configuration flags and account-scoped application state |
 | `public/core/workspace-store.js` | Workspace catalog, local fallback, revision and serialized cloud writes |
+| `public/core/router.js` | Pure URL parsing, route priority, role-specific landing selection and legacy link compatibility |
+| `public/core/action-registry.js` | Unique delegated action registration, form synchronization, handler invocation and error feedback |
+| `public/controllers/startup-controller.js` | Route execution, workspace preloading, deep-link entry and landing orchestration |
+| `public/controllers/feature-navigation.js` | Adapter for entering Reading Studio, Escape Room, Scanning Zone, Critical Strike, Battlefield and Decoding Lab |
+| `public/controllers/progress-controller.js` | Staff progress queries, filtering, rendering, polling, account reset and actions |
+| `public/controllers/live-room-controller.js` | Word Hunter host room creation, leaderboard polling, podium rendering and actions |
+| `public/controllers/*-actions.js` | Feature-specific delegated navigation, archive, staff, authoring, catalog, playback and account actions |
 | `public/core/utils.js` | DOM selection, escaping, IDs, cloning, shuffling, storage and formatting |
 | `public/word-hunter/question-model.js` | Question creation/validation, practice mode rules, public question shape |
 | `public/word-hunter/catalog.js` | Demo bank, seed defaults and catalog merging |
@@ -34,8 +41,9 @@ The backend remains a modular monolith behind the Worker API.
 - Word Hunter logic consumes utility and study-data modules through explicit
   dependencies. The study renderer receives the loading flag as an argument.
 - `app.js` composes the shared core services and delegates to feature APIs. It
-  retains page orchestration and feature-local state until those flows can be
-  migrated safely. Avoid adding new feature-specific logic to it.
+  retains the shared shell, existing Word Hunter view/render logic and remaining
+  feature-local state until those flows can be migrated safely. New routes and
+  delegated actions belong in the router and their owning controllers.
 - Keep existing storage keys, action names, public question shapes and permission
   checks stable; authorization and authoritative grading remain on the server.
 - New assets are ordinary static files under `public/`. This phase deliberately
@@ -66,15 +74,39 @@ part of this extraction. Core tests cover session restoration, cookie/bearer
 handling, account transitions, API errors, write ordering and the real
 composition root's student, teacher and admin startup through mocked transport.
 
+## Phase 3: routing and feature controllers
+
+- `core/router.js` defines pure route matching, role-specific landing rules and
+  URL aliases. `startup-controller.js` executes matched routes after the root
+  initializes configuration and restores the session. Preserve priority for
+  student welcome, classroom host links, guest rooms, direct attempts/results
+  and normal dashboards. Malformed encoded game links display an error instead
+  of aborting startup.
+- `feature-navigation.js` mounts existing feature modules without changing
+  their API contracts, assignment parameters or role-specific shells.
+- `action-registry.js` dispatches the 104 established shell action names to
+  nine feature-owned action maps. Duplicate names fail immediately. Each
+  controller receives explicit dependencies and narrowly scoped live
+  accessors for state still owned by the composition root.
+- Progress and host Live Room controllers own their state, polling and
+  presentation; the shell invokes their reset/close operations. A closed room
+  cannot repaint a newly opened board when an old request settles.
+- Home/Pet celebrations and current experience tracking remain intact, including
+  refresh initialization when a student enters a Word Hunter deep link.
+- No backend, database or styling change is required for this phase. The browser
+  still uses ordered scripts; this refactor is not a network-loading optimization.
+
+Route tests exercise the entry precedence, guest access and storage-compatible
+legacy links. Controller tests check registration coverage, dispatch, roles,
+assignment flow, progression queries and stale board responses. Composition
+tests load the actual served modules with mocked transport and feature mounts.
+
 ### Future phases
 
-1. Migrate route and action dispatch into a small router and feature controllers,
-   beginning with individual Word Hunter views and then Live Room, Starred Zone,
-   Student Progress and staff screens.
-2. Define feature lifecycle contracts (mount, refresh, unmount), then evaluate
+1. Define feature lifecycle contracts (mount, refresh, unmount), then evaluate
    native ES modules, lazy loading and a bundler only if measured benefits justify
    the migration.
-3. Add browser-level role/navigation, gameplay and accessibility regression tests
+2. Add browser-level role/navigation, gameplay and accessibility regression tests
    to complement server and pure-function tests.
 
 Keep each migration independently testable and reviewable. Run
