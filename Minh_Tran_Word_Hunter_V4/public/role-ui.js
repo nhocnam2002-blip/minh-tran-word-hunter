@@ -174,7 +174,7 @@ window.WhRoleUI = (() => {
         const words=searchText(examQuery).trim().split(/\s+/);
         let shown=0;
         for(const {card,text} of entries){
-          card.hidden=!words.every(word=>text.includes(word));
+          card.hidden=!window.WhCoreUtils.matchesCatalog(text,examQuery);
           if(!card.hidden)shown++;
         }
         app.querySelector('[data-exam-no-match]').hidden=!cards.length||Boolean(shown);

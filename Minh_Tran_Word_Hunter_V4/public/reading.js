@@ -172,8 +172,18 @@ window.WhReading=(()=>{
 
     function filterReadingLibrary(){
       const words=(root.querySelector('[data-reading-search]')?.value||'').toLowerCase().trim().split(/\s+/);
+      const query=words.join(' ');
+      const explicitCollection=/\bvol(?:ume)?[\s._-]*\d/i.test(query)?'vol':
+        /\b(?:orange|cambridge|cam)[\s._-]*\d/i.test(query)?'orange':null;
+      if(explicitCollection&&libraryCategory!==explicitCollection){
+        libraryCategory=explicitCollection;
+        for(const tab of root.querySelectorAll('[data-read="collection"]')){
+          tab.classList.toggle('primary',tab.dataset.id===libraryCategory);
+          tab.classList.toggle('ghost',tab.dataset.id!==libraryCategory);
+        }
+      }
       let count=0;
-      for(const card of root.querySelectorAll('[data-read-search-text]')){card.hidden=card.dataset.readCategory!==libraryCategory||!words.every(word=>card.dataset.readSearchText.includes(word));count+=Number(!card.hidden);}
+      for(const card of root.querySelectorAll('[data-read-search-text]')){card.hidden=card.dataset.readCategory!==(explicitCollection||libraryCategory)||!window.WhCoreUtils.matchesCatalog(card.dataset.readSearchText,query);count+=Number(!card.hidden);}
       root.querySelector('[data-reading-empty]').hidden=Boolean(count);
     }
     function editorForm(test){
@@ -498,6 +508,8 @@ window.WhReading=(()=>{
     }
     function renderEscape(){
       if(!visible())return;
+      const previousPanel=screen==='escape'?root.querySelector('.read-passage-panel'):null;
+      const position=previousPanel?{top:previousPanel.scrollTop,left:previousPanel.scrollLeft,windowX:window.scrollX,windowY:window.scrollY}:null;
       screen='escape';
       const {test,index,wrong,questionWrong,rewards}=state;
       const q=test.questions[index];
@@ -526,9 +538,10 @@ window.WhReading=(()=>{
           ${index>=6&&rewards.cut===undefined&&q.choices?.length?button('Remove one wrong option','reward','cut'):''}
           ${statusBox()}
         </section></div>`);
-      if(questionWrong>=2&&hints.length){
-        const panel=root.querySelector('.read-passage-panel'),target=panel.querySelector('.read-mark-'+(sentence?'blue':'green'));
-        if(target)panel.scrollTop+=target.getBoundingClientRect().top-panel.getBoundingClientRect().top-60;
+      if(position){
+        const panel=root.querySelector('.read-passage-panel');
+        panel.scrollTop=position.top;panel.scrollLeft=position.left;
+        window.scrollTo({left:position.windowX,top:position.windowY,behavior:'instant'});
       }
       if(state.room)poll=setInterval(()=>void liveFeedback(),2500);
     }

@@ -74,7 +74,7 @@ module.exports=function createDecision({db,auth,fail,id,consumeBudget=async()=>{
       if(user.role!=='student')fail('Sign in as a student to join.',403);
       let attempt=await roomPlayer(room,user);
       if(!attempt){
-        if(roomStatus(room)!=='waiting')fail('Room has already started or ended.',409);
+        if(roomStatus(room)==='finished')fail('Room has ended.',409);
         await consumeBudget('decision-room-capacity:'+room.id,250,21600);
         attempt={id:playerId(room.id,user.sub),userId:user.sub,name:String(user.displayName||String(user.email||'Student').split('@')[0]).slice(0,100),actorRole:user.role,roomId:room.id,gameId:room.gameId,answers:[],completed:false,revision:id(),createdAt:new Date().toISOString()};
         attempt.roomName=await roomName(user,attempt.name);

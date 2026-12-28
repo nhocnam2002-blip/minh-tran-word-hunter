@@ -10,15 +10,15 @@
     reading: Object.freeze([
       ['/reading-voice.js?v=3','WhReadingVoice'],
       ['/reading-notes-export.js?v=1','WhReadingNotesExport'],
-      ['/reading.js?v=modular-4','WhReading']
+      ['/reading.js?v=fix-join-review-1','WhReading']
     ].map(Object.freeze)),
     scanning: Object.freeze([
       ['/scanning-match.js?v=1','WhScanningMatch'],
-      ['/scanning-zone.js?v=modular-4','WhScanningZone']
+      ['/scanning-zone.js?v=fix-join-review-1','WhScanningZone']
     ].map(Object.freeze)),
-    decision: Object.freeze([Object.freeze(['/decision.js?v=modular-4','WhDecision'])]),
+    decision: Object.freeze([Object.freeze(['/decision.js?v=fix-join-review-1','WhDecision'])]),
     battlefield: Object.freeze([Object.freeze(['/battlefield.js?v=modular-4','WhBattlefield'])]),
-    decoder: Object.freeze([Object.freeze(['/decoding-lab.js?v=modular-4','WhDecoder'])])
+    decoder: Object.freeze([Object.freeze(['/decoding-lab.js?v=fix-join-review-1','WhDecoder'])])
   });
 
   function create({document, globals}) {

@@ -411,6 +411,17 @@ for(const email of ['student@example.invalid','student2@example.invalid']){
   const userId=accounts[email].id,id='scan-progress-battle-entry-'+userId;
   tables.wh_workspace.set(id,{id,data:{userId,completed:true,wrong:0,completedAt:Date.now()-1000}});
 }
+// A friendly team battle admits a third student after the host starts.
+const teamBattle=await request('battleCreate',{kind:'exam',mapId:'g',mode:'team',minutes:10},teacherCookie);
+assert.equal(teamBattle.statusCode,200,teamBattle.body);
+const teamId=JSON.parse(teamBattle.body).roomId;
+assert.equal((await request('battleJoin',{roomId:teamId},demoCookie)).statusCode,200);
+assert.equal((await request('battleJoin',{roomId:teamId},secondCookie)).statusCode,200);
+assert.equal((await request('battleStart',{roomId:teamId},teacherCookie)).statusCode,200);
+const lateId=accounts['student@example.invalid'].id;
+tables.wh_workspace.set('scan-progress-late-entry',{id:'scan-progress-late-entry',data:{userId:lateId,completed:true,wrong:0}});
+const lateTeam=await request('battleJoin',{roomId:teamId},firstCookie);
+assert.equal(lateTeam.statusCode,200,lateTeam.body);
 const createBattle=await request('battleCreate',{kind:'exam',mapId:'g',mode:'duel',minutes:10},firstCookie);
 assert.equal(createBattle.statusCode,200,createBattle.body);
 const battleId=JSON.parse(createBattle.body).roomId;

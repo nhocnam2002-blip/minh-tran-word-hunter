@@ -5,6 +5,7 @@ window.WhStarredReview=(()=>{
   const id=x=>x.kind+':'+x.key;
   const labelDate=ts=>new Date(ts).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});
   let app,api,who,owner=null,items=[],loaded=false,pending=null,dirty=true,lastFetch=0,offset=0,error='';
+  let chosen=[],mistakes=0,answerFeedback='';
   let queue=null,current=null,revealed=false,rating=false,cardLoading=false,completed=0,total=0,selection='all',generation=0,revision=0;
   const now=()=>Date.now()+offset;
   const due=()=>items.filter(x=>x.dueAt<=now()).sort((a,b)=>a.dueAt-b.dueAt||id(a).localeCompare(id(b)));
@@ -43,8 +44,9 @@ window.WhStarredReview=(()=>{
         const answer=q?options.filter(o=>o.correct).map(o=>o.text).join(' · '):current.item.meaning;
         const meaning=q?(q.vi||q.study?.translation||''):'';
         body='<article class="srs-card"><span class="tag">'+esc(modes[current.meta.mode]||'Starred Zone')+'</span><p class="srs-instruction">'+esc(questionType)+'</p><h3 lang="en">'+esc(term)+'</h3>'+(context?'<p class="srs-context" lang="en">'+esc(context)+'</p>':'')+
-          (options.length?'<ul class="srs-options">'+options.map(o=>'<li'+(revealed&&o.correct?' class="srs-correct"':'')+'>'+esc(o.text)+(revealed&&o.correct?' ✓':'')+'</li>').join('')+'</ul>':'')+
-          (revealed?'<div class="srs-answer"><strong>Đáp án / nghĩa</strong><p>'+esc(answer||'Chưa có nghĩa được lưu. Dựa vào ngữ cảnh để tự kiểm tra.')+'</p>'+(meaning?'<p>'+esc(meaning)+'</p>':'')+(q?.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</div><p>Em nhớ tốt tới mức nào?</p><div class="srs-ratings">'+[['again','Quên','Ôn lại sau 10 phút'],['hard','Khó','Ôn sớm hơn'],['good','Nhớ','Theo lịch'],['easy','Rất dễ','Giãn lịch hơn']].map(([key,name,desc])=>'<button type="button" class="srs-rating srs-'+key+'" data-srs="rate" data-rating="'+key+'" '+(rating?'disabled':'')+'><strong>'+name+'</strong><small>'+desc+'</small></button>').join('')+'</div>':'<button type="button" class="primary" data-srs="reveal">Hiện đáp án</button>')+'</article>';
+          (options.length?'<div class="srs-options">'+options.map((o,i)=>'<button type="button" class="ghost '+(chosen.includes(i)?'srs-selected':'')+'" data-srs="choose" data-choice="'+i+'" aria-pressed="'+chosen.includes(i)+'" '+(revealed?'disabled':'')+'>'+esc(o.text)+(revealed&&o.correct?' ✓':'')+'</button>').join('')+'</div>':'')+
+          (answerFeedback?'<p role="status" class="srs-feedback">'+esc(answerFeedback)+'</p>':'')+
+          (revealed?'<div class="srs-answer"><strong>Đáp án / nghĩa</strong><p>'+esc(answer||'Chưa có nghĩa được lưu. Dựa vào ngữ cảnh để tự kiểm tra.')+'</p>'+(meaning?'<p>'+esc(meaning)+'</p>':'')+(q?.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</div>'+(options.length?'<button type="button" class="ghost" data-srs="retry">Tự làm lại câu này</button>':'')+'<p>Em nhớ tốt tới mức nào?</p><div class="srs-ratings">'+[['again','Quên','Ôn lại sau 10 phút'],['hard','Khó','Ôn sớm hơn'],['good','Nhớ','Theo lịch'],['easy','Rất dễ','Giãn lịch hơn']].map(([key,name,desc])=>'<button type="button" class="srs-rating srs-'+key+'" data-srs="rate" data-rating="'+key+'" '+(rating?'disabled':'')+'><strong>'+name+'</strong><small>'+desc+'</small></button>').join('')+'</div>':(options.length?'<button type="button" class="primary" data-srs="check" '+(!chosen.length?'disabled':'')+'>Kiểm tra đáp án</button> ':'')+'<button type="button" class="ghost" data-srs="reveal">Hiện đáp án</button>')+'</article>';
       }else if(!queue.length&&!error)body='<div class="srs-finished"><h3>Hoàn thành phiên ôn!</h3><p>Đã ôn '+completed+' mục. Lịch ôn tiếp theo đã được lưu.</p><button type="button" class="primary" data-srs="stop">Về Starred Zone</button></div>';
       else body='<button type="button" class="ghost" data-srs="next">Thử tải lại thẻ</button>';
       p.innerHTML=summary+'<div class="srs-session"><span role="status">Đã ôn '+completed+'/'+total+'</span><button type="button" class="tiny ghost" data-srs="stop" '+(rating?'disabled':'')+'>Kết thúc phiên</button></div><progress max="'+Math.max(1,total)+'" value="'+completed+'" aria-label="Tiến độ phiên ôn"></progress>'+problem+body;
@@ -73,7 +75,7 @@ window.WhStarredReview=(()=>{
   function changed(){dirty=true;if(!identity())return;if(pending){void pending.then(()=>sync(true));}else void sync(true);}
   async function next(){
     if(!queue||cardLoading)return;
-    const key=identity(),version=generation;current=null;revealed=false;error='';
+    const key=identity(),version=generation;current=null;revealed=false;chosen=[];mistakes=0;answerFeedback='';error='';
     while(queue.length){
       const meta=queue[0];cardLoading=true;render();
       try{
@@ -121,7 +123,21 @@ window.WhStarredReview=(()=>{
       if(button.dataset.srs==='refresh'){void sync(true);return;}
       if(button.dataset.srs==='start'){
         resetSession();queue=matching().slice();total=queue.length;void next();
+      }else if(button.dataset.srs==='choose'&&!revealed){
+        const index=Number(button.dataset.choice),options=current?.item.question?.options||[];
+        if(!options[index])return;
+        const multi=options.filter(o=>o.correct).length>1;
+        chosen=multi?(chosen.includes(index)?chosen.filter(i=>i!==index):[...chosen,index]):[index];
+        answerFeedback='';render();
+      }else if(button.dataset.srs==='check'&&!revealed){
+        const options=current?.item.question?.options||[];
+        if(!chosen.length||!options.length)return;
+        const correct=options.every((o,i)=>Boolean(o.correct)===chosen.includes(i));
+        if(correct){revealed=true;answerFeedback=mistakes?'Đúng rồi! Em đã tự làm lại được câu này.':'Chính xác!';}
+        else{mistakes++;chosen=[];answerFeedback='Chưa đúng. Em thử chọn lại nhé, đáp án vẫn đang được giữ kín.';}
+        render();
       }else if(button.dataset.srs==='reveal'){revealed=true;render();panel()?.querySelector('[data-srs="rate"]')?.focus();}
+      else if(button.dataset.srs==='retry'&&!rating){revealed=false;chosen=[];answerFeedback='';render();}
       else if(button.dataset.srs==='rate')void rate(button.dataset.rating);
       else if(button.dataset.srs==='next')void next();
       else if(button.dataset.srs==='stop'){resetSession();render();void sync(true);}

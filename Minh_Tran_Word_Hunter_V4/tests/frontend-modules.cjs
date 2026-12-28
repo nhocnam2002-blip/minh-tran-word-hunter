@@ -1,4 +1,15 @@
 'use strict';
+
+require('node:test')('catalog search keeps collection, test and passage numbers distinct',()=>{
+  const {matchesCatalog:match}=require('../public/core/utils.js');
+  const assert=require('node:assert/strict');
+  assert.equal(match('VOL 07 · Test 01 · Passage 01 · Temperament','vol 7 test 1 passage 1'),true);
+  for(const text of ['VOL 17 Test 1 Passage 1','VOL 7 Test 10 Passage 1','VOL 7 Test 1 Passage 11','VOL 7 Test 2 Passage 1']){
+    assert.equal(match(text,'VOL 7 test 1 passage 1'),false);
+  }
+  assert.equal(match('Orange 20 Test 1 Passage 1','CAM20 test1 passage1'),true);
+  assert.equal(match('A study of temperament','TEMPERAMENT study'),true);
+});
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

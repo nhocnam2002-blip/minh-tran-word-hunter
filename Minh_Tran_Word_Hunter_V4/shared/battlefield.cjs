@@ -158,15 +158,16 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
     let joinName=name;
     if(action==='battleJoin'&&student){
       const current=await get(roomKey(roomId));
-      if(current?.status==='waiting'&&current.host!==uid&&!current.players.some(p=>p.id===uid))joinName=await eligibleName(user,name);
+      if(current&&['waiting','active'].includes(current.status)&&current.host!==uid&&!current.players.some(p=>p.id===uid))joinName=await eligibleName(user,name);
     }
     let feedback;
     const room=await mutate(roomId,room=>{
       const me=room.players.find(p=>p.id===uid),host=room.host===uid,now=Date.now();
       if(action==='battleJoin'){
         if(me||host)return false;
+        settle(room,now);
         if(now>=(room.expiresAt||room.createdAt+6*3600000))fail('Room expired.',409);
-        if(!student||room.kind!=='Friendly'||room.status!=='waiting')fail('This room is not open to join.',403);
+        if(!student||room.kind!=='Friendly'||!['waiting','active'].includes(room.status))fail('This room is not open to join.',403);
         if(room.players.length>=(room.mode==='duel'?2:40))fail('Room is full.',409);
         const a=room.players.filter(p=>p.team===1).length,b=room.players.length-a;
         room.players.push(player(uid,joinName,a<=b?1:2));return;

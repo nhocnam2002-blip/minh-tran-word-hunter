@@ -129,7 +129,7 @@ window.WhDecision=(()=>{
       if(event.target.matches?.('.decision-cover img'))event.target.remove();
     },{capture:true,signal:lifetime.signal});
     function cards(){
-      const gamesShown=games.filter(game=>(!category||game.type===category)&&game.title.toLowerCase().includes(query.toLowerCase()));
+      const gamesShown=games.filter(game=>(!category||game.type===category)&&window.WhCoreUtils.matchesCatalog(game.title,query));
       return gamesShown.map(game=>`<article class="panel decision-card read-illustrated-test">${cover(game)}<div class="read-illustrated-content"><div class="read-card-badges"><span class="tag">${esc(types.find(type=>type.id===game.type)?.label)}</span>${game.completed&&user.role==='student'?'<span class="tag completed-tag">✓ Completed</span>':''}</div><h3>${esc(game.title)}</h3><p>${game.count} questions${game.type==='summary'?' · 2 passages':''}</p><div class="row read-actions">${button(user.role==='student'?'Play':'Preview','start',game.id,'primary')}${user.role!=='student'?button('Live Room','room-create',game.id):''}</div></div></article>`).join('')||'<div class="empty">No matching activities.</div>';
     }
     async function library(){

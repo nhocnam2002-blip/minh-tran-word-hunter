@@ -161,6 +161,7 @@ test('Scanning Zone renders shared covers and retains role actions and full-name
       querySelector(){return empty;}
     };
     const ctx=vm.createContext({window:{},AbortController,URLSearchParams,location:{search:''},history:{replaceState(){}},document:{addEventListener(){}},clearInterval});
+    ctx.window.WhCoreUtils=require('../public/core/utils.js');
     for(const file of ['reading-covers.js','scanning-zone.js'])vm.runInContext(fs.readFileSync(require.resolve('../public/'+file),'utf8'),ctx);
     ctx.window.WhScanningZone.mount(root,{api:async()=>({levels}),user:{sub:'teacher'},teacher,isAdmin:teacher});
     await new Promise(resolve=>setImmediate(resolve));

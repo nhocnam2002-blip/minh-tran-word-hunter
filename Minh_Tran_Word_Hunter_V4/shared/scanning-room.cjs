@@ -104,7 +104,7 @@ module.exports=function scanningRooms({db,auth,fail,id,sign,eq,rowById,useHint,h
           return {token:tokenFor(b.room,existing[0].id.slice(playerPrefix(b.room).length))};
         }
       }
-      if(status(room)!=='waiting')fail('Phòng đã bắt đầu hoặc kết thúc.',409);
+      if(status(room)==='finished')fail('Phòng đã kết thúc.',409);
       await consumeBudget('scan-join:'+b.room+':'+clientIp(event),600,300);
       await consumeBudget('scan-room-capacity:'+b.room,250,21600);
       await levelFor(room);

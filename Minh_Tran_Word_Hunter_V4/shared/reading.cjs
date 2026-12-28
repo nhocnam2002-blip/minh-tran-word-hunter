@@ -463,7 +463,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       let attempt=await get('attempt',attemptId);
       if(attempt?.removedAt)fail('Your teacher removed you from this room.',403);
       if(!attempt){
-        if(roomStatus(room)==='finished'||room.mode==='escape'&&room.startedAt)fail('This room is closed to new players.',409);
+        if(roomStatus(room)==='finished')fail('This room is closed to new players.',409);
         await consumeBudget('reading-join:'+room.id+':'+clientIp(event),600,300);
         await consumeBudget('reading-room-capacity:'+room.id,250,86400);
         const test=await historical(room.testId,room.testRevision);

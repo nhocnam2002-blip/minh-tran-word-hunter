@@ -83,7 +83,7 @@ window.WhKnowledgeLibrary = (() => {
     if (!query) return book.chapters;
     return book.chapters.map(chapter => ({
       ...chapter,
-      lessons: chapter.lessons.filter(lesson => `${chapter.title} ${lessonText(lesson)}`.includes(query)),
+      lessons: chapter.lessons.filter(lesson => window.WhCoreUtils.matchesCatalog(`${chapter.title} ${lessonText(lesson)}`,query)),
     })).filter(chapter => chapter.lessons.length);
   }
 
