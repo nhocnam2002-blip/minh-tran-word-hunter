@@ -73,14 +73,7 @@ window.WhRoleUI = (() => {
         if (result.pendingConfirmation) return notify('Check your email to verify the account, then sign in.');
         if(result.mfaRequired)result=await verifyMfaScreen(app,api,result,remember,notify);
         if (!result.session) return notify('Account request completed. Contact your teacher if you cannot sign in.');
-        if (remember) {
-          localStorage.setItem('wh_token', JSON.stringify('cookie'));
-          sessionStorage.removeItem('wh_session');
-        } else {
-          localStorage.removeItem('wh_token');
-          sessionStorage.setItem('wh_session', 'cookie');
-        }
-        await onAuthenticated(result);
+        await onAuthenticated(result, remember);
       } catch (error) {
         notify(error.message || 'Could not sign in.');
       } finally {

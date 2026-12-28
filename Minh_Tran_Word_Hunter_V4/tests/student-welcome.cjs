@@ -34,11 +34,11 @@ test('student without permission sees locked Adventure; denied selection falls b
   revoked.mount(async()=>{throw Object.assign(Error('denied'),{status:403});});await revoked.event('go');
   assert.match(revoked.app.innerHTML,/name="welcome-mode" value="adventure"\s+disabled/);assert.match(revoked.app.innerHTML,/Could not save/);
 });
-test('login marker uses the same account identity before and after /me',()=>{
+test('login marker is delegated to the session service before and after /me',()=>{
   const app=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
-  assert.match(app,/sessionStorage\.setItem\(welcomeMarker,currentUser\.email\|\|currentUser\.sub\)/);
-  assert.match(app,/sessionStorage\.getItem\(welcomeMarker\)===\(currentUser\.email\|\|currentUser\.sub\)/);
-  assert.match(app,/sessionStorage\.removeItem\(welcomeMarker\);\s+if\(fromSettings\)/);
+  assert.match(app,/authSession\.acceptAuthentication\(result,remember\)/);
+  assert.match(app,/if\(authSession\.shouldShowWelcome\(\)\)/);
+  assert.match(app,/authSession\.clearWelcome\(\);\s+if\(fromSettings\)/);
 });
 
 const appSource=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
@@ -77,12 +77,12 @@ test('only active student Adventure uses sidebar-free feature layout; map and ut
   const layout={querySelector:()=>main,classList:{toggle(name,value){assert.equal(name,'reasy-adventure-feature');active=value;}}};
   const nav={closest:()=>layout,querySelector:()=>navButton,prepend(node){navButton=node;}};
   const document={createElement(){return{dataset:{},remove(){if(this===actions)actions=null;if(this===navButton)navButton=null;}};}};
-  const context=vm.createContext({app:{querySelector:()=>nav},document,currentUser:{role:'student',adventure:{active:true}},studentLanguage:()=> 'en',window:{WhDashboard:{setNavContent(button,icon,label){button.textContent=icon+' '+label;}},WhStudentWelcome:{copy:{en:{map:'Back to map',switchView:'Adventure view'}}}},restoreAdventure:false});
+  const context=vm.createContext({app:{querySelector:()=>nav},document,authSession:{user:{role:'student',adventure:{active:true}}},studentLanguage:()=> 'en',window:{WhDashboard:{setNavContent(button,icon,label){button.textContent=icon+' '+label;}},WhStudentWelcome:{copy:{en:{map:'Back to map',switchView:'Adventure view'}}}},restoreAdventure:false});
   vm.runInContext(appSource.slice(start,end)+'\npaintAdventure();',context);
   assert.equal(active,true);assert.match(actions.innerHTML,/data-act="adventure"/);assert.match(actions.innerHTML,/data-act="studentfeedback"/);assert.match(actions.innerHTML,/data-act="logout"/);
-  context.currentUser.adventure.active=false;vm.runInContext('paintAdventure();',context);assert.equal(active,false);assert.equal(actions,null);
-  context.currentUser={role:'admin',adventure:{active:true}};vm.runInContext('paintAdventure();',context);assert.equal(active,false);
-  context.currentUser={role:'student'};vm.runInContext('paintAdventure();',context);assert.equal(active,false);assert.equal(navButton,null);
+  context.authSession.user.adventure.active=false;vm.runInContext('paintAdventure();',context);assert.equal(active,false);assert.equal(actions,null);
+  context.authSession.user={role:'admin',adventure:{active:true}};vm.runInContext('paintAdventure();',context);assert.equal(active,false);
+  context.authSession.user={role:'student'};vm.runInContext('paintAdventure();',context);assert.equal(active,false);assert.equal(navButton,null);
 });
 
 test('Reading Studio cover manifest assigns unique, existing illustration slots',()=>{
