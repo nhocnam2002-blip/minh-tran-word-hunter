@@ -64,7 +64,7 @@ window.WhCelebrations=(()=>{
       if(owner!==userId(user)){reset();owner=userId(user);}
       language=lang;
     }
-    function show(level,gifts,go){
+    function show(level,gifts,go,preview=false){
       const vi=language==='vi',t=(a,b)=>vi?a:b;
       const gift=gifts.length>0;
       const title=level?t('Thăng cấp!','Level up!'):t('Bạn mới đến rồi!','New companion!');
@@ -95,7 +95,7 @@ window.WhCelebrations=(()=>{
       });
       document.body.append(panel);
       panel.showModal();
-      if(gift){
+      if(gift&&!preview){
         for(const id of gifts)displayed.add(id);
         const key='pet-announced:'+owner;
         store(key,valid([...valid(load(key,[])),...gifts]));
@@ -128,6 +128,13 @@ window.WhCelebrations=(()=>{
       if(fresh.length)show(0,fresh,go);
     }
     return {update,reset,decorate,map,room,
+      preview(user,lang,kind){
+        if(user?.role!=='student'||user.demoStudent!==true||
+          user.email?.toLowerCase()!=='nhocnam2002@gmail.com')return;
+        if(kind!=='level'&&kind!=='cat')return;
+        language=lang;
+        show(kind==='level'?5:0,kind==='cat'?['cow']:[],undefined,true);
+      },
       purchase(user,lang,id,go){
         identify(user,lang);
         if(Object.hasOwn(names,id)){visited.add(id);show(0,[id],go);}

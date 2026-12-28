@@ -1,4 +1,10 @@
 /* The reward is a top-layer dialog, outside the independently mounted games. */
+.reward-preview { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.2rem; padding:1rem 1.2rem; border:1px solid #d5b95e; border-radius:16px; background:linear-gradient(110deg,#fff7dc,#fffdf5); color:#5d4119; }
+.reward-preview h2 { font-size:1.06rem; margin:0; }
+.reward-preview p { font-size:.85rem; margin:.3rem 0 0; }
+.reward-preview-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.reward-preview-actions button { border-color:#bd9b48; color:#664313; background:#fffdf5; }
+.reward-preview-actions button:hover { background:#ffebaf; }
 dialog.reasy-celebration {
   --sun: #ffda6a;
   position: fixed;
