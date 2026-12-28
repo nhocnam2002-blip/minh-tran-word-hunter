@@ -20,6 +20,7 @@
 /* One static, high-resolution map. Transparent hotspot buttons never scale or shift it. */
 .ra-building{position:absolute;inset:0;width:100%;height:100%;clip-path:polygon(var(--shape));border:0;background:transparent;padding:0;margin:0;border-radius:0;cursor:pointer;appearance:none;z-index:3;-webkit-tap-highlight-color:transparent}
 .ra-building[aria-disabled="true"]{cursor:not-allowed}
+.ra-stage.ra-pet-gift::after{content:"★";pointer-events:none;position:absolute;top:69%;left:17%;transform:translate(-10%,-56%);display:grid;place-items:center;width:clamp(22px,2.5cqw,40px);aspect-ratio:1;line-height:1;font-size:clamp(16px,1.75cqw,29px);border-radius:50%;color:#874209;background:#ffde6a;border:2px solid #fff3ad;box-shadow:0 0 0 2px #9f4c1b,0 2px 9px #3219078c;z-index:6}
 .ra-building:focus-visible{outline:0}
 .ra-building:focus-visible::after{content:'';position:absolute;left:var(--focus-x);top:var(--focus-y);width:var(--focus-w);height:4.8%;transform:translate(-50%,-50%);border:2px solid #fff0be;border-radius:7px;pointer-events:none}
 /* The only building animation: a bright, warm light on click, no scaling. */

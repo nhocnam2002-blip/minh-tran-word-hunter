@@ -523,7 +523,7 @@ async function handle(b,event,classContext){
     }
     return {adventurePreview:E.ADVENTURE_PREVIEW==='1',counts,total:users.length,growth,users:users.sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''))};
   }
-  if(a==='studentExp')return studentProgress.account(event);
+  if(a==='studentExp')return studentProgress.account(event,b.petNotices===true);
   if(a==='studentPet'||a==='studentPetAction')return studentPet(event,a==='studentPetAction'?b:null);
   if(a==='studentModeStats')return studentModeStats(event);
   if(a==='studentMilestones'){

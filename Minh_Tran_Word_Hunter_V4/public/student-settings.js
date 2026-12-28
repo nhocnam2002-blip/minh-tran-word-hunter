@@ -38,10 +38,10 @@ window.WhStudentSettings=(()=>{
   return '<button type="button" class="settings-goal" data-settings-goal-edit aria-label="'+esc(message+' · '+edit)+'" title="'+esc(text||edit)+'">'+
    '<span class="settings-goal-text">'+esc(message)+'</span></button>';
  }
- async function mount(root,{api,user,onName,onPasswordChanged,loadExp=()=>api('studentExp',{},true),language='en',decoderEnabled=false}){
+ async function mount(root,{api,user,celebrations,onName,onPasswordChanged,loadExp=()=>api('studentExp',{},true),language='en',decoderEnabled=false}){
   if(!root)return;
   const vi=language==='vi';
-  root.innerHTML='<nav class="settings-pages" aria-label="'+(vi?'Trang cài đặt':'Settings pages')+'">'+
+  root.innerHTML='<nav class="settings-pages" aria-label="Home">'+
     '<button type="button" class="ghost" data-settings-page="overview" aria-pressed="true" aria-controls="settingsOverview">'+(vi?'Tổng quan':'Overview')+'</button>'+
     '<button type="button" class="ghost" data-settings-page="pet" aria-pressed="false" aria-controls="settingsPet">Pet</button>'+
     '<button type="button" class="ghost" data-settings-page="account" aria-pressed="false" aria-controls="settingsAccount">'+(vi?'Tài khoản':'Account')+'</button></nav>'+
@@ -52,7 +52,7 @@ window.WhStudentSettings=(()=>{
   const modes=root.querySelector('#settingsModes');
   const account=root.querySelector('#settingsAccount');
   const pet=root.querySelector('#settingsPet');
-  const petPage=window.WhPet.mount(pet,{api,language});
+  const petPage=window.WhPet.mount(pet,{api,language,user,celebrations,decoderEnabled});
   level.innerHTML=levelPanel(null,vi);
   modes.innerHTML=modeProgress(null,null,vi,decoderEnabled);
   let accountReady=false,accountLoading=false;

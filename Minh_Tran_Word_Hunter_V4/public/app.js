@@ -20,14 +20,30 @@ const api = window.WhApiClient.create({
   session:authSession, hostname:location.hostname, transport:(...args)=>fetch(...args),
   onExpired:()=>{resetAccountView();login();},
   onSuccess:({action,value,payload,auth,requestUser})=>{
-    if(authSession.user?.role==='student'&&expResult(action,value))void syncStudentExp(true).catch(()=>{});
+    if(authSession.user?.role==='student'&&expResult(action,value))void syncStudentExp(true,true).catch(()=>{});
     if(auth&&requestUser===authSession.user&&authSession.user?.adventure?.active){
       try{window.WhAdventureLearning?.result(authSession.user,action,value,payload,studentLanguage()==='vi');}catch{}
     }
   }
 });
 function notify(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200)}
-let expAccount=null, expRequest=null, expToastTimer, seenBattleExp=null;
+let expAccount=null, expRequest=null, seenBattleExp=null;
+const celebrations=window.WhCelebrations?.create({
+  load,store,mascot:cat,
+  openPet(){
+    if(authSession.user?.role!=='student')return;
+    closeAdventure();
+    if(!$('#settingsPet')){
+      studentPage='settings';
+      history.replaceState({},'','/settings');
+      student();
+    }
+    const tab=$('[data-settings-page="pet"]');
+    tab?.click();
+    tab?.focus();
+    tab?.scrollIntoView({block:'nearest'});
+  }
+});
 function expResult(action,result){
   if(action==='finish')return result.result?.completed===true;
   if(action==='scanAnswer'||action==='scanRoomAnswer')return result.completed===true;
@@ -39,24 +55,14 @@ function expResult(action,result){
   }
   return ['readingSubmit','readingAnswer','readingState'].includes(action)&&Boolean(result.attempt?.submittedAt);
 }
-function syncStudentExp(refresh=false){
+function syncStudentExp(refresh=false,earned=false){
   const user=authSession.user;
   if(user?.role!=='student')return Promise.resolve(null);
   if(!refresh&&expAccount===user)return expRequest;
   expAccount=user;
-  const request=api('studentExp',{},true).then(progress=>{
+  const request=api('studentExp',{petNotices:true},true).then(progress=>{
     if(authSession.user!==user||expRequest!==request)return progress;
-    const key='student-level:'+(user.sub||user.email);
-    const seen=Number(load(key,0))||0;
-    if(progress.level>seen){
-      const banner=document.getElementById('levelUpNotice');
-      const vi=studentLanguage()==='vi';
-      banner.textContent=(vi?'Thăng cấp! Bạn đã đạt cấp ':'Level up! You reached Level ')+progress.level;
-      banner.hidden=false;
-      clearTimeout(expToastTimer);
-      expToastTimer=setTimeout(()=>{banner.hidden=true;banner.textContent='';},7000);
-    }
-    if(progress.level!==seen)store(key,progress.level);
+    celebrations?.update(user,progress,studentLanguage(),earned);
     return progress;
   }).catch(error=>{if(expRequest===request)expAccount=null;throw error;});
   expRequest=request;
@@ -118,7 +124,7 @@ function paintAdventure(){
   if(full&&main&&!actions){
     actions=document.createElement('div');
     actions.className='adventure-feature-actions';
-    actions.innerHTML=`<button type="button" class="ghost adventure-feature-map" data-act="adventure">↩ ${t.map}</button><div class="adventure-feature-utilities"><button type="button" class="ghost" data-act="studentfeedback">${lang==='vi'?'Phản hồi':'Feedback'}</button><button type="button" class="ghost" data-act="logout">${lang==='vi'?'Đăng xuất':'Sign out'}</button></div>`;
+    actions.innerHTML=`<button type="button" class="ghost adventure-feature-map" data-act="adventure">↩ ${t.map}</button><div class="adventure-feature-utilities"><button type="button" class="ghost pet-home-shortcut" data-act="studentsettings">Home</button><button type="button" class="ghost" data-act="studentfeedback">${lang==='vi'?'Phản hồi':'Feedback'}</button><button type="button" class="ghost" data-act="logout">${lang==='vi'?'Đăng xuất':'Sign out'}</button></div>`;
     main.prepend(actions);
   }
   if(restoreAdventure){
@@ -276,9 +282,11 @@ async function openAdventure(trigger){
       navigate(id){learner?.visited(owner,id);if(id==='archive')return showArchive();const button=destination(id);exit();button?.click();}});
     await target.querySelector('img').decode();
     if(signal.aborted)return;
+    if(studentView)celebrations?.map(target,signal);
     await remember(true);
     if(signal.aborted)return;
     dialog.showModal();
+    celebrations?.bringForward();
     timer=setInterval(authorize,30000);
     window.addEventListener('focus',authorize,{signal});
   }catch{
@@ -1132,6 +1140,8 @@ case'sharegame':if(!g.published){g.published=true;await save();teacher()}await s
 let starView=false;
 const inviteCode=()=>new URLSearchParams(location.search).get('invite');
 function resetAccountView(){
+  celebrations?.reset();
+  expAccount=expRequest=seenBattleExp=null;
   stop();clearProgressRefresh();closemodal();
   clearTimeout(roomWaitTimer);clearTimeout(studentPlacementTimer);
   roomJoinSession=null;roomGuestToken=null;studentPlacementSession=null;studentRoom=null;
@@ -1233,7 +1243,8 @@ function student(){
   window.WhStarredReview.mount();
   paintAdventure();
   if(studentPage==='classroom')window.WhClassroom.mount($('#classroomApp'),{api,user:authSession.user,copy});
-  if(studentPage==='settings')window.WhStudentSettings.mount($('#studentSettingsApp'),{api,user:authSession.user,decoderEnabled:runtime.decoderEnabled,language:studentLanguage(),loadExp:()=>syncStudentExp(true),onName:name=>{authSession.user.displayName=name;},onPasswordChanged:()=>{notify('Password changed. Sign in again.');document.querySelector('[data-act="logout"]')?.click();}});
+  if(studentPage==='settings')window.WhStudentSettings.mount($('#studentSettingsApp'),{api,celebrations,user:authSession.user,decoderEnabled:runtime.decoderEnabled,language:studentLanguage(),loadExp:()=>syncStudentExp(true),onName:name=>{authSession.user.displayName=name;},onPasswordChanged:()=>{notify('Password changed. Sign in again.');document.querySelector('[data-act="logout"]')?.click();}});
+  celebrations?.decorate();
   if(studentPage==='feedback')window.WhEngagement.bindFeedback($('#studentFeedbackForm'),api);
 }
 async function loadStudentLibrary(){const result=await api('studentLibrary',{},true);runtime.studentGames=result.games||[];student()}
@@ -1316,6 +1327,7 @@ async function init(){
     if(runtime.decoderEnabled)window.WhVocabulary.modes.decoder='Decoding Lab';else delete window.WhVocabulary.modes.decoder;
     const path=location.pathname.replace(/\/$/,'')||'/';
     if(authSession.shouldShowWelcome()){showStudentWelcome();return;}
+    if(authSession.user?.role==='student'&&(route()||roomRoute()))void syncStudentExp().catch(()=>{});
     if(authSession.user?.role==='student'&&['/','/login','/exams','/exam-library'].includes(path))studentPage='exams';const classWordHost=new URLSearchParams(location.search).get('classWordHost');if(classWordHost&&authSession.user?.role!=='student'&&authSession.user){try{await loadCloud();page='classroom';history.replaceState({},'','/');teacher();const {room}=await api('roomInfo',{id:classWordHost},true);openRoomBoard(room);}catch(error){workspaceUnavailable(error);}return;}if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}if(decisionRoomRoute()&&authSession.user){showDecisionRoom(decisionRoomRoute());return}if(authSession.user&&/^\/battlefield(?:\/[a-f0-9-]{36})?$/.test(path)){showBattlefield(path.split('/')[2]);return}if(path==='/decoding-lab'&&authSession.user&&runtime.decoderEnabled){if(authSession.user.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecoder(true);return}if(path==='/decision-making'&&authSession.user){if(authSession.user.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecision();return}const readingPath=readingRoute();if(readingPath&&(authSession.user||readingPath[1]==='reading-escape-room'&&readingPath[2]==='room'&&new URLSearchParams(location.search).get('host')!=='1')){if(authSession.user&&authSession.user.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}} const query=new URLSearchParams(location.search);showReading(readingPath[1]==='reading-studio'?'studio':'escape',{roomId:readingPath[2]==='room'?readingPath[3]:undefined,attemptId:readingPath[2]==='attempt'?readingPath[3]:undefined,host:query.get('host')==='1',historyView:query.get('view')==='history'});return}if(!authSession.user&&!roomRoute()){if(path!=='/login'){authSession.redirectToLogin()}login();return}if(authSession.user?.role==='student'&&path==='/classroom'){studentPage='classroom';student();return}if(authSession.user?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/settings','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');runtime.notice='Students only have permission to access the Word Hunter and Knowledge Library and take activities.'}if(authSession.user?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(authSession.user?.role==='student'&&path==='/starred-questions')studentPage='starred';if(authSession.user?.role==='student'&&path==='/history')studentPage='history';if(authSession.user?.role==='student'&&(path==='/learning-progress'||path==='/settings'))studentPage='settings';if(authSession.user?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
   try{if(!runtime.online)throw Error('Live Room cần kết nối online.');const {room}=await api('roomInfo',{id:roomRoute()},authSession.hasCredential());roomLobby(room);}
   catch(error){gameShell(`<div class="panel"><h2>Không vào được phòng</h2><p>${esc(error.message)}</p></div>`);}
