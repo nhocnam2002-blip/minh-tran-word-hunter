@@ -14,7 +14,8 @@ test('the frontend modules load in browser script order and expose the expected 
   const html = fs.readFileSync(path.join(publicDir,'index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script src="\/([^"?]+)(?:\?[^"]*)?"/g)].map(m => m[1]);
   const expected = [
-    'study-content.js', 'core/utils.js', 'word-hunter/question-model.js',
+    'study-content.js', 'core/utils.js', 'core/session.js', 'core/api-client.js',
+    'core/app-state.js', 'core/workspace-store.js', 'word-hunter/question-model.js',
     'word-hunter/catalog.js', 'data/built-in-study.js', 'data/context-option-meanings.js',
     'data/option-translations.js', 'data/example-translations.js', 'word-hunter/study-review.js'
   ];
@@ -26,6 +27,7 @@ test('the frontend modules load in browser script order and expose the expected 
   for (const file of scripts.filter(s=>expected.includes(s))) {
     vm.runInContext(fs.readFileSync(path.join(publicDir,file),'utf8'),context,{filename:file});
   }
+  for(const name of ['WhSession','WhApiClient','WhAppState','WhWorkspaceStore'])assert.equal(typeof context.window[name].create,'function',name);
   assert.equal(context.window.WhCoreUtils.esc('<b>'), '&lt;b&gt;');
   assert.equal(context.window.WhWordHunterCatalog.seed().bank.length,12);
   assert.equal(context.window.WhWordHunterStudy.optionMeaning({type:'synonym'}, {text:'scarce',vi:'khan hiếm'}),'khan hiếm');
