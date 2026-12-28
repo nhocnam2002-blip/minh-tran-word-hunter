@@ -30,9 +30,7 @@ dialog.reasy-celebration {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  max-height: calc(100dvh - 2rem);
-  overflow: hidden auto;
-  scrollbar-width: thin;
+  overflow: clip;
   padding: 1rem 1.6rem 1.6rem;
   border: 2px solid #ffdb83;
   border-radius: inherit;
@@ -146,6 +144,28 @@ dialog.reasy-celebration {
   .rc-medal b { font-size:2.3rem }
   .rc-panel h2 { font-size:1.55rem }
   .rc-gift,.rc-actions,.rc-panel p { margin-top:.58rem }
+}
+@media(max-height:620px) {
+  .rc-panel { padding:.7rem 1.2rem 1rem; }
+  .rc-hero { width:min(72%,230px,38dvh); }
+  .rc-panel h2 { font-size:1.7rem; }
+  .rc-panel p { font-size:.94rem; margin-top:.6rem; }
+  .rc-gift { margin:.7rem auto .4rem; padding:.6rem .8rem; }
+  .rc-actions { margin-top:.9rem; }
+}
+@media(max-height:420px) {
+  .rc-panel { padding:.55rem 1rem .75rem; }
+  .rc-hero { width:130px; }
+  .rc-stars { font-size:.72rem; }
+  .rc-medal b { font-size:1.85rem; }
+  .rc-medal small { font-size:.6rem; }
+  .rc-panel h2 { font-size:1.4rem; margin:.2rem 0; }
+  .rc-panel p { font-size:.85rem; margin-top:.4rem; }
+  .rc-gift { margin:.5rem auto .2rem; padding:.45rem .65rem; }
+  .rc-photos img { width:40px; }
+  .rc-gift strong { font-size:.95rem; }
+  .rc-actions { margin-top:.65rem; }
+  .reasy-celebration .rc-actions button { min-height:40px; padding:.48rem 1rem; font-size:.9rem; }
 }
 .pet-home-shortcut { display:none !important; }
 html[data-pet-gift] .adventure-feature-utilities .pet-home-shortcut { display:inline-flex !important; }
