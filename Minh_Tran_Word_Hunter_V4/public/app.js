@@ -13,8 +13,10 @@ const workspace = window.WhWorkspaceStore.create({
 });
 let page='studio', mode='basic', form={...defaults}, draft=[], editing=null, text='', title='', marks=[], selectedSource='all', search='', busy=false, preview=false, playing=null, game=null, anim=0,timer=0,toastTimer;
 let results=load('results',[]), stars=load('stars',{}), studentPage='exams', studentConfig={name:'',motion:matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches?'static':'floating',speed:'Normal',sound:false,mascot:true,practice:'mixed',studyMode:false};
-const app=$('#app'); const route=()=>{const query=new URLSearchParams(location.search).get('game');if(query)return query;const match=location.pathname.match(/^\/(?:exams|exam-library)\/([^/]+)\/(?:take|result)$/);return match?decodeURIComponent(match[1]):null};
-const roomRoute=()=>new URLSearchParams(location.search).get('room');
+const app=$('#app');
+const router = window.WhRouter;
+const route=()=>router.gameId(location);
+const roomRoute=()=>router.roomId(location);
 const accountDisplayName = authSession.accountDisplayName;
 const api = window.WhApiClient.create({
   session:authSession, hostname:location.hostname, transport:(...args)=>fetch(...args),
@@ -471,111 +473,17 @@ function library(){
   }).join('')||'<div class="empty">No games found.</div>'}</div>`;
 }
 
-let onlineAttempts = [];
-let progressRequest = 0;
-let progressLoadedAt = '';
-let progressRefreshTimer;
-function clearProgressRefresh() {
-  clearTimeout(progressRefreshTimer);
-  progressRefreshTimer = undefined;
-}
-function scheduleProgressRefresh() {
-  clearProgressRefresh();
-  if (page !== 'progress' || !runtime.online || !authSession.hasCredential() || document.hidden || !$('#progressRows')) return;
-  progressRefreshTimer = setTimeout(() => { void refreshOnlineProgress(); }, 15000);
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearProgressRefresh();
-  else if (page === 'progress' && $('#progressRows')) void refreshOnlineProgress();
-});
-const progressModes=window.WhVocabulary.modes;
-const progressSources={scan:['scanSolo','scanRoom'],decision:['decision'],battle:['battle'],decoder:['decoder']};
-const gameKey=row=>row.mode==='exam'?'exam:'+row.gameId:row.gameId;
-async function fetchProgressMode(mode,request){
-  const active=()=>request===progressRequest&&page==='progress'&&runtime.online&&authSession.hasCredential();
-  if(mode==='exam'){
-    const rows=[];let before;
-    do{const batch=await api('onlineProgress',{before},true);rows.push(...batch.attempts.map(r=>{
-      const expired=Number(r.minutes)>0&&Date.now()-Number(r.started)>=Number(r.minutes)*60000;
-      return {...r,mode:'exam',done:Math.min(Number(r.total),Number(r.index)+(r.status==='answered'?1:0)),correct:Number(r.attempts)-Number(r.wrong),status:r.status==='finished'?'Completed':expired?'Time expired':'In progress'};
-    }));before=batch.before;}while(before&&active());return rows;
-  }
-  const sources=progressSources[mode]||[mode],groups=await Promise.all(sources.map(async source=>{
-    let offset=0;const rows=[];
-    do{const batch=await api(['studio','escape'].includes(mode)?'readingProgressOverview':'modeProgress',{mode,source,offset},true);rows.push(...batch.attempts);offset=batch.next;}while(offset!==null&&offset!==undefined&&active());
-    return rows;
-  }));return groups.flat();
-}
-function updateProgressGames(){
-  const game=$('#progressGame');if(!game)return;
-  const currentGame=game.value,games=new Map(onlineAttempts.map(r=>[gameKey(r),r.title]));
-  game.innerHTML='<option value="">All games</option>'+[...games].sort((a,b)=>String(a[1]).localeCompare(String(b[1]))).map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('');
-  game.value=games.has(currentGame)?currentGame:'';
-}
-let progressFailures=[];
-async function refreshOnlineProgress(){
-  clearProgressRefresh();const request=++progressRequest;
-  const mode=$('#progressMode')?.value||'';
-  const modes=mode?[mode]:Object.keys(progressModes);
-  try{
-    const results=await Promise.allSettled(modes.map(m=>fetchProgressMode(m,request)));
-    if(request!==progressRequest||page!=='progress'||!authSession.hasCredential()||!$('#progressRows'))return;
-    progressFailures=results.flatMap((r,i)=>r.status==='rejected'?[progressModes[modes[i]]]:[]);
-    onlineAttempts=results.flatMap(r=>r.status==='fulfilled'?r.value:[]).sort((a,b)=>Number(b.started||0)-Number(a.started||0));
-    progressLoadedAt=new Date().toLocaleTimeString();updateProgressGames();renderOnlineProgress();
-  }finally{if(request===progressRequest)scheduleProgressRefresh();}
-}
-function onlineProgressPage(){
-  return `<section class="panel"><div class="sectionhead"><div><h2>Online attempts</h2><p>Results across learning modes. Updates automatically every 15 seconds.</p></div><button class="ghost" data-act="refreshprogress">Refresh</button></div>
-  <div class="grid">
-    <label class="field"><span>Student name</span><input id="progressName" type="search" placeholder="Search by name"></label>
-    <label class="field"><span>Mode</span><select id="progressMode"><option value="">All modes</option>${Object.entries(progressModes).map(([id,name])=>`<option value="${id}">${esc(name)}</option>`).join('')}</select></label>
-    <label class="field"><span>Game</span><select id="progressGame"><option value="">All games</option></select></label>
-    <label class="field"><span>Status</span><select id="progressStatus"><option value="">All statuses</option><option>In progress</option><option>Completed</option><option>Time expired</option><option>Ended</option></select></label>
-  </div><p id="progressSummary" role="status">Loading online attempts…</p>
-  <div class="tablewrap"><table><thead><tr><th>Student</th><th>Mode</th><th>Game</th><th>Status</th><th>Questions done</th><th>Correct</th><th>Wrong</th><th>Started</th><th>Actions</th></tr></thead><tbody id="progressRows"></tbody></table></div></section><div id="readingProgressDetails">${readingLivePanel()}</div>`;
-}
-function renderOnlineProgress(){
-  if(!$('#progressRows'))return;
-  const query=$('#progressName').value.trim().toLocaleLowerCase(),mode=$('#progressMode').value,game=$('#progressGame').value,status=$('#progressStatus').value;
-  const rows=onlineAttempts.filter(r=>(!query||String(r.name||'').toLocaleLowerCase().includes(query))&&(!mode||mode===r.mode)&&(!game||gameKey(r)===game)&&(!status||r.status===status)).map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(progressModes[r.mode])}</td><td>${esc(r.title)}</td><td><span class="tag">${esc(r.status)}</span></td><td>${Number(r.done)||0} / ${Number(r.total)||0}</td><td>${Number(r.correct)||0}${r.mode==='decoder'?`<small style="display:block">${Number(r.assisted)||0} assisted · ${Number(r.selfChecked)||0} self-check</small>`:''}</td><td>${Number(r.wrong)||0}</td><td>${r.started?esc(new Date(Number(r.started)).toLocaleString()):'—'}</td><td>${r.mode==='exam'?`<button class="tiny" data-act="progressreview" data-id="${esc(r.id)}">Review</button> <button class="tiny danger" data-act="deleteattempt" data-id="${esc(r.id)}">Xóa lượt</button>`:'—'}</td></tr>`);
-  $('#progressSummary').textContent=`${rows.length} of ${onlineAttempts.length} online attempts · Updated ${progressLoadedAt}`+(progressFailures.length?' · Could not load '+progressFailures.join(', ')+'; retrying…':'')+(authSession.user?.role==='teacher'?' · Your own activities and rooms only.':'');
-  $('#progressRows').innerHTML=rows.join('')||'<tr><td colspan="9">No matching attempts.</td></tr>';
-}
-document.addEventListener('change',event=>{
-  if(event.target.id==='progressMode'){
-    const details=$('#readingProgressDetails');if(details)details.style.display=['','studio'].includes(event.target.value)?'':'none';onlineAttempts=[];progressFailures=[];$('#progressGame').innerHTML='<option value="">All games</option>';$('#progressRows').innerHTML='';$('#progressSummary').textContent='Loading online attempts…';void refreshOnlineProgress();
-  }
-});
+// Student-name validation stays with the shell's player form.
 document.addEventListener('input', event=>{
   if (event.target.id === 'studentName' && event.target.value.trim()) {
     event.target.removeAttribute('aria-invalid');
     const warning = $('#studentNameError');
     if (warning) { warning.hidden = true; warning.textContent = ''; }
   }
-  if (['progressName','progressGame','progressStatus'].includes(event.target.id)) renderOnlineProgress();
 });
-let studentProgress = [];
-let readingLiveResults=[],readingLiveError='';
-async function loadReadingLiveResults(){
-  try{readingLiveResults=(await api('readingLiveResults',{},true)).results;readingLiveError='';}
-  catch(error){readingLiveResults=[];readingLiveError=error.message;}
-}
-function readingLivePanel(){
-  return `<section class="panel"><div class="sectionhead"><h2>Reading Studio Live results</h2><button class="tiny ghost" data-act="refreshreadingresults">Refresh</button></div>
-    ${readingLiveError?`<p>${esc(readingLiveError)}</p>`:''}<div class="tablewrap"><table><thead><tr><th>Student</th><th>Reading test</th><th>Score</th><th>Incorrect</th><th>Unanswered</th><th>Time</th><th>Completed</th><th>Details</th></tr></thead><tbody>${readingLiveResults.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.title)}</td><td>${r.score}/${r.count}</td><td>${r.wrong}</td><td>${r.count-r.answered}</td><td>${duration(r.seconds)}</td><td>${esc(new Date(r.submittedAt).toLocaleString())}</td><td><a class="tiny ghost" href="/reading-studio/room/${esc(r.roomId)}?host=1">View room</a></td></tr>`).join('')||'<tr><td colspan="8">No completed Reading Studio Live attempts.</td></tr>'}</tbody></table></div></section>`;
-}
-function questionActivity(review) {
-  return (review||[]).map(item=>{
-    const answers = item.question.options.filter(o=>item.chosen?.includes(o.id));
-    return `<article class="qcard"><h3>${esc(item.question.prompt)}</h3>
-      <p>${item.partial?'In progress':item.solved?'Solved':'Unsolved'}</p>
-      ${answers.map(o=>`<p class="choice correct">✓ ${esc(o.text)}</p>`).join('')}
-      ${(item.wrong||[]).map(o=>`<p class="choice wrong">✕ ${esc(o.text)}</p>`).join('')}</article>`;
-  }).join('') || '<p>No answers recorded yet.</p>';
-}
+
 function modal(html){const d=document.createElement('div');d.className='modalback';d.innerHTML=`<div class="modal"><div class="sectionhead"><h2>${html.title}</h2><button class="tiny ghost" data-act="closemodal">✕</button></div>${html.body}</div>`;document.body.append(d);return d;}
-function closemodal(){clearTimeout(roomBoardTimer);teacherRoomId='';document.querySelector('.modalback')?.remove()}
+function closemodal(){liveRoomController.close();document.querySelector('.modalback')?.remove()}
 function questionEditor(scope,index){let q=(scope==='bank'?workspace.data.bank:draft)[index]||makeQ('synonym','','','',[['','',''],['','',''],['','','']],'','');const html=modal({title:index<0?'Add a question':'Edit question',body:`<div class="grid"><label class="field"><span>Type</span><select id="qtype">${['synonym','antonym','paraphrase'].map(t=>`<option ${t===q.type?'selected':''}>${t}</option>`).join('')}</select></label><label class="field"><span>Source</span><input id="qsource" value="${esc(q.source==='Original demo'&&index<0?'Teacher':q.source||'Teacher')}"></label></div><label class="field"><span>Target / original sentence</span><textarea id="qprompt" rows="2">${esc(q.prompt)}</textarea></label><label class="field"><span>Context</span><textarea id="qcontext" rows="2">${esc(q.context)}</textarea></label><div id="qoptions">${q.options.map(optionEditor).join('')}</div><button class="tiny" data-act="addoption">+ Option</button><div class="grid"><label class="field"><span>Explanation</span><textarea id="qexplain">${esc(q.explanation)}</textarea></label><label class="field"><span>Hint</span><textarea id="qhint">${esc(q.hint)}</textarea></label><label class="field"><span>Vietnamese meaning</span><input id="qvi" value="${esc(q.vi)}"></label><label class="field"><span>Bản dịch câu cho Chế độ học</span><input id="qtranslation" value="${esc(q.study?.translation||'')}"></label><label class="field"><span>Synonyms · mỗi cặp một dòng</span><textarea id="qstudySyn" rows="2">${esc(studyPairs(q.study?.synonyms).join('\n'))}</textarea></label><label class="field"><span>Antonyms · mỗi cặp một dòng</span><textarea id="qstudyAnt" rows="2">${esc(studyPairs(q.study?.antonyms).join('\n'))}</textarea></label><label class="field"><span>Additional example</span><input id="qexample" value="${esc(q.example)}"></label></div><button class="primary" id="saveQ">Save question</button>`});html.querySelector('#saveQ').onclick=()=>{const v={...q,type:$('#qtype').value,prompt:$('#qprompt').value.trim(),context:$('#qcontext').value,source:$('#qsource').value,explanation:$('#qexplain').value,hint:$('#qhint').value,vi:$('#qvi').value,study:{translation:$('#qtranslation').value.trim(),synonyms:studyPairs($('#qstudySyn').value.split('\n')),antonyms:studyPairs($('#qstudyAnt').value.split('\n'))},example:$('#qexample').value,options:[...document.querySelectorAll('.optedit')].map(e=>({id:e.dataset.oid||uid(),correct:e.querySelector('.oc').checked,text:e.querySelector('.ot').value.trim(),trap:e.querySelector('.otr').value,vi:e.querySelector('.ovi').value.trim(),explanation:e.querySelector('.oe').value})).filter(o=>o.text)};if(!validQ(v))return notify('Enter a target, unique options, at least one correct and one wrong answer.');if(!form.multiple&&v.options.filter(o=>o.correct).length!==1)return notify('Enable multiple correct answers in game settings first.');const a=scope==='bank'?workspace.data.bank:draft;if(index<0)a.push(v);else a[index]=v;if(scope==='bank')save();closemodal();teacher();};}
 function optionEditor(o={}){return `<div class="qcard optedit" data-oid="${esc(o.id||'')}"><div class="row"><label class="checkline"><input class="oc" type="checkbox" ${o.correct?'checked':''}> Correct</label><span class="grow"></span><button class="tiny danger" data-act="removeoption">Remove</button></div><label class="field"><span>Answer text</span><input class="ot" value="${esc(o.text)}"></label><div class="grid"><label class="field"><span>Trap type</span><input class="otr" value="${esc(o.trap)}"></label><label class="field"><span>Nghĩa tiếng Việt của đáp án</span><input class="ovi" value="${esc(o.vi||'')}"></label><label class="field"><span>Why correct / wrong</span><input class="oe" value="${esc(o.explanation)}"></label></div></div>`;}
 function syncForm(){document.querySelectorAll('[data-form]').forEach(e=>{form[e.dataset.form]=e.type==='checkbox'?e.checked:e.type==='number'?Number(e.value):e.value});if($('#readingText')){text=$('#readingText').value;title=$('#readingTitle').value}if($('#sourceSel'))selectedSource=$('#sourceSel').value;}
@@ -587,90 +495,12 @@ function currentGame(published=false){syncForm();const qs=draft.filter(q=>q.incl
 function resetDraft(){mode='basic';form={...defaults};draft=[];editing=null;text='';title='';marks=[];selectedSource='all';page='studio';teacher()}
 function loadGame(g){editing=g.id;form={...defaults,...g};delete form.questions;draft=clone(g.questions);page='studio';teacher()}
 function stop(){cancelAnimationFrame(anim);clearInterval(timer);anim=0;timer=0;}
-let teacherRoomId='';
-let roomBoardTimer;
-let roomBoardCache;
-let roomBoardLoading=false;
-let podiumBoard=[];
 let studentPlacementTimer;
 let studentPlacementSession;
 let studentPlacement;
 let roomWaitTimer;
 let studentRoom;
 let roomJoinSession,roomGuestToken;
-function roomLink(id) {
-  const url=new URL(location.href);
-  url.search=''; url.hash=''; url.searchParams.set('room',id);
-  return url.href;
-}
-function liveRoomDesign(g) {
-  const modes=allowedModes(g);
-  modal({title:'Thiết lập Live Room',body:`<p>${esc(g.title)} · ${g.questions.length} câu trong bài gốc</p>
-    <div class="grid">
-      <label class="field"><span>Dạng câu hỏi</span><select id="roomPractice">${modes.map(t=>`<option value="${esc(t)}">${esc(practiceLabels[t])}</option>`).join('')}</select></label>
-      <label class="field"><span>Hiển thị đáp án</span><select id="roomMotion"><option value="static">Static · cố định</option><option value="floating">Floating · di chuyển</option></select></label>
-      <label class="field"><span>Tốc độ di chuyển</span><select id="roomSpeed"><option>Slow</option><option selected>Normal</option><option>Fast</option></select></label>
-      <label class="checkline"><input id="roomSound" type="checkbox" checked> Âm thanh</label>
-      <label class="checkline"><input id="roomMascot" type="checkbox" ${g.mascot!==false?'checked':''}> Linh vật</label>
-    </div>
-    <p>Phòng dùng giới hạn thời gian, số lần thử, điểm trừ và trợ giúp của bài đã lưu. Câu đúng ngay lần đầu có thể nhận thêm tối đa bằng điểm gốc, giảm dần trong 10 giây.</p>
-    <button class="primary" data-act="createroom" data-id="${esc(g.id)}">Tạo phòng</button>`});
-}
-function openRoomBoard(room) {
-  closemodal();
-  teacherRoomId=room.id;
-  roomBoardCache=new window.ReasyBoard((a,b)=>Number(a.status==='waiting')-Number(b.status==='waiting')||b.score-a.score||b.first-a.first||b.accuracy-a.accuracy||(a.seconds??Infinity)-(b.seconds??Infinity)||a.id.localeCompare(b.id));
-  const boardView=modal({title:'Live Room · '+esc(room.title),body:`<div class="race-controls"><label class="field"><span>Link gửi cho học sinh</span><input id="roomShareLink" readonly value="${esc(roomLink(room.id))}"></label>
-    <div class="row"><button class="ghost" data-act="fullscreenroom" ${document.fullscreenEnabled?'':'hidden'}>⛶ Toàn màn hình</button><button class="ghost" data-act="copyroom">Sao chép link</button><button class="primary" data-act="launchroom" ${room.started?'hidden':''}>Bắt đầu cuộc đua</button><button class="primary race-reveal" data-act="revealroom" hidden>Công bố kết quả</button></div></div>
-    ${room.revealed?'':`<reasy-music phase="${room.started?'play':'lobby'}"></reasy-music>`}
-    <div id="roomRevealConfirm" class="notice" hidden><p>Chốt thứ hạng theo điểm hiện tại và đóng phòng với lượt mới.</p><div class="row"><button class="primary" data-act="confirmreveal">Chốt và công bố</button><button class="ghost" data-act="cancelreveal">Hủy</button></div></div><section id="roomPodium" class="race-podium" hidden aria-labelledby="podiumTitle"></section><p id="roomStatus" role="status">${room.started?'Đang diễn ra':'Đang chờ giáo viên bắt đầu'}</p>
-    <div class="tablewrap race-table"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Chính xác</th><th>Tiến độ</th><th>Đúng lần đầu</th><th>Thời gian</th></tr></thead><tbody id="roomBoardRows"></tbody></table></div>`});
-  boardView.classList.add('race-overlay');
-  const panel=boardView.querySelector('.modal');
-  panel.setAttribute('role','dialog');
-  panel.setAttribute('aria-modal','true');
-  const heading=panel.querySelector('h2');
-  heading.id='raceTitle';
-  panel.setAttribute('aria-labelledby',heading.id);
-  boardView.querySelector('[data-act=closemodal]').setAttribute('aria-label','Đóng bảng đua');
-  void refreshRoomBoard(room.id);
-}
-async function refreshRoomBoard(id) {
-  if(teacherRoomId!==id||!$('#roomBoardRows'))return;
-  if(document.hidden||roomBoardLoading){roomBoardTimer=setTimeout(()=>void refreshRoomBoard(id),2000);return;}
-  roomBoardLoading=true;
-  try {
-    const result=await api('roomBoard',{id,versions:roomBoardCache.versions},true);
-    const rows=$('#roomBoardRows');
-    if(!rows||teacherRoomId!==id)return;
-    const room=result.room,board=roomBoardCache.apply(result);
-    const music=rows.closest('.modal')?.querySelector('reasy-music');
-    if(room.revealed)music?.remove();
-    else music?.setAttribute('phase',room.started?'play':'lobby');
-    rows.innerHTML=board.map((r,i)=>`<tr class="race-place-${r.status!=='waiting'&&i<3?i+1:'other'}"><td><span class="race-rank">${r.status==='waiting'?'—':i+1}</span></td><td class="race-name">${esc(r.name)}</td><td class="race-score">${esc(r.score)}</td><td><span class="race-accuracy">${r.accuracy}%</span></td><td><span class="race-progress ${r.status==='finished'?'finished':''}">${r.status==='waiting'?'Đang chờ':r.done+'/'+r.total+(r.status==='finished'?' · Hoàn thành':'')}</span></td><td>${r.first}</td><td>${r.seconds==null?'—':duration(r.seconds)}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có lượt chơi.</td></tr>';
-    podiumBoard=board;
-    const waiting=board.filter(r=>r.status==='waiting').length;
-    $('#roomStatus').textContent=room.revealed?'Đã công bố · '+board.length+' lượt xếp hạng':room.started?'Đang diễn ra · '+board.length+' học sinh':'Đang chờ giáo viên bắt đầu · '+waiting+' học sinh đã vào phòng';
-    const reveal=$('[data-act=revealroom]');
-    reveal.hidden=!room.started||!board.some(r=>r.status!=='waiting');
-    reveal.textContent=room.revealed?'Chiếu lại bục vinh danh':'Công bố kết quả';
-    reveal.dataset.revealed=String(room.revealed);
-    $('[data-act=launchroom]').hidden=!!room.started;
-  }catch(error){if(teacherRoomId===id&&$('#roomStatus'))$('#roomStatus').textContent='Chưa tải được bảng xếp hạng. Đang thử lại…';}
-  finally{roomBoardLoading=false;}
-  if(teacherRoomId===id&&$('#roomBoardRows')&&$('[data-act=revealroom]').dataset.revealed!=='true')roomBoardTimer=setTimeout(()=>void refreshRoomBoard(id),2000);
-}
-function showRacePodium(board){
-  const podium=$('#roomPodium');
-  if(!podium||!board.length)return;
-  const top=board.slice(0,3);
-  podium.hidden=false;
-  podium.innerHTML=`<div class="race-sparks" aria-hidden="true"></div><h2 id="podiumTitle">Bục vinh danh</h2>
-    <div class="podium-grid" data-count="${top.length}">${[1,0,2].filter(i=>top[i]).map(i=>`<article class="podium-place podium-place-${i+1}"><span class="podium-medal" aria-label="Hạng ${i+1}">${['🥇','🥈','🥉'][i]}</span><strong>${esc(top[i].name)}</strong><span>${top[i].score} điểm</span></article>`).join('')}</div>
-    <button class="ghost" data-act="hidepodium">Xem bảng xếp hạng</button>`;
-  podium.scrollIntoView({block:'start'});
-  podium.querySelector('button').focus({preventScroll:true});
-}
 function placementText(result){
   if(!result||result.waiting)return '<h2>Chờ công bố thứ hạng</h2><p>Thứ hạng của bạn sẽ tự hiện khi giáo viên công bố.</p>';
   if(result.rank==null)return '<h2>Đã công bố kết quả</h2><p>Lượt này nằm ngoài bảng xếp hạng đã chốt.</p>';
@@ -688,10 +518,6 @@ async function refreshPlacement(){
   }catch(error){if(session!==studentPlacementSession||!$('#studentPlacement'))return;}
   studentPlacementTimer=setTimeout(()=>void refreshPlacement(),5500+Math.random()*1500);
 }
-document.addEventListener('fullscreenchange',()=>{
-  const button=$('[data-act=fullscreenroom]');
-  if(button)button.textContent=document.fullscreenElement?'Thoát toàn màn hình':'⛶ Toàn màn hình';
-});
 function roomLobby(room) {
   clearTimeout(roomWaitTimer);studentRoom=room;roomJoinSession=null;roomGuestToken=null;stop();playing=null;preview=false;
   window.WhAnswerSound?.resetDefault();
@@ -929,216 +755,8 @@ function reviewPage(r,starOnly=false){stop();lastResult=r;const wrong=r.review.f
 async function copy(t){try{await navigator.clipboard.writeText(t);notify('Link copied.')}catch{prompt('Copy this link:',t)}}
 app.addEventListener('input',e=>{if(e.target.id==='searchGames'){search=e.target.value;const pos=e.target.selectionStart;$('#content').innerHTML=library();$('#searchGames').focus();$('#searchGames').setSelectionRange(pos,pos)}else syncForm()});
 app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!==undefined){draft[+el.dataset.include].include=el.checked;teacher()}if(el.dataset.form==='difficulty'){form.difficulty=el.value;form.distractors=el.value==='Easy'?3:el.value==='Medium'?5:7;teacher()}if(el.id==='bankFiles'||el.id==='customFile'){const fs=[...el.files];for(const f of fs){try{notify('Extracting '+f.name);const t=await extractFile(f);if(el.id==='bankFiles')addSource(f.name,t,$('#sourceTopic')?.value,$('#sourceLevel')?.value);else{text=t;title=f.name}}catch(err){notify(f.name+': '+err.message)}}teacher()} });
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,scope=b.dataset.scope||'draft',g=workspace.data.games.find(x=>x.id===id);try{if($('.layout'))syncForm();switch(a){case'onlinetimesummary':await showOnlineTime(b);break;case'adventuregrant':await toggleAdventureGrant(b);break;case'adventure':await openAdventure(b);break;case'studentexperience':showStudentWelcome(true);break;case'nav':if(authSession.user?.role==='student'){runtime.notice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();break}if(id==='settings'){page='settings';history.replaceState({},'','/settings');teacher();break;}if(id==='classroom'){page='classroom';history.replaceState({},'','/classroom');teacher();break;}if(id==='decoder'){showDecoder();break;}if(id==='battlefield'){showBattlefield();break;}if(id==='decision'){showDecision();break;}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');break;}if(id==='scanning'){
-  showScanningZone();
-  break;
-}if(id==='feedback'){
-  if(authSession.user?.role!=='admin')throw Error('Admin access required.');
-  page=id;
-  history.replaceState({},'','/admin/feedback');
-  await showFeedbackInbox();
-  break;
-}page=id;if(id==='knowledge'){history.replaceState({},'','/knowledge-library');await window.WhKnowledgeLibrary.load()}else history.replaceState({},'','/');if(id==='admin'){if(authSession.user?.role!=='admin')throw Error('Admin access required.');await refreshAdminDashboard()}teacher();if(id==='progress'&&runtime.online){await loadReadingLiveResults();teacher();await refreshOnlineProgress();}break;case'librarycategory':
-  if(id!=='vocabulary'&&id!=='paraphrase')break;
-  if(authSession.user?.role==='student'){
-    examLibraryCategory=id;
-    store('examLibraryCategory',id);
-    student();
-  }else{
-    libraryCategory=id;
-    store('libraryCategory',id);
-    teacher();
-  }
-  break;case'studentdecoder':{showDecoder();break;}case'studentbattlefield':{showBattlefield();break;}case'studentdecision':{showDecision();break;}case'studentreadingstudio':case'studentreadingescape':{showReading(a==='studentreadingstudio'?'studio':'escape');break;}case'studentscanning':{
-  if(authSession.user?.role==='student')showScanningZone();
-  break;
-}case'studentprofile':{const r=await api('studentProfileView',{studentId:id},true);modal({title:'Student profile',body:window.WhStudentSettings.profileHtml(r.profile)});break;}case'studentmilestones':case'studentsettings':{
-  if(authSession.user?.role!=='student')break;
-  studentPage='settings';
-  history.replaceState({},'','/settings');
-  student();
-  break;
-}case'studentfeedback':{
-  if(authSession.user?.role!=='student')break;
-  studentPage='feedback';
-  history.replaceState({},'','/feedback');
-  student();
-  break;
-}case'refreshfeedback':await showFeedbackInbox();break;
-case'morefeedback':await showFeedbackInbox(true);break;
-case'feedbackimage':{
-  if(authSession.user?.role!=='admin')break;
-  const actor=authSession.user;
-  b.disabled=true;
-  try{
-    const {image}=await api('adminFeedbackImage',{id},true);
-    if(authSession.user===actor&&page==='feedback'){
-      const panel=modal({title:'Ảnh đính kèm',body:'<img class="feedback-full-image" alt="Ảnh lỗi do học sinh gửi">'});
-      panel.querySelector('img').src=image;
-    }
-  }finally{b.disabled=false;}
-  break;
-}case'studenthistory':{studentPage='history';history.replaceState({},'','/history');await showStudentHistory();break;}case'morehistory':await showStudentHistory(true);break;case'studentstars':{studentPage='starred';history.replaceState({},'','/starred-questions');student();await loadStudentStars();if(studentPage==='starred'&&authSession.user?.role==='student')student();break;}case'starmode':if(Object.hasOwn(window.WhVocabulary.modes,id)){starMode=id;student();}break;case'unstarvocab':{b.disabled=true;try{await window.WhVocabulary.remove(id);}finally{if(studentPage==='starred'&&authSession.user?.role==='student')student();}break;}case'unstarstudent':{const item=studentStars.find(item=>item.key===id);if(item){for(const el of document.querySelectorAll('[data-star-key]')){if(el.open)starredExpanded.add(el.dataset.starKey);else starredExpanded.delete(el.dataset.starKey);}b.disabled=true;try{await changeStudentStar(item,item.question,true);}finally{if(studentPage==='starred'&&authSession.user?.role==='student')student();}}break;}case'studentclassroom':studentPage='classroom';history.replaceState({},'','/classroom');student();break;case'studentknowledge':studentPage='knowledge';history.replaceState({},'','/knowledge-library');await window.WhKnowledgeLibrary.load();student();break;case'knowledge-book':await window.WhKnowledgeLibrary.openBook(id);if(authSession.user?.role==='student')student();else teacher();break;case'knowledge-books':window.WhKnowledgeLibrary.closeBook();if(authSession.user?.role==='student')student();else teacher();break;case'knowledge-chapter':window.WhKnowledgeLibrary.setChapter(id);if(authSession.user?.role==='student')student();else teacher();break;case'knowledge-lesson':window.WhKnowledgeLibrary.setLesson(id);if(authSession.user?.role==='student')student();else teacher();break;case'knowledge-search':window.WhKnowledgeLibrary.setQuery($('#knowledgeSearch')?.value||'');if(authSession.user?.role==='student')student();else teacher();break;case'knowledge-clear-search':window.WhKnowledgeLibrary.setQuery('');if(authSession.user?.role==='student')student();else teacher();break;case'refreshprogress':await refreshOnlineProgress();break;case'staffinvite':{const email=prompt('Staff email');if(!email)break;const role=prompt('Role: teacher (new account) or admin (upgrade in Teacher Settings)','teacher');if(!role)break;const result=await api('createStaffInvite',{email,role},true);modal({title:'One-time invitation',body:'<p>Expires in 24 hours. Send privately to the intended staff member.</p>'+(role==='admin'?'<p>The teacher enters this code in Settings → Upgrade to Admin.</p>':'')+'<input readonly value="'+esc(result.code)+'">'});break;}case'refreshadmin':await refreshAdminDashboard();teacher();break;case'toggleadminowned':{
-  if(authSession.user?.role!=='admin')throw Error('Admin access required.');
-  if(!g||pendingGameProtection.has(id))break;
-  const previous=g.adminOwned===true;
-  const next=!previous;
-  pendingGameProtection.add(id);
-  g.adminOwned=next;
-  teacher();
-  const owner=authSession.snapshot();
-  const request=workspace.enqueue(scope=>scope.request('setGameProtection',{id,protected:next}),owner);
-  try{await request;if(authSession.isCurrent(owner))await loadCloud(owner)}
-  catch(error){
-    if(authSession.isCurrent(owner)){
-      const current=workspace.data.games.find(game=>game.id===id);
-      if(current)current.adminOwned=previous;
-      if(authSession.user?.role==='admin')notify(error.message);
-    }
-  }finally{
-    if(authSession.isCurrent(owner)){
-      pendingGameProtection.delete(id);
-      if(page==='library'&&$('.layout')&&authSession.user?.role==='admin')teacher();
-    }
-  }
-  break;
-}case'deleteattempt':{
-  const attempt = onlineAttempts.find(r=>r.id===id);
-  if (!attempt || !confirm('Xóa lượt làm bài của '+attempt.name+' trong bài '+attempt.title+' khỏi bảng tiến độ?')) break;
-  b.disabled = true;
-  try {
-    await api('deleteAttempt',{id},true);
-    if (page==='progress' && $('#progressRows')) {
-      onlineAttempts = onlineAttempts.filter(r=>r.id!==id);
-      renderOnlineProgress();
-      await refreshOnlineProgress();
-    }
-    notify('Đã xóa lượt làm bài.');
-  } finally { b.disabled = false; }
-  break;
-}case'progressreview':{const r=await api('progressReview',{id},true);modal({title:esc(r.name+' · '+r.title),body:questionActivity(r.review)});break}case'mode':mode=id;teacher();break;case'setup':setupDialog();break;case'importai':importAI();break;case'practice':readStudent();studentConfig.practice=id;lobby(game,preview);break;case'new':resetDraft();break;case'generate':await generate();break;case'extract':await generate(id);break;case'mark':{const el=$('#readingText'),s=el.value.slice(el.selectionStart,el.selectionEnd).trim();if(!s)return notify('Select words in the passage first.');if(!marks.includes(s))marks.push(s);teacher();break}case'unmark':marks=marks.filter(m=>m!==id);teacher();break;case'manual':questionEditor(scope,-1);break;case'editq':questionEditor(scope,+id);break;case'delq':{const arr=scope==='bank'?workspace.data.bank:draft;arr.splice(+id,1);if(scope==='bank')save();teacher();break}case'addoption':$('#qoptions').insertAdjacentHTML('beforeend',optionEditor());break;case'removeoption':b.closest('.optedit').remove();break;case'closemodal':closemodal();break;case'selectall':case'deselect':draft.forEach(q=>q.include=a==='selectall');teacher();break;case'addsource':addSource($('#sourceName').value,$('#sourceText').value,$('#sourceTopic').value,$('#sourceLevel').value);teacher();break;case'editsource':{const s=workspace.data.sources.find(x=>x.id===id);modal({title:'Edit source',body:`<label class="field"><span>Title</span><input id="editSourceName" value="${esc(s.name)}"></label><label class="field"><span>Topic</span><input id="editSourceTopic" value="${esc(s.topic)}"></label><label class="field"><span>Level</span><input id="editSourceLevel" value="${esc(s.level)}"></label><textarea id="editSourceText" rows="12">${esc(s.text)}</textarea><button class="primary" id="saveSource">Save</button>`});$('#saveSource').onclick=()=>{s.name=$('#editSourceName').value;s.topic=$('#editSourceTopic').value;s.level=$('#editSourceLevel').value;s.text=$('#editSourceText').value;save();closemodal();teacher()};break}case'delsource':if(confirm('Delete this source? Existing questions remain.')){workspace.data.sources=workspace.data.sources.filter(x=>x.id!==id);save();teacher()}break;case'savegame':case'publish':case'publishshare':{const x=currentGame(a!=='savegame');workspace.data.games=workspace.data.games.filter(y=>y.id!==x.id);workspace.data.games.unshift(x);await save();editing=x.id;page='library';teacher();notify(a==='savegame'?'Draft saved.':'Game published.');if(a==='publishshare')await shareGame(x);break}case'preview':lobby(currentGame(),true);break;case'demo':lobby(seed().games[0],true);break;case'playgame':lobby(g,true);break;case'editgame':loadGame(g);break;case'duplicate':workspace.data.games.unshift({...clone(g),id:uid(),title:g.title+' (copy)',adminOwned:false,published:false,pinned:false,studentLibrary:false});await save();teacher();break;case'pin':if(g.adminOwned&&authSession.user?.role!=='admin')throw Error('Duplicate this admin-managed game before changing it.');g.pinned=!g.pinned;await save();teacher();break;case'rename':{const n=prompt('Game name',g.title);if(n===null)break;const f=prompt('Folder',g.folder||'');g.title=n.trim()||g.title;if(f!==null)g.folder=f;await save();teacher();break}case'togglepub':g.published=!g.published;if(!g.published)g.studentLibrary=false;await save();teacher();break;case'assignlibrary':{
-  if(!g||pendingAssignments.has(id)||g.adminOwned&&authSession.user?.role!=='admin')break;
-  const assigned=!g.studentLibrary;
-  const previous={studentLibrary:g.studentLibrary,published:g.published};
-  pendingAssignments.add(id);
-  g.studentLibrary=assigned;
-  if(assigned)g.published=true;
-  teacher();
-  const owner=authSession.snapshot();
-  try{
-    if(runtime.online){
-      await workspace.enqueue(scope=>scope.request('setStudentAssignment',{id,assigned}),owner);
-      if(authSession.isCurrent(owner))await loadCloud(owner);
-    }else await save();
-    if(authSession.isCurrent(owner))notify(assigned?'Assigned to the student library.':'Removed from the student library.');
-  }catch(error){
-    if(authSession.isCurrent(owner)){
-      Object.assign(g,previous);
-      if(authSession.user)notify(error.message);
-    }
-  }finally{
-    if(authSession.isCurrent(owner)){
-      pendingAssignments.delete(id);
-      if(page==='library'&&$('.layout')&&(!runtime.online||authSession.user))teacher();
-    }
-  }
-  break;
-}case'deletegame':{
-  if(!g||g.adminOwned&&authSession.user?.role!=='admin')break;
-  workspace.data.games=workspace.data.games.filter(game=>game.id!==id);
-  teacher();
-  if(!runtime.online){await save();break;}
-  pendingGameDeletes.set(id,g);
-  if(!gameDeleteBatch){
-    // Group rapid clicks into one small request, ordered with existing workspace writes.
-    const owner=authSession.snapshot();
-    gameDeleteBatch=setTimeout(()=>{
-      gameDeleteBatch=null;
-      if(!authSession.isCurrent(owner))return;
-      const batch=new Map(pendingGameDeletes);
-      pendingGameDeletes.clear();
-      if(!batch.size)return;
-      void workspace.enqueue(async scope=>{
-        try{
-          const ids=[...batch.keys()];
-          for(let i=0;i<ids.length;i+=200){
-            const {deleted}=await scope.request('deleteGames',{ids:ids.slice(i,i+200)});
-            for(const id of deleted)batch.delete(id);
-          }
-          if(batch.size)notify('Some games are protected and were kept.');await loadCloud(owner);
-        }catch(error){if(scope.active())notify('Could not confirm game deletion: '+error.message);}
-        finally{
-          if(scope.active()){
-            for(const [id,game] of batch)if(!workspace.data.games.some(item=>item.id===id))workspace.data.games.push(game);
-            if(page==='library'&&$('.layout')&&authSession.user)teacher();
-          }
-        }
-      },owner).catch(error=>{if(authSession.isCurrent(owner))notify(error.message);});
-    },220);
-  }
-  break;
-}case'designroom':liveRoomDesign(g);break;
-case'createroom':{
-  b.disabled=true;
-  try{const {room}=await api('createRoom',{gameId:id,practice:$('#roomPractice').value,motion:$('#roomMotion').value,speed:$('#roomSpeed').value,sound:$('#roomSound').checked,mascot:$('#roomMascot').checked},true);store('lastLiveRoom',room);teacher();openRoomBoard(room);}finally{b.disabled=false;}
-  break;
-}case'openlastroom':{const room=load('lastLiveRoom',null);if(room)openRoomBoard(room);break}
-case'launchroom':{
-  const roomId=teacherRoomId;b.disabled=true;
-  try{const {room}=await api('startRoom',{id:roomId},true);store('lastLiveRoom',room);clearTimeout(roomBoardTimer);await refreshRoomBoard(roomId);}finally{b.disabled=false;}
-  break;
-}case'fullscreenroom':{
-  const overlay=$('.race-overlay');
-  if(!overlay)break;
-  if(document.fullscreenElement===overlay)await document.exitFullscreen();
-  else if(overlay.requestFullscreen)await overlay.requestFullscreen();
-  break;
-}case'revealroom':{
-  if(b.dataset.revealed==='true'){showRacePodium(podiumBoard);break;}
-  $('#roomRevealConfirm').hidden=false;
-  $('[data-act=confirmreveal]').focus();
-  break;
-}case'cancelreveal':$('#roomRevealConfirm').hidden=true;$('[data-act=revealroom]').focus();break;
-case'confirmreveal':{
-  const idRoom=teacherRoomId;
-  if(!idRoom)break;
-  b.disabled=true;
-  try{
-    const {board}=await api('revealRoom',{id:idRoom},true);
-    if(teacherRoomId!==idRoom)break;
-    clearTimeout(roomBoardTimer);
-    await refreshRoomBoard(idRoom);
-    const confirmation=$('#roomRevealConfirm');
-    if(confirmation)confirmation.hidden=true;
-    showRacePodium(board);
-  }finally{b.disabled=false;}
-  break;
-}case'hidepodium':$('#roomPodium').hidden=true;$('[data-act=revealroom]').focus();break;
-case'copyroom':await copy(roomLink(teacherRoomId));break;
-case'sharegame':if(!g.published){g.published=true;await save();teacher()}await shareGame(g);break;case'copylink':await shareGame(g);break;case'invite':{const name=prompt('Student display name');if(!name?.trim())break;const r=await api('invite',{id:g.id,name:name.trim()},true);await copy(linkFor(g,r.invite));break}case'qr':{const url=linkFor(g);await script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');modal({title:'Student QR code',body:`<div id="qrcode" style="display:grid;place-items:center;margin:15px"></div><p style="overflow-wrap:anywhere">${esc(url)}</p><button class="primary" id="qrCopy">Copy link</button>`});new QRCode($('#qrcode'),{text:url,width:220,height:220});$('#qrCopy').onclick=()=>copy(url);break}case'backup':downloadJSON();break;case'studentlibrary':studentPage='exams';history.replaceState({},'','/exams');await loadStudentLibrary();break;case'takeactivity':location.href='/exams/'+encodeURIComponent(id)+'/take';break;case'logout':{
-  clearTimeout(onlineTimeTimer);
-  authSession.clearWelcome();
-  closeAdventure();
-  const owner=authSession.snapshot();
-  try{if(authSession.hasCredential())await api('logout',{},true)}catch{}
-  if(!authSession.isCurrent(owner))break;
-  authSession.clear();
-  resetAccountView();
-  history.replaceState({},'','/login');
-  login();
-  break;
-}case'backteacher':if(['teacher','admin'].includes(authSession.user?.role))teacher();else{runtime.notice='Students can only access the Word Hunter and Knowledge Library and take activities.';student()}break;case'motion':readStudent();studentConfig.motion=id;lobby(game,preview);break;case'start':await startGame();break;case'answer':await answer(id);break;case'studycontinue':{const p=playing;if(!p?.studyQuestion||p.nextPending)break;p.nextPending=true;b.disabled=true;await nextQuestion(p);break}case'reward':await useReward(id);break;case'togglemotion':studentConfig.motion=studentConfig.motion==='floating'?'static':'floating';renderArena();break;case'lobby':lobby(game,preview);break;case'star':{
-   const result=lastResult,q=result?.review?.find(entry=>entry.question.id===id)?.question;
-   if(!q)break;
-   if(authSession.user?.role==='student'&&result.userId){
-     b.disabled=true;
-     try{await changeStudentStar(result,q,isStarred(result,q));}
-     finally{if(lastResult===result&&b.isConnected)reviewPage(result,starView);}
-   }else{stars[id]=!stars[id];store('stars',stars);reviewPage(result,starView);}
-   break;
- } case'starfilter':starView=!starView;reviewPage(lastResult,starView);break;case'replaywrong':await startGame(lastResult.review.filter(x=>x.wrong.length||!x.solved).map(x=>x.question.id));break;case'vocabexport':csv([['Target','Context','Correct','Vietnamese','Explanation'],...lastResult.review.map(x=>[x.question.prompt,x.question.context,x.question.options.filter(o=>o.correct).map(o=>o.text).join('; '),x.question.vi,x.question.explanation])],'word-hunter-vocabulary.csv');break;case'mistakeexport':csv([['Target','Wrong answer','Trap','Explanation'],...lastResult.review.flatMap(x=>x.wrong.map(o=>[x.question.prompt,o.text,o.trap,o.explanation]))],'word-hunter-mistakes.csv');break;case'refreshreadingresults':await loadReadingLiveResults();if(page==='progress'&&$('#readingProgressDetails')){$('#readingProgressDetails').innerHTML=readingLivePanel();await refreshOnlineProgress();}else teacher();break;}}catch(err){notify(err.message)}});
+// Delegated actions are registered after all feature dependencies are initialized.
 let starView=false;
-const inviteCode=()=>new URLSearchParams(location.search).get('invite');
 function resetAccountView(){
   celebrations?.reset();
   expAccount=expRequest=seenBattleExp=null;
@@ -1152,7 +770,7 @@ function resetAccountView(){
   milestonesData=null;milestonesError='';
   historyAttempts=[];readingHistoryAttempts=[];historyHasMore=false;historyError='';historyLoading=false;
   studentStars=[];studentStarsLoaded=false;studentStarsOwner=null;starredExpanded.clear();starMode='exam';
-  progressRequest++;onlineAttempts=[];readingLiveResults=[];readingLiveError='';
+  progressController.reset();
   clearTimeout(gameDeleteBatch);gameDeleteBatch=null;pendingGameDeletes.clear();
   pendingGameProtection.clear();pendingAssignments.clear();
   workspace.reset();runtime.clearAccountView();results=[];
@@ -1248,59 +866,6 @@ function student(){
   if(studentPage==='feedback')window.WhEngagement.bindFeedback($('#studentFeedbackForm'),api);
 }
 async function loadStudentLibrary(){const result=await api('studentLibrary',{},true);runtime.studentGames=result.games||[];student()}
-const readingRoute=()=>location.pathname.match(/^\/(reading-studio|reading-escape-room)(?:\/(room|attempt)\/([a-zA-Z0-9_-]{1,100}))?\/?$/);
-const scanningRoute=()=>location.pathname.match(/^\/scanning-zone(?:\/([0-9a-f-]{36}))?\/?$/);
-const scanningRoomRoute=()=>location.pathname.match(/^\/scanning-zone\/room\/([0-9a-f-]{36})\/?$/)?.[1];
-function showScanningRoom(roomId){
-  window.WhScanningZone.unmount();window.WhReading?.unmount();
-  clearProgressRefresh();
-  stop();
-  const host=new URLSearchParams(location.search).get('host')==='1';
-  app.innerHTML='<main class="scan-room-shell"><header class="scan-room-brand"><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></header><div id="scanningRoom"></div></main>';
-  window.WhScanningZone.mount($('#scanningRoom'),{api,user:authSession.user,roomId,host,copy});
-}
-function showScanningZone(levelId){
-  if(!['teacher','admin','student'].includes(authSession.user?.role))return;
-  const isTeacher=authSession.user.role!=='student';
-  if(isTeacher){page='scanning';teacher();}
-  else{studentPage='scanning';student();}
-  window.WhScanningZone.mount($('#scanningZone'),{
-    api,user:authSession.user,teacher:isTeacher,isAdmin:authSession.user.role==='admin',levelId,copy,modal,script,
-  });
-}
-function showBattlefield(roomId){if(!authSession.user)return;history.replaceState({},'','/battlefield'+(roomId?'/'+roomId:''));if(authSession.user.role==='student'){studentPage='battlefield';student();}else{page='battlefield';teacher();}window.WhBattlefield.mount(document.querySelector("#battlefieldApp"),{api,user:authSession.user,roomId});}
-const decisionRoomRoute=()=>location.pathname.match(/^\/decision-making\/room\/([0-9a-f-]{36})\/?$/)?.[1];
-function showDecisionRoom(roomId){
-  window.WhScanningZone.unmount();window.WhReading?.unmount();clearProgressRefresh();stop();
-  const host=new URLSearchParams(location.search).get('host')==='1';
-  app.innerHTML='<main class="scan-room-shell"><header class="scan-room-brand"><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></header><div id="decisionRoom"></div></main>';
-  window.WhDecision.mount($('#decisionRoom'),{api,user:authSession.user,roomId,host,copy});
-}
-function showDecision(){
-  if(!authSession.user)return;
-  const assignment=new URLSearchParams(location.search).get('classAssignment'),content=new URLSearchParams(location.search).get('content');
-  history.replaceState({},'','/decision-making'+(assignment&&content?'?classAssignment='+encodeURIComponent(assignment)+'&content='+encodeURIComponent(content):''));
-  if(authSession.user.role==='student'){studentPage='decision';student();}
-  else{page='decision';teacher();}
-  window.WhDecision.mount($('#decisionApp'),{api,user:authSession.user,assignment,content});
-}
-function showDecoder(direct=false){
-  if(!authSession.user||!runtime.decoderEnabled)return;
-  const params=direct?new URLSearchParams(location.search):new URLSearchParams();
-  if(!direct)history.replaceState({},'','/decoding-lab');
-  if(authSession.user.role==='student'){studentPage='decoder';student();}
-  else{page='decoder';teacher();}
-  window.WhDecoder.mount($('#decoderApp'),{api,user:authSession.user,passage:params.get('passage'),attempt:params.get('attempt'),assignment:params.get('classAssignment'),content:params.get('content')});
-}
-function showReading(mode,options={}){
-  const role=authSession.user?.role, teacherAccess=role==='teacher'||role==='admin';
-  window.WhScanningZone.unmount();window.WhReading?.unmount();
-  clearProgressRefresh();stop();
-  if(teacherAccess){page=mode==='studio'?'readingStudio':'readingEscape';teacher();}
-  else if(role==='student'){studentPage=mode==='studio'?'readingStudio':'readingEscape';student();}
-  else{app.innerHTML='<main class="scan-room-shell"><header class="scan-room-brand"><img class="reasy-logo" src="/reasy-logo.webp" alt="Reasy" width="720" height="291"></header><div id="readingApp"></div></main>';}
-  window.WhReading.mount($('#readingApp'),{api,user:authSession.user,mode,copy,...options});
-}
 let studentResultView=false;
 const loadCloud = captured=>workspace.loadCloud(captured);
 function workspaceUnavailable(error){
@@ -1318,18 +883,109 @@ async function init(){
         if(restored==='restored'||restored==='changed'){
           if(restored==='changed')resetAccountView();
           scheduleOnlineTime();
-          restoreAdventure=!!authSession.user.adventure?.active&&['/','/login','/admin','/exams','/exam-library'].includes(location.pathname)&&!location.search;
+          restoreAdventure=router.shouldRestoreAdventure(location,authSession.user);
         }else resetAccountView();
       }catch(error){workspaceUnavailable(error);return}
     }
     runtime.applyRole(authSession.user);
     window.WhDecoderEnabled=runtime.decoderPublic;
     if(runtime.decoderEnabled)window.WhVocabulary.modes.decoder='Decoding Lab';else delete window.WhVocabulary.modes.decoder;
-    const path=location.pathname.replace(/\/$/,'')||'/';
-    if(authSession.shouldShowWelcome()){showStudentWelcome();return;}
-    if(authSession.user?.role==='student'&&(route()||roomRoute()))void syncStudentExp().catch(()=>{});
-    if(authSession.user?.role==='student'&&['/','/login','/exams','/exam-library'].includes(path))studentPage='exams';const classWordHost=new URLSearchParams(location.search).get('classWordHost');if(classWordHost&&authSession.user?.role!=='student'&&authSession.user){try{await loadCloud();page='classroom';history.replaceState({},'','/');teacher();const {room}=await api('roomInfo',{id:classWordHost},true);openRoomBoard(room);}catch(error){workspaceUnavailable(error);}return;}if(scanningRoomRoute()){showScanningRoom(scanningRoomRoute());return}if(decisionRoomRoute()&&authSession.user){showDecisionRoom(decisionRoomRoute());return}if(authSession.user&&/^\/battlefield(?:\/[a-f0-9-]{36})?$/.test(path)){showBattlefield(path.split('/')[2]);return}if(path==='/decoding-lab'&&authSession.user&&runtime.decoderEnabled){if(authSession.user.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecoder(true);return}if(path==='/decision-making'&&authSession.user){if(authSession.user.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}}showDecision();return}const readingPath=readingRoute();if(readingPath&&(authSession.user||readingPath[1]==='reading-escape-room'&&readingPath[2]==='room'&&new URLSearchParams(location.search).get('host')!=='1')){if(authSession.user&&authSession.user.role!=='student'){try{await loadCloud()}catch(error){workspaceUnavailable(error);return}} const query=new URLSearchParams(location.search);showReading(readingPath[1]==='reading-studio'?'studio':'escape',{roomId:readingPath[2]==='room'?readingPath[3]:undefined,attemptId:readingPath[2]==='attempt'?readingPath[3]:undefined,host:query.get('host')==='1',historyView:query.get('view')==='history'});return}if(!authSession.user&&!roomRoute()){if(path!=='/login'){authSession.redirectToLogin()}login();return}if(authSession.user?.role==='student'&&path==='/classroom'){studentPage='classroom';student();return}if(authSession.user?.role==='student'&&!['/','/login','/exams','/exam-library','/knowledge-library','/starred-questions','/history','/learning-progress','/settings','/feedback'].includes(path)&&!scanningRoute()&&!/^\/(?:exams|exam-library)\/[^/]+\/(?:take|result)$/.test(path)){history.replaceState({},'','/exams');runtime.notice='Students only have permission to access the Word Hunter and Knowledge Library and take activities.'}if(authSession.user?.role==='student'&&path==='/knowledge-library')studentPage='knowledge';if(authSession.user?.role==='student'&&path==='/starred-questions')studentPage='starred';if(authSession.user?.role==='student'&&path==='/history')studentPage='history';if(authSession.user?.role==='student'&&(path==='/learning-progress'||path==='/settings'))studentPage='settings';if(authSession.user?.role==='student'&&path==='/feedback')studentPage='feedback'}if(roomRoute()){
-  try{if(!runtime.online)throw Error('Live Room cần kết nối online.');const {room}=await api('roomInfo',{id:roomRoute()},authSession.hasCredential());roomLobby(room);}
-  catch(error){gameShell(`<div class="panel"><h2>Không vào được phòng</h2><p>${esc(error.message)}</p></div>`);}
-  return;
-}if(authSession.user?.role==='student'&&/\/result$/.test(location.pathname)){try{const submitted=await api('studentResult',{gameId:route(),resultId:new URLSearchParams(location.search).get('attempt')},true);studentResultView=true;await prepareStudentReview(submitted.result);reviewPage(submitted.result)}catch(error){gameShell('<div class="panel"><h2>Result unavailable</h2><p>'+esc(error.message)+'</p><button class="ghost" data-act="studentlibrary">← Word Hunter</button></div>')}return}if(route()){try{const g=runtime.online?(await api('game',{id:route(),invite:inviteCode()},true)).game:workspace.data.games.find(g=>g.id===route()&&g.published);if(!g)throw Error('Game not found or not published.');if(g.invitedName)studentConfig.name=g.invitedName;lobby(g,false)}catch(e){gameShell(`<div class="panel"><h2>Game unavailable</h2><p>${esc(e.message)}</p></div>`)}return}if(runtime.online){if(authSession.user?.role==='student'){try{if(scanningRoute()){showScanningZone(scanningRoute()[1]);return}if(studentPage==='settings'){student();return}if(studentPage==='feedback'){student();return}if(studentPage==='history'){await showStudentHistory();return}if(studentPage==='starred'){await loadStudentStars();student();return}if(studentPage==='knowledge')await window.WhKnowledgeLibrary.load();await loadStudentLibrary()}catch(error){runtime.notice=error.message;student()}return}try{await loadCloud();if(location.pathname.replace(/\/$/,'')==='/settings'){page='settings';teacher();return}if(location.pathname.replace(/\/$/,'')==='/classroom'){page='classroom';teacher();return}if(scanningRoute()){showScanningZone(scanningRoute()[1]);return}if(/^\/exam-library\/?$/.test(location.pathname)){page='library';teacher();return}if(authSession.user?.role==='admin'){if(location.pathname==='/admin/feedback'){page='feedback';await showFeedbackInbox();return}page='admin';await refreshAdminDashboard()}else if(location.pathname.replace(/\/$/,'')==='/knowledge-library'){page='knowledge';await window.WhKnowledgeLibrary.load()}else if(page==='knowledge'||page==='admin')page='studio';teacher();return}catch(error){if(error.status===401){login();return}workspaceUnavailable(error)}}else if(location.pathname.replace(/\/$/,'')==='/knowledge-library'){page='knowledge';await window.WhKnowledgeLibrary.load();teacher()}else teacher()};init();
+  }
+  await startupController.open();
+}
+
+const navigationState = {
+  get page(){return page;}, set page(value){page=value;},
+  get studentPage(){return studentPage;}, set studentPage(value){studentPage=value;}
+};
+const progressController = window.WhProgressController.create({
+  $, api, esc, duration, runtime, authSession, modes:window.WhVocabulary.modes,
+  getPage:()=>page, modal, notify, teacher, document
+});
+const {clearProgressRefresh, refreshOnlineProgress, onlineProgressPage, loadReadingLiveResults} = progressController;
+progressController.install();
+const featureNavigation = window.WhFeatureNavigation.create({
+  state:navigationState, app, $, api, authSession, runtime, teacher, student,
+  clearProgressRefresh, stop, copy, modal, script, location, history, features:window
+});
+const {showScanningRoom,showScanningZone,showBattlefield,showDecisionRoom,showDecision,showDecoder,showReading} = featureNavigation;
+const liveRoomController = window.WhLiveRoomController.create({
+  $, api, copy, load, store, teacher, esc, duration, allowedModes, practiceLabels,
+  modal, closemodal, Board:window.ReasyBoard, location, document
+});
+const {openRoomBoard} = liveRoomController;
+liveRoomController.install();
+const startupController = window.WhStartupController.create({
+  state:{
+    get page(){return page;}, set page(value){page=value;},
+    get studentPage(){return studentPage;}, set studentPage(value){studentPage=value;},
+    get studentResultView(){return studentResultView;}, set studentResultView(value){studentResultView=value;},
+    get studentConfig(){return studentConfig;}
+  },
+  runtime, authSession, location, history, api, workspace, loadCloud, esc,
+  views:{...featureNavigation, teacher, student, login, showStudentWelcome, workspaceUnavailable,
+    roomLobby, openRoomBoard, gameShell, lobby, prepareStudentReview, reviewPage, showStudentHistory,
+    loadStudentStars, loadStudentLibrary, showFeedbackInbox, refreshAdminDashboard, syncStudentExp,
+    loadKnowledge:()=>window.WhKnowledgeLibrary.load()}
+});
+const actionDispatcher = window.WhActionRegistry.create([
+  window.WhNavigationActions.create({
+    state:navigationState,
+    authSession, loadReadingLiveResults, loadStudentLibrary, openAdventure, refreshAdminDashboard, refreshOnlineProgress, runtime, showBattlefield, showDecision, showDecoder, showFeedbackInbox, showReading, showScanningZone, showStudentWelcome, student, teacher
+  }),
+  window.WhArchiveActions.create({
+    state: {
+      get starMode(){return starMode;}, set starMode(value){starMode=value;},
+      get starredExpanded(){return starredExpanded;},
+      get studentPage(){return studentPage;}, set studentPage(value){studentPage=value;},
+      get studentStars(){return studentStars;}
+    },
+    $, authSession, changeStudentStar, loadStudentStars, showStudentHistory, student, teacher
+  }),
+  window.WhStaffActions.create({
+    state: {
+      get page(){return page;}
+    },
+    api, authSession, esc, modal, refreshAdminDashboard, showFeedbackInbox, showOnlineTime, teacher, toggleAdventureGrant
+  }),
+  progressController.actions,
+  window.WhAuthoringActions.create({
+    state: {
+      get draft(){return draft;},
+      get marks(){return marks;}, set marks(value){marks=value;},
+      get mode(){return mode;}, set mode(value){mode=value;}
+    },
+    $, addSource, closemodal, esc, generate, importAI, modal, notify, optionEditor, questionEditor, resetDraft, save, setupDialog, teacher, workspace
+  }),
+  window.WhCatalogActions.create({
+    state: {
+      get editing(){return editing;}, set editing(value){editing=value;},
+      get examLibraryCategory(){return examLibraryCategory;}, set examLibraryCategory(value){examLibraryCategory=value;},
+      get gameDeleteBatch(){return gameDeleteBatch;}, set gameDeleteBatch(value){gameDeleteBatch=value;},
+      get libraryCategory(){return libraryCategory;}, set libraryCategory(value){libraryCategory=value;},
+      get page(){return page;}, set page(value){page=value;}
+    },
+    $, api, authSession, clone, copy, currentGame, downloadJSON, esc, linkFor, loadCloud, loadGame, modal, notify, pendingAssignments, pendingGameDeletes, pendingGameProtection, runtime, save, script, shareGame, store, student, teacher, uid, workspace
+  }),
+  liveRoomController.actions,
+  window.WhPlayActions.create({
+    state: {
+      get game(){return game;},
+      get lastResult(){return lastResult;},
+      get playing(){return playing;},
+      get preview(){return preview;},
+      get starView(){return starView;}, set starView(value){starView=value;},
+      get stars(){return stars;},
+      get studentConfig(){return studentConfig;}
+    },
+    answer, authSession, changeStudentStar, csv, currentGame, isStarred, lobby, nextQuestion, readStudent, renderArena, reviewPage, seed, startGame, store, useReward
+  }),
+  window.WhAccountActions.create({
+    state: {
+      get closeAdventure(){return closeAdventure;},
+      get onlineTimeTimer(){return onlineTimeTimer;}
+    },
+    api, authSession, login, resetAccountView
+  })
+], {syncForm:()=>{if($('.layout'))syncForm();}, findGame:id=>workspace.data.games.find(x=>x.id===id), notify});
+document.addEventListener('click', actionDispatcher.handleClick);init();

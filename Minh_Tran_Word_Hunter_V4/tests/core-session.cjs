@@ -294,7 +294,8 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
   const app={innerHTML:'',querySelector:()=>null,addEventListener(){}};
   const persistent=storage(remembered?{wh_token:JSON.stringify('cookie')}:{});
   const transient=storage();
-  const calls=[],views=[];
+  const calls=[],views=[],listeners={};
+  const toast={textContent:'',style:{}};
   const location={hostname:'reasy.example.invalid',protocol:'https:',pathname,search};
   const history={replaceState(_,__,value){
     const url=new URL(value,'https://reasy.example.invalid'+location.pathname+location.search);
@@ -304,7 +305,12 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
     addEventListener(){},
     WhVocabulary:{install(){},modes:{}},
     WhStarredReview:{install(){},mount(){}},
-    WhScanningZone:{unmount(){}},
+    WhScanningZone:{unmount(){},mount:(_,options)=>views.push({type:'scanning',options})},
+    WhReading:{unmount(){},mount:(_,options)=>views.push({type:'reading',options})},
+    WhDecision:{unmount(){},mount:(_,options)=>views.push({type:'decision',options})},
+    WhBattlefield:{unmount(){},mount:(_,options)=>views.push({type:'battlefield',options})},
+    WhStudentSettings:{mount:(_,options)=>views.push({type:'settings',options})},
+    WhClassroom:{mount:(_,options)=>views.push({type:'classroom',options})},
     WhDashboard:{toggleButton:()=>'',navContent:(_,label)=>label},
     WhRoleUI:{
       libraryIcons:{},
@@ -314,7 +320,7 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
     WhStudentWelcome:{language:()=> 'en',mount:(_,options)=>views.push({type:'welcome',options})}
   };
   const context=vm.createContext({
-    window:mocks, document:{querySelector:selector=>selector==='#app'?app:null,addEventListener(){},visibilityState:'hidden',hidden:true},
+    window:mocks, document:{querySelector:selector=>selector==='#app'?app:selector==='#toast'?toast:null,addEventListener:(event,handler)=>{(listeners[event]??=[]).push(handler);},visibilityState:'hidden',hidden:true},
     localStorage:persistent,sessionStorage:transient,location,history,
     URL,URLSearchParams,console,matchMedia:()=>({matches:false}),
     setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},cancelAnimationFrame(){},
@@ -334,14 +340,20 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
   });
   const index=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
   const paths=[...index.matchAll(/<script src="\/([^"?]+)(?:\?[^"]*)?"/g)].map(m=>m[1]);
-  for(const file of paths.filter(p=>p.startsWith('core/')||p.startsWith('data/')||p.startsWith('word-hunter/')||p==='study-content.js')){
+  for(const file of paths.filter(p=>p.startsWith('core/')||p.startsWith('controllers/')||p.startsWith('data/')||p.startsWith('word-hunter/')||p==='study-content.js')){
     vm.runInContext(fs.readFileSync(require.resolve('../public/'+file),'utf8'),context,{filename:file});
   }
   const source=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
   vm.runInContext(source.replace(/;init\(\);\s*$/, ';window.boot=init();'),context,{filename:'app.js'});
   assert.ok(mocks.boot,'Actual app initiated boot');
   await mocks.boot;
-  return {app,calls,views,location,persistent,transient,mocks};
+  async function click(act,id){
+    const button={dataset:{act,id}};
+    const event={target:{closest:()=>button}};
+    await Promise.all((listeners.click||[]).map(listener=>listener(event)));
+    return button;
+  }
+  return {app,calls,views,location,persistent,transient,mocks,click,toast};
 }
 
 test('composition root restores student, teacher and admin routes through the shared API',async()=>{
@@ -378,4 +390,33 @@ test('composition root redirects protected deep links and resumes authenticated 
   assert.equal(f.transient.getItem('wh_session'),'cookie');
   assert.equal(f.transient.getItem('wh_student_welcome_pending'),student.email);
   assert.equal(f.persistent.getItem('wh_token'),null);
+});
+
+
+test('composition root dispatches real registered actions to the student and staff feature adapters',async()=>{
+  const s=await bootApp({user:student,pathname:'/exams',remembered:true});
+  await s.click('nav','admin');
+  assert.match(s.views.at(-1).options.notice,/Students can only/);
+  await s.click('studentsettings');
+  assert.equal(s.location.pathname,'/settings');
+  assert.equal(s.views.at(-1).type,'settings');
+  await s.click('studentreadingstudio');
+  assert.equal(s.views.at(-1).type,'reading');
+  assert.equal(s.views.at(-1).options.mode,'studio');
+  await s.click('studentreadingescape');
+  assert.equal(s.views.at(-1).options.mode,'escape');
+  await s.click('studentscanning');
+  assert.equal(s.views.at(-1).type,'scanning');
+  assert.equal(s.views.at(-1).options.teacher,false);
+  await s.click('studentclassroom');
+  assert.equal(s.views.at(-1).type,'classroom');
+  const t=await bootApp({user:teacher,remembered:true});
+  await t.click('nav','readingStudio');
+  assert.equal(t.views.at(-1).type,'reading');
+  assert.equal(t.views.at(-1).options.user.role,'teacher');
+  await t.click('nav','classroom');
+  assert.equal(t.location.pathname,'/classroom');
+  assert.equal(t.views.at(-1).type,'classroom');
+  await t.click('nav','feedback');
+  assert.equal(t.toast.textContent,'Admin access required.');
 });

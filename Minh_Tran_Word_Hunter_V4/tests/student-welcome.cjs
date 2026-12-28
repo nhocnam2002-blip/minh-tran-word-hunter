@@ -37,7 +37,7 @@ test('student without permission sees locked Adventure; denied selection falls b
 test('login marker is delegated to the session service before and after /me',()=>{
   const app=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
   assert.match(app,/authSession\.acceptAuthentication\(result,remember\)/);
-  assert.match(app,/if\(authSession\.shouldShowWelcome\(\)\)/);
+  assert.match(fs.readFileSync(require.resolve('../public/controllers/startup-controller.js'),'utf8'),/welcome:authSession\.shouldShowWelcome\(\)/);
   assert.match(app,/authSession\.clearWelcome\(\);\s+if\(fromSettings\)/);
 });
 
