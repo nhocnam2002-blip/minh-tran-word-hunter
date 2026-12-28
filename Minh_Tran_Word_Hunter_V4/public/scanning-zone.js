@@ -93,7 +93,7 @@ window.WhScanningZone=(()=>{
       const words=fields.reduce((text,[pattern])=>text.replace(pattern,' '),query).trim().split(/\s+/);
       let visibleCount=0;
       for(const card of root.querySelectorAll('[data-scan-search-text]')){
-        card.hidden=(selectedBook!==''&&card.dataset.scanBookNumber!==selectedBook)||filters.some(([key,value])=>card.dataset[key]!==value)||!words.every(word=>card.dataset.scanSearchText.includes(word));
+        card.hidden=(selectedBook!==''&&card.dataset.scanBookNumber!==selectedBook)||filters.some(([key,value])=>card.dataset[key]!==value)||!window.WhCoreUtils.matchesCatalog(card.dataset.scanSearchText,words.join(' '));
         visibleCount+=Number(!card.hidden);
       }
       root.querySelector('[data-scan-no-match]').hidden=!levels.length||Boolean(visibleCount);
@@ -414,7 +414,7 @@ window.WhScanningZone=(()=>{
         await updateRoom();
       }else{
         show(`<section class="panel"><span class="tag">Live Room</span><h1>${escape(room.title)}</h1>
-          ${room.status==='waiting'?`<reasy-music phase="lobby"></reasy-music><form data-scan-join>${field('name','Tên của bạn','',60,'required')}<button class="primary" type="submit">Vào phòng</button><p data-scan-error role="alert"></p></form>`:'<p>Phòng đã bắt đầu hoặc kết thúc.</p>'}
+          ${room.status!=='finished'?`<reasy-music phase="${room.status==='waiting'?'lobby':'play'}"></reasy-music><form data-scan-join>${field('name','Tên của bạn','',60,'required')}<button class="primary" type="submit">Vào phòng</button><p data-scan-error role="alert"></p></form>`:'<p>Phòng đã bắt đầu hoặc kết thúc.</p>'}
           </section>`);
       }
     }

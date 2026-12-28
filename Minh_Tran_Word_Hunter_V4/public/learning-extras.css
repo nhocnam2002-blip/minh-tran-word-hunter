@@ -28,6 +28,9 @@
 .srs-card h3{font-size:clamp(1.2rem,2.3vw,1.65rem);margin:12px 0}
 .srs-instruction,.srs-context{color:var(--ink);font-size:.92rem}
 .srs-options{list-style:none;padding:0;display:grid;gap:6px}
+.srs-options button{text-align:left;white-space:normal;padding:10px 14px}
+.srs-options button.srs-selected{background:#dbeef4;border-color:#32728b;box-shadow:inset 3px 0 #32728b;color:#173f51}
+.srs-feedback{padding:10px 12px;border-radius:9px;background:#fff3d1;color:#6d4918}
 .srs-options li{padding:9px 12px;background:var(--paper);border:1px solid var(--line);border-radius:9px}
 .srs-options .srs-correct{background:#e3f6e8;border-color:#a7dcb8;color:#155a33;font-weight:700}
 .srs-answer{padding:12px;margin:12px 0;background:var(--paper);border-left:4px solid var(--primary);border-radius:8px;color:var(--ink)}

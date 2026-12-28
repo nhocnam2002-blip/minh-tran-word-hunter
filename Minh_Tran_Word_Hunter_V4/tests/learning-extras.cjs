@@ -125,6 +125,23 @@ function scanningFixture(){
   const service=require('../shared/scanning-zone.cjs')({db,auth,fail,id:()=>crypto.randomUUID(),sign:value=>crypto.createHash('sha256').update(value).digest('base64url'),eq:(a,b)=>a===b,consumeBudget:async()=>{}});
   return {service,levelId,text,target,teacher,student,rows,db,auth,fail};
 }
+
+test('new students join active Scanning and Critical Strike rooms but cannot join ended rooms',async()=>{
+  const {service,levelId,teacher,student,db,auth,fail}=scanningFixture();
+  const room=(await service('scanRoomCreate',{id:levelId},teacher)).id;
+  await service('scanRoomStart',{room},teacher);
+  const {token}=await service('scanRoomJoin',{room,name:'Late learner'},student);
+  assert.equal((await service('scanRoomState',{room,token},student)).room.status,'active');
+  const decision=require('../shared/decision.cjs')({db,auth,fail,id:()=>crypto.randomUUID()});
+  const target=(await decision('decisionRoomCreate',{gameId:bank.games[0].id,minutes:10},teacher)).id;
+  await decision('decisionRoomStart',{room:target},teacher);
+  const joined=await decision('decisionRoomJoin',{room:target},student);
+  assert.equal(joined.room.status,'active');
+  assert.ok(joined.question);
+  await decision('decisionRoomEnd',{room:target},teacher);
+  const other={user:{...student.user,sub:'late-other'},headers:student.headers};
+  await assert.rejects(decision('decisionRoomJoin',{room:target},other),{status:409});
+});
 test('Scanning Zone accepts each whole-word occurrence and rejects partial words or extra text',()=>{
   const {rangesFor,matchesSelection}=require('../public/scanning-match.js');
   const {text,target}=scanningFixture();

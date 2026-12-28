@@ -7,6 +7,7 @@
 .read-test h3,.read-test p{margin:0;overflow-wrap:anywhere}
 .read-test .read-actions{margin-top:auto;padding-top:10px}
 .read-test[hidden],[data-reading-empty][hidden],[data-reading-note][hidden],[data-read-lock][hidden]{display:none!important}
+.read-illustrated-test[hidden]{display:none!important}
 .read-import{display:inline-block;cursor:pointer}
 .read-import input{display:none}
 .read-question-edit,.read-question{border:1px solid var(--line);border-radius:15px;margin:12px 0;padding:16px;min-width:0}

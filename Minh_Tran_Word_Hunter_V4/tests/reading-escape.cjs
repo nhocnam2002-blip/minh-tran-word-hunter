@@ -68,6 +68,22 @@ test('each incorrect response locks for 30 seconds, then only the next hint tier
   assert.equal((await call('readingState',{attemptId})).test.chestMessage,sample.chestMessage);
 });
 
+test('late Reading Studio and Escape Room joins use the running room deadline',async t=>{
+  const {call,teacher,advance}=fixture(t);
+  for(const mode of ['studio','escape']){
+    const {room}=await call('readingCreateRoom',{id:sample.id,mode,minutes:10},teacher);
+    const started=await call('readingRoomStart',{roomId:room.id,minutes:10},teacher);
+    advance(30000);
+    const late=await call('readingJoin',{roomId:room.id});
+    assert.equal(late.status,'active');
+    assert.equal(late.index,0);
+    assert.equal(late.room.deadline,started.room.deadline);
+    assert.ok(late.room.deadline<Date.now()+late.room.minutes*60000);
+    await call('readingRoomEnd',{roomId:room.id},teacher);
+    await assert.rejects(call('readingJoin',{roomId:room.id},{role:'student',sub:'different'}),{status:409});
+  }
+});
+
 test('time expiry cannot unlock the treasure, and Studio results do not include the prize',async t=>{
   const {call,start,advance}=fixture(t);
   const a=await start(),b=await call('readingStart',{id:sample.id,mode:'studio'});
