@@ -55,7 +55,7 @@ function mount(root,{api,user,assignment,content,passage,attempt}={}){
     if(root.querySelector('[data-decoder-filter=collection]'))root.querySelector('[data-decoder-filter=collection]').value=collection;
     filters();if(busy)root.querySelectorAll('[data-decoder]').forEach(b=>b.disabled=true);
   }
-  function route(params={}){const q=new URLSearchParams(params);window.history.replaceState({},'','/decoding-lab'+(q.size?'?'+q:''));}
+  function route(params={}){if(!rootOK())return;const q=new URLSearchParams(params);window.history.replaceState({},'','/decoding-lab'+(q.size?'?'+q:''));}
   async function openPassage(id,position,lev='sentence'){source=await call('decoderPassage',{id});lesson=active=null;tab='library';level=lev;target=position||null;analysis=null;route({passage:id});}
   async function openAttempt(id){active=await call('decoderAttempt',{id});picked=null;translation='';route({attempt:id});}
   async function start(id,targetId=null,lev='sentence'){active=await call('decoderStart',{id,level:lev,...(targetId?{target:targetId}:{})});picked=null;translation='';route({attempt:active.id});}
@@ -82,7 +82,7 @@ function mount(root,{api,user,assignment,content,passage,attempt}={}){
   });}
   const onKey=e=>{const el=e.target.closest('[data-decoder=choose]');if(el&&['Enter',' '].includes(e.key)){e.preventDefault();el.click();}};root.addEventListener('keydown',onKey);root.addEventListener('click',onClick);root.addEventListener('change',onChange);root.addEventListener('input',onInput);root.addEventListener('pointerup',captureSelection);root.addEventListener('keyup',captureSelection);
   dispose=()=>{alive=false;seq++;root.removeEventListener('keydown',onKey);root.removeEventListener('click',onClick);root.removeEventListener('change',onChange);root.removeEventListener('input',onInput);root.removeEventListener('pointerup',captureSelection);root.removeEventListener('keyup',captureSelection);};
-  void work(async()=>{catalog=await call('decoderCatalog');if(attempt)await openAttempt(attempt);else if(assignment&&content){const result=await call('decoderStart',{id:content,classAssignmentId:assignment});active=result;route({attempt:active.id});}else if(passage)await openPassage(passage);});
+  void work(async()=>{catalog=await call('decoderCatalog');if(!rootOK())return;if(attempt)await openAttempt(attempt);else if(assignment&&content){const result=await call('decoderStart',{id:content,classAssignmentId:assignment});active=result;route({attempt:active.id});}else if(passage)await openPassage(passage);});
 }
-window.WhDecoder={mount,unmount:()=>dispose()};
+window.WhDecoder={mount,unmount:()=>{const cleanup=dispose;dispose=()=>{};cleanup();}};
 })();

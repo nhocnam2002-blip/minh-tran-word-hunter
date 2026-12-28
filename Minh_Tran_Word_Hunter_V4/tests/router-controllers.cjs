@@ -130,30 +130,27 @@ test('startup redirects protected roles, opens Word Hunter attempts and keeps gu
   await malformed.controller.open();assert.match(malformed.calls.at(-1)[1],/Game unavailable/);
 });
 
-test('feature mounts preserve assignment query, role shell and room/attempt options',()=>{
+test('feature mounts preserve assignment query, role shell and room/attempt options',async()=>{
   const state={},calls=[],app={};
   const user=student,authSession={user},location=loc('/decision-making','?classAssignment=A%20B&content=q%2F1');
   const history={replaceState:(_,__,dest)=>calls.push(['url',dest])};
-  const features={};
-  for(const n of ['WhDecision','WhScanningZone','WhReading','WhBattlefield','WhDecoder']){
-    features[n]={unmount:()=>calls.push([n,'unmount']),mount:(element,options)=>calls.push([n,element,options])};
-  }
+  const lifecycle={leave(){},enter:(name,element,options)=>{calls.push([name,element,options]);return Promise.resolve(true);}};
   const ctl=featureNavigation.create({state,app,$:s=>s,api:()=>{},authSession,runtime:{decoderEnabled:true},
     teacher:()=>calls.push(['teacher']),student:()=>calls.push(['student']),clearProgressRefresh(){},stop(){},
-    copy(){},modal(){},script(){},location,history,features});
-  ctl.showDecision();
+    copy(){},modal(){},script(){},location,history,lifecycle});
+  await ctl.showDecision();
   assert.equal(state.studentPage,'decision');
   assert.equal(calls[0][1],'/decision-making?classAssignment=A%20B&content=q%2F1');
   assert.equal(calls.at(-1)[2].assignment,'A B');
   assert.equal(calls.at(-1)[2].content,'q/1');
-  ctl.showReading('escape',{roomId:'room1',host:false});
+  await ctl.showReading('escape',{roomId:'room1',host:false});
   assert.equal(state.studentPage,'readingEscape');
   assert.equal(calls.at(-1)[2].roomId,'room1');
-  authSession.user=teacher;ctl.showScanningZone(uuid);
+  authSession.user=teacher;await ctl.showScanningZone(uuid);
   assert.equal(state.page,'scanning');
   assert.equal(calls.at(-1)[2].teacher,true);
   assert.equal(calls.at(-1)[2].levelId,uuid);
-  authSession.user=null;location.search='?host=1';ctl.showScanningRoom(uuid);
+  authSession.user=null;location.search='?host=1';await ctl.showScanningRoom(uuid);
   assert.match(app.innerHTML,/id="scanningRoom"/);
   assert.equal(calls.at(-1)[2].host,true);
 });

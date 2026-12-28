@@ -101,13 +101,43 @@ legacy links. Controller tests check registration coverage, dispatch, roles,
 assignment flow, progression queries and stale board responses. Composition
 tests load the actual served modules with mocked transport and feature mounts.
 
+## Phase 4: feature lifecycle and demand loading
+
+- `core/feature-loader.js` owns a fixed same-origin manifest for Reading Studio
+  and Escape Room (shared Reading module, voice and export helpers), Scanning
+  Zone (plus matching helper), Critical Strike, Battlefield and Decoding Lab.
+  Assets load on first feature entry, in dependency order. Concurrent requests
+  share downloads; failed requests are evicted for retry. Keep manifest asset
+  versions up to date when modifying feature scripts.
+- `core/feature-lifecycle.js` is the single owner of an active or pending feature
+  entry. Contract: `mount(root, options)` synchronously attaches the feature,
+  which owns asynchronous activity work; `unmount()` releases listeners,
+  timers and other resources. The shell calls `leave()` on navigation, welcome,
+  logout or account reset. A stale download cannot mount after a newer route or
+  session replaces it. A scoped API callback blocks old-account cleanup requests.
+- `refresh()` retries only a failed entry, with the original route options.
+  Active attempts are never restarted by the lifecycle manager. The accessible
+  loading and retry UI covers download/setup failures; each feature retains
+  its existing activity/API error handling.
+- Keep shared assets, CSS, profile and classroom modules eager for now, so the
+  existing cascade, dashboard, profile rewards and synchronous consumers keep
+  working. Standalone QA/demo pages retain their own explicit script lists.
+- Initial script bytes decrease by about 233 KB (21.4%, uncompressed static
+  script sizes at this revision; excludes CSS, image, network compression and
+  runtime data). No backend or database migration, permissions change or
+  user-facing route rename.
+
+Test coverage includes real lazy script evaluation, download deduplication,
+dependency ordering, retry, exact asset availability, rapid navigation, session
+isolation, and existing direct-link/role/assignment/Live Room cases.
+
 ### Future phases
 
-1. Define feature lifecycle contracts (mount, refresh, unmount), then evaluate
-   native ES modules, lazy loading and a bundler only if measured benefits justify
-   the migration.
-2. Add browser-level role/navigation, gameplay and accessibility regression tests
-   to complement server and pure-function tests.
+1. Incrementally migrate remaining shared/shell views to explicit lifecycle
+   contracts; assess native ES modules and a bundler only when measured benefits
+   justify the migration.
+2. Expand real-browser role/navigation, gameplay and accessibility regression
+   coverage to complement server and pure-function tests.
 
 Keep each migration independently testable and reviewable. Run
 `npm run check` and `npm test` before merging. A failed test or missing asset is a

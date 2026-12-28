@@ -1,0 +1,58 @@
+'use strict';
+
+// Fixed, same-origin feature manifests. Keep dependencies ordered and the
+// corresponding asset versions in sync when shipping a module update.
+(function(root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.WhFeatureLoader = factory();
+})(typeof window === 'object' ? window : null, () => {
+  const manifest = Object.freeze({
+    reading: Object.freeze([
+      ['/reading-voice.js?v=3','WhReadingVoice'],
+      ['/reading-notes-export.js?v=1','WhReadingNotesExport'],
+      ['/reading.js?v=modular-4','WhReading']
+    ].map(Object.freeze)),
+    scanning: Object.freeze([
+      ['/scanning-match.js?v=1','WhScanningMatch'],
+      ['/scanning-zone.js?v=modular-4','WhScanningZone']
+    ].map(Object.freeze)),
+    decision: Object.freeze([Object.freeze(['/decision.js?v=modular-4','WhDecision'])]),
+    battlefield: Object.freeze([Object.freeze(['/battlefield.js?v=modular-4','WhBattlefield'])]),
+    decoder: Object.freeze([Object.freeze(['/decoding-lab.js?v=modular-4','WhDecoder'])])
+  });
+
+  function create({document, globals}) {
+    const pending = new Map();
+    function loadScript([src, key]) {
+      if (globals[key]) return Promise.resolve(globals[key]);
+      if (pending.has(src)) return pending.get(src);
+      let script;
+      // Assign the cache before a load can resolve or reject.
+      const task = Promise.resolve().then(() => new Promise((resolve, reject) => {
+        script = document.createElement('script');
+        script.src = src;
+        script.async = false;
+        script.onload = () => globals[key] ? resolve(globals[key]) : reject(Error('Missing feature export: '+key));
+        script.onerror = () => reject(Error('Could not load '+src.split('?')[0]));
+        document.head.appendChild(script);
+      })).catch(error => {
+        pending.delete(src);
+        script?.remove();
+        throw error;
+      });
+      pending.set(src, task);
+      return task;
+    }
+    async function load(name) {
+      if (!Object.hasOwn(manifest, name)) throw Error('Unknown feature: '+name);
+      let feature;
+      for (const asset of manifest[name]) feature = await loadScript(asset);
+      if (typeof feature.mount !== 'function' || typeof feature.unmount !== 'function') {
+        throw Error('Invalid feature interface: '+name);
+      }
+      return feature;
+    }
+    return {load};
+  }
+  return {create, manifest};
+});
