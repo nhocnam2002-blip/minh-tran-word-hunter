@@ -26,17 +26,17 @@
             const {room}=await api('roomInfo',{id:entry.id},true);views.openRoomBoard(room);
           } catch (error) {views.workspaceUnavailable(error);}
           return true;
-        case 'scan-room': views.showScanningRoom(entry.id);return true;
-        case 'decision-room': views.showDecisionRoom(entry.id);return true;
-        case 'battlefield': views.showBattlefield(entry.id);return true;
+        case 'scan-room': await views.showScanningRoom(entry.id);return true;
+        case 'decision-room': await views.showDecisionRoom(entry.id);return true;
+        case 'battlefield': await views.showBattlefield(entry.id);return true;
         case 'decoder':
-          if (await loadStaffWorkspace()) views.showDecoder(true);
+          if (await loadStaffWorkspace()) await views.showDecoder(true);
           return true;
         case 'decision':
-          if (await loadStaffWorkspace()) views.showDecision();
+          if (await loadStaffWorkspace()) await views.showDecision();
           return true;
         case 'reading':
-          if (await loadStaffWorkspace()) views.showReading(entry.mode,entry.options);
+          if (await loadStaffWorkspace()) await views.showReading(entry.mode,entry.options);
           return true;
         case 'login':
           if (entry.redirect) authSession.redirectToLogin();
@@ -95,7 +95,7 @@
       if (runtime.online && authSession.user?.role==='student') {
         try {
           const target=resolve();
-          if (target.kind==='scanning') {views.showScanningZone(target.id);return;}
+          if (target.kind==='scanning') {await views.showScanningZone(target.id);return;}
           if (['settings','feedback'].includes(target.page)) {views.student();return;}
           if (target.page==='history') {await views.showStudentHistory();return;}
           if (target.page==='starred') {await views.loadStudentStars();views.student();return;}
@@ -108,7 +108,7 @@
         try {
           await loadCloud();
           const target=resolve();
-          if (target.kind==='scanning') {views.showScanningZone(target.id);return;}
+          if (target.kind==='scanning') {await views.showScanningZone(target.id);return;}
           state.page=target.page;
           if (target.page==='feedback' && authSession.user?.role==='admin') {await views.showFeedbackInbox();return;}
           if (target.page==='admin' && authSession.user?.role==='admin') await views.refreshAdminDashboard();

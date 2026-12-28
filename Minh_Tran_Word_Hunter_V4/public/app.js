@@ -89,8 +89,7 @@ function showStudentWelcome(fromSettings=false){
   const owner=authSession.user;
   if(owner?.role!=='student')return;
   closeAdventure();
-  window.WhDecoder?.unmount();window.WhBattlefield?.unmount();window.WhDecision?.unmount();
-  window.WhScanningZone.unmount();window.WhReading?.unmount();clearProgressRefresh();stop();
+  featureLifecycle.leave();clearProgressRefresh();stop();
   window.WhStudentWelcome.mount(app,{user:owner,mascot:cat,
     onBack:fromSettings?()=>student():null,
     onSave:async choice=>{
@@ -298,9 +297,7 @@ async function openAdventure(trigger){
 
 function teacher(){
   closeAdventure();
-  window.WhDecoder?.unmount();
-  window.WhBattlefield?.unmount();window.WhDecision?.unmount();
-  window.WhScanningZone.unmount();window.WhReading?.unmount();
+  featureLifecycle.leave();
   if(authSession.user&&!['teacher','admin'].includes(authSession.user.role)){runtime.notice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();return}
   clearProgressRefresh();stop();preview=false;playing=null;
   const isAdmin=authSession.user?.role==='admin';
@@ -579,6 +576,7 @@ async function joinLiveRoom(id,knownRoom,retries=0){
 }
 
 function gameShell(inner,inLobby=false,musicPhase=''){
+  featureLifecycle.leave();
   let back='';
   if(!roomRoute()){
     if(studentResultView&&new URLSearchParams(location.search).has('attempt')){
@@ -758,6 +756,7 @@ app.addEventListener('change',async e=>{const el=e.target;if(el.dataset.include!
 // Delegated actions are registered after all feature dependencies are initialized.
 let starView=false;
 function resetAccountView(){
+  featureLifecycle.leave();
   celebrations?.reset();
   expAccount=expRequest=seenBattleExp=null;
   stop();clearProgressRefresh();closemodal();
@@ -775,7 +774,7 @@ function resetAccountView(){
   pendingGameProtection.clear();pendingAssignments.clear();
   workspace.reset();runtime.clearAccountView();results=[];
 }
-function login(){clearTimeout(onlineTimeTimer);restoreAdventure=false;closeAdventure();window.WhDecoder?.unmount();window.WhBattlefield?.unmount();window.WhDecision?.unmount();window.WhScanningZone.unmount();window.WhReading?.unmount();window.WhRoleUI.login({app,cat,api,notify,notice:esc(runtime.notice),onAuthenticated:async (result,remember)=>{
+function login(){clearTimeout(onlineTimeTimer);restoreAdventure=false;closeAdventure();featureLifecycle.leave();window.WhRoleUI.login({app,cat,api,notify,notice:esc(runtime.notice),onAuthenticated:async (result,remember)=>{
   authSession.acceptAuthentication(result,remember);
   runtime.notice='';
   await init();
@@ -831,10 +830,8 @@ function historyPage(){
 }
 function student(){
   if(studentPage!=='settings')void syncStudentExp().catch(()=>{});
-  window.WhDecoder?.unmount();
+  featureLifecycle.leave();
   resetStudentStarAccount();
-  window.WhBattlefield?.unmount();window.WhDecision?.unmount();
-  window.WhScanningZone.unmount();window.WhReading?.unmount();
   clearProgressRefresh();
   stop();
   preview=false;
@@ -904,9 +901,13 @@ const progressController = window.WhProgressController.create({
 });
 const {clearProgressRefresh, refreshOnlineProgress, onlineProgressPage, loadReadingLiveResults} = progressController;
 progressController.install();
+const featureLoader = window.WhFeatureLoader.create({document,globals:window});
+const featureLifecycle = window.WhFeatureLifecycle.create({
+  loader:featureLoader,authSession,onError:error=>console.warn('Feature lifecycle:',error)
+});
 const featureNavigation = window.WhFeatureNavigation.create({
   state:navigationState, app, $, api, authSession, runtime, teacher, student,
-  clearProgressRefresh, stop, copy, modal, script, location, history, features:window
+  clearProgressRefresh, stop, copy, modal, script, location, history, lifecycle:featureLifecycle
 });
 const {showScanningRoom,showScanningZone,showBattlefield,showDecisionRoom,showDecision,showDecoder,showReading} = featureNavigation;
 const liveRoomController = window.WhLiveRoomController.create({

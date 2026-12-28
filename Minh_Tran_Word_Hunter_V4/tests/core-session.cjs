@@ -296,6 +296,7 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
   const transient=storage();
   const calls=[],views=[],listeners={};
   const toast={textContent:'',style:{}};
+  const featureRoots=Object.fromEntries(['#readingApp','#scanningZone','#scanningRoom','#battlefieldApp','#decisionApp','#decisionRoom','#decoderApp'].map(id=>[id,{innerHTML:'',isConnected:true,querySelector:()=>null}]));
   const location={hostname:'reasy.example.invalid',protocol:'https:',pathname,search};
   const history={replaceState(_,__,value){
     const url=new URL(value,'https://reasy.example.invalid'+location.pathname+location.search);
@@ -305,6 +306,8 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
     addEventListener(){},
     WhVocabulary:{install(){},modes:{}},
     WhStarredReview:{install(){},mount(){}},
+    WhScanningMatch:{},WhReadingVoice:{},WhReadingNotesExport:{},
+    WhDecoder:{unmount(){},mount:(_,options)=>views.push({type:'decoder',options})},
     WhScanningZone:{unmount(){},mount:(_,options)=>views.push({type:'scanning',options})},
     WhReading:{unmount(){},mount:(_,options)=>views.push({type:'reading',options})},
     WhDecision:{unmount(){},mount:(_,options)=>views.push({type:'decision',options})},
@@ -320,7 +323,7 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
     WhStudentWelcome:{language:()=> 'en',mount:(_,options)=>views.push({type:'welcome',options})}
   };
   const context=vm.createContext({
-    window:mocks, document:{querySelector:selector=>selector==='#app'?app:selector==='#toast'?toast:null,addEventListener:(event,handler)=>{(listeners[event]??=[]).push(handler);},visibilityState:'hidden',hidden:true},
+    window:mocks, document:{querySelector:selector=>selector==='#app'?app:selector==='#toast'?toast:featureRoots[selector]||null,addEventListener:(event,handler)=>{(listeners[event]??=[]).push(handler);},visibilityState:'hidden',hidden:true},
     localStorage:persistent,sessionStorage:transient,location,history,
     URL,URLSearchParams,console,matchMedia:()=>({matches:false}),
     setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},cancelAnimationFrame(){},

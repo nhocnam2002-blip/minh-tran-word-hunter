@@ -25,6 +25,7 @@ window.WhBattlefield=(()=>{
     const setStatus=value=>{const el=root.querySelector('[data-battle-status]');if(el)el.textContent=value;};
     function tabs(){return `<nav class="battle-tabs">${['Friendly','Tournament','Leaderboard'].map(name=>button(name,'tab-'+name,tab===name?'primary':'ghost')).join('')}</nav>`;}
     async function home(){
+      if(!alive())return;
       const request=++homeRequest;
       clear();room=null;lastKey='';history.replaceState({},'','/battlefield');
       show(tabs()+'<div class="panel">Loading Battlefield…</div>');
@@ -87,6 +88,7 @@ window.WhBattlefield=(()=>{
       if(countdown){countdown.textContent=now<room.startedAt?Math.ceil((room.startedAt-now)/1000):'GO!';}
     }
     function receive(value,force=false){
+      if(!alive())return;
       room=value.room;me=value.me;question=value.question;hostId=value.actor||hostId;
       expChange=Number.isFinite(value.expChange)?value.expChange:null;
       if(value.passage!==undefined)passage=value.passage;
@@ -94,9 +96,12 @@ window.WhBattlefield=(()=>{
       render(force);
     }
     async function enter(id){
+      if(!alive())return;
       homeRequest++;
       clear();waiting=false;selected=[];pending=null;feedback='';hint='';range=null;lastKey='';history.replaceState({},'','/battlefield/'+id);
-      receive(await call('battleJoin',{roomId:id,includePassage:true}),true);
+      const joined=await call('battleJoin',{roomId:id,includePassage:true});
+      if(!alive())return;
+      receive(joined,true);
       poll=setInterval(()=>void refresh(),2000);ticker=setInterval(tick,250);
     }
     async function refresh(){
@@ -152,5 +157,5 @@ window.WhBattlefield=(()=>{
     },{signal});
     void (roomId?enter(roomId):home()).catch(error=>show(tabs()+'<section class="panel">'+esc(error.message)+'</section>'));
   }
-  return {mount,unmount:()=>dispose()};
+  return {mount,unmount:()=>{const cleanup=dispose;dispose=()=>{};cleanup();}};
 })();

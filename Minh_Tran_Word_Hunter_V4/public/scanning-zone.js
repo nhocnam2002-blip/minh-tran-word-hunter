@@ -50,6 +50,7 @@ window.WhScanningZone=(()=>{
     const locked=level=>!isAdmin&&(level.adminOwned||level.ownerId&&level.ownerId!==user?.sub);
 
     async function showList(message=''){
+      if(!visible())return;
       assignmentId=null;
       clearInterval(playTimer);
       playing=null;
@@ -231,6 +232,7 @@ window.WhScanningZone=(()=>{
     }
     function startPlayTimer(){
       clearInterval(playTimer);
+      if(!visible())return;
       if(playing?.deadline||roomId)playTimer=setInterval(renderTick,500);
     }
 
@@ -274,6 +276,7 @@ window.WhScanningZone=(()=>{
     }
 
     async function open(id,mode){
+      if(!visible())return;
       clearInterval(playTimer);
       playing=null;
       editing=null;
@@ -736,6 +739,6 @@ window.WhScanningZone=(()=>{
     void (roomId?setupRoom():levelId?open(levelId):showList()).catch(error=>{if(visible())errorAtForm(error.message);});
   }
 
-  return {mount,unmount:()=>dispose(),titleFor};
+  return {mount,unmount:()=>{const cleanup=dispose;dispose=()=>{};cleanup();},titleFor};
 })();
 
