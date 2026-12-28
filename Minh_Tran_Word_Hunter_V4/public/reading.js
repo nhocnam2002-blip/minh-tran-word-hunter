@@ -84,7 +84,7 @@ window.WhReading=(()=>{
     const call=(action,body={})=>api(action,body,Boolean(user));
     const voice=window.WhReadingVoice.create({call,root});
     function clearTimers(){clearInterval(poll);clearInterval(clock);clearTimeout(saveTimer);}
-    function route(suffix='',query=''){history.replaceState({},'',base+suffix+query);}
+    function route(suffix='',query=''){if(!visible())return;history.replaceState({},'',base+suffix+query);}
     function show(html){
       if(!visible())return;
       if(mode==='escape'){
@@ -465,6 +465,7 @@ window.WhReading=(()=>{
             }).join('');
     }
     function renderStudio(){
+      if(!visible())return;
       screen='studio';
       const {test,teacherMarks,teacherNote}=state;
       let answers=state.answers,annotations=state.annotations;
@@ -496,6 +497,7 @@ window.WhReading=(()=>{
       return (state.questionWrong>=3&&sentence.length?sentence:marks.filter(mark=>mark.color==='green')).map(mark=>({...mark,escapeHint:true}));
     }
     function renderEscape(){
+      if(!visible())return;
       screen='escape';
       const {test,index,wrong,questionWrong,rewards}=state;
       const q=test.questions[index];
@@ -1058,6 +1060,7 @@ window.WhReading=(()=>{
       route('/room/'+id,'?host=1');
       boardCache=new window.ReasyBoard(mode==='escape'?(a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt||a.id.localeCompare(b.id):(a,b)=>a.id.localeCompare(b.id));
       const result=await call('readingBoard',{roomId:id,versions:boardCache.versions});
+      if(!visible()||screen!=='board')return;
       room=result.room;boardQuestionNumbers=result.questionNumbers||[];board=boardCache.apply(result);
       if(mode==='studio'&&room.status==='finished'){await showClassRoom(id);return;}
       show(`<section class="panel read-room-head"><div class="sectionhead"><h2>${esc(room.title)}</h2>${button('← Rooms','rooms')}</div>
@@ -1110,6 +1113,7 @@ window.WhReading=(()=>{
     async function monitor(attemptId){
       voice.stop();clearInterval(poll);screen='monitor';selectedAttempt=attemptId;drawing=false;stroke=null;
       room.monitor=await call('readingMonitor',{roomId:room.id,attemptId});
+      if(!visible()||screen!=='monitor')return;
       show(`<section class="panel"><div class="sectionhead"><h2>Live · ${esc(room.monitor.attempt.name)}</h2><div class="row">${button('⛶ Fullscreen','fullscreen')}${button('← Dashboard','dashboard')}</div></div><div class="row">${button('Turn on microphone','voice')}<button type="button" data-read="voice-grant" hidden>Allow student microphone</button><span data-reading-voice-status role="status"></span></div><form data-teacher-note>${textarea('note','Send note to student',room.monitor.teacherNote,2)}<div class="row"><button type="submit" class="primary">Send note</button>${button('Delete note','delete-teacher-note','','danger')}</div></form>${statusBox()}</section>
       <div class="read-workbench">${passagePanel(room.monitor.test,room.monitor.annotations,room.monitor.teacherMarks)}
       <section class="panel"><h3>Student answers</h3><div data-monitor-answers></div></section></div>`);
@@ -1394,7 +1398,7 @@ window.WhReading=(()=>{
     const launch=roomId?(host?(['correction','analysis'].includes(new URLSearchParams(location.search).get('view'))?showClassRoom(roomId,new URLSearchParams(location.search).get('view')==='correction'):showBoard(roomId)):joinRoom(roomId)):attemptId?resume(attemptId):assignmentId&&assignmentContent&&user?.role==='student'?begin(assignmentContent,assignmentId):historyView?myHistory():new URLSearchParams(location.search).get('view')==='rooms'&&teacher?rooms():library();
     void launch.catch(error=>{if(visible())show(`<section class="panel"><h2>Reading unavailable</h2><p>${esc(error.message)}</p>${backButton()}</section>`);});
   }
-  return {mount,unmount:()=>dispose()};
+  return {mount,unmount:()=>{const cleanup=dispose;dispose=()=>{};cleanup();}};
 })();
 
 

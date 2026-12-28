@@ -53,8 +53,10 @@ window.WhDecision=(()=>{
       finally{polling=false;}
     }
     async function setupRoom(){
-      if(host)renderHost(await roomCall('Board'));
-      else renderRoomState(await roomCall('Join'));
+      const result=await roomCall(host?'Board':'Join');
+      if(!visible())return;
+      if(host)renderHost(result);
+      else renderRoomState(result);
       roomPoll=setInterval(refreshRoom,3000);tick=setInterval(updateBanner,1000);
     }
     const toolbar=()=>'<div class="row decision-mark-toolbar" role="group" aria-label="Text highlighting"><span>Select text to highlight automatically.</span>'+button('Undo','undo-mark')+button('Clear highlights','clear-marks')+'<span data-decision-mark-status role="status"></span></div>';
@@ -188,5 +190,5 @@ window.WhDecision=(()=>{
     if(!roomId&&assignment&&content&&user?.role==='student'){show('<section class="panel">Opening assignment…</section>');void call('decisionStart',{gameId:content,classAssignmentId:assignment}).then(result=>{state=result;questionView();}).catch(error=>show('<section class="panel notice">'+esc(error.message)+'</section>'));return;}
     void (roomId?setupRoom():library()).catch(error=>show(`<div class="panel notice">${esc(error.message)}</div>${back()}`));
   }
-  return {mount,unmount:()=>dispose()};
+  return {mount,unmount:()=>{const cleanup=dispose;dispose=()=>{};cleanup();}};
 })();

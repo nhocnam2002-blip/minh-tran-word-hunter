@@ -15,8 +15,8 @@ function create({state, authSession, loadReadingLiveResults, loadStudentLibrary,
   }
 
   async function navAction({id}) {
-    if(authSession.user?.role==='student'){runtime.notice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();return;}if(id==='settings'){state.page='settings';history.replaceState({},'','/settings');teacher();return;}if(id==='classroom'){state.page='classroom';history.replaceState({},'','/classroom');teacher();return;}if(id==='decoder'){showDecoder();return;}if(id==='battlefield'){showBattlefield();return;}if(id==='decision'){showDecision();return;}if(id==='readingStudio'||id==='readingEscape'){showReading(id==='readingStudio'?'studio':'escape');return;}if(id==='scanning'){
-      showScanningZone();
+    if(authSession.user?.role==='student'){runtime.notice='Students can only access the Word Hunter and Knowledge Library and take activities.';student();return;}if(id==='settings'){state.page='settings';history.replaceState({},'','/settings');teacher();return;}if(id==='classroom'){state.page='classroom';history.replaceState({},'','/classroom');teacher();return;}if(id==='decoder'){await showDecoder();return;}if(id==='battlefield'){await showBattlefield();return;}if(id==='decision'){await showDecision();return;}if(id==='readingStudio'||id==='readingEscape'){await showReading(id==='readingStudio'?'studio':'escape');return;}if(id==='scanning'){
+      await showScanningZone();
       return;
     }if(id==='feedback'){
       if(authSession.user?.role!=='admin')throw Error('Admin access required.');
@@ -28,24 +28,24 @@ function create({state, authSession, loadReadingLiveResults, loadStudentLibrary,
   }
 
   async function studentdecoderAction({}) {
-    {showDecoder();return;}
+    {await showDecoder();return;}
   }
 
   async function studentbattlefieldAction({}) {
-    {showBattlefield();return;}
+    {await showBattlefield();return;}
   }
 
   async function studentdecisionAction({}) {
-    {showDecision();return;}
+    {await showDecision();return;}
   }
 
   async function studentreadingstudioAction({a}) {
-    {showReading(a==='studentreadingstudio'?'studio':'escape');return;}
+    {await showReading(a==='studentreadingstudio'?'studio':'escape');return;}
   }
 
   async function studentscanningAction({}) {
     {
-      if(authSession.user?.role==='student')showScanningZone();
+      if(authSession.user?.role==='student')await showScanningZone();
       return;
     }
   }
