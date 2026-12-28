@@ -1,6 +1,7 @@
 'use strict';
 
 const {winnerFor,matchExp}=require('./battlefield.cjs');
+const {pendingGifts}=require('./student-pet.cjs');
 
 function levelFor(totalExp) {
   const level = Math.floor((Math.sqrt(1 + 8 * totalExp / 50) - 1) / 2);
@@ -40,8 +41,14 @@ function earnedExp(mode, row) {
   }
 }
 
-function balance(events) {
-  return events.sort((a,b) => a.at-b.at || b.exp-a.exp).reduce((exp,event) => Math.max(0,exp+event.exp),0);
+function balances(events) {
+  let exp=0,peak=0;
+  events.sort((a,b)=>a.at-b.at||b.exp-a.exp);
+  for(const event of events){
+    exp=Math.max(0,exp+event.exp);
+    peak=Math.max(peak,exp);
+  }
+  return {exp,peak};
 }
 
 const timestamp = value => (typeof value === 'number' ? value : Date.parse(value)) || 0;
@@ -118,9 +125,27 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
     return totals;
   }
 
-  async function progress(userId) {
+  async function progress(userId,includeGifts=false,demo=false) {
     const entry = (await collect(userId)).get(userId);
-    return {...levelFor(entry ? balance(entry.events) : 0), title:titleFor(entry?.games.size || 0)};
+    const {exp,peak}=balances(entry?.events||[]);
+    const result={...levelFor(exp),title:titleFor(entry?.games.size||0)};
+    if(includeGifts){
+      const level=levelFor(peak).level;
+      result.petGifts=[];
+      if(pendingGifts({},level,demo).length){
+        const query='id=eq.'+encodeURIComponent('student-pet-'+userId)+'&select=cats:data->cats';
+        // A failed optional ownership lookup must not mask earned EXP or
+        // announce a cat that the student already bought.
+        try{
+          const [pet]=await db('wh_workspace',query);
+          result.petGifts=pendingGifts(pet?.cats||{},level,demo);
+        }catch(error){
+          delete result.petGifts;
+          console.error('Pet ownership unavailable',error.status||error.name);
+        }
+      }
+    }
+    return result;
   }
 
   async function petProgress(userId) {
@@ -131,19 +156,14 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
       visitRows(db,'wh_workspace',decoder+'&select=id&order=id.asc&limit=400',()=>{rewards.food.soup++;})
     ]);
     const events=totals.get(userId)?.events||[];
-    let exp=0,peak=0;
-    events.sort((a,b)=>a.at-b.at||b.exp-a.exp);
-    for(const event of events){
-      exp=Math.max(0,exp+event.exp);
-      peak=Math.max(peak,exp);
-    }
+    const {exp,peak}=balances(events);
     return {...rewards,level:levelFor(exp).level,peakLevel:levelFor(peak).level};
   }
 
-  async function account(event) {
+  async function account(event,includeGifts=false) {
     const user = await auth.requireUser(event, ['student']);
     await consumeBudget('student-exp:'+user.sub, 45, 60);
-    return progress(user.sub);
+    return progress(user.sub,includeGifts,user.demoStudent);
   }
 
   async function roomName(user, name, snapshot) {
@@ -168,7 +188,7 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
     }
     return ranked.map(user => {
       const entry = totals.get(user.id);
-      return {id:user.id, name:names.get(user.id)||entry.name||'Student', ...levelFor(balance(entry.events)), title:titleFor(entry.games.size)};
+      return {id:user.id, name:names.get(user.id)||entry.name||'Student', ...levelFor(balances(entry.events).exp), title:titleFor(entry.games.size)};
     }).sort((a,b) => b.level-a.level || b.totalExp-a.totalExp || a.id.localeCompare(b.id));
   }
 

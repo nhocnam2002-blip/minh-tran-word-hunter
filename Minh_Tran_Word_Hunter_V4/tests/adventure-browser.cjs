@@ -27,9 +27,10 @@ for(const role of ['student','teacher','admin']){
    const file='public'+path;
    return r.fulfill({path:fs.existsSync(file)&&fs.statSync(file).isFile()?file:'public/index.html'});
  });
- const home=async()=>{await p.goto('https://reasy.test/login');await p.waitForSelector('aside .nav')};
+ const home=async()=>{await p.goto('https://reasy.test/login');await p.waitForSelector('aside .nav:visible, .adventure-feature-actions:visible')};
  await home();
- const trigger=p.locator('aside [data-act=adventure]');
+ // Adventure hides the Classic sidebar and exposes Back to map in the feature toolbar.
+ const trigger=p.locator('aside [data-act=adventure]:visible, .adventure-feature-actions [data-act=adventure]:visible');
  if(!enabled){assert.equal(await trigger.count(),0);enabled=true;await home()}
  if(role==='teacher'){
    assert.equal(await trigger.count(),0);await p.close();console.log('PASS teacher excluded');continue;

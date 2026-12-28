@@ -9,6 +9,12 @@ const shop={
 const hungerTime=24*60*60*1000;
 const owns=(record,key)=>Object.hasOwn(record,key);
 
+// A gift is pending until the Pet room adopts it. Use this same rule for
+// progress notifications, including students who bought a cat before its level.
+function pendingGifts(owned,peakLevel,demo){
+  return Object.keys(cats).filter(id=>!owns(owned,id)&&(demo||peakLevel>=cats[id].level));
+}
+
 module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,now=Date.now}){
   return async function studentPet(event,request){
     const user=await auth.requireUser(event,['student']);
@@ -30,9 +36,8 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
         state.cats[cat]={adoptedAt:at,meals:0,plays:0};
         changed=true;
       }
-      for(const [cat,entry] of Object.entries(cats)){
-        if(!owns(state.cats,cat)&&(user.demoStudent||rewards.peakLevel>=entry.level))adopt(cat);
-      }
+      const gifts=pendingGifts(state.cats,rewards.peakLevel,user.demoStudent);
+      for(const id of gifts)adopt(id);
       const unlocked=owns(state.cats,'cow');
       const balance=()=>Math.max(0,rewards.coins+(user.demoStudent?200:0)-state.coinsSpent);
       const count=food=>Math.max(0,rewards.food[food]+(user.demoStudent?5:0)-(state.foodUsed[food]||0));
@@ -97,9 +102,11 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
           const hungryIn=pet?Math.max(0,(pet.lastFedAt??pet.adoptedAt)+hungerTime-at):null;
           return [id,{...entry,pet:pet?{...pet,hungryIn}:null}];
         })),
-        shop
+        shop,gifts
       };
     }
     fail('Pet changed in another tab. Please try again.',409);
   };
 };
+
+module.exports.pendingGifts=pendingGifts;

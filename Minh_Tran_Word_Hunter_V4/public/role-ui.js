@@ -129,8 +129,9 @@ window.WhRoleUI = (() => {
   let examQuery='';
   const searchText=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   function student({ app, email, games, categoryHtml, emptyMessage, notice = '', page = 'exams', language='en', decoderEnabled=false, demoStudent=false, knowledgeHtml = '', starredHtml = '', historyHtml = '', milestonesHtml = '', feedbackHtml = '' }) {
-    const vi=language==='vi',t={classroom:vi?'Lớp học của tôi':'My Classrooms',history:vi?'Lịch sử':'History',feedback:vi?'Phản hồi':'Feedback',settings:vi?'Cài đặt':'Settings',workspace:vi?'Không gian học tập':'Student workspace',student:vi?'Học sinh':'Student',logout:vi?'Đăng xuất':'Sign out',refresh:vi?'Làm mới':'Refresh',display:vi?'Giao diện & ngôn ngữ':'Display & language',search:vi?'Tìm bài trong Word Hunter':'Search Word Hunter',placeholder:vi?'Tên bài, chủ đề hoặc thư mục':'Activity, topic or folder',noMatch:vi?'Không tìm thấy bài phù hợp.':'No matching activities.',published:vi?'Đã phát hành':'Published',completed:vi?'✓ Hoàn thành':'✓ Completed',questions:vi?'câu hỏi':'questions',play:vi?'Bắt đầu':'Play'};
+    const vi=language==='vi',t={classroom:vi?'Lớp học của tôi':'My Classrooms',history:vi?'Lịch sử':'History',feedback:vi?'Phản hồi':'Feedback',settings:'Home',workspace:vi?'Không gian học tập':'Student workspace',student:vi?'Học sinh':'Student',logout:vi?'Đăng xuất':'Sign out',refresh:vi?'Làm mới':'Refresh',display:vi?'Giao diện & ngôn ngữ':'Display & language',search:vi?'Tìm bài trong Word Hunter':'Search Word Hunter',placeholder:vi?'Tên bài, chủ đề hoặc thư mục':'Activity, topic or folder',noMatch:vi?'Không tìm thấy bài phù hợp.':'No matching activities.',published:vi?'Đã phát hành':'Published',completed:vi?'✓ Hoàn thành':'✓ Completed',questions:vi?'câu hỏi':'questions',play:vi?'Bắt đầu':'Play'};
     const pages=[
+      ['settings','studentsettings','<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/></svg>',t.settings],
       ['exams','studentlibrary',libraryIcons.hunter,'Word Hunter'],
       ['scanning','studentscanning',libraryIcons.scan,'Scanning Zone'],
       ['readingStudio','studentreadingstudio',libraryIcons.knowledge,'Reading Studio'],
@@ -143,7 +144,6 @@ window.WhRoleUI = (() => {
       ['starred','studentstars','★ ','Starred Zone'],
       ['history','studenthistory',libraryIcons.history,t.history],
       ['feedback','studentfeedback',libraryIcons.feedback,t.feedback],
-      ['settings','studentsettings','⚙',t.settings],
     ];
     const content={decoder:'<div id="decoderApp"></div>',classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
     app.innerHTML = `<div class="layout" lang="${vi?'vi':'en'}">

@@ -8,7 +8,7 @@ const W=1670,H=900;
 const polygon=points=>points.map(([x,y])=>`${(x/W*100).toFixed(3)}% ${(y/H*100).toFixed(3)}%`).join(', ');
 const building=(id,title,description,center,label,points)=>Object.freeze({id,title,description,at:[center[0]/W*100,center[1]/H*100],label,polygon:polygon(points)});
 const buildings = Object.freeze([
-  building('home','Home','Your starting point. Manage preferences, profile and feedback.',[220,725],[225,622,104],[[22,670],[72,578],[120,576],[178,595],[268,592],[318,680],[303,818],[276,853],[52,868],[12,790]]),
+  building('home','Home','Care for your cats, see your progress and manage your account.',[220,725],[225,622,104],[[22,670],[72,578],[120,576],[178,595],[268,592],[318,680],[303,818],[276,853],[52,868],[12,790]]),
   building('library','Knowledge Library','Explore reading strategies, theory, vocabulary and learning resources.',[298,438],[319,324,300],[[120,350],[175,304],[468,304],[482,380],[469,537],[421,562],[169,565],[114,534]]),
   building('hunting-area','Hunting Area','Hunt for synonyms, antonyms and paraphrases to sharpen your vocabulary.',[308,191],[307,75,224],[[142,110],[197,52],[414,49],[475,127],[469,266],[428,292],[178,297],[143,250]]),
   building('scanning-zone','Scanning Zone','Practise skimming and scanning to find information quickly.',[638,183],[641,75,224],[[477,146],[526,101],[539,51],[742,50],[786,137],[794,251],[756,287],[511,289],[483,263]]),
@@ -55,7 +55,7 @@ const tourCopy={
 // Visual labels are rendered over the English text baked into the existing image.
 // All positions are percentages of the unchanged map canvas.
 const viLabels={
-  home:['Nhà','Điểm xuất phát. Quản lý hồ sơ, cài đặt và phản hồi.'],
+  home:['Home','Chăm mèo, xem tiến độ và quản lý tài khoản.'],
   library:['Thư viện kiến thức','Khám phá chiến thuật đọc, lý thuyết và tài nguyên học tập.'],
   'hunting-area':['Săn từ vựng','Săn từ đồng nghĩa, trái nghĩa và paraphrase để mở rộng vốn từ.'],
   'scanning-zone':['Quét thông tin','Luyện skimming và scanning để tìm thông tin nhanh hơn.'],

@@ -34,6 +34,8 @@ test('student access, level gifts, hunger and feeding survive separate visits',a
   await assert.rejects(call('feed','kibble'),{status:403});
   rewards.peakLevel=5;
   const opened=await call();
+  assert.deepEqual(opened.gifts,['cow']);
+  assert.deepEqual((await call()).gifts,[]);
   assert.equal(opened.active,'cow');
   assert.equal(opened.cats.cow.pet.hungryIn,86_400_000);
   assert.equal(opened.cats.tiger.pet,null);
@@ -46,6 +48,7 @@ test('student access, level gifts, hunger and feeding survive separate visits',a
   await assert.rejects(call('feed','kibble'),{status:409});
   rewards.peakLevel=80;
   const gifted=await call();
+  assert.deepEqual(gifted.gifts,['tiger','chubby']);
   assert.ok(gifted.cats.tiger.pet);
   assert.ok(gifted.cats.chubby.pet);
   assert.equal(gifted.coins,100);
@@ -68,6 +71,40 @@ test('concurrent purchases and feeding cannot overdraw a shared inventory',async
   assert.equal(meals.filter(result=>result.status==='fulfilled').length,1);
   assert.equal((await call()).cats.cow.pet.meals,1);
   await assert.rejects(call('buy','constructor'),{status:400});
+});
+
+test('EXP reports pending gifts without adopting, including a peak followed by a loss',async()=>{
+  const user={sub:'owner',role:'student'};
+  const owned={};
+  let count=50,reads=0;
+  const account=createProgress({
+    auth:{requireUser:async()=>user},consumeBudget:async()=>{},
+    db:async(table,query)=>{
+      if(table==='wh_results')return Array.from({length:count},(_,i)=>({
+        userId:user.sub,gameId:String(i),total:1,accuracy:100,attempts:1,completed:true,at:i+1
+      }));
+      if(query.startsWith('id=eq.student-pet-')){
+        assert.match(query,/^id=eq\.student-pet-owner&/);
+        reads++;
+        return [{cats:owned}];
+      }
+      if(query.includes('like.battle-room-'))return [{kind:'Friendly',status:'finished',finishedAt:1000,
+        players:[{id:user.sub,team:1},{id:'other',team:2}],winner:2}];
+      return [];
+    }
+  }).account;
+  assert.equal((await account({})).petGifts,undefined);
+  assert.equal(reads,0);
+  const result=await account({},true);
+  assert.equal(result.level,4);
+  assert.deepEqual(result.petGifts,['cow']);
+  owned.cow={adoptedAt:100};
+  assert.deepEqual((await account({},true)).petGifts,[]);
+  user.demoStudent=true;
+  owned.tiger={adoptedAt:200};
+  assert.deepEqual((await account({},true)).petGifts,['chubby']);
+  count=2;user.demoStudent=false;
+  assert.deepEqual((await account({},true)).petGifts,[]);
 });
 
 test('Pet counts completions by source and awards one coin per Battlefield win',async()=>{
