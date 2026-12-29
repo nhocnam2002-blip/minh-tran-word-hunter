@@ -279,3 +279,51 @@ test('Live Room controller preserves creation payload and ignores board response
   assert.doesNotMatch(nodes['#roomBoardRows'].innerHTML,/Old room student/);
   ctl.close();
 });
+
+// Run the real online start handler with browser dependencies stubbed, rather
+// than only testing the router helper. This catches unbound references after
+// module extraction and checks that the existing API contract is preserved.
+test('Word Hunter starts online practice, invite links, assignments and retries', async () => {
+  const source = fs.readFileSync(require('node:path').join(__dirname,'../public/app.js'),'utf8');
+  const start = source.indexOf('async function startGame(');
+  const end = source.indexOf('\nlet studentStars',start);
+  assert.ok(start>=0&&end>start,'startGame handler must be present');
+  const handler=source.slice(start,end);
+  const scenarios=[
+    {search:'',only:null,invite:null},
+    {search:'?invite=class-code',only:null,invite:'class-code'},
+    {search:'?classAssignment=assignment-42',only:null,invite:null,assignment:'assignment-42'},
+    {search:'?invite=class-code&classAssignment=assignment-42',only:['q2'],invite:'class-code',retry:'result-42'}
+  ];
+  for(const scenario of scenarios){
+    const calls=[],notices=[];
+    let rendered=0;
+    const location={pathname:'/exams/g1/take',search:scenario.search};
+    const context=vm.createContext({
+      location, URLSearchParams, router, route:()=>router.gameId(location),
+      authSession:{user:student}, accountDisplayName:()=> 'Test Student',
+      studentConfig:{name:'',practice:'synonym',studyMode:true},
+      game:{id:'g1'}, lastResult:{id:'result-42'},preview:false,playing:null,
+      runtime:{online:true},readStudent(){},stop(){},notify:m=>notices.push(m),
+      api:async(...args)=>{calls.push(args);return {state:{status:'active'},session:'session-42',question:{id:'q1'}};},
+      renderArena(){rendered++;}
+    });
+    vm.runInContext(handler,context);
+    await context.startGame(scenario.only);
+    assert.deepEqual(notices,[],scenario.search);
+    assert.equal(calls.length,1,scenario.search);
+    const [action,payload,auth]=calls[0];
+    assert.equal(action,'start');
+    assert.equal(auth,true);
+    assert.equal(payload.id,'g1');
+    assert.equal(payload.name,'Test Student');
+    assert.equal(payload.practice,'synonym');
+    assert.equal(payload.studyMode,true);
+    assert.equal(payload.invite,scenario.invite);
+    assert.equal(payload.classAssignmentId,scenario.assignment);
+    assert.equal(payload.retryResultId,scenario.retry);
+    assert.equal(rendered,1);
+    assert.equal(context.playing.cloud,true);
+    assert.equal(context.playing.session,'session-42');
+  }
+});
