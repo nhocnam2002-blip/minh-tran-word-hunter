@@ -134,3 +134,52 @@
 @media(prefers-reduced-motion:reduce){.ra-archive-card{transition:none}.ra-archive-card:hover,.ra-archive-card:focus-visible{transform:none}}
 
 
+/* WebGL overrides are scoped to the active Adventure shadow root. */
+.rw-on .ra-stage-frame{overflow:hidden}
+.rw-on.ra-fullscreen .ra-stage{width:100%;height:100%;aspect-ratio:auto}
+.rw-on .ra-stage{background:#b6e6ef}
+.rw-on :is(.ra-map-image,.ra-cat-home-patch,.ra-tour-cat,.ra-local-label){display:none}
+.rw-on .rw-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.rw-on .rw-canvas:active{cursor:grabbing!important}
+.rw-on .ra-building{inset:auto;width:max-content;height:auto;max-width:48%;padding:.34em .86em .39em;clip-path:none;transform:translate(-50%,-50%);font:800 clamp(11px,1.04cqw,17px)/1.16 system-ui,sans-serif;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff6dc;border-radius:1.2em;border:1.6px solid #ffe8a5;box-shadow:0 2px 0 #60401e,0 4px 7px #32240042;background:linear-gradient(#356149,#1e493a)}
+.rw-on .ra-building:is(.ra-active,:hover,:focus-visible){background:#ffd876;border-color:#fff3ce;color:#3f2814;outline:2px solid #a15c20;z-index:8}
+.rw-on .ra-building:focus-visible:after,.rw-on .ra-stage.ra-pet-gift::after{display:none}
+.rw-on .ra-stage.ra-pet-gift [data-area=home]::before{content:'★ ';color:#ffb619}
+.rw-on.rw-no-names .ra-building:not(.ra-active,:focus-visible){opacity:0;pointer-events:none}
+.rw-on .ra-building[aria-disabled=true]{background:#576056}
+.rw-on .ra-toolbar{background:#fff6df;border-color:#906039;padding:7px 14px}
+.rw-on .ra-preview-label{color:#23483a}
+.rw-on .ra-preview-label:before{color:#d88b19}
+.rw-on .ra-control{border-radius:20px}
+.rw-on .ra-toolbar .ra-exit{background:#25533f;border-color:#143c2c}
+.rw-on .ra-cat-guide{inset:auto auto 12px 12px;width:49px;height:49px;clip-path:none;border-radius:50%;border:2px solid #ffeab7;box-shadow:0 2px 6px #19373080;background:var(--ra-map) 20.3% 87.5% / 1700% auto no-repeat}
+.rw-on .ra-cat-greeting{inset:auto auto 17px 68px;transform:none;max-width:21%}
+.rw-on .rw-bar{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#fff6dfef;border:1px solid #97642d;border-radius:24px;padding:4px;display:flex;align-items:center;gap:3px;box-shadow:0 4px 10px #182d2b55;z-index:9}
+.rw-bar :is(button,select){background:transparent;border:0;color:#23483a;font:700 14px/1.1 system-ui;cursor:pointer;height:35px;border-radius:18px;padding:0 8px;min-width:0}
+.rw-bar button{font-size:21px;width:36px;padding:0}
+.rw-bar select{max-width:164px;background:#f4e7c9}
+.rw-bar .rw-names{font-size:15px}
+.rw-bar :is(button,select):hover{background:#ffdc84}
+.rw-on.ra-guide-open .rw-bar{visibility:hidden}
+@container (max-width:880px){
+  .rw-on .ra-cat-greeting{bottom:74px;left:8px;max-width:60%}
+  .rw-on .ra-cat-guide{bottom:65px;left:8px;width:38px;height:38px}
+}
+@container (max-width:610px){
+  .rw-on .ra-toolbar{padding:5px 6px;justify-content:center}
+  .rw-on .ra-controls{gap:4px;justify-content:center}
+  .rw-on .ra-toolbar .ra-control{font-size:11px;padding:7px}
+  .rw-on .ra-preview-label{display:none}
+  .rw-on .rw-bar{width:calc(100% - 8px);gap:1px;justify-content:center;padding:3px}
+  .rw-bar select{max-width:24%;font-size:11px;padding:0 2px}
+  .rw-bar button{width:9%;font-size:19px}
+  .rw-bar .rw-names{font-size:12px}
+  .rw-on .ra-cat-greeting{left:51px}
+  .rw-on .ra-building{font-size:10.5px}
+}
+.rw-loading{position:absolute;z-index:11;left:50%;transform:translateX(-50%);bottom:12px;padding:7px 14px;border-radius:20px;color:#fffbe9;background:#254837eb;font:700 13px system-ui;pointer-events:none;white-space:nowrap}
+.rw-bar .rw-help{position:absolute;right:0;bottom:calc(100% + 10px);background:#fffae9;border-radius:16px;border:1px solid #b89055;padding:14px 17px;font:600 14px/1.5 system-ui;width:min(350px,96%);color:#244435;box-shadow:0 2px 9px #14342633}
+.rw-on .ra-stage{position:relative}
+.rw-on .rw-canvas{position:absolute;inset:0}
+.rw-on .ra-stage.ra-pet-gift [data-area=home]{opacity:1;pointer-events:auto}
+@container(max-width:610px){.rw-bar button{width:8.3%}.rw-bar select{max-width:23%}.rw-bar button:last-of-type{font-size:15px}}
