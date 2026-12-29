@@ -2,6 +2,7 @@ import * as T from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/GLTFLoader.js';
 import {landscape} from './environment/island.js';
 import {orbit} from './camera/orbit.js';
+import {applyBuildingPalette} from './building-palette.js';
 
 const V=(...a)=>new T.Vector3(...a),pi=Math.PI;
 const variants=['oak','pine','cherry','maple','apple','willow'].flatMap(kind=>[0,1,2].map(i=>'trees/'+kind+i));
@@ -90,6 +91,7 @@ export async function createWorld(ctx){
     renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
     for(const b of config.buildings){
       const obj=assets.get('buildings/'+b.id);
+      applyBuildingPalette(b.id,obj);
       obj.name=b.id;obj.position.set(b.x,0,b.z);obj.rotation.y=b.yaw;obj.scale.setScalar(b.scale);
       obj.traverse(m=>{
         if(!m.isMesh)return;

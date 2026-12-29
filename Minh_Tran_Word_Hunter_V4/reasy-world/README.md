@@ -22,7 +22,7 @@ Mã camera nằm trong public/reasy-world/camera. Địa hình, đường, cây 
 
 Mỗi file GLB trong reasy-world/assets dùng hệ tọa độ Y hướng lên, mặt tiền +Z. Mỗi đơn vị tương ứng một mét. Đổi x, z, yaw theo radian và scale trong buildings để đặt công trình. entry là điểm cửa theo hai trục X, Z cục bộ. Đường nối đến lối đi gần nhất được tính lại khi tải. Các điểm đường, cầu và vị trí vật trang trí lớn khai báo trong paths và props. Thảm cỏ, hoa, đất và đá viền được tạo từ seed và hình dạng đảo. Khi thay đổi địa hình, kiểm tra lại bờ, cầu và lối vào từ cả bốn hướng.
 
-Hai file scanning-zone.glb và decoding-lab.glb là nguyên bản v3 của chủ dự án. Những mô hình bổ sung dùng scripts/reasy-world/model.mjs, buildings.mjs và garden.mjs. Vật liệu được liệt kê ở assets/materials/catalog.json. Ảnh bề mặt nằm trong assets/textures và cũng được nhúng trong GLB. Chạy các lệnh sau với Node 22.12 trở lên từ thư mục ứng dụng. Hai lệnh đầu dựng lại mô hình tạo bằng mã, bỏ qua chúng nếu đã chỉnh GLB bằng tay.
+Hai file scanning-zone.glb và decoding-lab.glb là nguyên bản v3 của chủ dự án. Bảng màu xanh ngọc / lam / tím / san hô được áp dụng khi nạp mô hình trong public/reasy-world/building-palette.js; không thay đổi hình học, UV, kết cấu gốc hay island.bin. Chỉnh bảng màu tại đây để giữ nguyên tài nguyên gốc. Những mô hình bổ sung dùng scripts/reasy-world/model.mjs, buildings.mjs và garden.mjs. Vật liệu được liệt kê ở assets/materials/catalog.json. Ảnh bề mặt nằm trong assets/textures và cũng được nhúng trong GLB. Chạy các lệnh sau với Node 22.12 trở lên từ thư mục ứng dụng. Hai lệnh đầu dựng lại mô hình tạo bằng mã, bỏ qua chúng nếu đã chỉnh GLB bằng tay.
 
 ```sh
 node scripts/reasy-world/buildings.mjs
