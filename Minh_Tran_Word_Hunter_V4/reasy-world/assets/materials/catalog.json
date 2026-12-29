@@ -1,0 +1,866 @@
+{
+  "bridges/footbridge.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "buildings/archive.glb": [
+    {
+      "name": "stone",
+      "roughnessFactor": 0.9,
+      "metallicFactor": 0,
+      "texture": "stone"
+    },
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "glass",
+      "roughnessFactor": 0.14,
+      "metallicFactor": 0.2,
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        0.36
+      ],
+      "alphaMode": "BLEND"
+    },
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    },
+    {
+      "name": "light",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0,
+      "emissiveFactor": [
+        0.67,
+        0.31,
+        0.055
+      ]
+    },
+    {
+      "name": "brass",
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.57
+    }
+  ],
+  "buildings/battlefield.glb": [
+    {
+      "name": "stone",
+      "roughnessFactor": 0.9,
+      "metallicFactor": 0,
+      "texture": "stone"
+    },
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    },
+    {
+      "name": "brass",
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.57
+    }
+  ],
+  "buildings/critical-strike.glb": [
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    },
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "buildings/decoding-lab.glb": [
+    {
+      "name": "Ivory limestone",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.85,
+      "metallicFactor": 0,
+      "texture": "lab-stone"
+    },
+    {
+      "name": "Glazed ceramic",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.2,
+      "metallicFactor": 0.22
+    },
+    {
+      "name": "Patinated bronze",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.35,
+      "metallicFactor": 0.66
+    },
+    {
+      "name": "Brushed brass",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.25,
+      "metallicFactor": 0.74
+    },
+    {
+      "name": "Enamel",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.24
+    },
+    {
+      "name": "Honey oak",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.63,
+      "metallicFactor": 0,
+      "texture": "lab-wood"
+    },
+    {
+      "name": "Illuminated interior",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.54,
+      "metallicFactor": 0.05,
+      "emissiveFactor": [
+        0.38,
+        0.22,
+        0.08
+      ]
+    },
+    {
+      "name": "Lantern glass",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.31,
+      "metallicFactor": 0.14,
+      "emissiveFactor": [
+        1,
+        0.51,
+        0.11
+      ]
+    },
+    {
+      "name": "Garden",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.83,
+      "metallicFactor": 0
+    },
+    {
+      "name": "Low-E glazing",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        0.4
+      ],
+      "roughnessFactor": 0.21,
+      "metallicFactor": 0.19,
+      "alphaMode": "BLEND"
+    },
+    {
+      "name": "Amber glazing",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        0.49
+      ],
+      "roughnessFactor": 0.22,
+      "metallicFactor": 0.2,
+      "alphaMode": "BLEND",
+      "emissiveFactor": [
+        0.15,
+        0.064,
+        0.012
+      ]
+    },
+    {
+      "name": "Roof",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0.05
+    }
+  ],
+  "buildings/escape-room.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "stone",
+      "roughnessFactor": 0.9,
+      "metallicFactor": 0,
+      "texture": "stone"
+    },
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    },
+    {
+      "name": "light",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0,
+      "emissiveFactor": [
+        0.67,
+        0.31,
+        0.055
+      ]
+    },
+    {
+      "name": "brass",
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.57
+    }
+  ],
+  "buildings/home.glb": [
+    {
+      "name": "stone",
+      "roughnessFactor": 0.9,
+      "metallicFactor": 0,
+      "texture": "stone"
+    },
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "glass",
+      "roughnessFactor": 0.14,
+      "metallicFactor": 0.2,
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        0.36
+      ],
+      "alphaMode": "BLEND"
+    },
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    },
+    {
+      "name": "light",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0,
+      "emissiveFactor": [
+        0.67,
+        0.31,
+        0.055
+      ]
+    },
+    {
+      "name": "brass",
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.57
+    }
+  ],
+  "buildings/hunting-area.glb": [
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    },
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "light",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0,
+      "emissiveFactor": [
+        0.67,
+        0.31,
+        0.055
+      ]
+    },
+    {
+      "name": "brass",
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.57
+    }
+  ],
+  "buildings/library.glb": [
+    {
+      "name": "stone",
+      "roughnessFactor": 0.9,
+      "metallicFactor": 0,
+      "texture": "stone"
+    },
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "glass",
+      "roughnessFactor": 0.14,
+      "metallicFactor": 0.2,
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        0.36
+      ],
+      "alphaMode": "BLEND"
+    },
+    {
+      "name": "light",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0,
+      "emissiveFactor": [
+        0.67,
+        0.31,
+        0.055
+      ]
+    },
+    {
+      "name": "brass",
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.57
+    },
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    }
+  ],
+  "buildings/mastery-hub.glb": [
+    {
+      "name": "stone",
+      "roughnessFactor": 0.9,
+      "metallicFactor": 0,
+      "texture": "stone"
+    },
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "glass",
+      "roughnessFactor": 0.14,
+      "metallicFactor": 0.2,
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        0.36
+      ],
+      "alphaMode": "BLEND"
+    },
+    {
+      "name": "brass",
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.57
+    },
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    }
+  ],
+  "buildings/scanning-zone.glb": [
+    {
+      "name": "Ivory limestone",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.85,
+      "metallicFactor": 0,
+      "texture": "stone"
+    },
+    {
+      "name": "Honey oak",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.63,
+      "metallicFactor": 0,
+      "texture": "wood"
+    },
+    {
+      "name": "Glazed ceramic",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.2,
+      "metallicFactor": 0.22
+    },
+    {
+      "name": "Garden",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.83,
+      "metallicFactor": 0
+    },
+    {
+      "name": "Patinated bronze",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.35,
+      "metallicFactor": 0.66
+    },
+    {
+      "name": "Brushed brass",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.25,
+      "metallicFactor": 0.74
+    },
+    {
+      "name": "Lantern glass",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.31,
+      "metallicFactor": 0.14,
+      "emissiveFactor": [
+        1,
+        0.51,
+        0.11
+      ]
+    },
+    {
+      "name": "Atrium glazing",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        0.48
+      ],
+      "roughnessFactor": 0.16,
+      "metallicFactor": 0.18,
+      "alphaMode": "BLEND"
+    },
+    {
+      "name": "Roof",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0.05
+    }
+  ],
+  "buildings/training-ground.glb": [
+    {
+      "name": "stone",
+      "roughnessFactor": 0.9,
+      "metallicFactor": 0,
+      "texture": "stone"
+    },
+    {
+      "name": "wood",
+      "roughnessFactor": 0.69,
+      "metallicFactor": 0,
+      "texture": "wood"
+    },
+    {
+      "name": "glass",
+      "roughnessFactor": 0.14,
+      "metallicFactor": 0.2,
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        0.36
+      ],
+      "alphaMode": "BLEND"
+    },
+    {
+      "name": "brass",
+      "roughnessFactor": 0.34,
+      "metallicFactor": 0.57
+    },
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "light",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0,
+      "emissiveFactor": [
+        0.67,
+        0.31,
+        0.055
+      ]
+    }
+  ],
+  "decorations/mailbox.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "decorations/reasy.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "flowers/daisy.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "flowers/hydrangea.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "flowers/lily.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "flowers/poppy.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "flowers/rose.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "flowers/sun.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "furniture/bench.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "furniture/fence.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "furniture/lamp.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    },
+    {
+      "name": "light",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0,
+      "emissiveFactor": [
+        0.67,
+        0.31,
+        0.055
+      ]
+    }
+  ],
+  "grass/reeds.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "grass/tuft.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "roads/dock.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "rocks/boulder0.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "rocks/boulder1.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "rocks/boulder2.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/apple0.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/apple1.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/apple2.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/cherry0.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/cherry1.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/cherry2.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/hedge.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/maple0.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/maple1.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/maple2.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/oak0.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/oak1.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/oak2.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/pine0.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/pine1.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/pine2.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/willow0.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/willow1.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "trees/willow2.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "water/fountain.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ],
+  "water/sailboat.glb": [
+    {
+      "name": "paint",
+      "roughnessFactor": 0.78,
+      "metallicFactor": 0
+    }
+  ]
+}
