@@ -27,10 +27,12 @@ window.WhStudentSettings=(()=>{
    (error?(vi?'Chưa tải được cấp tài khoản.':'Account level is unavailable.'):(vi?'Đang tải EXP…':'Loading EXP…'))+'</p></section>';
   const badge=(vi?'Cấp ':'Level ')+progress.level;
   const next=(vi?'Cấp ':'Level ')+(progress.level+1);
+  const details=progress.nextExp===0
+   ? '<p>'+(vi?'Đã đạt cấp tối đa':'Max level reached')+'</p>'
+   : '<progress max="'+progress.nextExp+'" value="'+progress.exp+'" aria-label="'+next+'"></progress>'+
+     '<p>'+progress.exp+' / '+progress.nextExp+' EXP · '+next+'</p>';
   return '<section class="panel settings-level"><div class="settings-level-head"><div><h2>'+heading+'</h2><p class="settings-level-badge">'+badge+'</p></div>'+
-   '<p>'+progress.totalExp+' EXP · '+(vi?'Tổng tích lũy':'Total earned')+'</p></div>'+
-   '<progress max="'+progress.nextExp+'" value="'+progress.exp+'" aria-label="'+next+'"></progress>'+
-   '<p>'+progress.exp+' / '+progress.nextExp+' EXP · '+next+'</p></section>';
+   '<p>'+progress.totalExp+' EXP · '+(vi?'Tổng tích lũy':'Total earned')+'</p></div>'+details+'</section>';
  }
  function learningGoal(text,vi){
   const message=text===undefined?(vi?'Đang tải…':'Loading…'):text===null?(vi?'Chưa tải được mục tiêu.':'Learning goal is unavailable.'):(text||(vi?'Bạn chưa đặt mục tiêu.':'You have not set a goal yet.'));

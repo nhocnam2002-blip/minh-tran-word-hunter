@@ -236,8 +236,17 @@ assert.equal(statsResult.statusCode,200);
 assert.deepEqual(JSON.parse(statsResult.body).modes,{scanning:2,studio:1,escape:1,decision:0,decoder:1});
 for(const [id] of statsFixtures)tables.wh_workspace.delete(id);
 const {levelFor,earnedExp}=require('../shared/student-progress.cjs');
-assert.deepEqual([0,49,50,149,150,299,300].map(exp=>levelFor(exp).level),[0,0,1,1,2,2,3]);
-assert.deepEqual(levelFor(151),{level:2,totalExp:151,exp:1,nextExp:150});
+assert.deepEqual(levelFor(0),{level:1,totalExp:0,exp:0,nextExp:30});
+for(const [level,totalExp,nextExp] of [
+  [2,30,40],[3,70,50],[5,180,70],[6,250,85],[15,1555,220],[16,1775,240],
+  [30,6955,520],[31,7475,545],[45,17380,895],[46,18275,925],[60,33955,1345],
+  [61,35300,1380],[75,57805,1870],[76,59675,1910],[80,67555,2070],
+  [90,90055,2470],[91,92525,2515],[115,165305,3595],[116,168900,3645],[130,224480,0]
+]){
+  assert.equal(levelFor(totalExp-1).level,level-1);
+  assert.deepEqual(levelFor(totalExp),{level,totalExp,exp:0,nextExp});
+}
+assert.deepEqual(levelFor(225000),{level:130,totalExp:225000,exp:520,nextExp:0});
 assert.equal(earnedExp('word',{attempts:5,total:5,accuracy:80}),10);
 assert.equal(earnedExp('word',{attempts:5,total:5,accuracy:100,completed:false}),0);
 assert.equal(earnedExp('scan',{wrong:19}),20);
@@ -299,13 +308,13 @@ for(const [id] of expFixtures){
   const record=tables.wh_workspace.get(id).data;
   if(record.submittedAt)record.submittedAt=30;else record.createdAt=30;
 }
-const expectedExp={level:3,totalExp:310,exp:10,nextExp:200,title:'Curious Explorer'};
+const expectedExp={level:6,totalExp:310,exp:60,nextExp:85,title:'Curious Explorer'};
 const firstExp=await request('studentExp',{userId:accounts['teacher@example.invalid'].id,totalExp:999999},presenceCookie);
 assert.equal(firstExp.statusCode,200,firstExp.body);
 assert.deepEqual(JSON.parse(firstExp.body),expectedExp);
 assert.deepEqual(JSON.parse((await request('studentExp',{},presenceCookie)).body),expectedExp);
 const rankings=JSON.parse((await request('battleRankings',{},presenceCookie)).body);
-assert.equal(rankings.mine.level,3);
+assert.equal(rankings.mine.level,6);
 assert.equal(rankings.mine.rank,1);
 assert.equal(rankings.rows[0].totalExp,310);
 assert.equal(rankings.rows[0].title,'Curious Explorer');
@@ -317,11 +326,11 @@ const expRoom=(await call('createRoom',setup,true)).room;
 const expLive=await request('joinRoom',{roomId:expRoom.id},presenceCookie);
 assert.equal(expLive.statusCode,200,expLive.body);
 const expWord=await request('roomBoard',{id:expRoom.id},teacherCookie);
-assert.ok(JSON.parse(expWord.body).board.some(player=>player.name.includes('Lv. 3 · Curious Explorer')));
+assert.ok(JSON.parse(expWord.body).board.some(player=>player.name.includes('Lv. 6 · Curious Explorer')));
 const expBattle=await request('battleCreate',{kind:'studio',mapId:'sample-garden',mode:'duel',minutes:10},presenceCookie);
 assert.equal(expBattle.statusCode,200,expBattle.body);
 const expBattleView=await request('battleState',JSON.parse(expBattle.body),presenceCookie);
-assert.match(JSON.parse(expBattleView.body).me.name,/Lv. 3 · Curious Explorer/);
+assert.match(JSON.parse(expBattleView.body).me.name,/Lv. 6 · Curious Explorer/);
 for(const id of wordExpIds)tables.wh_results.delete(id);
 for(const [id] of expFixtures)tables.wh_workspace.delete(id);
 for(const [,,at] of battlesExp)tables.wh_workspace.delete('battle-room-fixture-'+at);
