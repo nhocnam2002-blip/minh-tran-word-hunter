@@ -33,11 +33,12 @@ const sources={
   orbit:file('public/reasy-world/camera/orbit.js'),
   shaders:file('public/reasy-world/shaders/water.js'),
   island:file('public/reasy-world/environment/island.js'),
+  'building-palette':file('public/reasy-world/building-palette.js'),
   world:file('public/reasy-world/world.js')
 };
 const imports={};
 for(const [key,src] of Object.entries(sources)){
-  const js=src.replace(/from '[^']+\/(three.module.min|BufferGeometryUtils|GLTFLoader|orbit|water|island)\.js'/g,
+  const js=src.replace(/from '[^']+\/(three.module.min|BufferGeometryUtils|GLTFLoader|orbit|water|island|building-palette)\.js'/g,
     (_,name)=>"from '"+({'three.module.min':'three',BufferGeometryUtils:'utils',GLTFLoader:'loader',water:'shaders'}[name]||name)+"'");
   imports[key]='data:text/javascript;base64,'+Buffer.from(js).toString('base64');
 }
