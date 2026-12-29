@@ -510,11 +510,13 @@ async function generate(extractId){syncForm();if(busy)return;const src=extractId
 function currentGame(published=false){syncForm();const qs=draft.filter(q=>q.include!==false&&(form.type==='mixed'||q.type===form.type));if(!qs.length)throw Error('Select at least one question matching the chosen game type.');if(qs.some(q=>!validQ(q)||(!form.multiple&&q.options.filter(o=>o.correct).length!==1)))throw Error('Review invalid or multiple-correct questions.');return {...form,title:form.title.trim()||title||'Untitled hunt',id:editing||uid(),count:qs.length,questions:clone(qs),published,pinned:workspace.data.games.find(g=>g.id===editing)?.pinned||false,studentLibrary:workspace.data.games.find(g=>g.id===editing)?.studentLibrary===true,updated:new Date().toISOString()};}
 function resetDraft(){mode='basic';form={...defaults};draft=[];editing=null;text='';title='';marks=[];selectedSource='all';page='studio';teacher()}
 function loadGame(g){editing=g.id;form={...defaults,...g};delete form.questions;draft=clone(g.questions);page='studio';teacher()}
-function stop(){cancelAnimationFrame(anim);clearInterval(timer);anim=0;timer=0;}
+function stop(){cancelAnimationFrame(anim);clearInterval(timer);clearTimeout(roomPlayTimer);roomPlayWatch++;anim=0;timer=0;}
 let studentPlacementTimer;
 let studentPlacementSession;
 let studentPlacement;
 let roomWaitTimer;
+let roomPlayTimer,roomPlayWatch=0;
+const guestRoomKey=id=>'reasy-word-guest-'+id;
 let studentRoom;
 let roomJoinSession,roomGuestToken;
 function placementText(result){
@@ -531,7 +533,10 @@ async function refreshPlacement(){
     const placement=await api('roomPlacement',{id:roomRoute(),session,guestToken:roomGuestToken},authSession.hasCredential());
     if(session!==studentPlacementSession||!$('#studentPlacement'))return;
     if(!placement.waiting){studentPlacement=placement;$('#studentPlacement').innerHTML=placementText(placement);return;}
-  }catch(error){if(session!==studentPlacementSession||!$('#studentPlacement'))return;}
+  }catch(error){
+    if(session!==studentPlacementSession||!$('#studentPlacement'))return;
+    if(error.status===403){panel.textContent=error.message;return;}
+  }
   studentPlacementTimer=setTimeout(()=>void refreshPlacement(),5500+Math.random()*1500);
 }
 function roomLobby(room) {
@@ -559,8 +564,13 @@ async function registerLivePlayer(id){
   try{
     let room;
     if(!roomJoinSession){
-      const joined=await api('joinRoom',{roomId:id,name:studentConfig.name},authSession.hasCredential());
+      let guest={};
+      if(!authSession.hasCredential()){
+        try{guest=JSON.parse(sessionStorage.getItem(guestRoomKey(id)))||{};}catch{}
+      }
+      const joined=await api('joinRoom',{...guest,roomId:id,name:studentConfig.name},authSession.hasCredential());
       roomJoinSession=joined.session;roomGuestToken=joined.guestToken||null;
+      if(roomGuestToken){try{sessionStorage.setItem(guestRoomKey(id),JSON.stringify({session:roomJoinSession,guestToken:roomGuestToken}));}catch{}}
       room=joined.room;
     }
     await joinLiveRoom(id,room);
@@ -570,7 +580,7 @@ async function joinLiveRoom(id,knownRoom,retries=0){
   const status=$('#roomWaitStatus');
   if(!status)return;
   try{
-    const room=knownRoom||(await api('roomInfo',{id})).room;
+    const room=knownRoom||(await api('roomParticipantStatus',{id,session:roomJoinSession,guestToken:roomGuestToken},authSession.hasCredential())).room;
     if(room.revealed){status.textContent='Phòng đã công bố kết quả và đã đóng lượt mới.';app.querySelector('reasy-music')?.remove();return;}
     if(!room.started){
       status.textContent='Đã sẵn sàng. Đang chờ giáo viên bắt đầu…';
@@ -594,6 +604,27 @@ async function joinLiveRoom(id,knownRoom,retries=0){
   }
 }
 
+function watchLivePlayer(){
+  const session=playing?.liveRoom&&playing.session,id=studentRoom?.id;
+  if(!session||!id)return;
+  const generation=++roomPlayWatch;
+  roomPlayTimer=setTimeout(async()=>{
+    if(generation!==roomPlayWatch||playing?.session!==session||roomRoute()!==id)return;
+    try{
+      await api('roomParticipantStatus',{id,session,guestToken:roomGuestToken},authSession.hasCredential());
+    }catch(error){
+      if(error.status===403&&generation===roomPlayWatch&&playing?.session===session&&roomRoute()===id){
+        roomLobby(studentRoom);
+        $('#roomJoinForm button').disabled=true;
+        $('#roomWaitStatus').textContent=error.message;
+        return;
+      }
+    }
+    if(generation===roomPlayWatch&&playing?.session===session&&roomRoute()===id){
+      watchLivePlayer();
+    }
+  },5500);
+}
 function gameShell(inner,inLobby=false,musicPhase=''){
   featureLifecycle.leave();
   let back='';
@@ -713,7 +744,7 @@ async function loadStudyExamples(p) {
 }
 
 function currentTime(){return Math.max(0,Math.floor(((playing.studyStarted||Date.now())-playing.started-(playing.pausedMs||0))/1000))}
-function renderArena(){stop();const p=playing,q=p.question;if(!q)return finish();const motion=studentConfig.motion==='floating'&&!p.studyQuestion?'':' static';gameShell(`<div class="panel"><div class="game-stats"><div class="stat"><small>Score</small><strong id="score">${esc(p.score)}</strong></div><div class="stat"><small>Lives</small><strong id="lives">${game.lives?p.lives:'∞'}</strong></div><div class="stat"><small>Combo</small><strong id="combo">${p.combo}×</strong></div><div class="stat"><small>${game.minutes?'Time left':'Time'}</small><strong id="clock">00:00</strong></div></div><div class="progress"><div style="width:${p.index/p.total*100}%"></div></div><div class="row" style="margin-bottom:10px"><span class="tag">${esc(kinds[q.type])}</span><span class="grow"></span><span class="muted">${p.index+1} / ${esc(p.total)}</span></div><div class="prompt ${esc(q.type)}"><div class="eyebrow">${q.type==='synonym'?'Find the closest <mark class="question-type synonym-type">SYNONYM</mark>':q.type==='antonym'?'Find the <mark class="question-type antonym-type">ANTONYM</mark>':'Find the equivalent meaning'}</div><h1>${esc(q.prompt)}</h1>${q.context?`<p>${esc(q.context)}</p>`:''}</div><div id="arena" class="arena${motion}${q.type==='paraphrase'?' sentence':''}">${q.options.map(o=>`<button class="bubble ${(p.badIds||[]).includes(o.id)?'bad':''} ${(p.correctIds||[]).includes(o.id)?'good':''} ${(p.eliminated||[]).includes(o.id)?'eliminated':''}" data-act="answer" data-id="${esc(o.id)}" ${p.studyQuestion||(p.badIds||[]).includes(o.id)||(p.correctIds||[]).includes(o.id)||(p.eliminated||[]).includes(o.id)?'disabled':''}><span>${esc(o.text)}</span></button>`).join('')}</div><div id="feedback" role="status" class="feedback ${p.feedbackClass||''}">${esc(p.feedback||'Read for meaning, not just keywords.')}</div>${p.studyQuestion?studyCard(p.studyQuestion, runtime.ai&&(p.cloud||preview&&runtime.online)):''}${game.rewards&&!p.studyQuestion?`<div class="row rewards">${[['hint','⌕ Hint'],['freeze','❄ Freeze'],['eliminate','✂ Eliminate'],['life','♥ Life'],['shield','⬡ Shield']].map(([id,label])=>`<button class="tiny" data-act="reward" data-id="${id}" ${!p.rewards?.[id]?'disabled':''}>${label} (${p.rewards?.[id]||0})</button>`).join('')}</div>`:''}<div class="row" style="margin-top:10px">${studentConfig.mascot?`<div style="width:45px">${cat.replace('class="cat"','style="width:45px"')}</div><small class="muted grow">Context is your best clue.</small>`:'<span class="grow"></span>'}<button class="tiny ghost" data-act="togglemotion" ${p.studyQuestion||p.liveRoom?'hidden':''}>${studentConfig.motion==='floating'?'Switch to static':'Switch to floating'}</button></div></div>`,false,'play');bindAnswerTaps($('#arena'));if(!motion)motionArena();const tick=()=>{const sec=game.minutes?Math.max(0,game.minutes*60-currentTime()):currentTime();if($('#clock'))$('#clock').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(game.minutes&&sec<=0&&!p.lock&&!p.finishing){p.lock=true;finish(true)}};tick();timer=setInterval(tick,300);}
+function renderArena(){stop();const p=playing,q=p.question;if(!q)return finish();watchLivePlayer();const motion=studentConfig.motion==='floating'&&!p.studyQuestion?'':' static';gameShell(`<div class="panel"><div class="game-stats"><div class="stat"><small>Score</small><strong id="score">${esc(p.score)}</strong></div><div class="stat"><small>Lives</small><strong id="lives">${game.lives?p.lives:'∞'}</strong></div><div class="stat"><small>Combo</small><strong id="combo">${p.combo}×</strong></div><div class="stat"><small>${game.minutes?'Time left':'Time'}</small><strong id="clock">00:00</strong></div></div><div class="progress"><div style="width:${p.index/p.total*100}%"></div></div><div class="row" style="margin-bottom:10px"><span class="tag">${esc(kinds[q.type])}</span><span class="grow"></span><span class="muted">${p.index+1} / ${esc(p.total)}</span></div><div class="prompt ${esc(q.type)}"><div class="eyebrow">${q.type==='synonym'?'Find the closest <mark class="question-type synonym-type">SYNONYM</mark>':q.type==='antonym'?'Find the <mark class="question-type antonym-type">ANTONYM</mark>':'Find the equivalent meaning'}</div><h1>${esc(q.prompt)}</h1>${q.context?`<p>${esc(q.context)}</p>`:''}</div><div id="arena" class="arena${motion}${q.type==='paraphrase'?' sentence':''}">${q.options.map(o=>`<button class="bubble ${(p.badIds||[]).includes(o.id)?'bad':''} ${(p.correctIds||[]).includes(o.id)?'good':''} ${(p.eliminated||[]).includes(o.id)?'eliminated':''}" data-act="answer" data-id="${esc(o.id)}" ${p.studyQuestion||(p.badIds||[]).includes(o.id)||(p.correctIds||[]).includes(o.id)||(p.eliminated||[]).includes(o.id)?'disabled':''}><span>${esc(o.text)}</span></button>`).join('')}</div><div id="feedback" role="status" class="feedback ${p.feedbackClass||''}">${esc(p.feedback||'Read for meaning, not just keywords.')}</div>${p.studyQuestion?studyCard(p.studyQuestion, runtime.ai&&(p.cloud||preview&&runtime.online)):''}${game.rewards&&!p.studyQuestion?`<div class="row rewards">${[['hint','⌕ Hint'],['freeze','❄ Freeze'],['eliminate','✂ Eliminate'],['life','♥ Life'],['shield','⬡ Shield']].map(([id,label])=>`<button class="tiny" data-act="reward" data-id="${id}" ${!p.rewards?.[id]?'disabled':''}>${label} (${p.rewards?.[id]||0})</button>`).join('')}</div>`:''}<div class="row" style="margin-top:10px">${studentConfig.mascot?`<div style="width:45px">${cat.replace('class="cat"','style="width:45px"')}</div><small class="muted grow">Context is your best clue.</small>`:'<span class="grow"></span>'}<button class="tiny ghost" data-act="togglemotion" ${p.studyQuestion||p.liveRoom?'hidden':''}>${studentConfig.motion==='floating'?'Switch to static':'Switch to floating'}</button></div></div>`,false,'play');bindAnswerTaps($('#arena'));if(!motion)motionArena();const tick=()=>{const sec=game.minutes?Math.max(0,game.minutes*60-currentTime()):currentTime();if($('#clock'))$('#clock').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(game.minutes&&sec<=0&&!p.lock&&!p.finishing){p.lock=true;finish(true)}};tick();timer=setInterval(tick,300);}
 function bindAnswerTaps(arena) {
   let tap;
   arena.addEventListener('pointerdown', event => {

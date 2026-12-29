@@ -68,6 +68,12 @@ global.fetch=async(url,o={})=>{
       if(JSON.stringify(previous)!==JSON.stringify(body.p_expected))return json(false);
       tables.wh_workspace.set('main',{id:'main',data:copy(body.p_data)});return json(true);
    }
+   if(name==='wh_room_board_changes'&&body.p_kind==='word'){
+     const rows=[...tables.wh_sessions.values()].filter(row=>row.state.roomId===body.p_room&&!row.state.deletedAt);
+     const versions=Object.fromEntries(rows.map(row=>[row.id,String(row.version)]));
+     const changed=rows.filter(row=>versions[row.id]!==body.p_versions[row.id]).map(({id,state})=>({...state,id,wrong:state.wrongCount}));
+     return json({versions,changed});
+   }
    const row=tables.wh_sessions.get(body.p_session_id);
    if(name==='wh_session_turn'){
       if(!row)return json(null);
@@ -404,6 +410,35 @@ const {validImage}=require('../shared/security.cjs');
 const png=Buffer.alloc(24);Buffer.from('89504e470d0a1a0a','hex').copy(png);png.write('IHDR',12);png.writeUInt32BE(9000,16);png.writeUInt32BE(9000,20);
 assert.equal(validImage('data:image/png;base64,'+png.toString('base64'),1000),false);
 
+studentCookie=await login('student@example.invalid');
+const moderatorRoom=(await call('createRoom',setup,true)).room;
+const idForModeration=moderatorRoom.id;
+const waitingGuest=await call('joinRoom',{roomId:idForModeration,name:'Waiting guest'});
+const signed=JSON.parse((await request('joinRoom',{roomId:idForModeration},studentCookie)).body);
+const signedDuplicate=JSON.parse((await request('joinRoom',{roomId:idForModeration},studentCookie)).body);
+const removeGuest={id:idForModeration,session:waitingGuest.session};
+await call('roomParticipantStatus',removeGuest);
+assert.equal((await request('roomRemoveStudent',removeGuest,studentCookie)).statusCode,403);
+assert.equal((await request('roomRemoveStudent',removeGuest,otherCookie)).statusCode,403);
+assert.equal((await request('roomRemoveStudent',{...removeGuest,id:room.id},teacherCookie)).statusCode,409);
+const beforeRemoval=await call('roomBoard',{id:idForModeration,versions:{}},true);
+assert.equal(beforeRemoval.board.length,3);
+await call('roomRemoveStudent',removeGuest,true);
+await call('roomParticipantStatus',removeGuest,false,403);
+await call('joinRoom',{roomId:idForModeration,session:waitingGuest.session},false,403);
+await call('startRoom',{id:idForModeration},true);
+const running=JSON.parse((await request('start',{roomId:idForModeration,session:signed.session},studentCookie)).body);
+assert.equal(running.state.status,'active');
+await call('roomRemoveStudent',{id:idForModeration,session:signed.session},true);
+assert.equal((await request('answer',{session:signed.session,version:running.state.version,option:'a'},studentCookie)).statusCode,403);
+assert.equal((await request('start',{roomId:idForModeration,session:signedDuplicate.session},studentCookie)).statusCode,403);
+assert.equal((await request('joinRoom',{roomId:idForModeration},studentCookie)).statusCode,403);
+const afterRemoval=await call('roomBoard',{id:idForModeration,versions:beforeRemoval.versions},true);
+assert.deepEqual(afterRemoval.versions,{});
+assert.deepEqual(afterRemoval.board,[]);
+assert.deepEqual((await call('roomBoard',{id:idForModeration},true)).board,[]);
+assert.equal(tables.wh_sessions.get(signed.session).state.deletedAt,undefined);
+
 const secondCookie=await login('student2@example.invalid');
 const firstCookie=await login('student@example.invalid');
 const workspaceRow=tables.wh_workspace.get('main');
@@ -423,12 +458,30 @@ const lateId=accounts['student@example.invalid'].id;
 tables.wh_workspace.set('scan-progress-late-entry',{id:'scan-progress-late-entry',data:{userId:lateId,completed:true,wrong:0}});
 const lateTeam=await request('battleJoin',{roomId:teamId},firstCookie);
 assert.equal(lateTeam.statusCode,200,lateTeam.body);
+const latePlayer=JSON.parse(lateTeam.body).me;
+const removeBattle={roomId:teamId,playerId:latePlayer.id};
+assert.equal((await request('battleRemoveStudent',removeBattle,secondCookie)).statusCode,403);
+assert.equal((await request('battleRemoveStudent',removeBattle,otherCookie)).statusCode,403);
+const dismissedBattle=await request('battleRemoveStudent',removeBattle,teacherCookie);
+assert.equal(dismissedBattle.statusCode,200,dismissedBattle.body);
+assert.equal(JSON.parse(dismissedBattle.body).room.players.length,2);
+assert.equal(JSON.parse(dismissedBattle.body).room.removedPlayers,undefined);
+assert.equal((await request('battleJoin',{roomId:teamId},firstCookie)).statusCode,403);
+assert.equal((await request('battleState',{roomId:teamId},firstCookie)).statusCode,403);
+const remainingRed=JSON.parse(dismissedBattle.body).room.players.find(p=>p.team===2);
+const emptiedTeam=await request('battleRemoveStudent',{roomId:teamId,playerId:remainingRed.id},teacherCookie);
+assert.equal(emptiedTeam.statusCode,200);
+assert.equal(JSON.parse(emptiedTeam.body).room.status,'finished');
+assert.equal(JSON.parse(emptiedTeam.body).room.winner,0);
+assert.equal(JSON.parse((await request('battleState',{roomId:teamId},demoCookie)).body).expChange,0);
+
 const createBattle=await request('battleCreate',{kind:'exam',mapId:'g',mode:'duel',minutes:10},firstCookie);
 assert.equal(createBattle.statusCode,200,createBattle.body);
 const battleId=JSON.parse(createBattle.body).roomId;
 const joinedBattle=await request('battleJoin',{roomId:battleId},secondCookie);
 assert.equal(joinedBattle.statusCode,200,joinedBattle.body);
 assert.notEqual(JSON.parse(joinedBattle.body).me.id,accounts['student2@example.invalid'].id);
+assert.equal((await request('battleRemoveStudent',{roomId:battleId,playerId:JSON.parse(joinedBattle.body).me.id},firstCookie)).statusCode,403);
 assert.equal((await request('battleStart',{roomId:battleId},secondCookie)).statusCode,403);
 assert.equal((await request('battleStart',{roomId:battleId},firstCookie)).statusCode,200);
 const battleRow=tables.wh_workspace.get('battle-room-'+battleId).data;
@@ -443,6 +496,26 @@ const wonBattle=await request('battleState',{roomId:battleId},firstCookie);
 assert.equal(JSON.parse(wonBattle.body).expChange,35);
 const loserExp=await request('studentExp',{},secondCookie);
 assert.equal(JSON.parse(loserExp.body).totalExp,5);
+for(const mode of ['studio','escape']){
+  const created=await request('readingCreateRoom',{id:'sample-garden',mode},teacherCookie);
+  assert.equal(created.statusCode,200,created.body);
+  const {room:{id:roomId}}=JSON.parse(created.body);
+  const first=await request('readingJoin',{roomId},firstCookie);
+  const second=await request('readingJoin',{roomId},secondCookie);
+  assert.equal(first.statusCode,200,first.body);
+  assert.equal(second.statusCode,200,second.body);
+  const {attempt:{id:attemptId}}=JSON.parse(first.body);
+  assert.equal((await request('readingRoomStart',{roomId},teacherCookie)).statusCode,200);
+  assert.equal((await request('readingRemoveStudent',{roomId,attemptId},secondCookie)).statusCode,403);
+  assert.equal((await request('readingRemoveStudent',{roomId,attemptId},otherCookie)).statusCode,403);
+  assert.equal((await request('readingRemoveStudent',{roomId,attemptId},teacherCookie)).statusCode,200);
+  assert.equal((await request('readingState',{attemptId},firstCookie)).statusCode,403);
+  assert.equal((await request('readingJoin',{roomId},firstCookie)).statusCode,403);
+  const board=JSON.parse((await request('readingBoard',{roomId},teacherCookie)).body).board;
+  assert.deepEqual(board.map(row=>row.id),[JSON.parse(second.body).attempt.id]);
+  if(mode==='escape')assert.equal(JSON.parse((await request('readingRank',{attemptId:board[0].id},secondCookie)).body).total,1);
+}
+
 // Exercise the real native Reading and Word Hunter start/finish handlers with
 // classroom provenance and cookie auth, not a synthetic client result.
 const cid=require('node:crypto').randomUUID(),aid=require('node:crypto').randomUUID(),wid=require('node:crypto').randomUUID(),studentId=accounts['student@example.invalid'].id,teacherId=accounts['teacher@example.invalid'].id;

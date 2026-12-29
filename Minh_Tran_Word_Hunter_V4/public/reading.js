@@ -577,8 +577,15 @@ window.WhReading=(()=>{
       if(!visible()||busy||!state)return;
       busy=true;
       try{state=await call('readingState',ownBody());if(visible())renderState();}
-      catch(error){if(visible())notice(error.message,'error');}
+      catch(error){
+        if(visible()&&error.status===403&&state.room)renderRoomUnavailable(error.message);
+        else if(visible())notice(error.message,'error');
+      }
       finally{busy=false;}
+    }
+    function renderRoomUnavailable(message){
+      voice.stop();clearTimers();
+      show(`<section class="panel"><h2>Room unavailable</h2><p role="status">${esc(message)}</p>${backButton()}</section>`);
     }
     async function liveFeedback(){
       if(!visible()||busy||!state||liveChecking)return;
@@ -603,7 +610,7 @@ window.WhReading=(()=>{
           }
           void voice.receive(state.attempt.id,result.voice);
         }
-      }catch(error){if(error.status===403){voice.stop();clearTimers();show(`<section class="panel"><h2>Room unavailable</h2><p>${esc(error.message)}</p>${backButton()}</section>`);}}
+      }catch(error){if(visible()&&state?.attempt.id===id&&error.status===403)renderRoomUnavailable(error.message);}
       finally{liveChecking=false;}
     }
     function readAnswers(form,questionCount){
@@ -1174,7 +1181,8 @@ window.WhReading=(()=>{
       const correction=root.querySelector('[data-correction-actions]');if(correction)correction.hidden=room.status!=='finished';
       const music=root.querySelector('reasy-music');
       if(room.status==='finished')music?.remove();else music?.setAttribute('phase',room.status==='waiting'?'lobby':'play');
-      root.querySelector('[data-reading-board]').innerHTML=board.map((person,i)=>mode==='studio'?`<tr><td>${button(esc(person.name),'monitor',person.id,'read-student-link')}</td><td><span class="tag ${person.submittedAt?'completed-tag':''}">${person.submittedAt?'Submitted':room.status==='waiting'?'Waiting':'In progress'}</span></td><td>${person.submittedAt||room.status==='waiting'?'—':boardNumber(Math.max(0,Math.min(person.count-1,person.currentQuestion??0)))}</td><td>${person.answered}/${person.count}</td><td><div class="read-live-answers">${Array.from({length:person.count},(_,index)=>{const status=person.statuses?.[index]||'unanswered';return `<span class="read-live-answer ${status}" title="Question ${boardNumber(index)}: ${status}" aria-label="Question ${boardNumber(index)}: ${status}">${boardNumber(index)}</span>`;}).join('')}</div><small>${person.correct} correct · ${person.wrong} incorrect · ${person.count-person.answered} unanswered</small></td><td>${person.correct}/${person.count}</td><td><div class="read-board-actions">${button('View details','monitor',person.id,'ghost')}${button('Remove student','remove-student',person.id,'danger')}</div></td></tr>`:`<tr>${mode==='escape'?'<td>'+(i+1)+'</td>':''}<td>${esc(person.name)}</td>
+      const remove=person=>room.status==='finished'?'':`<button type="button" class="ghost live-remove-student" data-read="remove-student" data-id="${esc(person.id)}" title="Remove from room" aria-label="Remove ${esc(person.name)} from room">×</button>`;
+      root.querySelector('[data-reading-board]').innerHTML=board.map((person,i)=>mode==='studio'?`<tr><td><span class="live-student-name">${button(esc(person.name),'monitor',person.id,'read-student-link')}${remove(person)}</span></td><td><span class="tag ${person.submittedAt?'completed-tag':''}">${person.submittedAt?'Submitted':room.status==='waiting'?'Waiting':'In progress'}</span></td><td>${person.submittedAt||room.status==='waiting'?'—':boardNumber(Math.max(0,Math.min(person.count-1,person.currentQuestion??0)))}</td><td>${person.answered}/${person.count}</td><td><div class="read-live-answers">${Array.from({length:person.count},(_,index)=>{const status=person.statuses?.[index]||'unanswered';return `<span class="read-live-answer ${status}" title="Question ${boardNumber(index)}: ${status}" aria-label="Question ${boardNumber(index)}: ${status}">${boardNumber(index)}</span>`;}).join('')}</div><small>${person.correct} correct · ${person.wrong} incorrect · ${person.count-person.answered} unanswered</small></td><td>${person.correct}/${person.count}</td><td><div class="read-board-actions">${button('View details','monitor',person.id,'ghost')}</div></td></tr>`:`<tr>${mode==='escape'?'<td>'+(i+1)+'</td>':''}<td><span class="live-student-name">${esc(person.name)}${remove(person)}</span></td>
         <td>${mode==='escape'?person.cleared:person.answered}/${person.count}</td><td>${person.correct}</td><td>${person.wrong}</td><td>${time(person.seconds)}</td>
         <td>${person.submittedAt?'Completed':room.status==='waiting'?'Waiting':'In progress'}</td>${mode==='studio'?'<td>'+button('Monitor','monitor',person.id,'tiny ghost')+'</td>':''}</tr>`).join('')||'<tr><td colspan="8">Waiting for students…</td></tr>';
     }
@@ -1182,7 +1190,7 @@ window.WhReading=(()=>{
       if(!visible()||screen!=='board'||busy||boardLoading||document.hidden)return;
       boardLoading=true;
       const roomId=room.id;
-      try{const result=await call('readingBoard',{roomId,versions:boardCache.versions});if(!visible()||screen!=='board'||room.id!==roomId)return;room=result.room;boardQuestionNumbers=result.questionNumbers||[];board=boardCache.apply(result);
+      try{const result=await call('readingBoard',{roomId,versions:boardCache.versions});if(!visible()||screen!=='board'||room.id!==roomId||busy)return;room=result.room;boardQuestionNumbers=result.questionNumbers||[];board=boardCache.apply(result);
         if(room.status==='active')for(const person of board)if(!person.submittedAt)person.seconds=Math.max(0,Math.floor((Date.now()-(room.startedAt||person.startedAt))/1000));
         if(room.status==='finished'&&mode==='studio'){await showClassRoom(room.id);return;}
         boardRows();if(room.status==='finished')clearInterval(poll);}
@@ -1231,7 +1239,12 @@ window.WhReading=(()=>{
       }
       const stored=sessionStorage.getItem('reasy-reading-guest-'+room.id);
       if(!user&&stored){
-        try{const previous=JSON.parse(stored);guestToken=previous.token;state=await call('readingState',{attemptId:previous.id,guestToken});renderState();return;}catch{}
+        try{
+          const previous=JSON.parse(stored);guestToken=previous.token;
+          state=await call('readingState',{attemptId:previous.id,guestToken});renderState();return;
+        }catch(error){
+          if(error.status===403){if(visible())renderRoomUnavailable(error.message);return;}
+        }
       }
       show(`<section class="panel hero"><div><span class="eyebrow">${mode==='studio'?'Reading Studio':'Escape Room'}</span><h2>${esc(room.title)}</h2></div>
         <form data-reading-join>${user?'<p>Joining with your Reasy account.</p>':field('name','Nickname','','text','required maxlength="50"')}
