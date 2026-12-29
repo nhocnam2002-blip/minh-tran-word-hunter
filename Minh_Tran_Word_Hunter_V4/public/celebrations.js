@@ -61,7 +61,9 @@ window.WhCelebrations=(()=>{
       dismiss(false);visited.clear();displayed.clear();owner=null;lastLevel=null;pending=[];decorate();mapTarget=null;
     }
     function identify(user,lang){
-      if(owner!==userId(user)){reset();owner=userId(user);}
+      // On a direct Adventure landing the map mounts before the first EXP response.
+      if(owner!==null&&owner!==userId(user))reset();
+      owner=userId(user);
       language=lang;
     }
     function show(level,gifts,go,preview=false){

@@ -2,6 +2,7 @@
 
 const {winnerFor,matchExp}=require('./battlefield.cjs');
 const {pendingGifts}=require('./student-pet.cjs');
+const {energyAt}=require('./pet-energy.cjs');
 
 const maxLevel = 130;
 const expTiers = [
@@ -91,11 +92,11 @@ const sources = [
   {mode:'reading', prefix:'reading-attempt-', fields:['mode','score','count','index','wrong','answers'], filters:'&data->>submittedAt=gt.0'}
 ];
 
-module.exports = function createStudentProgress({db, auth, consumeBudget}) {
+module.exports = function createStudentProgress({db, auth, consumeBudget, now=Date.now}) {
   let rankingCache;
   let rankingRequest;
 
-  async function collect(userId, rewards) {
+  async function collect(userId, rewards, knownCats, at=now()) {
     const totals = new Map();
 
     function record(userId, exp, at, name, gameId) {
@@ -124,55 +125,60 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
       });
     });
 
-    const now=Date.now();
+    // A Pet action supplies the exact revision it will update. Other views
+    // read the same cats for both passive EXP and outstanding level gifts.
+    let ownedCats=knownCats || {};
+    function recordCats(owner,cats){
+      for(const pet of Object.values(cats)){
+        for(const [time,exp] of energyAt(pet,at).energyAwards)record(owner,exp,time);
+      }
+    }
+    async function collectPets(){
+      if(knownCats)return recordCats(userId,knownCats);
+      const prefix='student-pet-';
+      const filter=userId?'eq.'+encodeURIComponent(prefix+userId):'like.'+prefix+'*';
+      await visitRows(db,'wh_workspace','id='+filter+'&select=id,cats:data->cats&order=id.asc&limit=400',row=>{
+        const cats=row.cats||{};
+        if(userId)ownedCats=cats;
+        recordCats(userId||row.id.slice(prefix.length),cats);
+      });
+    }
     const participant=userId?'&data->players=cs.'+encodeURIComponent(JSON.stringify([{id:userId}])):'';
     const columns='id,kind:data->>kind,status:data->>status,players:data->players,winner:data->winner,deadline:data->deadline,finishedAt:data->finishedAt';
-    const ready='&or=(data->>status.eq.finished,and(data->>status.eq.active,data->>deadline.lte.'+now+'))';
+    const ready='&or=(data->>status.eq.finished,and(data->>status.eq.active,data->>deadline.lte.'+at+'))';
     const battles=visitRows(db,'wh_workspace','id=like.battle-room-*&select='+columns+'&order=id.asc&limit=400'+participant+ready,room=>{
       if(!Array.isArray(room.players)||!['Friendly','Tournament'].includes(room.kind))return;
-      const closed=room.status==='finished'||(room.status==='active'&&room.deadline>0&&room.deadline<=now);
+      const closed=room.status==='finished'||(room.status==='active'&&room.deadline>0&&room.deadline<=at);
       if(!closed)return;
       const winner=room.winner??winnerFor(room.players);
       if(!winner)return;
-      const at=Math.min(room.finishedAt||Infinity,room.deadline||Infinity);
+      const finishedAt=Math.min(room.finishedAt||Infinity,room.deadline||Infinity);
       for(const player of room.players){
         if(userId&&player.id!==userId)continue;
-        record(player.id,matchExp(room.kind,winner,player.team),Number.isFinite(at)?at:0);
+        record(player.id,matchExp(room.kind,winner,player.team),Number.isFinite(finishedAt)?finishedAt:0);
         if(rewards&&player.team===winner)rewards.coins++;
       }
     });
-    await Promise.all([...learning,battles]);
-    return totals;
+    await Promise.all([...learning,battles,collectPets()]);
+    return {totals,ownedCats};
   }
 
   async function progress(userId,includeGifts=false,demo=false) {
-    const entry = (await collect(userId)).get(userId);
+    const {totals,ownedCats}=await collect(userId);
+    const entry=totals.get(userId);
     const {exp,peak}=balances(entry?.events||[]);
     const result={...levelFor(exp),title:titleFor(entry?.games.size||0)};
     if(includeGifts){
-      const level=levelFor(peak).level;
-      result.petGifts=[];
-      if(pendingGifts({},level,demo).length){
-        const query='id=eq.'+encodeURIComponent('student-pet-'+userId)+'&select=cats:data->cats';
-        // A failed optional ownership lookup must not mask earned EXP or
-        // announce a cat that the student already bought.
-        try{
-          const [pet]=await db('wh_workspace',query);
-          result.petGifts=pendingGifts(pet?.cats||{},level,demo);
-        }catch(error){
-          delete result.petGifts;
-          console.error('Pet ownership unavailable',error.status||error.name);
-        }
-      }
+      result.petGifts=pendingGifts(ownedCats,levelFor(peak).level,demo);
     }
     return result;
   }
 
-  async function petProgress(userId) {
+  async function petProgress(userId,cats,at) {
     const rewards={coins:0,food:{kibble:0,jerky:0,soup:0,pate:0,shrimp:0}};
     const decoder='id=like.decoder-attempt-*&data->>completed=eq.true&data->>removedAt=is.null&data->>userId=eq.'+encodeURIComponent(userId);
-    const [totals]=await Promise.all([
-      collect(userId,rewards),
+    const [{totals}]=await Promise.all([
+      collect(userId,rewards,cats,at),
       visitRows(db,'wh_workspace',decoder+'&select=id&order=id.asc&limit=400',()=>{rewards.food.soup++;})
     ]);
     const events=totals.get(userId)?.events||[];
@@ -198,7 +204,7 @@ module.exports = function createStudentProgress({db, auth, consumeBudget}) {
   }
 
   async function leaderboard() {
-    const [totals, users] = await Promise.all([collect(), auth.listUsers()]);
+    const [{totals}, users] = await Promise.all([collect(), auth.listUsers()]);
     const ranked = users.filter(user => user.role === 'student' && !user.demoStudent && totals.has(user.id));
     const names = new Map();
     for (let i=0; i<ranked.length; i+=50) {
