@@ -14,12 +14,24 @@ window.WhReadingCovers=(()=>{
    {src:'/reading-covers/atlas-vol34.webp',cols:3,rows:3,col:cell%3,row:Math.floor(cell/3)};
   vol34Covers.set('vol'+(volume+3)+'-t'+(Math.floor(index/3)+1)+'-p'+(index%3+1),Object.freeze(cover));
  }));
+ // New VOL 5/6 passages, ordered by volume, test and passage. Each atlas
+ // cell is a distinct illustration; replacements depict the passage's actual topic.
+ const vol56Covers=new Map();
+ const vol56Ids=[...Array.from({length:30},(_,i)=>`vol5-t${Math.floor(i/3)+1}-p${i%3+1}`),
+  ...Array.from({length:18},(_,i)=>`vol6-t${Math.floor(i/3)+1}-p${i%3+1}`)];
+ vol56Ids.forEach((id,index)=>{
+  const slot=index%16,atlas=String(Math.floor(index/16)+1).padStart(2,'0');
+  vol56Covers.set(id,Object.freeze({src:`/reading-covers/atlas-vol56-${atlas}.webp`,cols:4,rows:4,col:slot%4,row:Math.floor(slot/4)}));
+ });
+ ['vol5-t2-p1','vol5-t10-p1','vol6-t6-p3','vol6-t4-p3'].forEach((id,slot)=>{
+  vol56Covers.set(id,Object.freeze({src:'/reading-covers/atlas-vol56-04.webp',cols:2,rows:2,col:slot%2,row:Math.floor(slot/2)}));
+ });
  const byId=new Map();
  groups.forEach((ids,index)=>{const cols=index===0?3:4,rows=index===0?2:4;
   ids.forEach((id,slot)=>byId.set(id,Object.freeze({src:'/reading-covers/atlas-'+String(index+1).padStart(2,'0')+'.webp',cols,rows,col:slot%cols,row:Math.floor(slot/cols)})));
  });
  return Object.freeze({
-  get:test=>byId.get(String(test?.id||''))||vol34Covers.get(String(test?.id||''))||null,
+  get:test=>byId.get(String(test?.id||''))||vol34Covers.get(String(test?.id||''))||vol56Covers.get(String(test?.id||''))||null,
   getOrange:level=>{
    const [book,test,passage]=[level?.book,level?.test,level?.passage].map(Number);
    if(!Number.isInteger(book)||book<10||book>20||!Number.isInteger(test)||test<1||test>4||!Number.isInteger(passage)||passage<1||passage>3)return null;
