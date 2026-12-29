@@ -2,6 +2,7 @@
 window.WhVocabulary=(()=>{
   const modes={exam:'Word Hunter',scan:'Scanning Zone',studio:'Reading Studio',escape:'Escape Room',decision:'Critical Strike',battle:'Battlefield'};
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const readingSelector='[data-read-text],.read-passage,.read-question-panel p,.read-question-panel label,.read-review-choice,.read-group-content,.read-group-options,.read-review-item p,.read-review-group-content,.read-escape-card p,.read-review-explanation,.read-review-option-list span';
   const normalize=t=>String(t).trim().toLocaleLowerCase().replace(/\s+/g,' ');
   let owner=null,items=[],loaded=false,loading=null,call,who;
   function identity(){
@@ -33,11 +34,24 @@ window.WhVocabulary=(()=>{
   function install(app,api,getUser){
     call=api;who=getUser;
     let root=null,selected=null,scheduled=false,lastRoot=null;
+    const dismissed=new Set();
+    const tipKey=()=> 'reasy-reading-tip-dismissed-'+(who()?.sub||owner);
+    function tipHidden(){
+      if(who()?.readingTipDismissed||dismissed.has(tipKey()))return true;
+      try{return localStorage.getItem(tipKey())==='1';}catch{return false;}
+    }
+    function dismissTip(toolbar){
+      const key=tipKey();
+      dismissed.add(key);
+      try{localStorage.setItem(key,'1');}catch{}
+      toolbar.remove();
+      void call('dismissReadingTip',{},true).catch(()=>{});
+    }
     function activity(){
       const scan=app.querySelector('#scanningZone,#scanningRoom');
       if(scan?.querySelector('.scan-play-grid'))return {mode:'scan',root:scan,selector:'.scan-completed strong,.scan-flashcard strong'};
       const read=app.querySelector('#readingApp');
-      if(read?.querySelector('.read-passage'))return {mode:location.pathname.startsWith('/reading-escape-room')?'escape':'studio',root:read,selector:'.read-passage,.read-question-panel p,.read-question-panel label,.read-review-choice,.read-group-content,.read-group-options,.read-review-item p,.read-review-group-content,.read-escape-card p,.read-review-explanation'};
+      if(read?.querySelector('.read-passage'))return {mode:location.pathname.startsWith('/reading-escape-room')?'escape':'studio',root:read,selector:readingSelector};
       const decision=app.querySelector('#decisionApp');
       if(decision?.querySelector('[data-decision-source]'))return {mode:'decision',root:decision,selector:'[data-decision-source]'};
       const decoder=app.querySelector('#decoderApp');
@@ -48,7 +62,7 @@ window.WhVocabulary=(()=>{
     }
     const titleFor=active=>active.root.querySelector('.scan-play-head h2,.read-play-head h2,.read-review-heading h2,.battle-hero h2,.decision-source,h2')?.textContent.trim().slice(0,200)||modes[active.mode];
     function status(message){
-      const el=root?.querySelector('[data-vocab-status]');if(el)el.textContent=message;
+      const el=root?.querySelector('[data-vocab-status]')||root?.querySelector('[data-reading-status]');if(el)el.textContent=message;
     }
     function directStar(node,active){
       if(node.querySelector('[data-vocab-direct]'))return;
@@ -65,11 +79,19 @@ window.WhVocabulary=(()=>{
       const active=activity();if(!active){root=null;selected=null;return;}
       root=active.root;
       if(lastRoot!==root){lastRoot=root;selected=null;if(!loaded)void load().then(syncStars).catch(()=>{});}
-      if(!root.querySelector('[data-vocab-toolbar]')){
+      const reading=active.mode==='studio'||active.mode==='escape';
+      if(!root.querySelector('[data-vocab-toolbar]')&&!(reading&&tipHidden())){
         selected=null;
         const toolbar=document.createElement('div');toolbar.className='vocab-toolbar';toolbar.dataset.vocabToolbar='';
         toolbar.innerHTML=active.mode==='scan'?'<span>☆ Bấm sao cạnh từ đã tìm được để lưu vào Starred Zone.</span>':'<button type="button" class="ghost tiny" data-vocab-select>☆ Save selected word</button><small>Quét từ/cụm từ trong câu hỏi hoặc bài đọc rồi bấm sao.</small>';
         const message=document.createElement('span');message.dataset.vocabStatus='';message.setAttribute('role','status');toolbar.append(message);
+        if(reading){
+          const dismiss=document.createElement('button');
+          dismiss.type='button';dismiss.className='ghost tiny vocab-dismiss';dismiss.textContent='×';
+          dismiss.title='Ẩn vĩnh viễn hướng dẫn lưu từ';dismiss.setAttribute('aria-label',dismiss.title);
+          dismiss.addEventListener('click',()=>dismissTip(toolbar));
+          toolbar.append(dismiss);
+        }
         root.prepend(toolbar);
       }
       if(active.mode==='scan')for(const node of root.querySelectorAll('.scan-completed li,.scan-flashcard'))directStar(node,active);
@@ -112,7 +134,7 @@ window.WhVocabulary=(()=>{
         const existing=find(record.mode,record.term);
         if(direct&&existing){await remove(existing.key);status('Đã bỏ lưu '+record.term+'.');}
         else{const {root:unused,...payload}=record;await save(payload);status('★ Đã lưu '+record.term+'.');}
-        if(!direct){selected=null;window.getSelection()?.removeAllRanges();}
+        if(!direct){selected=null;window.getSelection()?.removeAllRanges();b.closest('[data-reading-mark-menu]')?.remove();}
         syncStars();
       }catch(error){status(error.message);}
       finally{b.disabled=false;}
@@ -124,5 +146,5 @@ window.WhVocabulary=(()=>{
     observer.observe(app,{childList:true,subtree:true});
     refresh();
   }
-  return {modes,install,load,remove,cards,items:()=>{identity();return items;},loaded:()=>{identity();return loaded;}};
+  return {modes,install,load,remove,cards,readingSelector,items:()=>{identity();return items;},loaded:()=>{identity();return loaded;}};
 })();

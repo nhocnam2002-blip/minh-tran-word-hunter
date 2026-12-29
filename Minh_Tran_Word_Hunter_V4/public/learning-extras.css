@@ -77,3 +77,11 @@
 .settings-goal-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-width:0;max-width:min(100%,6.5rem);font-size:clamp(.95rem,1.8vw,1.25rem);line-height:1.3;font-weight:800;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:760px){.settings-goal{width:min(100%,9.5rem);padding:20px}}
 @media(max-width:760px){.settings-streak-row{grid-template-columns:minmax(0,1fr)}}
+.vocab-toolbar button.vocab-dismiss{flex:none;margin-inline-start:auto;min-width:32px;min-height:32px;font-size:21px;line-height:1;padding:3px 7px;box-shadow:none}
+#readingApp .vocab-toolbar small{flex:1 1 180px}
+.vocab-toolbar [data-vocab-status]:empty{display:none}
+@media(max-width:550px){
+  #readingApp .vocab-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px 10px}
+  #readingApp .vocab-toolbar>*{grid-column:1;justify-self:start}
+  #readingApp .vocab-toolbar .vocab-dismiss{grid-column:2;grid-row:1;align-self:start}
+}

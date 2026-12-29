@@ -25,7 +25,7 @@
     const bytes=new Uint8Array(offset+centralSize+22);let pos=0;for(const part of [...parts,...directory,end]){bytes.set(part,pos);pos+=part.length;}return bytes;
   }
   function workbook(notes){
-    const rows=[['Question phrase','Passage phrase','Vietnamese meaning'],...notes.map(note=>[note.question.text,note.passage.text,note.vi||''])];
+    const rows=[['Question phrase','Passage phrase','Vietnamese meaning'],...notes.map(note=>[note.question?.text||'',note.passage?.text||'',note.vi||''])];
     const sheet=declaration+'<worksheet xmlns="'+ns+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="3" width="40" customWidth="1"/></cols><sheetData>'+rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((value,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(value)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:C'+rows.length+'"/></worksheet>';
     return zip([
       ['[Content_Types].xml',declaration+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],

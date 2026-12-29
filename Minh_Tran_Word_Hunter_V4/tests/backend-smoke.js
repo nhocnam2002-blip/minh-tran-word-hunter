@@ -340,6 +340,10 @@ for(const cookie of [otherCookie,await login('student@example.invalid')]){
 }
 assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,200);
 const welcomeStudent=await login('student@example.invalid');
+assert.equal((await request('dismissReadingTip',{},adminCookie)).statusCode,403);
+assert.equal((await request('dismissReadingTip',{},welcomeStudent)).statusCode,200);
+assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.readingTipDismissed,true);
+assert.equal(JSON.parse((await request('me',{},demoCookie)).body).user.readingTipDismissed,undefined);
 assert.equal((await request('studentExperienceSave',{mode:'adventure',language:'vi'},welcomeStudent)).statusCode,403);
 assert.equal((await request('studentExperienceSave',{mode:'classic',language:'xx'},welcomeStudent)).statusCode,400);
 assert.equal((await request('studentExperienceSave',{mode:'classic',language:'vi'},welcomeStudent)).statusCode,200);

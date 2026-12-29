@@ -9,8 +9,8 @@
   const manifest = Object.freeze({
     reading: Object.freeze([
       ['/reading-voice.js?v=3','WhReadingVoice'],
-      ['/reading-notes-export.js?v=1','WhReadingNotesExport'],
-      ['/reading.js?v=fix-join-review-1','WhReading']
+      ['/reading-notes-export.js?v=correction-4','WhReadingNotesExport'],
+      ['/reading.js?v=correction-4','WhReading']
     ].map(Object.freeze)),
     scanning: Object.freeze([
       ['/scanning-match.js?v=1','WhScanningMatch'],

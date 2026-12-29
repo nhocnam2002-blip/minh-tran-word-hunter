@@ -432,7 +432,7 @@ window.WhReading=(()=>{
         const number=question.originalNumber||index+1;
         return `<button type="button" data-reading-jump="${index}" aria-label="Question ${number}">${number}</button>`;
       }).join('');
-      return `<nav class="read-question-nav" aria-label="Question navigation"><span class="read-nav-count" data-reading-answered aria-live="polite"></span><div class="read-nav-buttons">${buttons}</div></nav>`;
+      return `<nav class="read-question-nav" aria-label="Question navigation"><span class="read-nav-count" data-reading-answered aria-live="polite"></span><div class="read-nav-buttons">${buttons}</div><button type="submit" class="primary read-submit" form="read-studio-answers">Submit</button></nav>`;
     }
     function updateQuestionNavigation(){
       if(screen!=='studio'||!draft)return;
@@ -490,10 +490,10 @@ window.WhReading=(()=>{
         <div class="read-online-note" data-reading-note ${teacherNote?'':'hidden'}><strong>Teacher note</strong><p>${esc(teacherNote)}</p></div>
         ${state.room?'<div class="row"><button type="button" data-read="voice-play" hidden>Listen to teacher</button><button type="button" data-read="voice-request" hidden>Request microphone</button><span data-reading-voice-status role="status"></span></div>':''}
         <div class="read-workbench">${passagePanel(test,draft.annotations,teacherMarks)}
-          <section class="panel read-question-panel"><h3>Questions</h3><form data-studio-form>
+          <section class="panel read-question-panel"><h3>Questions</h3><form id="read-studio-answers" data-studio-form>
             ${studioQuestions(test,answers)}
             ${statusBox()}
-            <button class="primary" type="submit">Submit test</button></form>
+          </form>
           </section></div>${questionNavigation(test)}`);
       updateQuestionNavigation();refreshCardGroups();
       if(state.room&&draft.currentQuestion)root.querySelector('[data-question-index="'+draft.currentQuestion+'"]')?.scrollIntoView({block:'center'});
@@ -677,22 +677,32 @@ window.WhReading=(()=>{
     function closeMarkMenu(){root.querySelector('[data-reading-mark-menu]')?.remove();contextMark=null;}
     function showMarkMenu(){
       if(screen==='class-review'){showClassNoteMenu();return;}
-      if(!visible()||!['studio','escape','monitor'].includes(screen)||drawing)return;
-      const selected=selectionMark();if(!selected){closeMarkMenu();return;}
-      const rect=window.getSelection().getRangeAt(0).getBoundingClientRect();
+      if(!visible()||!['studio','escape','monitor','review'].includes(screen)||drawing)return;
+      const selected=screen==='review'?null:selectionMark();
+      const selection=window.getSelection();
+      const range=selection?.rangeCount&&!selection.isCollapsed?selection.getRangeAt(0):null;
+      const start=range&&(range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement);
+      const source=user?.role==='student'&&window.WhVocabulary?.readingSelector&&!root.querySelector('[data-vocab-toolbar]')&&start?.closest(window.WhVocabulary.readingSelector);
+      const saveWord=source&&root.contains(source)&&source.contains(range.endContainer)&&selection.toString().trim().length>0&&selection.toString().trim().length<=250;
+      if(!range||(!selected&&!saveWord)){closeMarkMenu();return;}
+      const rect=range.getBoundingClientRect();
       closeMarkMenu();contextMark=selected;
       const menu=document.createElement('div');menu.dataset.readingMarkMenu='';menu.className='read-mark-menu';
-      menu.innerHTML=button('Highlight','context-highlight')+button('Note','context-note');
-      if(screen==='escape'&&personalMarks().length)menu.innerHTML+=button('Undo highlight','undo-highlight');
-      const menuHeight=screen==='escape'&&personalMarks().length?165:110;
-      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-170))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-menuHeight))+'px';root.append(menu);
+      if(selected)menu.innerHTML=button('Highlight','context-highlight')+button('Note','context-note');
+      if(selected&&screen==='escape'&&personalMarks().length)menu.innerHTML+=button('Undo highlight','undo-highlight');
+      if(saveWord){
+        menu.innerHTML+='<button type="button" class="ghost" data-vocab-select>☆ Save selected word</button>';
+      }
+      placeMarkMenu(menu,rect);
     }
     document.addEventListener('pointerup',event=>{
       if(event.button!==0||event.target.closest('[data-reading-mark-menu]'))return;
       requestAnimationFrame(showMarkMenu);
     },{signal});
     root.addEventListener('contextmenu',event=>{
-      if(!event.target.closest('[data-read-passage],[data-read-text]')||!selectionMark())return;
+      if(screen==='class-review'){
+        if(!classSelectionMark())return;
+      }else if(!event.target.closest('[data-read-passage],[data-read-text]')||!selectionMark())return;
       event.preventDefault();showMarkMenu();
     },{signal});
     document.addEventListener('pointerdown',event=>{if(!event.target.closest('[data-reading-mark-menu]'))closeMarkMenu();},{signal});
@@ -817,7 +827,7 @@ window.WhReading=(()=>{
         return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Enter two different answers; either order.</small>':''}</article>`;
       }).join('');
       show(`<div class="read-review-heading"><div><h2>${esc(test.title)}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
-        <div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>
+        <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>
         <div class="read-review-divider" data-review-divider role="separator" tabindex="0" aria-orientation="vertical" aria-label="Adjust passage and questions width" aria-controls="review-passage-pane review-questions-pane" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" title="Drag to resize · Double-click to reset"></div>
         <div class="read-review-right" id="review-questions-pane"><section class="panel read-review-questions" data-review-questions><h3>Review answers</h3>${items}</section>
         <section class="panel read-review-explanation" data-review-explanation hidden><div class="sectionhead"><h3 data-review-explanation-title></h3>${button('Close','close-review-passage')}</div><div data-review-explanation-body></div></section></div></div>
@@ -851,6 +861,7 @@ window.WhReading=(()=>{
       renderState();
     }
     const classReviewLink=id=>roomLink(id)+'?host=1&view=correction';
+    const correctionLinks=id=>`<a class="primary read-class-link" data-read="class-correction" data-id="${esc(id)}" href="${esc(classReviewLink(id))}">Open class correction</a>${button('Copy correction link','copy-class-review',id)}`;
     const classNumber=index=>classData.questions[index].number;
     const classRate=q=>q.rate===null?'—':q.rate+'%';
     const classBadge=q=>`<span class="read-class-rate rate-${q.severity}" title="${q.wrong} of ${q.total} wrong">${classRate(q)}</span>`;
@@ -871,7 +882,7 @@ window.WhReading=(()=>{
       const mean=count?Math.round(students.reduce((n,student)=>n+student.score,0)/count*10)/10:0;
       show(`<section class="panel read-class-header"><div class="sectionhead"><div><h2>Class analysis</h2><p>${esc(test.title)} · Live Room finished</p></div>${button('← Rooms','rooms')}</div>
         <div class="read-class-metrics"><div><span>Students</span><strong>${count}</strong></div><div><span>Average score</span><strong>${count?mean+'/'+max:'—'}</strong></div><div><span>Questions</span><strong>${max}</strong></div></div>
-        <div class="row"><a class="primary read-class-link" data-read="class-correction" href="${esc(classReviewLink(room.id))}">Open class correction</a>${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div>${statusBox()}</section>
+        <div class="row">${correctionLinks(room.id)}${button('⛶ Fullscreen','fullscreen')}</div>${statusBox()}</section>
         <section class="panel"><div class="sectionhead"><h2>Question analysis</h2>${classLegend()}</div><p>${mode==='escape'?'Wrong rate includes students who made at least one mistake or left the room unanswered.':'Wrong rate includes unanswered questions.'} ${count?count+' students in this room.':'No students joined this room.'}</p><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Question</th><th>Wrong (incl. blank)</th><th>Incorrect answers</th><th>Unanswered</th><th>Wrong rate</th><th>Review</th></tr></thead><tbody>${[...questions].sort((a,b)=>b.wrong-a.wrong||a.index-b.index).map(q=>`<tr><td><strong>Q${q.number}</strong></td><td>${q.wrong}/${q.total}</td><td>${q.incorrect}</td><td>${q.unanswered}</td><td>${classBadge(q)}${q.commonWrong?.length?`<details><summary>Common mistake</summary>${q.commonWrong.map(item=>`<div>${esc(item.answer)} · ${item.count} students</div>`).join('')}</details>`:''}</td><td>${button('Review','class-question',q.index,'ghost tiny')}</td></tr>`).join('')}</tbody></table></div></section>
         <section class="panel"><h2>Student ranking</h2><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Rank</th><th>Student</th><th>Score</th><th>Wrong questions</th><th>Of which unanswered</th><th>Time</th></tr></thead><tbody>${students.map(student=>`<tr><td>#${student.rank}</td><td>${esc(student.name)}</td><td><strong>${student.score}/${max}</strong></td><td>${esc(classQuestionList(student,'wrong'))}</td><td>${esc(classQuestionList(student,'unanswered'))}</td><td>${time(student.seconds)}</td></tr>`).join('')||'<tr><td colspan="6">No students joined.</td></tr>'}</tbody></table></div></section>`);
     }
@@ -880,13 +891,16 @@ window.WhReading=(()=>{
         const range=scope==='passage'?note.passage:note.question?.scope===scope?note.question:null;
         return range?{...range,color:note.color}:null;
       }).filter(Boolean);
+      const highlights=(classData.highlights||[]).filter(mark=>mark.scope===scope);
       const evidence=scope==='passage'?classEvidence:[];
       const shift=mark=>({...mark,start:Math.max(0,mark.start-offset),end:Math.min(source.length,mark.end-offset)});
-      const ranges=[...pairs,...evidence].map(shift).filter(mark=>mark.end>mark.start);
+      const ranges=[...pairs,...evidence,...highlights].map(shift).filter(mark=>mark.end>mark.start);
       const points=[...new Set([0,source.length,...ranges.flatMap(mark=>[mark.start,mark.end])])].sort((a,b)=>a-b);
       return points.slice(0,-1).map((start,i)=>{
-        const end=points[i+1],pair=pairs.map(shift).findLast(mark=>mark.start<=start&&mark.end>=end),found=evidence.map(shift).some(mark=>mark.start<=start&&mark.end>=end),text=esc(source.slice(start,end)).replace(/\r/g,'&#13;');
-        return pair||found?`<mark class="read-class-mark${pair?' pair-color-'+pair.color:''}${found?' class-evidence':''}">${text}</mark>`:text;
+        const end=points[i+1],covers=mark=>mark.start<=start+offset&&mark.end>=end+offset;
+        const pair=pairs.findLast(covers),found=evidence.some(covers),highlight=highlights.some(covers);
+        const text=esc(source.slice(start,end)).replace(/\r/g,'&#13;');
+        return pair||found||highlight?`<mark class="read-class-mark${pair?' pair-color-'+pair.color:''}${found?' class-evidence':''}${highlight?' class-highlight':''}">${text}</mark>`:text;
       }).join('');
     }
     function classSource(scope,source,tag='span',cls='',start=0,end=String(source??'').length){
@@ -942,9 +956,9 @@ window.WhReading=(()=>{
       if(!keepLocation){classEvidence=[];classEvidenceIndex=null;}classSourceText=new Map();
       const {test,questions,students}=classData,answers=classAnswers();
       selectedCard=null;
-      const head=`<div class="read-play-head"><div><h2>${esc(test.title)}</h2><p>Teacher correction · ${students.length} students</p></div><div class="row">${adventureEscape?button(paperLabel(),'escape-paper'):''}${button('← Analysis','class-analysis')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>`;
+      const head=`<div class="read-play-head"><div><h2>${esc(test.title)}</h2><p>Teacher correction · ${students.length} students</p></div><div class="row">${adventureEscape?button(paperLabel(),'escape-paper'):''}${button('← Analysis','class-analysis')}${button('Undo highlight','class-undo-highlight')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>`;
       const noteOpen=continuing&&root.querySelector('[data-class-notes]')?.open;
-      const notes=`<details class="panel read-class-notes" data-class-notes ${noteOpen?'open':''}><summary>Synonyms &amp; paraphrases <span data-class-note-count></span></summary><div class="read-class-toolbar"><div><strong data-class-note-instruction></strong></div><div class="row">${button('Take note','class-add-note','','primary')}${button('Cancel pair','class-cancel-note')}</div></div><div data-class-notes-list></div><div class="row">${button('Export Excel','class-export','','primary')}</div></details>`;
+      const notes=`<details class="panel read-class-notes" data-class-notes ${noteOpen?'open':''}><summary>Vocabulary · Synonyms &amp; paraphrases <span data-class-note-count></span></summary><div class="read-class-toolbar"><div><strong data-class-note-instruction></strong></div><div class="row"><label data-class-meaning hidden>Vietnamese meaning <input maxlength="500" data-class-word-meaning placeholder="Nghĩa tiếng Việt"></label>${button('Save word','class-save-word','','primary')}${button('Cancel','class-cancel-note')}</div></div><div data-class-notes-list></div><div class="row">${button('Export Excel','class-export','','primary')}</div></details>`;
       let right;
       if(mode==='studio')right=`<section class="panel read-question-panel"><h3>Questions</h3><form data-class-form>${studioQuestions(test,answers)}</form></section>`;
       else{
@@ -959,14 +973,19 @@ window.WhReading=(()=>{
     function updateClassInstruction(){
       const label=root.querySelector('[data-class-note-instruction]');
       if(!label)return;
-      label.textContent=classPending?'Step 2 · Select the matching phrase in the passage, then Take note.':'Step 1 · Select a phrase in a question, then Take note.';
-      root.querySelector('[data-read="class-cancel-note"]').hidden=!classPending;
+      label.textContent=classPending
+        ?'“'+(classPending.question||classPending.passage).text+'” · Save this word or select its match in the '+(classPending.question?'passage':'question')+' and choose Take note.'
+        :'Select text in the passage or a question, then choose Highlight or Take note.';
+      for(const node of root.querySelectorAll('[data-read="class-cancel-note"],[data-read="class-save-word"],[data-class-meaning]'))node.hidden=!classPending;
+      const meaning=root.querySelector('[data-class-word-meaning]');
+      if(meaning)meaning.value=classPending?.vi||'';
+      root.querySelector('[data-read="class-undo-highlight"]').disabled=!classData.highlights?.length;
     }
     function renderClassNotes(){
       const list=root.querySelector('[data-class-notes-list]');if(!list)return;
       root.querySelector('[data-class-note-count]').textContent='('+classData.notes.length+')';
       root.querySelector('[data-read="class-export"]').disabled=!classData.notes.length;
-      list.innerHTML=classData.notes.length?classData.notes.map(note=>`<form class="read-class-note" data-class-gloss data-note-id="${esc(note.id)}"><div class="read-class-pair"><mark class="read-class-mark pair-color-${note.color}">${esc(note.question.text)}</mark><span aria-hidden="true">↔</span><mark class="read-class-mark pair-color-${note.color}">${esc(note.passage.text)}</mark></div><div class="read-class-note-controls"><label><span>Vietnamese meaning (optional)</span><input name="vi" maxlength="500" value="${esc(note.vi)}" placeholder="Nghĩa tiếng Việt"></label><button type="submit" class="ghost tiny">Save</button>${button('Remove','class-remove-note',note.id,'ghost tiny')}</div></form>`).join(''):'<p>No vocabulary pairs yet.</p>';
+      list.innerHTML=classData.notes.length?classData.notes.map(note=>`<form class="read-class-note" data-class-gloss data-note-id="${esc(note.id)}"><div class="read-class-pair">${[note.question,note.passage].filter(Boolean).map(range=>`<mark class="read-class-mark pair-color-${note.color}">${esc(range.text)}</mark>`).join('<span aria-hidden="true">↔</span>')}</div><div class="read-class-note-controls"><label><span>Vietnamese meaning (optional)</span><input name="vi" maxlength="500" value="${esc(note.vi)}" placeholder="Nghĩa tiếng Việt"></label><button type="submit" class="ghost tiny">Save</button>${button('Remove','class-remove-note',note.id,'ghost tiny')}</div></form>`).join(''):'<p>No vocabulary notes yet.</p>';
     }
     function classNotesWithGlosses(){
       const values=new Map([...root.querySelectorAll('[data-class-gloss]')].map(form=>[form.dataset.noteId,form.elements.vi.value.trim()]));
@@ -1004,35 +1023,81 @@ window.WhReading=(()=>{
       const rect=window.getSelection().getRangeAt(0).getBoundingClientRect();
       closeMarkMenu();classSelected=selected;
       const menu=document.createElement('div');menu.dataset.readingMarkMenu='';menu.className='read-mark-menu';
-      menu.innerHTML=button('Take note','class-add-note','','primary');
-      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-160))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-90))+'px';root.append(menu);
+      const marked=classHighlightIndex(selected)>=0;
+      menu.innerHTML=button(marked?'Remove highlight':'Highlight','class-highlight')+button('Take note','class-add-note');
+      placeMarkMenu(menu,rect);
+    }
+    function placeMarkMenu(menu,rect){
+      root.append(menu);
+      const top=rect.bottom+8+menu.offsetHeight<=innerHeight-8?rect.bottom+8:rect.top-menu.offsetHeight-8;
+      menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-menu.offsetWidth-8))+'px';
+      menu.style.top=Math.max(8,top)+'px';
+    }
+    function classHighlightIndex(mark){
+      return (classData.highlights||[]).findIndex(other=>other.scope===mark.scope&&other.start===mark.start&&other.end===mark.end);
+    }
+    function takeClassSelection(){
+      const selected=classSelectionMark()||(root.querySelector('[data-reading-mark-menu]')?classSelected:null);
+      classSelected=null;closeMarkMenu();window.getSelection()?.removeAllRanges();
+      return selected;
+    }
+    async function toggleClassHighlight(undo){
+      const highlights=[...(classData.highlights||[])];
+      if(undo){
+        if(!highlights.length)return;
+        highlights.pop();
+      }else{
+        const selected=takeClassSelection();
+        if(!selected)return;
+        const index=classHighlightIndex(selected);
+        if(index>=0)highlights.splice(index,1);
+        else{
+          if(highlights.length>=200){notice('Highlight limit reached. Undo a highlight first.');return;}
+          const {scope,start,end}=selected;
+          highlights.push({scope,start,end});
+        }
+      }
+      const result=await call('readingSaveReviewNotes',{roomId:room.id,revision:classData.revision,highlights});
+      if(!visible()||screen!=='class-review')return;
+      classData.highlights=result.highlights;classData.revision=result.revision;
+      updateClassMarks();updateClassInstruction();notice('');
     }
     async function addClassNote(){
-      const selected=classSelectionMark()||(root.querySelector('[data-reading-mark-menu]')?classSelected:null);classSelected=null;closeMarkMenu();
+      const selected=takeClassSelection();
       if(!selected){notice('Select text within a question or the passage first.');return;}
-      if(!classPending&&selected.scope==='passage'){notice('Select the question phrase first.');return;}
-      if(classPending&&selected.scope!=='passage'){notice('Select the matching phrase in the Reading passage.');return;}
+      const {scope,...range}=selected;
+      const fromPassage=scope==='passage';
+      if(classPending&&Boolean(classPending.passage)===fromPassage){
+        notice('Choose a match in the '+(fromPassage?'question':'passage')+', or save the first word on its own.');return;
+      }
       const overlap=classData.notes.some(note=>{
-        const prior=selected.scope==='passage'?note.passage:note.question.scope===selected.scope?note.question:null;
+        const prior=fromPassage?note.passage:note.question?.scope===scope?note.question:null;
         return prior&&prior.start<selected.end&&prior.end>selected.start;
       });
-      if(overlap){notice('This phrase already overlaps a saved pair. Choose another phrase or remove that pair.');return;}
-      window.getSelection()?.removeAllRanges();
+      if(overlap){notice('This phrase already overlaps a saved note. Choose another phrase or remove that note.');return;}
+      const side=fromPassage?{passage:range}:{question:selected};
       if(!classPending){
-        if(classData.notes.length>=100){notice('The room has reached 100 pairs.');return;}
+        if(classData.notes.length>=100){notice('The room has reached 100 notes.');return;}
         const counts=Array.from({length:12},(_,color)=>classData.notes.filter(note=>note.color===color).length);
-        const color=counts.indexOf(Math.min(...counts));
-        classPending={id:crypto.randomUUID(),color,question:selected,vi:''};
-        const notes=root.querySelector('[data-class-notes]');if(notes)notes.open=true;
-        updateClassMarks();updateClassInstruction();notice('Question phrase selected. Now select its match in the passage.');
+        classPending={id:crypto.randomUUID(),color:counts.indexOf(Math.min(...counts)),vi:'',...side};
+        root.querySelector('[data-class-notes]').open=true;
+        updateClassMarks();updateClassInstruction();notice('');
+        root.querySelector('[data-class-word-meaning]').focus();
       }else{
-        const {scope,...passage}=selected;
-        await persistClassNotes([...classNotesWithGlosses(),{...classPending,passage}],true);
+        await persistClassNotes([...classNotesWithGlosses(),{...classPending,...side}],true);
         notice('Vocabulary pair saved to this Live Room.');
       }
     }
     function jumpClassQuestion(index){
-      if(mode==='escape'&&classIndex!==index){classIndex=index;renderClassCorrection();return;}
+      if(mode==='escape'&&classIndex!==index){
+        const panel=root.querySelector('.read-passage-panel'),top=panel?.scrollTop||0;
+        const glosses=classNotesWithGlosses();
+        classIndex=index;renderClassCorrection();
+        const nextPanel=root.querySelector('.read-passage-panel');
+        if(nextPanel)nextPanel.scrollTop=top;
+        root.querySelectorAll('[data-class-gloss]').forEach((form,i)=>{form.elements.vi.value=glosses[i].vi;});
+        return;
+      }
       root.querySelector('[data-class-question="'+index+'"]')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
     }
     function locateClassQuestion(index){
@@ -1066,7 +1131,7 @@ window.WhReading=(()=>{
       voice.stop();clearTimers();screen='rooms';route('','?view=rooms');
       const {rooms}=await call('readingRooms');
       show(`<section class="panel"><div class="sectionhead"><h2>${mode==='studio'?'Online Reading rooms':'Escape Race rooms'}</h2>${backButton()}</div><div class="tablewrap"><table><thead><tr><th>Test</th><th>Status</th><th>Started</th><th></th></tr></thead><tbody>
-      ${rooms.filter(r=>r.mode===mode).map(r=>`<tr><td>${esc(r.title)}</td><td>${esc(r.status)}</td><td>${esc(when(r.startedAt))}</td><td>${button(r.mode==='studio'&&r.status==='finished'?'Class analysis':'Open dashboard','open-room',r.id)}</td></tr>`).join('')||'<tr><td colspan="4">No rooms yet.</td></tr>'}</tbody></table></div></section>`);
+      ${rooms.filter(r=>r.mode===mode).map(r=>`<tr><td>${esc(r.title)}</td><td>${esc(r.status)}</td><td>${esc(when(r.startedAt))}</td><td><div class="row">${button(r.mode==='studio'&&r.status==='finished'?'Class analysis':'Open dashboard','open-room',r.id)}${r.status==='finished'?correctionLinks(r.id):''}</div></td></tr>`).join('')||'<tr><td colspan="4">No rooms yet.</td></tr>'}</tbody></table></div></section>`);
     }
     async function showBoard(id){
       voice.stop();clearTimers();screen='board';
@@ -1081,7 +1146,8 @@ window.WhReading=(()=>{
         ${mode==='escape'&&room.status==='waiting'?`<label class="field" data-escape-prize-setup><span>Treasure message for this race (optional)</span><textarea maxlength="400" rows="3" data-room-treasure placeholder="Leave blank to use the test’s treasure message."></textarea></label>`:''}
         <label class="field"><span>Student room link</span><input readonly value="${esc(roomLink(room.id))}"></label>
         ${mode==='studio'?`<label class="field" data-room-time><span>Total time limit (minutes, 0 = unlimited)</span><input type="number" data-room-minutes min="0" max="180" step="1" required value="${esc(room.minutes??0)}"></label><div class="row" data-room-time-actions ${room.status==='active'?'':'hidden'}><small data-room-remaining></small>${button('Apply time change','room-time','','primary')}</div>`:''}
-        <div class="row">${button('Copy link','copy-room')}${button('Fullscreen','fullscreen')}${button('Start','room-start','','primary')}${button('End room','room-end','','danger')}${mode==='escape'?'<button type="button" class="ghost" data-read="open-class-review" hidden>Teacher correction</button>':''}</div>
+        <div class="row">${button('Copy link','copy-room')}${button('Fullscreen','fullscreen')}${button('Start','room-start','','primary')}${button('End room','room-end','','danger')}</div>
+        ${mode==='escape'?`<div class="row read-correction-actions" data-correction-actions hidden>${correctionLinks(room.id)}</div>`:''}
       </section>
       ${mode==='escape'&&room.status!=='finished'?'<reasy-music phase="'+(room.status==='waiting'?'lobby':'play')+'"></reasy-music>':''}
       <section class="panel"><h2>${mode==='escape'?'Leaderboard':'Student progress'}</h2><div class="tablewrap"><table class="read-live-table"><thead><tr>${mode==='studio'?'<th>Students</th><th>Status</th><th>Current question</th><th>Answered</th><th>Live answers</th><th>Score</th><th>Actions</th>':'<th>Rank</th><th>Student</th><th>Progress</th><th>Correct</th><th>Wrong</th><th>Time</th><th>Status</th>'}</tr></thead><tbody data-reading-board></tbody></table></div>${statusBox()}</section>`);
@@ -1105,7 +1171,7 @@ window.WhReading=(()=>{
         if(remaining)remaining.textContent=room.deadline?'Remaining: '+time(Math.max(0,Math.ceil((room.deadline-Date.now())/1000))):'Unlimited time';
       }
       root.querySelector('[data-read="room-end"]').hidden=room.status==='finished';
-      const correction=root.querySelector('[data-read="open-class-review"]');if(correction)correction.hidden=room.status!=='finished';
+      const correction=root.querySelector('[data-correction-actions]');if(correction)correction.hidden=room.status!=='finished';
       const music=root.querySelector('reasy-music');
       if(room.status==='finished')music?.remove();else music?.setAttribute('phase',room.status==='waiting'?'lobby':'play');
       root.querySelector('[data-reading-board]').innerHTML=board.map((person,i)=>mode==='studio'?`<tr><td>${button(esc(person.name),'monitor',person.id,'read-student-link')}</td><td><span class="tag ${person.submittedAt?'completed-tag':''}">${person.submittedAt?'Submitted':room.status==='waiting'?'Waiting':'In progress'}</span></td><td>${person.submittedAt||room.status==='waiting'?'—':boardNumber(Math.max(0,Math.min(person.count-1,person.currentQuestion??0)))}</td><td>${person.answered}/${person.count}</td><td><div class="read-live-answers">${Array.from({length:person.count},(_,index)=>{const status=person.statuses?.[index]||'unanswered';return `<span class="read-live-answer ${status}" title="Question ${boardNumber(index)}: ${status}" aria-label="Question ${boardNumber(index)}: ${status}">${boardNumber(index)}</span>`;}).join('')}</div><small>${person.correct} correct · ${person.wrong} incorrect · ${person.count-person.answered} unanswered</small></td><td>${person.correct}/${person.count}</td><td><div class="read-board-actions">${button('View details','monitor',person.id,'ghost')}${button('Remove student','remove-student',person.id,'danger')}</div></td></tr>`:`<tr>${mode==='escape'?'<td>'+(i+1)+'</td>':''}<td>${esc(person.name)}</td>
@@ -1218,7 +1284,7 @@ window.WhReading=(()=>{
       }
     },{signal});
     root.addEventListener('pointerdown',event=>{
-      if(event.target.closest('[data-read="highlight"],[data-read="class-add-note"]'))event.preventDefault();
+      if(event.target.closest('[data-read="highlight"],[data-reading-mark-menu]'))event.preventDefault();
       const layer=event.target.closest('[data-reading-draw]');
       if(screen!=='monitor'||!drawing||!layer||busy)return;
       event.preventDefault();
@@ -1287,6 +1353,7 @@ window.WhReading=(()=>{
       finally{busy=false;if(submit?.isConnected)submit.disabled=false;}
     },{signal});
     root.addEventListener('input',event=>{
+      if(classPending&&event.target.matches('[data-class-word-meaning]'))classPending.vi=event.target.value;
       if(event.target.closest('[data-class-form]'))rememberClassAnswers();
     },{signal});
     root.addEventListener('change',event=>{
@@ -1356,16 +1423,25 @@ window.WhReading=(()=>{
         else if(action==='delete-teacher-note'&&screen==='monitor'){
           await saveTeacherNote('');notice('Teacher note deleted.');
         }
-        else if(action==='open-class-review')await showClassRoom(room.id,true);
         else if(action==='class-analysis'&&classData){closeMarkMenu();classPending=null;renderClassAnalysis();}
-        else if(action==='class-correction'&&classData){event.preventDefault();renderClassCorrection();}
-        else if(action==='copy-class-review')await copy(classReviewLink(room.id));
+        else if(action==='class-correction'){
+          if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          if(screen==='class-analysis'&&classData?.room.id===id)renderClassCorrection();
+          else await showClassRoom(id,true);
+        }
+        else if(action==='copy-class-review')await copy(classReviewLink(id||room.id));
         else if(action==='class-question'&&screen==='class-analysis'){classIndex=Number(id);renderClassCorrection();jumpClassQuestion(Number(id));}
         else if(action==='class-jump'&&screen==='class-review')jumpClassQuestion(Number(id));
         else if(action==='class-locate'&&screen==='class-review')locateClassQuestion(Number(id));
         else if(action==='class-add-note'&&screen==='class-review')await addClassNote();
-        else if(action==='class-cancel-note'&&screen==='class-review'){classPending=null;classSelected=null;closeMarkMenu();updateClassMarks();updateClassInstruction();notice('Pair cancelled.');}
-        else if(action==='class-remove-note'&&screen==='class-review'){if(confirm('Remove this vocabulary pair from the room?')){await persistClassNotes(classNotesWithGlosses().filter(note=>note.id!==id));notice('Vocabulary pair removed.');}}
+        else if(action==='class-save-word'&&screen==='class-review'&&classPending){
+          await persistClassNotes([...classNotesWithGlosses(),{...classPending,kind:'word'}],true);
+          notice('Word saved to this Live Room.');
+        }
+        else if(screen==='class-review'&&(action==='class-highlight'||action==='class-undo-highlight'))await toggleClassHighlight(action==='class-undo-highlight');
+        else if(action==='class-cancel-note'&&screen==='class-review'){classPending=null;classSelected=null;closeMarkMenu();updateClassMarks();updateClassInstruction();notice('Note cancelled.');}
+        else if(action==='class-remove-note'&&screen==='class-review'){if(confirm('Remove this vocabulary note from the room?')){await persistClassNotes(classNotesWithGlosses().filter(note=>note.id!==id));notice('Vocabulary note removed.');}}
         else if(action==='class-export'&&screen==='class-review')await exportClassNotes();
         else if(action==='copy-room')await copy(roomLink(room.id));
         else if(action==='fullscreen'){if(document.fullscreenElement===root||root.classList.contains('read-fullscreen-fallback'))leaveFullscreen();else enterFullscreen();}
