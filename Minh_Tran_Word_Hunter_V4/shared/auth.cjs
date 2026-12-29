@@ -227,11 +227,10 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     return {promoted:true};
   }
 
-  async function adventureRecipient(id){
+  async function isActiveStudent(id){
     const record=await supabase('admin/users/'+encodeURIComponent(id),'GET',undefined,true);
     const user=record?.user||record;
-    if(user?.id!==id||user.app_metadata?.role!=='student'||user.deleted_at||Date.parse(user.banned_until)>Date.now())fail('Adventure requires an active student account.',403);
-    return user.id;
+    return user?.id===id&&(user.app_metadata?.role||'student')==='student'&&!user.deleted_at&&!(Date.parse(user.banned_until)>Date.now());
   }
 
   async function listUsers() {
@@ -290,5 +289,5 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     return { loggedOut: true };
   }
 
-  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, adventureRecipient, listUsers, createStaffInvite, promoteToAdmin, changeStudentPassword, invalidateProfile };
+  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, isActiveStudent, listUsers, createStaffInvite, promoteToAdmin, changeStudentPassword, invalidateProfile };
 };

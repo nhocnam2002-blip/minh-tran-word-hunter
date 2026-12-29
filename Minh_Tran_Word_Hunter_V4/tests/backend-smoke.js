@@ -335,25 +335,24 @@ assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,403);
 process.env.ADVENTURE_PREVIEW='1';
 assert.equal((await request('adventureAccess')).statusCode,401);
 assert.equal((await request('adventureAccess',{},demoCookie)).statusCode,200);
-for(const cookie of [otherCookie,await login('student@example.invalid')]){
-  assert.equal((await request('adventureAccess',{},cookie)).statusCode,403);
-}
+assert.equal((await request('adventureAccess',{},otherCookie)).statusCode,403);
 assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,200);
 const welcomeStudent=await login('student@example.invalid');
 assert.equal((await request('dismissReadingTip',{},adminCookie)).statusCode,403);
 assert.equal((await request('dismissReadingTip',{},welcomeStudent)).statusCode,200);
 assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.readingTipDismissed,true);
 assert.equal(JSON.parse((await request('me',{},demoCookie)).body).user.readingTipDismissed,undefined);
-assert.equal((await request('studentExperienceSave',{mode:'adventure',language:'vi'},welcomeStudent)).statusCode,403);
+assert.equal((await request('adventureAccess',{},welcomeStudent)).statusCode,200);
+assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.adventure.active,false);
+assert.equal((await request('studentExperienceSave',{mode:'adventure',language:'vi'},welcomeStudent)).statusCode,200);
 assert.equal((await request('studentExperienceSave',{mode:'classic',language:'xx'},welcomeStudent)).statusCode,400);
 assert.equal((await request('studentExperienceSave',{mode:'classic',language:'vi'},welcomeStudent)).statusCode,200);
 assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.experience.language,'vi');
-assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.adventure,undefined);
+assert.equal(JSON.parse((await request('me',{},welcomeStudent)).body).user.adventure.active,false);
 assert.equal((await request('studentExperienceSave',{mode:'classic',language:'en'},adminCookie)).statusCode,403);
-assert.equal((await request('adventureGuideSeen',{},welcomeStudent)).statusCode,403);
+assert.equal((await request('adventureGuideSeen',{},welcomeStudent)).statusCode,200);
 
 const teacherTarget=accounts['other@example.invalid'].id;
-assert.equal((await request('setAdventureGrant',{userId:teacherTarget,enabled:true},adminCookie)).statusCode,403);
 tables.wh_workspace.set('adventure-grant-'+teacherTarget,{id:'adventure-grant-'+teacherTarget,data:{enabled:true}});
 assert.equal((await request('adventureAccess',{},otherCookie)).statusCode,403);
 assert.equal((await request('setAdventureView',{active:true},otherCookie)).statusCode,403);
@@ -361,12 +360,8 @@ assert.equal(JSON.parse((await request('me',{},otherCookie)).body).user.adventur
 for(const email of ['student2@example.invalid']){
   const userId=accounts[email].id;
   const viewer=await login(email);
-  const grant={userId,enabled:true};
-  assert.equal((await request('setAdventureGrant',grant,viewer)).statusCode,403);
-  assert.equal((await request('setAdventureView',{active:true},viewer)).statusCode,403);
-  assert.equal((await request('setAdventureGrant',grant,adminCookie)).statusCode,200);
-  const dashboard=JSON.parse((await request('adminDashboard',{},adminCookie)).body);
-  assert.equal(dashboard.users.find(u=>u.id===userId).adventureEnabled,true);
+  const legacyGrantId='adventure-grant-'+userId;
+  tables.wh_workspace.set(legacyGrantId,{id:legacyGrantId,data:{enabled:false}});
   assert.equal((await request('adventureAccess',{},viewer)).statusCode,200);
   assert.equal((await request('adminDashboard',{},viewer)).statusCode,403);
   accounts[email].app_metadata.role='teacher';
@@ -390,9 +385,11 @@ for(const email of ['student2@example.invalid']){
     assert.equal((await request('setAdventureView',{active},viewer)).statusCode,200);
     assert.equal(await preference(),active);
   }
-  assert.equal((await request('setAdventureGrant',{userId,enabled:false},adminCookie)).statusCode,200);
+  accounts[email].banned_until=new Date(Date.now()+60_000).toISOString();
   assert.equal(await preference(),undefined);
   assert.equal((await request('adventureAccess',{},viewer)).statusCode,403);
+  delete accounts[email].banned_until;
+  assert.equal(await preference(),true);
 }
 delete process.env.ADVENTURE_PREVIEW;
 assert.equal((await request('roomBoard',{id:room.id},otherCookie)).statusCode,403);

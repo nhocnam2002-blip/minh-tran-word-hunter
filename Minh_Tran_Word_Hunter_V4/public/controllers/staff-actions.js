@@ -5,13 +5,9 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WhStaffActions = factory();
 })(typeof window === 'object' ? window : null, () => {
-function create({state, api, authSession, esc, modal, refreshAdminDashboard, showFeedbackInbox, showOnlineTime, teacher, toggleAdventureGrant}) {
+function create({state, api, authSession, esc, modal, refreshAdminDashboard, showFeedbackInbox, showOnlineTime, teacher}) {
   async function onlinetimesummaryAction({b}) {
     await showOnlineTime(b);return;
-  }
-
-  async function adventuregrantAction({b}) {
-    await toggleAdventureGrant(b);return;
   }
 
   async function studentprofileAction({id}) {
@@ -51,7 +47,6 @@ function create({state, api, authSession, esc, modal, refreshAdminDashboard, sho
   }
   return Object.freeze({
     'onlinetimesummary': onlinetimesummaryAction,
-    'adventuregrant': adventuregrantAction,
     'studentprofile': studentprofileAction,
     'refreshfeedback': refreshfeedbackAction,
     'morefeedback': morefeedbackAction,

@@ -134,19 +134,6 @@ function paintAdventure(){
     queueMicrotask(()=>{if(trigger.isConnected)void openAdventure(trigger);});
   }
 }
-async function toggleAdventureGrant(button){
-  if(button.disabled||authSession.user?.role!=='admin')return;
-  const user=adminDashboardData?.users.find(u=>u.id===button.dataset.id);
-  if(!user||user.role!=='student')return;
-  button.disabled=true;
-  try{
-    const result=await api('setAdventureGrant',{userId:user.id,enabled:!user.adventureEnabled},true);
-    user.adventureEnabled=result.enabled;
-    button.textContent=result.enabled?'On · Disable':'Off · Enable';
-    button.setAttribute('aria-pressed',String(result.enabled));
-    notify(result.enabled?'Adventure enabled. Refresh Reasy to see it.':'Adventure disabled.');
-  }finally{button.disabled=false;}
-}
 async function openStudentAdventure(){
   restoreAdventure=false;
   student({mapLanding:true});
@@ -460,7 +447,7 @@ function adminDashboard(){
   const users=[...(d.users||[])].sort((a,b)=>(roleOrder[a.role]??3)-(roleOrder[b.role]??3));
   const max=Math.max(1,...growth.map(m=>m.admin+m.teacher+m.student));
   const chart=growth.map((m,index)=>{const x=42+index*55,scale=140/max,hS=m.student*scale,hT=m.teacher*scale,hA=m.admin*scale,y=180-hS-hT-hA,label=m.month.slice(5);return `<g><rect x="${x}" y="${y+hT+hA}" width="28" height="${hS}" rx="3" fill="#315fda"><title>${m.month}: ${m.student} students</title></rect><rect x="${x}" y="${y+hA}" width="28" height="${hT}" rx="3" fill="#31a88a"><title>${m.month}: ${m.teacher} teachers</title></rect><rect x="${x}" y="${y}" width="28" height="${hA}" rx="3" fill="#8c55d8"><title>${m.month}: ${m.admin} admins</title></rect><text x="${x+14}" y="199" text-anchor="middle" font-size="10" fill="#526581">${label}</text></g>`}).join('');
-  return `<section class="admin-dashboard">${onlineTimePanel()}${d.adventurePreview?'<button type="button" data-act="adventure">✦ Explore Adventure map</button>':''}<div class="grid admin-stats"><article class="panel stat"><small>Student accounts</small><strong>${counts.student||0}</strong></article><article class="panel stat"><small>Teacher accounts</small><strong>${counts.teacher||0}</strong></article><article class="panel stat"><small>Admin accounts</small><strong>${counts.admin||0}</strong></article><article class="panel stat"><small>Total accounts</small><strong>${d.total||0}</strong></article></div><article class="panel"><div class="sectionhead"><h2>Email tài khoản đã đăng ký · ${users.length}</h2><button class="tiny ghost" data-act="staffinvite">Create staff invitation</button><button class="tiny ghost" data-act="refreshadmin">Cập nhật</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Registered</th><th>Last sign-in</th><th>Adventure</th><th>Profile</th></tr></thead><tbody>${users.map(user=>`<tr><td>${esc(user.email||'—')}</td><td><span class="tag">${esc(user.role)}</span></td><td>${user.createdAt?esc(new Date(user.createdAt).toLocaleDateString()):'—'}</td><td>${user.lastSignInAt?esc(new Date(user.lastSignInAt).toLocaleDateString()):'—'}</td><td>${user.role==='admin'?'Admin':user.role!=='student'?'—':!d.adventurePreview?'Disabled':'<button class="tiny ghost" data-act="adventuregrant" data-id="'+esc(user.id)+'" aria-pressed="'+Boolean(user.adventureEnabled)+'">'+(user.adventureEnabled?'On · Disable':'Off · Enable')+'</button>'}</td><td>${user.role==='student'?'<button class="tiny ghost" data-act="studentprofile" data-id="'+esc(user.id)+'">View profile</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="4">No accounts found.</td></tr>'}</tbody></table></div></article><article class="panel"><div class="sectionhead"><h2>Account growth · last 12 months</h2></div><div class="admin-chart-legend"><span><i style="background:#315fda"></i>Students</span><span><i style="background:#31a88a"></i>Teachers</span><span><i style="background:#8c55d8"></i>Admins</span></div><svg viewBox="0 0 720 215" role="img" aria-label="Monthly account registrations over the last 12 months" class="admin-growth-chart"><line x1="35" y1="180" x2="705" y2="180" stroke="#cdd9ea"/><line x1="35" y1="40" x2="35" y2="180" stroke="#cdd9ea"/>${chart}</svg></article></section>`;
+  return `<section class="admin-dashboard">${onlineTimePanel()}${d.adventurePreview?'<button type="button" data-act="adventure">✦ Explore Adventure map</button>':''}<div class="grid admin-stats"><article class="panel stat"><small>Student accounts</small><strong>${counts.student||0}</strong></article><article class="panel stat"><small>Teacher accounts</small><strong>${counts.teacher||0}</strong></article><article class="panel stat"><small>Admin accounts</small><strong>${counts.admin||0}</strong></article><article class="panel stat"><small>Total accounts</small><strong>${d.total||0}</strong></article></div><article class="panel"><div class="sectionhead"><h2>Email tài khoản đã đăng ký · ${users.length}</h2><button class="tiny ghost" data-act="staffinvite">Create staff invitation</button><button class="tiny ghost" data-act="refreshadmin">Cập nhật</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Registered</th><th>Last sign-in</th><th>Adventure</th><th>Profile</th></tr></thead><tbody>${users.map(user=>`<tr><td>${esc(user.email||'—')}</td><td><span class="tag">${esc(user.role)}</span></td><td>${user.createdAt?esc(new Date(user.createdAt).toLocaleDateString()):'—'}</td><td>${user.lastSignInAt?esc(new Date(user.lastSignInAt).toLocaleDateString()):'—'}</td><td>${user.role==='admin'?'Admin':user.role!=='student'?'—':d.adventurePreview?'Available':'Disabled'}</td><td>${user.role==='student'?'<button class="tiny ghost" data-act="studentprofile" data-id="'+esc(user.id)+'">View profile</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="4">No accounts found.</td></tr>'}</tbody></table></div></article><article class="panel"><div class="sectionhead"><h2>Account growth · last 12 months</h2></div><div class="admin-chart-legend"><span><i style="background:#315fda"></i>Students</span><span><i style="background:#31a88a"></i>Teachers</span><span><i style="background:#8c55d8"></i>Admins</span></div><svg viewBox="0 0 720 215" role="img" aria-label="Monthly account registrations over the last 12 months" class="admin-growth-chart"><line x1="35" y1="180" x2="705" y2="180" stroke="#cdd9ea"/><line x1="35" y1="40" x2="35" y2="180" stroke="#cdd9ea"/>${chart}</svg></article></section>`;
 }
 
 
@@ -979,7 +966,7 @@ const actionDispatcher = window.WhActionRegistry.create([
     state: {
       get page(){return page;}
     },
-    api, authSession, esc, modal, refreshAdminDashboard, showFeedbackInbox, showOnlineTime, teacher, toggleAdventureGrant
+    api, authSession, esc, modal, refreshAdminDashboard, showFeedbackInbox, showOnlineTime, teacher
   }),
   progressController.actions,
   window.WhAuthoringActions.create({
