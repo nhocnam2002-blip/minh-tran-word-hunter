@@ -77,3 +77,34 @@ test('Reasy landmark palette retains the real GLB geometry, transparency, alpha 
     assert.deepEqual(objects.map(o=>capture(o).rgba),colors,'idempotent recolour');
   }
 });
+
+test('hover and guide selection preserve both landmark palettes, including shared materials',async()=>{
+  const {applyBuildingPalette}=await import('../public/reasy-world/building-palette.js');
+  const {setBuildingHighlight}=await import('../public/reasy-world/world.js');
+  for(const id of ['scanning-zone','decoding-lab']){
+    const root=await model(id);
+    applyBuildingPalette(id,root);
+    const snapshot=()=>meshes(root).map(({geometry,material})=>[
+      hash(geometry.getAttribute('color').array),material.color.toArray(),
+      material.emissive.toArray(),material.emissiveIntensity
+    ]);
+    const original=snapshot();
+    for(const active of [true,false,true,true,false]){
+      setBuildingHighlight(id,root,active);
+      assert.deepEqual(snapshot(),original,id+' active='+active);
+    }
+  }
+});
+
+test('other buildings glow only once and recover their own colour on pointer leave',async()=>{
+  const T=await import('../public/vendor/three/three.module.min.js');
+  const {setBuildingHighlight}=await import('../public/reasy-world/world.js');
+  const root=new T.Group(),material=new T.MeshStandardMaterial({emissive:0x172a33});
+  const geometry=new T.BoxGeometry();
+  root.add(new T.Mesh(geometry,material),new T.Mesh(geometry,material));
+  const base=material.emissive.clone(),lit=base.clone().add(new T.Color(0x51360e));
+  for(const active of [true,true,false,true,false]){
+    setBuildingHighlight('library',root,active);
+    assert.deepEqual(material.emissive,active?lit:base);
+  }
+});
