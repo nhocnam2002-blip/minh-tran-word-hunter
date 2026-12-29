@@ -31,12 +31,15 @@ window.WhReading=(()=>{
   function escapeHints(test,q){
     if(!q)return [];
     const marks=[],labels=String(q.hintParagraphs||'').toUpperCase().split(/[\s,;]+/);
+    const bareLabels=/(?:^|\n\s*\n)[ \t]*[B-Z][ \t]+\S/.test(test.passage);
     let offset=0,index=0;
     for(const match of test.passage.matchAll(/\n\s*\n|$/g)){
       const end=match.index;
       const block=test.passage.slice(offset,end);
-      const label=block.match(/^\s*([A-Z])(?:[.)]\s+|\n)/)?.[1]||String.fromCharCode(65+index);
-      if(block&&(labels.includes(label)||q.hintBlock===index))marks.push({start:offset,end,color:'green'});
+      const explicit=block.match(/^\s*([A-Z])(?:[.)]\s+|\n)/)?.[1]||
+        (bareLabels?block.match(/^\s*([A-Z])[ \t]+\S/)?.[1]:null);
+      const label=explicit||String.fromCharCode(65+index);
+      if(block&&(labels.includes(label)||labels.includes(String(index+1))||q.hintBlock===index))marks.push({start:offset,end,color:'green'});
       offset=end+match[0].length;index++;
     }
     if(q.hintSentence){
@@ -831,7 +834,7 @@ window.WhReading=(()=>{
           const chosen=choice.value===item.answer,correct=item.expected.includes(choice.value);
           return `<div class="read-review-choice ${correct?'correct':chosen?'incorrect':''}">${esc(choice.label)}${correct?' ✓':chosen?' ✕':''}</div>`;
         }).join(''):'';
-        return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Enter two different answers; either order.</small>':''}</article>`;
+        return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Use each answer once. Any order is accepted.</small>':''}</article>`;
       }).join('');
       show(`<div class="read-review-heading"><div><h2>${esc(test.title)}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
         <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>

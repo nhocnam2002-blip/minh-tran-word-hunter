@@ -73,8 +73,13 @@ function parseTest(input,fail){
   for(const question of questions.filter(q=>q.pairGroup)){
     const group=pairs.get(question.pairGroup)||[];group.push(question);pairs.set(question.pairGroup,group);
   }
-  for(const pair of pairs.values()){
-    if(pair.length!==2||pair.some(q=>!['multiple-choice','note-completion','sentence-completion','summary-completion','flowchart-completion'].includes(q.type)||q.type!==pair[0].type||q.answers.length!==2)||pair[0].answers.slice().sort().join(',')!==pair[1].answers.slice().sort().join(','))fail('A paired-choice question must have two distinct answer slots with the same two accepted options.');
+  for(const group of pairs.values()){
+    const first=group[0],accepted=[...first.answers].sort().join(',');
+    const supported=['multiple-choice','note-completion','sentence-completion','summary-completion','flowchart-completion'];
+    if(![2,3].includes(group.length)||!supported.includes(first.type)||
+      group.some(q=>q.type!==first.type||q.answers.length!==group.length||[...q.answers].sort().join(',')!==accepted)){
+      fail('An order-independent group needs two or three slots with the same set of distinct accepted answers.');
+    }
   }
   return {title,passage,minutes,reviewRequired:input.reviewRequired===true,source:string(input.source,160),questionGroups,questions,count:questions.length,chestMessage:string(input.chestMessage,400)||'You escaped! Well done.'};
 }
