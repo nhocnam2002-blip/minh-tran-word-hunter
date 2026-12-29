@@ -145,7 +145,7 @@ window.WhRoleUI = (() => {
       ['history','studenthistory',libraryIcons.history,t.history],
       ['feedback','studentfeedback',libraryIcons.feedback,t.feedback],
     ];
-    const content={decoder:'<div id="decoderApp"></div>',classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
+    const content={adventure:'<p class="adventure-landing" role="status">'+(vi?'Đang tải Reasy Island 3D…':'Loading Reasy Island 3D…')+'</p>',decoder:'<div id="decoderApp"></div>',classroom:'<div id="classroomApp"></div>',knowledge:knowledgeHtml,starred:starredHtml,history:historyHtml,settings:'<div id="studentSettingsApp"></div>',feedback:feedbackHtml,scanning:'<div id="scanningZone"></div>',readingStudio:'<div id="readingApp"></div>',readingEscape:'<div id="readingApp"></div>',decision:'<div id="decisionApp"></div>',battlefield:'<div id="battlefieldApp"></div>'};
     app.innerHTML = `<div class="layout" lang="${vi?'vi':'en'}">
       <aside>${window.WhDashboard.toggleButton()}<div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo sidebar-logo" src="/reasy-sidebar-logo.webp" alt="Reasy" width="588" height="237"></div>
         <div class="nav">${pages.map(([key,action,iconHtml,label])=>`<button type="button" title="${esc(label)}" aria-label="${esc(label)}" class="${page===key?'active':''}" data-act="${action}">${window.WhDashboard.navContent(iconHtml,label)}</button>`).join('')}</div>
@@ -153,7 +153,7 @@ window.WhRoleUI = (() => {
           <button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">${t.logout}</button>
         </div>
       </aside>
-      <main class="main"><div class="top"><div><div class="eyebrow">${t.workspace} <span class="tag">${demoStudent?(vi?'Học sinh mẫu':'Demo student'):t.student}</span></div><h1>${pages.find(([key])=>key===page)?.[3]||(page==='settings'?t.settings:'Word Hunter')}</h1></div>
+      <main class="main"><div class="top"><div><div class="eyebrow">${t.workspace} <span class="tag">${demoStudent?(vi?'Học sinh mẫu':'Demo student'):t.student}</span></div><h1>${pages.find(([key])=>key===page)?.[3]||(page==='adventure'?'Reasy Island':page==='settings'?t.settings:'Word Hunter')}</h1></div>
         ${page==='exams'?`<button class="ghost" data-act="studentlibrary">${t.refresh}</button>`:page==='settings'?`<button class="ghost" data-act="studentexperience">${t.display}</button>`:''}</div>
         ${notice ? `<div class="notice" role="status">${notice}</div>` : ''}
         <div id="content">${page !== 'exams' ? content[page] : `${categoryHtml}<label class="field scan-search"><span>${t.search}</span><input type="search" id="examSearch" placeholder="${t.placeholder}"></label><div class="grid read-illustrated-grid word-hunter-grid">${games.map(game => `<article class="panel exam-card read-illustrated-test">${wordHunterCover(game)}<div class="read-illustrated-content"><div class="read-card-badges"><span class="tag">${t.published}</span>${game.completed?`<span class="tag completed-tag">${t.completed}</span>`:''}</div>

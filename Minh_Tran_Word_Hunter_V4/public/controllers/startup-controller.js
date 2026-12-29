@@ -20,6 +20,10 @@
       if (entry.kind === 'welcome') {views.showStudentWelcome();return true;}
       if (entry.studentPage) state.studentPage = entry.studentPage;
       switch (entry.kind) {
+        case 'student-adventure':
+          authSession.clearWelcome();
+          await views.openStudentAdventure();
+          return true;
         case 'class-word-host':
           try {
             await loadCloud();state.page='classroom';history.replaceState({},'','/');views.teacher();

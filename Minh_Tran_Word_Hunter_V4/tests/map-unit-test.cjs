@@ -97,6 +97,49 @@ const flush=()=>new Promise(r=>setTimeout(r,510));
   find(target,'ra-guide-actions')[0].children[0].emit('click');assert.equal(enCat.dataset.stop,'0');assert(enCat.lastAnimation.keyframes.length>2);
   en.setMotion(false);const before=enCat.lastAnimation;find(target,'ra-guide-actions')[0].children.at(-1).emit('click');assert.equal(enCat.dataset.stop,'1');assert.equal(enCat.lastAnimation,before);en.dispose();
   role='admin';const ac=new AbortController();await mountAdventureMap(target,{...opts,signal:ac.signal});ac.abort();assert.equal(target.children.length,0);
+  // Simulate a deliberately slow WebGL load. Neither the image nor the
+  // old hotspots may be visible or interactive during that wait.
+  global.WebGLRenderingContext=function(){};
+  const fakeModule='data:text/javascript;base64,'+Buffer.from(
+    'export const createWorld=ctx=>globalThis.__reasyTestWorld(ctx);').toString('base64');
+  const pendingSource=source.replace("'/reasy-world/world.js'",JSON.stringify(fakeModule));
+  const {mountAdventureMap:mount3D}=await import('data:text/javascript;base64,'+Buffer.from(pendingSource).toString('base64'));
+  let finish,worldContext,disposedWorld=0;
+  global.__reasyTestWorld=ctx=>{worldContext=ctx;return new Promise(resolve=>{finish=resolve;});};
+  const until=async predicate=>{for(let i=0;i<100&&!predicate();i++)await new Promise(r=>setTimeout(r,5));assert.ok(predicate());};
+  const scene=mount3D(target,{...localOptions,autoGuide:false});
+  await until(()=>finish);
+  assert.equal(find(target,'rw-pending').length,1);
+  assert.equal(find(target,'ra-stage-frame')[0].inert,true);
+  assert.equal(find(target,'ra-map-image')[0].src,undefined);
+  assert.equal(find(target,'rw-loading').length,1);
+  worldContext.root.classList.add('rw-on');
+  finish({dispose(){disposedWorld++},invalidate(){}});
+  const mounted=await scene;
+  assert.equal(find(target,'rw-on').length,1);
+  assert.equal(find(target,'rw-pending').length,0);
+  assert.equal(find(target,'ra-stage-frame')[0].inert,false);
+  assert.equal(find(target,'ra-map-image')[0].src,undefined);
+  mounted.dispose();assert.equal(disposedWorld,1);
+
+  global.__reasyTestWorld=async()=>{throw Error('simulated WebGL failure');};
+  const originalWarn=console.warn;console.warn=()=>{};
+  try{
+    const fallback=await mount3D(target,{...localOptions,autoGuide:false});
+    assert.equal(find(target,'rw-pending').length,0);
+    assert.equal(find(target,'ra-map-image')[0].src,'https://reasy.example/map.webp');
+    assert.match(find(target,'ra-preview-label')[0].textContent,/2D/);
+    fallback.dispose();
+  }finally{console.warn=originalWarn;}
+
+  finish=null;
+  global.__reasyTestWorld=()=>new Promise(resolve=>{finish=resolve;});
+  const abort=new AbortController();
+  const cancelled=mount3D(target,{...localOptions,signal:abort.signal,autoGuide:true});
+  await until(()=>finish);
+  abort.abort();finish(undefined);await cancelled;
+  assert.equal(target.children.length,0);
+  delete global.WebGLRenderingContext;delete global.__reasyTestWorld;
   console.log('PASS: one 3340×1800 static map, no building effects or floating markers, click-only glow and guide path animation, 11 landmark descriptors, denied non-admin/disabled flag, same-origin asset, hover state, touch state, navigation callbacks, unavailable area, motion toggle, role loss, bilingual map, 12-step cat tutorial and abort cleanup (mock DOM).');
 })().catch(e=>{console.error(e);process.exitCode=1});
 

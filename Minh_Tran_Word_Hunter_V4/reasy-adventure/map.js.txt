@@ -119,8 +119,12 @@ export async function mountAdventureMap(target, options = {}) {
   const stage = el('div', 'ra-stage');
   stage.style.setProperty('--ra-map', 'url("' + url.href.replace(/["\\\n\r]/g, '') + '")');
   root.style.setProperty('--ra-map',stage.style.getPropertyValue?.('--ra-map')||stage.style['--ra-map']);
+  const wantsWorld=typeof WebGLRenderingContext!=='undefined' && options.world!==false;
   const image = el('img', 'ra-map-image');
-  image.src = url.href; image.alt = ''; image.width = W*2; image.height = H*2; image.decoding = 'async';
+  // Do not download or display the full 2D map before the 3D world. It is only
+  // needed for fallback; the small guide artwork uses the existing CSS URL.
+  if(!wantsWorld)image.src=url.href;
+  image.alt = ''; image.width = W*2; image.height = H*2; image.decoding = 'async';
   image.draggable = false;
   stage.append(image);
 
@@ -369,27 +373,37 @@ export async function mountAdventureMap(target, options = {}) {
   target.append(root); resize.observe(stage); media.addEventListener('change',onPreference);
   signal?.addEventListener('abort',dispose,{once:true});
   setMotion(motionChoice);
-  if(options.autoGuide)openGuide(cat);
-  // Keep the illustrated map usable until the WebGL scene is complete.
-  if(typeof WebGLRenderingContext!=='undefined' && options.world!==false){
-    const loadingBadge=el('span','rw-loading',language==='vi'?'Đang tải đảo 3D…':'Loading 3D island…');
-    loadingBadge.setAttribute('role','status');header.append(loadingBadge);
+  // Keep the stage measurable for WebGL, but do not expose the illustrated
+  // map or its controls until 3D has rendered (or definitively failed).
+  if(wantsWorld){
+    const loadingBadge=el('div','rw-loading',language==='vi'?'Đang tải Reasy Island 3D…':'Loading Reasy Island 3D…');
+    loadingBadge.setAttribute('role','status');
+    root.classList.add('rw-pending');frame.inert=true;guideButton.disabled=true;
+    root.append(loadingBadge);
     const fallback=()=>{
+      if(disposed)return;
       world=null;hide();
+      image.src=url.href;
       status.textContent=language==='vi'?'Đang dùng bản đồ minh họa.':'Using the illustrated map.';
       title.textContent=l.title+' · 2D';
     };
     const lookup=id=>localized.find(b=>b.id===id);
-    import('/reasy-world/world.js').then(async({createWorld})=>{
-      if(disposed)return;
+    try{
+      const {createWorld}=await import('/reasy-world/world.js');
+      if(disposed)return {dispose,setMotion,updateProgress,openGuide:()=>{}};
       world=await createWorld({
         root,stage,byId,localized,vi:language==='vi',signal:loading.signal,motion:()=>motion,fallback,
         hover(id){if(!busy){if(id)setHighlight(lookup(id),byId.get(id));else hide()}},
         activate(id,pointerType){activate(lookup(id),byId.get(id),{pointerType})},
         reposition(){if(current&&!tooltip.hidden)position(lookup(current.dataset.area))}
       });
-    }).catch(error=>{if(!disposed){console.warn('Adventure 3D',error);fallback()}}).finally(()=>loadingBadge.remove());
+      if(!world&&!disposed)fallback();
+    }catch(error){if(!disposed){console.warn('Adventure 3D',error);fallback();}}
+    finally{
+      loadingBadge.remove();root.classList.remove('rw-pending');frame.inert=false;guideButton.disabled=false;
+    }
   }
+  if(options.autoGuide&&!disposed)openGuide(cat);
   return {dispose,setMotion,updateProgress,openGuide:()=>openGuide(cat)};
 }
 

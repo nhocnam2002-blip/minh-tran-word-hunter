@@ -147,7 +147,14 @@ async function toggleAdventureGrant(button){
     notify(result.enabled?'Adventure enabled. Refresh Reasy to see it.':'Adventure disabled.');
   }finally{button.disabled=false;}
 }
-async function openAdventure(trigger){
+async function openStudentAdventure(){
+  restoreAdventure=false;
+  student({mapLanding:true});
+  const trigger=app.querySelector('.adventure-feature-map');
+  if(trigger)await openAdventure(trigger,{mapLanding:true});
+  else await loadStudentLibrary();
+}
+async function openAdventure(trigger,{mapLanding=false}={}){
   const owner=authSession.user;
   if(!owner?.adventure||owner.role==='teacher'||trigger.disabled)return;
   closeAdventure();
@@ -162,6 +169,10 @@ async function openAdventure(trigger){
   if(studentView)shell.style.cssText='height:100%;width:100%;overflow:hidden';
   dialog.append(shell);
   const shadow=shell.attachShadow({mode:'open'});
+  const loadingScreen=document.createElement('div');
+  loadingScreen.setAttribute('role','status');
+  loadingScreen.style.cssText='display:grid;place-content:center;text-align:center;min-height:200px;height:100%;color:var(--reasy-ink,#293B43);font:inherit;font-weight:700';
+  loadingScreen.textContent=vi?'Đang tải Reasy Island 3D…':'Loading Reasy Island 3D…';
   const target=document.createElement('div');
   if(studentView)target.style.cssText='height:100%;width:100%';
   const css=document.createElement('link');
@@ -245,6 +256,13 @@ async function openAdventure(trigger){
     }
     target.hidden=true;shadow.append(archive);back.focus();
   }
+  let recovering=false;
+  async function recoverLanding(){
+    if(!mapLanding||recovering||authSession.user!==owner||!app.querySelector('.adventure-landing'))return;
+    recovering=true;
+    try{await loadStudentLibrary();}
+    catch(error){if(authSession.user===owner){runtime.notice=error.message;student();}}
+  }
   async function authorize(){
     try{
       const access=await api('adventureAccess',{},true);
@@ -253,6 +271,7 @@ async function openAdventure(trigger){
       if(error.status===403&&authSession.user===owner){delete owner.adventure;paintAdventure();}
     }
     exit();
+    void recoverLanding();
     return {allowed:false};
   }
   async function remember(active){
@@ -263,35 +282,48 @@ async function openAdventure(trigger){
   async function classic(){
     exit();
     try{await remember(false);if(studentView)app.querySelector('aside [data-act="adventure"]')?.focus();}catch{notify('Could not save Classic view. Please try again.');}
+    await recoverLanding();
   }
-  dialog.addEventListener('cancel',exit,{signal});
+  dialog.addEventListener('cancel',event=>{event.preventDefault();if(mapLanding)void classic();else exit();},{signal});
   for(const event of ['popstate','pagehide'])window.addEventListener(event,exit,{signal});
   try{
-    if(!(await authorize()).allowed)return;
-    const ready=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject;});
+    // Show only a neutral loading screen immediately. Authorization, CSS and the
+    // map module can load together instead of serially behind the Word Hunter.
+    const ready=new Promise((resolve,reject)=>{
+      const abort=()=>reject(new DOMException('Adventure cancelled','AbortError'));
+      signal.addEventListener('abort',abort,{once:true});
+      css.onload=()=>{signal.removeEventListener('abort',abort);resolve();};
+      css.onerror=()=>{signal.removeEventListener('abort',abort);reject(Error('Adventure styles unavailable'));};
+    });
     shadow.append(css,target);
+    target.append(loadingScreen);
     document.body.append(dialog);
-    const [{mountAdventureMap}]=await Promise.all([import('/api/adventure/map.js'),ready]);
+    dialog.showModal();
+    const [{mountAdventureMap},,access]=await Promise.all([import('/api/adventure/map.js'),ready,authorize()]);
+    if(signal.aborted||!access.allowed)return;
+    loadingScreen.remove();
+    // Reuse the just-verified permission for the initial mount only. Every
+    // interaction, focus and periodic check still revalidates on the server.
+    let initialAccess=access;
+    const verify=()=>{if(initialAccess){const checked=initialAccess;initialAccess=null;return Promise.resolve(checked);}return authorize();};
     const availableArea=id=>id==='archive'||!!destination(id);
     const learner=studentView?window.WhAdventureLearning:null;
     const adventurePrefs=learner?.preferences(owner)||{};
-    await mountAdventureMap(target,{...adventurePrefs,signal,authorize,onExit:classic,language,fullscreen:studentView,
+    await mountAdventureMap(target,{...adventurePrefs,signal,authorize:verify,onExit:classic,language,fullscreen:studentView,
       progressPromise:learner?.progress(owner,api,availableArea,runtime.studentGames),
       autoGuide:studentView&&!owner.adventure.guideSeen,
       onGuideSeen:studentView?async()=>{if(authSession.user!==owner||owner.adventure?.guideSeen)return;await api('adventureGuideSeen',{},true);if(authSession.user===owner&&owner.adventure)owner.adventure.guideSeen=true;}:undefined,
       isAvailable:availableArea,
       navigate(id){learner?.visited(owner,id);if(id==='archive')return showArchive();const button=destination(id);exit();button?.click();}});
-    await target.querySelector('img').decode();
     if(signal.aborted)return;
-    if(studentView)celebrations?.map(target,signal);
+    if(studentView){celebrations?.map(target,signal);if(mapLanding)void syncStudentExp().catch(()=>{});}
     await remember(true);
     if(signal.aborted)return;
-    dialog.showModal();
     celebrations?.bringForward();
     timer=setInterval(authorize,30000);
     window.addEventListener('focus',authorize,{signal});
   }catch{
-    if(!signal.aborted){exit();notify(vi?'Không tải được bản đồ. Vui lòng thử lại.':'Adventure map unavailable. Please try again.');}
+    if(!signal.aborted){exit();notify(vi?'Không tải được bản đồ. Vui lòng thử lại.':'Adventure map unavailable. Please try again.');await recoverLanding();}
   }
 }
 
@@ -828,8 +860,8 @@ function historyPage(){
       <td>${item.submittedAt?esc(item.score+'/'+item.count):'In progress'}</td><td><a href="/${item.mode==='studio'?'reading-studio':'reading-escape-room'}/attempt/${encodeURIComponent(item.id)}">${item.submittedAt?'View Results':'Continue'}</a></td>
     </tr>`).join('')||'<tr><td colspan="5">No Reading attempts yet.</td></tr>'}</tbody></table></div></section>`;
 }
-function student(){
-  if(studentPage!=='settings')void syncStudentExp().catch(()=>{});
+function student({mapLanding=false}={}){
+  if(!mapLanding&&studentPage!=='settings')void syncStudentExp().catch(()=>{});
   featureLifecycle.leave();
   resetStudentStarAccount();
   clearProgressRefresh();
@@ -842,13 +874,13 @@ function student(){
     language:studentLanguage(),
     decoderEnabled:runtime.decoderEnabled,
     demoStudent:authSession.user?.demoStudent===true,
-    games:runtime.studentGames.filter(game=>gameMatchesCategory(game,examLibraryCategory)).map(game=>({
+    games:mapLanding?[]:runtime.studentGames.filter(game=>gameMatchesCategory(game,examLibraryCategory)).map(game=>({
       ...game, type:kinds[game.type]||'Learning activity'
     })),
     categoryHtml:libraryCategoryButtons(examLibraryCategory),
     emptyMessage:studentLanguage()==='vi'?(runtime.studentGames.length?'Chưa có hoạt động được giao trong danh mục này.':'Giáo viên chưa giao hoạt động nào.'):(runtime.studentGames.length?'No assigned activities in this category.':'No activities have been assigned by your teacher yet.'),
     notice:esc(runtime.notice),
-    page:studentPage,
+    page:mapLanding?'adventure':studentPage,
     knowledgeHtml:studentPage==='knowledge'?knowledgePage():'',
     starredHtml:studentPage==='starred'?starredPage():'',
     historyHtml:studentPage==='history'?historyPage():'',
@@ -880,7 +912,7 @@ async function init(){
         if(restored==='restored'||restored==='changed'){
           if(restored==='changed')resetAccountView();
           scheduleOnlineTime();
-          restoreAdventure=router.shouldRestoreAdventure(location,authSession.user);
+          restoreAdventure=authSession.user?.role!=='student'&&router.shouldRestoreAdventure(location,authSession.user);
         }else resetAccountView();
       }catch(error){workspaceUnavailable(error);return}
     }
@@ -924,7 +956,7 @@ const startupController = window.WhStartupController.create({
     get studentConfig(){return studentConfig;}
   },
   runtime, authSession, location, history, api, workspace, loadCloud, esc,
-  views:{...featureNavigation, teacher, student, login, showStudentWelcome, workspaceUnavailable,
+  views:{...featureNavigation, teacher, student, login, showStudentWelcome, openStudentAdventure, workspaceUnavailable,
     roomLobby, openRoomBoard, gameShell, lobby, prepareStudentReview, reviewPage, showStudentHistory,
     loadStudentStars, loadStudentLibrary, showFeedbackInbox, refreshAdminDashboard, syncStudentExp,
     loadKnowledge:()=>window.WhKnowledgeLibrary.load()}
