@@ -112,7 +112,8 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
   }
   function view(room,map,user,includePassage=false){
     const me=room.players.find(p=>p.id===actor(user));
-    return {room:{...room,host:playerAlias(room.id,room.host),players:room.players.map(player=>publicPlayer(room.id,player))},me:me?publicPlayer(room.id,me):null,actor:playerAlias(room.id,actor(user)),
+    const {removedPlayers, ...publicRoom}=room;
+    return {room:{...publicRoom,host:playerAlias(room.id,room.host),players:room.players.map(player=>publicPlayer(room.id,player))},me:me?publicPlayer(room.id,me):null,actor:playerAlias(room.id,actor(user)),
       serverNow:Date.now(),expChange:me&&room.status==='finished'?matchExp(room.kind,room.winner,me.team):null,question:room.status==='active'&&Date.now()>=room.startedAt&&me&&!me.finishedAt?questionView(map,me.index):null,
       ...(includePassage?{passage:map.passage||''}:{})};
   }
@@ -163,6 +164,7 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
     let feedback;
     const room=await mutate(roomId,room=>{
       const me=room.players.find(p=>p.id===uid),host=room.host===uid,now=Date.now();
+      if(room.removedPlayers?.includes(uid))fail('You were removed from the room.',403);
       if(action==='battleJoin'){
         if(me||host)return false;
         settle(room,now);
@@ -173,6 +175,20 @@ module.exports=function createBattlefield({db,auth,fail,id,gameCards,published,r
         room.players.push(player(uid,joinName,a<=b?1:2));return;
       }
       if(!me&&!host)fail('Join this battle first.',403);
+      if(action==='battleRemoveStudent'){
+        if(student||!host||room.kind!=='Friendly')fail('Only the teacher hosting this room can remove students.',403);
+        if(!['waiting','active'].includes(room.status)||now>=(room.expiresAt||room.createdAt+6*3600000)||room.status==='active'&&now>=room.deadline)fail('Room has ended.',409);
+        const target=room.players.find(p=>playerAlias(room.id,p.id)===b.playerId&&p.id!==room.host);
+        if(!target)fail('Student not found.',404);
+        room.removedPlayers=[...(room.removedPlayers||[]),target.id];
+        room.players=room.players.filter(p=>p.id!==target.id);
+        if(room.status==='active'){
+          if(![1,2].every(team=>room.players.some(p=>p.team===team))){
+            room.status='finished';room.finishedAt=now;room.winner=0;
+          }else settle(room,now);
+        }
+        return;
+      }
       if(settle(room,now))return;
       if(action==='battleState')return false;
       if(['battleTeam','battleRandom','battleStart'].includes(action)){

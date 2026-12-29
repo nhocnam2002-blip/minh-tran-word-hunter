@@ -53,9 +53,10 @@ window.WhBattlefield=(()=>{
       const form=root.querySelector('[data-battle-create]');if(!form)return;
       form.elements.mapId.innerHTML=maps.filter(map=>map.kind===form.elements.kind.value).map(map=>`<option value="${esc(map.id)}">${esc(map.title)} · ${map.count} questions</option>`).join('');
     }
+    const canRemove=()=>isHost()&&['teacher','admin'].includes(user.role)&&room.kind==='Friendly'&&['waiting','active'].includes(room.status);
     function teams(){
       return [1,2].map(team=>{const players=room.players.filter(p=>p.team===team),score=players.reduce((n,p)=>n+p.score,0);
-        return `<article class="battle-team team-${team}"><h3>Team ${team===1?'Blue':'Red'} <strong>${score}</strong></h3>${players.map(p=>`<div class="battle-player"><span>${esc(p.name)}${p.id===me?.id?' (You)':''}</span><small>${room.status==='waiting'?'Ready':p.index+'/'+room.map.count+' · '+p.score+' pts'}</small>${room.status==='waiting'&&isHost()? `<button type="button" class="tiny ghost" data-battle="switch-team" data-player="${esc(p.id)}" data-team="${team===1?2:1}">Move</button>`:''}</div>`).join('')||'<p>Waiting for players…</p>'}</article>`;}).join('');
+        return `<article class="battle-team team-${team}"><h3>Team ${team===1?'Blue':'Red'} <strong>${score}</strong></h3>${players.map(p=>`<div class="battle-player"><span>${esc(p.name)}${p.id===me?.id?' (You)':''}</span><small>${room.status==='waiting'?'Ready':p.index+'/'+room.map.count+' · '+p.score+' pts'}</small>${room.status==='waiting'&&isHost()? `<button type="button" class="tiny ghost" data-battle="switch-team" data-player="${esc(p.id)}" data-team="${team===1?2:1}">Move</button>`:''}${canRemove()?'<button type="button" class="ghost live-remove-student" data-battle="remove-student" data-player="'+esc(p.id)+'" title="Remove from room" aria-label="Remove '+esc(p.name)+' from room">×</button>':''}</div>`).join('')||'<p>Waiting for players…</p>'}</article>`;}).join('');
     }
     let hostId='';
     function isHost(){return hostId===room?.host;}
@@ -106,7 +107,12 @@ window.WhBattlefield=(()=>{
     }
     async function refresh(){
       if(!alive()||!room||busy||document.hidden||room.status==='finished')return;
-      busy=true;try{receive(await call('battleState',{roomId:room.id}));}catch(e){setStatus(e.message);}finally{busy=false;}
+      busy=true;
+      try{receive(await call('battleState',{roomId:room.id}));}
+      catch(error){
+        if(error.status===403){clear();room=null;show(tabs()+'<section class="panel" role="status">'+esc(error.message)+'</section>');}
+        else setStatus(error.message);
+      }finally{busy=false;}
     }
     async function match(){
       if(!waiting||matching)return;
@@ -152,6 +158,9 @@ window.WhBattlefield=(()=>{
         else if(action==='cancel'){waiting=false;await call('battleCancel');await home();}
         else if(action==='copy'){await navigator.clipboard.writeText(location.origin+'/battlefield/'+room.id);setStatus('Link copied.');}
         else if(action==='start'||action==='random'||action==='switch-team')receive(await call(action==='start'?'battleStart':action==='random'?'battleRandom':'battleTeam',{roomId:room.id,playerId:target.dataset.player,team:Number(target.dataset.team)}),true);
+        else if(action==='remove-student'&&canRemove()){
+          if(confirm('Remove this student from the room?'))receive(await call('battleRemoveStudent',{roomId:room.id,playerId:target.dataset.player}),true);
+        }
         else if(action==='hint'){const r=await call('battleHint',{roomId:room.id});hint=r.feedback?.hint||'';range=r.feedback?.range;if(range){const node=root.querySelector('[data-battle-passage]');if(node)node.innerHTML=esc(passage.slice(0,range.start))+'<mark>'+esc(passage.slice(range.start,range.end))+'</mark>'+esc(passage.slice(range.end));}root.querySelector('[data-battle-hint]').textContent=hint;}
       }catch(error){setStatus(error.message);}finally{busy=false;}
     },{signal});

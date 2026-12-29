@@ -10,14 +10,14 @@
     reading: Object.freeze([
       ['/reading-voice.js?v=3','WhReadingVoice'],
       ['/reading-notes-export.js?v=correction-4','WhReadingNotesExport'],
-      ['/reading.js?v=correction-4','WhReading']
+      ['/reading.js?v=live-remove-1','WhReading']
     ].map(Object.freeze)),
     scanning: Object.freeze([
       ['/scanning-match.js?v=1','WhScanningMatch'],
-      ['/scanning-zone.js?v=fix-join-review-1','WhScanningZone']
+      ['/scanning-zone.js?v=live-remove-1','WhScanningZone']
     ].map(Object.freeze)),
-    decision: Object.freeze([Object.freeze(['/decision.js?v=fix-join-review-1','WhDecision'])]),
-    battlefield: Object.freeze([Object.freeze(['/battlefield.js?v=modular-4','WhBattlefield'])]),
+    decision: Object.freeze([Object.freeze(['/decision.js?v=live-remove-1','WhDecision'])]),
+    battlefield: Object.freeze([Object.freeze(['/battlefield.js?v=live-remove-1','WhBattlefield'])]),
     decoder: Object.freeze([Object.freeze(['/decoding-lab.js?v=fix-join-review-1','WhDecoder'])])
   });
 

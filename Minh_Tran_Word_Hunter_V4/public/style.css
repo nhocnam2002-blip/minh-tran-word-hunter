@@ -385,3 +385,9 @@ th{background:var(--surface);color:var(--ink)}
   border-color:color-mix(in srgb,var(--activity-edge),var(--ink) 20%);
   box-shadow:0 5px 15px var(--activity-shadow)
 }
+
+/* Room moderation control shared by all live host views. */
+.live-student-name{display:inline-flex;align-items:center;gap:8px;max-width:100%;overflow-wrap:anywhere}
+button.live-remove-student{display:inline-grid;place-items:center;flex:none;min-inline-size:36px;min-block-size:36px;padding:0;border:1px solid #c98787;border-radius:9px;background:#fff1f0;color:#872f36;font-size:1.35rem;line-height:1;box-shadow:none}
+button.live-remove-student:hover{background:#f8d7d7;color:#711e24}
+button.live-remove-student:focus-visible{outline:2px solid #872f36;outline-offset:2px}

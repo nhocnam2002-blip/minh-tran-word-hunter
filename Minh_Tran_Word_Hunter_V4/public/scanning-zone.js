@@ -344,8 +344,8 @@ window.WhScanningZone=(()=>{
       ${room.status==='finished'?'':`<reasy-music phase="${room.status==='waiting'?'lobby':'play'}"></reasy-music>`}
       <section class="panel">
         <h2>Bảng xếp hạng</h2>
-        ${board.length?`<div class="tablewrap"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Tiến độ</th><th>Chính xác</th><th>Thời gian</th>${room.status!=='finished'?'<th>Actions</th>':''}</tr></thead>
-          <tbody>${board.map((entry,index)=>`<tr><td>${index+1}</td><td>${escape(entry.name)}</td><td>${entry.score}</td><td>${entry.done}/${room.count}</td><td>${entry.accuracy}%</td><td>${entry.seconds}s</td>${room.status!=='finished'?'<td>'+button('Remove student','roomRemove','tiny ghost',entry.id)+'</td>':''}</tr>`).join('')}</tbody></table></div>`:'<p>Chưa có ai vào phòng.</p>'}
+        ${board.length?`<div class="tablewrap"><table><thead><tr><th>Hạng</th><th>Học sinh</th><th>Điểm</th><th>Tiến độ</th><th>Chính xác</th><th>Thời gian</th></tr></thead>
+          <tbody>${board.map((entry,index)=>`<tr><td>${index+1}</td><td><span class="live-student-name">${escape(entry.name)}${room.status!=='finished'?`<button type="button" class="ghost live-remove-student" data-scan="roomRemove" data-scan-id="${escape(entry.id)}" title="Loại khỏi phòng" aria-label="Loại ${escape(entry.name)} khỏi phòng">×</button>`:''}</span></td><td>${entry.score}</td><td>${entry.done}/${room.count}</td><td>${entry.accuracy}%</td><td>${entry.seconds}s</td></tr>`).join('')}</tbody></table></div>`:'<p>Chưa có ai vào phòng.</p>'}
       </section>`);
       updateHostClock();
     }
@@ -706,7 +706,7 @@ window.WhScanningZone=(()=>{
           }
           case 'roomShare': await copy(raceUrl(roomId,false)); break;
           case 'roomStart': case 'roomEnd': case 'roomTime': case 'roomNote': case 'roomClearNote': case 'roomRemove': {
-            if(action==='roomRemove'&&!confirm('Remove this student?'))break;
+            if(action==='roomRemove'&&!confirm('Loại học sinh này khỏi phòng?'))break;
             if(action==='roomEnd'&&!confirm('End the room?'))break;
             const minutes=root.querySelector('[data-scan-room-minutes]'),note=root.querySelector('[data-scan-room-note-input]');
             if(action==='roomTime'&&(!minutes.value.trim()||!minutes.checkValidity()))throw Error('Nhập thời gian từ 0–180 phút.');

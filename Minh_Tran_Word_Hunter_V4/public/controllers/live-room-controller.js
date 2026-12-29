@@ -13,6 +13,7 @@ function create({$, api, copy, load, store, teacher, esc, duration, allowedModes
   let roomBoardCache;
   let roomBoardLoading=false;
   let podiumBoard=[];
+  let removingStudent=false;
   function roomLink(id) {
     const url=new URL(location.href);
     url.search=''; url.hash=''; url.searchParams.set('room',id);
@@ -63,7 +64,7 @@ function create({$, api, copy, load, store, teacher, esc, duration, allowedModes
       const music=rows.closest('.modal')?.querySelector('reasy-music');
       if(room.revealed)music?.remove();
       else music?.setAttribute('phase',room.started?'play':'lobby');
-      rows.innerHTML=board.map((r,i)=>`<tr class="race-place-${r.status!=='waiting'&&i<3?i+1:'other'}"><td><span class="race-rank">${r.status==='waiting'?'—':i+1}</span></td><td class="race-name">${esc(r.name)}</td><td class="race-score">${esc(r.score)}</td><td><span class="race-accuracy">${r.accuracy}%</span></td><td><span class="race-progress ${r.status==='finished'?'finished':''}">${r.status==='waiting'?'Đang chờ':r.done+'/'+r.total+(r.status==='finished'?' · Hoàn thành':'')}</span></td><td>${r.first}</td><td>${r.seconds==null?'—':duration(r.seconds)}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có lượt chơi.</td></tr>';
+      rows.innerHTML=board.map((r,i)=>`<tr class="race-place-${r.status!=='waiting'&&i<3?i+1:'other'}"><td><span class="race-rank">${r.status==='waiting'?'—':i+1}</span></td><td class="race-name"><span class="live-student-name">${esc(r.name)}${!room.revealed&&r.id?`<button type="button" class="ghost live-remove-student" data-act="roomremovestudent" data-id="${esc(r.id)}" title="Loại khỏi phòng" aria-label="Loại ${esc(r.name)} khỏi phòng">×</button>`:''}</span></td><td class="race-score">${esc(r.score)}</td><td><span class="race-accuracy">${r.accuracy}%</span></td><td><span class="race-progress ${r.status==='finished'?'finished':''}">${r.status==='waiting'?'Đang chờ':r.done+'/'+r.total+(r.status==='finished'?' · Hoàn thành':'')}</span></td><td>${r.first}</td><td>${r.seconds==null?'—':duration(r.seconds)}</td></tr>`).join('')||'<tr><td colspan="7">Chưa có lượt chơi.</td></tr>';
       podiumBoard=board;
       const waiting=board.filter(r=>r.status==='waiting').length;
       $('#roomStatus').textContent=room.revealed?'Đã công bố · '+board.length+' lượt xếp hạng':room.started?'Đang diễn ra · '+board.length+' học sinh':'Đang chờ giáo viên bắt đầu · '+waiting+' học sinh đã vào phòng';
@@ -160,7 +161,20 @@ function create({$, api, copy, load, store, teacher, esc, duration, allowedModes
     await copy(roomLink(teacherRoomId));return;
   }
 
+  async function roomremovestudentAction({b,id}) {
+    const roomId=teacherRoomId;
+    if(!roomId||removingStudent||!window.confirm('Loại học sinh này khỏi phòng?'))return;
+    removingStudent=true;b.disabled=true;
+    try{
+      await api('roomRemoveStudent',{id:roomId,session:id},true);
+      if(teacherRoomId!==roomId)return;
+      clearTimeout(roomBoardTimer);
+      await refreshRoomBoard(roomId);
+    }finally{removingStudent=false;b.disabled=false;}
+  }
+
   const actions = Object.freeze({
+    'roomremovestudent': roomremovestudentAction,
     'designroom': designroomAction,
     'createroom': createroomAction,
     'openlastroom': openlastroomAction,

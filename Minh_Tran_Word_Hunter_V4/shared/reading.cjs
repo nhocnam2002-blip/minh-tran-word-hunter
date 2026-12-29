@@ -594,14 +594,14 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         if(room.mode==='escape')rows.sort((a,b)=>b.cleared-a.cleared||a.wrong-b.wrong||a.updatedAt-b.updatedAt);
         return {room:publicRoom(room),board:rows,...(room.mode==='studio'?{questionNumbers:test.questions.map((q,i)=>q.originalNumber||i+1)}:{}),...(delta?{versions:delta.versions}:{})};
       }
-      const test=await historical(room.testId,room.testRevision);
       const attempt=await get('attempt',b.attemptId);
       if(!attempt||attempt.roomId!==room.id||attempt.removedAt)fail('Student attempt not found.',404);
       if(action==='readingRemoveStudent'){
-        if(room.mode!=='studio')fail('Studio room required.',403);
+        if(roomStatus(room)==='finished')fail('Room has ended.',409);
         await update('attempt',attempt.id,attempt,{...attempt,removedAt:Date.now()});
         return {ok:true};
       }
+      const test=await historical(room.testId,room.testRevision);
       if(action==='readingMonitor')return {attempt:attemptMetadata(attempt),test:testView(test,true),answers:attempt.answers,
         statuses:test.questions.map((q,i)=>attempt.answers[i]?correctAt(test,attempt.answers,i)?'correct':'incorrect':'unanswered'),
         annotations:attempt.annotations||[],teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],currentQuestion:attempt.currentQuestion||0};
@@ -627,7 +627,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     }
     if(action==='readingRank'){
       if(!room||room.mode!=='escape')fail('No race room found.',404);
-      const rows=(await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id))).filter(a=>a.roomId===room.id)
+      const rows=(await list('attempt','&data->>roomId=eq.'+encodeURIComponent(room.id))).filter(a=>a.roomId===room.id&&!a.removedAt)
         .sort((a,b)=>b.index-a.index||a.wrong-b.wrong||a.updatedAt-b.updatedAt);
       return {rank:rows.findIndex(a=>a.id===attempt.id)+1,total:rows.length};
     }
