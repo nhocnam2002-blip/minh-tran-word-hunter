@@ -31,6 +31,10 @@
     const isStudent = user?.role === 'student';
     const studentPage = isStudent && studentHome.has(path) ? 'exams' : undefined;
     const route = (kind, fields = {}) => ({kind, studentPage, ...fields});
+    // A returning Adventure student already chose their experience. Only bypass
+    // Welcome on a normal landing; explicit assignments and room URLs keep priority.
+    if (isStudent && studentHome.has(path) && !loc.search && user.adventure?.active === true &&
+        (!welcome || ['vi','en'].includes(user.experience?.language))) return route('student-adventure');
     if (welcome) return route('welcome');
     const classWordHost = params.get('classWordHost');
     if (classWordHost && user && !isStudent) return route('class-word-host', {id: classWordHost});

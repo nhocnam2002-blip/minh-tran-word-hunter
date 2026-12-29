@@ -80,8 +80,8 @@ function startupFixture(path,user,search='',opts={}){
   const location=loc(path,search), state={page:'studio',studentPage:'exams',studentConfig:{}}, calls=[];
   const runtime={online:true,decoderEnabled:true,...opts.runtime};
   const history={replaceState:(_,__,dest)=>{const next=new URL(dest,'https://reasy.example.invalid');location.pathname=next.pathname;location.search=next.search;calls.push(['url',dest]);}};
-  const authSession={user,hasCredential:()=>!!user,shouldShowWelcome:()=>!!opts.welcome,redirectToLogin:()=>{calls.push(['return',location.pathname+location.search]);history.replaceState({},'','/login'+location.search);}};
-  const views=Object.fromEntries(['teacher','student','login','showStudentWelcome','workspaceUnavailable','showScanningRoom','showDecisionRoom','showBattlefield','showDecoder','showDecision','showReading','openRoomBoard','roomLobby','lobby','gameShell','prepareStudentReview','reviewPage','showStudentHistory','loadStudentStars','loadKnowledge','loadStudentLibrary','showFeedbackInbox','refreshAdminDashboard','showScanningZone'].map(name=>[name,(...args)=>calls.push([name,...args])]));
+  const authSession={user,hasCredential:()=>!!user,shouldShowWelcome:()=>!!opts.welcome,clearWelcome:()=>calls.push(['clearWelcome']),redirectToLogin:()=>{calls.push(['return',location.pathname+location.search]);history.replaceState({},'','/login'+location.search);}};
+  const views=Object.fromEntries(['teacher','student','login','showStudentWelcome','openStudentAdventure','workspaceUnavailable','showScanningRoom','showDecisionRoom','showBattlefield','showDecoder','showDecision','showReading','openRoomBoard','roomLobby','lobby','gameShell','prepareStudentReview','reviewPage','showStudentHistory','loadStudentStars','loadKnowledge','loadStudentLibrary','showFeedbackInbox','refreshAdminDashboard','showScanningZone'].map(name=>[name,(...args)=>calls.push([name,...args])]));
   views.syncStudentExp=async()=>calls.push(['syncStudentExp']);
   const workspace={data:{games:[{id:'local',published:true,title:'Local game'}]}};
   const controller=startup.create({state,runtime,authSession,location,history,workspace,views,esc:String,
@@ -90,6 +90,31 @@ function startupFixture(path,user,search='',opts={}){
   });
   return {controller,calls,state,runtime,location};
 }
+test('returning Adventure students enter the map without loading Word Hunter or Welcome',async()=>{
+  const adventurer={...student,experience:{language:'vi'},adventure:{active:true,guideSeen:true}};
+  for(const path of ['/','/login','/exams','/exam-library','/exams/']){
+    const f=startupFixture(path,adventurer,'',{welcome:true});
+    await f.controller.open();
+    assert.deepEqual(f.calls.map(x=>x[0]),['clearWelcome','openStudentAdventure'],path);
+  }
+  const fresh=startupFixture('/login',{...student,adventure:{active:true}},'',{welcome:true});
+  await fresh.controller.open();
+  assert.deepEqual(fresh.calls.map(x=>x[0]),['showStudentWelcome']);
+  const classic=startupFixture('/login',{...adventurer,adventure:{active:false}});
+  await classic.controller.open();
+  assert.deepEqual(classic.calls.map(x=>x[0]),['loadStudentLibrary']);
+  for(const [path,search,action] of [
+    ['/','?game=g','lobby'],['/','?room=r','roomLobby'],
+    ['/reading-studio','?classAssignment=A','showReading'],['/settings','','student'],
+    ['/exams/g/result','?attempt=a','reviewPage']
+  ]){
+    const f=startupFixture(path,adventurer,search);
+    await f.controller.open();
+    assert.equal(f.calls.at(-1)[0],action,path+search);
+    assert.ok(!f.calls.some(x=>x[0]==='openStudentAdventure'));
+  }
+});
+
 test('startup runs staff-only workspace loading prior to feature mounts and preserves class host flow',async()=>{
   const staff=startupFixture('/reading-studio/room/room42',teacher,'?host=1');
   await staff.controller.open();

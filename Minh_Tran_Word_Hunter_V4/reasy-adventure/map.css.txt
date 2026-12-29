@@ -183,3 +183,9 @@
 .rw-on .rw-canvas{position:absolute;inset:0}
 .rw-on .ra-stage.ra-pet-gift [data-area=home]{opacity:1;pointer-events:auto}
 @container(max-width:610px){.rw-bar button{width:8.3%}.rw-bar select{max-width:23%}.rw-bar button:last-of-type{font-size:15px}}
+
+/* Direct 3D entry: prevent the fallback artwork and its hotspots from flashing
+   while the world loads. Keep the layout measurable so the first frame is ready. */
+.rw-pending .ra-stage-frame{visibility:hidden;overflow:hidden}
+.rw-pending .rw-loading{inset:0;transform:none;display:grid;place-content:center;background:var(--ra-surround);color:var(--ra-ink);border-radius:0;font:inherit;font-weight:700;pointer-events:none;white-space:normal;text-align:center}
+.rw-pending .ra-toolbar{position:relative;z-index:12}
