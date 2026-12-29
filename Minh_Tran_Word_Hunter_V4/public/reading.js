@@ -31,12 +31,15 @@ window.WhReading=(()=>{
   function escapeHints(test,q){
     if(!q)return [];
     const marks=[],labels=String(q.hintParagraphs||'').toUpperCase().split(/[\s,;]+/);
+    const bareLabels=/(?:^|\n\s*\n)[ \t]*[B-Z][ \t]+\S/.test(test.passage);
     let offset=0,index=0;
     for(const match of test.passage.matchAll(/\n\s*\n|$/g)){
       const end=match.index;
       const block=test.passage.slice(offset,end);
-      const label=block.match(/^\s*([A-Z])(?:[.)]\s+|\n)/)?.[1]||String.fromCharCode(65+index);
-      if(block&&(labels.includes(label)||q.hintBlock===index))marks.push({start:offset,end,color:'green'});
+      const explicit=block.match(/^\s*([A-Z])(?:[.)]\s+|\n)/)?.[1]||
+        (bareLabels?block.match(/^\s*([A-Z])[ \t]+\S/)?.[1]:null);
+      const label=explicit||String.fromCharCode(65+index);
+      if(block&&(labels.includes(label)||labels.includes(String(index+1))||q.hintBlock===index))marks.push({start:offset,end,color:'green'});
       offset=end+match[0].length;index++;
     }
     if(q.hintSentence){
