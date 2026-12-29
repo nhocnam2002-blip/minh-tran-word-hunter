@@ -250,3 +250,32 @@ test('Critical Strike automatically highlights a completed mouse selection, pres
   context.window.markTest.markAction('undo-mark');
   assert.equal(source.innerHTML,'A useful phrase');
 });
+test('finished rooms keep teacher highlights independent of vocabulary, student data and other rooms',async()=>{
+  const {run,room,student,other}=fixture();
+  for(const roomId of [room.id,'escape']){
+    const {revision}=await run('readingRoomAnalysis',{roomId});
+    const highlights=[{scope:'passage',start:0,end:7},{scope:'q:0:prompt',start:4,end:12}];
+    const save=payload=>run('readingSaveReviewNotes',{roomId,revision,...payload});
+    for(const user of [student,other])await assert.rejects(run('readingSaveReviewNotes',{roomId,revision,highlights},user),{status:403});
+    for(const invalid of [null,{},Array(201).fill(highlights[0]),[{scope:'q:99:prompt',start:0,end:1}],[{scope:'passage',start:-1,end:2}]]){
+      await assert.rejects(save({highlights:invalid}),{status:400});
+    }
+    const saved=await save({highlights});
+    assert.deepEqual(saved.highlights,highlights);
+    await assert.rejects(save({highlights:[]}),{status:409});
+    const notes=[{id:'word-1',kind:'word',passage:{start:0,end:7},color:0,vi:' thử '},
+      {id:'word-2',kind:'word',question:highlights[1],color:1,vi:''}];
+    const next=await run('readingSaveReviewNotes',{roomId,revision:saved.revision,notes});
+    const analysis=await run('readingRoomAnalysis',{roomId});
+    assert.deepEqual(analysis.highlights,highlights);
+    assert.equal(analysis.notes[0].passage.text,sample.passage.slice(0,7));
+    assert.equal(analysis.notes[1].question.text,sample.questions[0].prompt.slice(4,12));
+    assert.ok(Buffer.from(workbook(analysis.notes)).includes(Buffer.from('thử')));
+    assert.deepEqual((await run('readingRoomAnalysis',{roomId:'empty'})).highlights,[]);
+    const visible=(await run('readingRoomInfo',{roomId},student)).room;
+    for(const key of ['reviewHighlights','reviewNotes','highlights','notes'])assert.ok(!(key in visible));
+    const removed=await run('readingSaveReviewNotes',{roomId,revision:next.revision,highlights:[]});
+    assert.deepEqual(removed.notes,analysis.notes);
+    assert.deepEqual(removed.highlights,[]);
+  }
+});

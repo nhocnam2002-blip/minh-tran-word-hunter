@@ -398,8 +398,11 @@ async function handle(b,event,classContext){
     const user=await auth.requireUser(event);
     if(user.role==='student'){
       try{
-        const [pref]=await db('wh_workspace','id=eq.student-experience-'+encodeURIComponent(user.sub)+'&select=data');
+        const experienceId='student-experience-'+user.sub,tipId='reading-tip-dismissed-'+user.sub;
+        const prefs=await db('wh_workspace','id=in.('+encodeURIComponent(experienceId)+','+encodeURIComponent(tipId)+')&select=id,data');
+        const pref=prefs.find(row=>row.id===experienceId);
         user.experience={language:pref?.data?.language==='vi'?'vi':'en'};
+        if(prefs.some(row=>row.id===tipId))user.readingTipDismissed=true;
       }catch{user.experience={language:'en'};}
     }
     try{
@@ -413,6 +416,12 @@ async function handle(b,event,classContext){
       }
     }catch{/* A missing preference must never prevent sign-in. */}
     return {user};
+  }
+  if(a==='dismissReadingTip'){
+    const user=await auth.requireUser(event,['student']);
+    await consumeBudget('reading-tip:'+user.sub,30,3600);
+    await db('wh_workspace','','POST',{id:'reading-tip-dismissed-'+user.sub,data:{hidden:true}});
+    return {hidden:true};
   }
   if(a==='studentExperienceSave'){
     const user=await auth.requireUser(event,['student']);

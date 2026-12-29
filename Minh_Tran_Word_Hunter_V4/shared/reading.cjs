@@ -198,15 +198,33 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       value.start<0||value.end>source.length||value.end<=value.start||value.end-value.start>500||!source.slice(value.start,value.end).trim())fail('Select a valid phrase of up to 500 characters.',400);
     return {start:value.start,end:value.end,text:source.slice(value.start,value.end)};
   }
+  function parseReviewHighlights(test,input){
+    if(!Array.isArray(input)||input.length>200)fail('A room can contain up to 200 highlights.',400);
+    return input.map(mark=>{
+      const scope=mark?.scope;
+      if(typeof scope!=='string'||scope.length>80)fail('Invalid highlight.',400);
+      const {start,end}=reviewRange(mark,scope==='passage'?test.passage:reviewSource(test,scope));
+      return {scope,start,end};
+    });
+  }
   function parseReviewNotes(test,input){
-    if(!Array.isArray(input)||input.length>100)fail('A room can contain up to 100 vocabulary pairs.',400);
+    if(!Array.isArray(input)||input.length>100)fail('A room can contain up to 100 vocabulary notes.',400);
     const ids=new Set();
     return input.map(note=>{
       if(!note||typeof note.id!=='string'||!identifier.test(note.id)||ids.has(note.id)||!Number.isInteger(note.color)||note.color<0||note.color>11)fail('Invalid vocabulary pair.',400);
       ids.add(note.id);
       const scope=note.question?.scope;
-      if(typeof note.vi!=='string'||note.vi.length>500||typeof scope!=='string'||scope.length>80)fail('Invalid vocabulary pair.',400);
-      return {id:note.id,color:note.color,question:{scope,...reviewRange(note.question,reviewSource(test,scope))},passage:reviewRange(note.passage,test.passage),vi:note.vi.trim()};
+      if(typeof note.vi!=='string'||note.vi.length>500)fail('Invalid vocabulary note.',400);
+      const word=note.kind==='word';
+      if(word?Boolean(note.question)===Boolean(note.passage):!note.question||!note.passage)fail('Select one word or a complete pair.',400);
+      const result={id:note.id,color:note.color,vi:note.vi.trim()};
+      if(word)result.kind='word';
+      if(note.question){
+        if(typeof scope!=='string'||scope.length>80)fail('Invalid question phrase.',400);
+        result.question={scope,...reviewRange(note.question,reviewSource(test,scope))};
+      }
+      if(note.passage)result.passage=reviewRange(note.passage,test.passage);
+      return result;
     });
   }
   async function analyzeRoom(room,test){
@@ -524,13 +542,15 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       const test=await historical(room.testId,room.testRevision);
       if(action==='readingSaveReviewNotes'){
         if(b.revision!==room.revision)fail('Room notes changed. Reopen class review and try again.',409);
-        const notes=parseReviewNotes(test,b.notes);
-        const saved=await update('room',room.id,room,{...room,reviewNotes:notes});
-        return {notes:saved.reviewNotes,revision:saved.revision};
+        const next={...room};
+        if(b.highlights!==undefined)next.reviewHighlights=parseReviewHighlights(test,b.highlights);
+        if(b.notes!==undefined||b.highlights===undefined)next.reviewNotes=parseReviewNotes(test,b.notes);
+        const saved=await update('room',room.id,room,next);
+        return {notes:saved.reviewNotes||[],highlights:saved.reviewHighlights||[],revision:saved.revision};
       }
       const reviewTest=testView(test,false);
       reviewTest.questions=reviewTest.questions.map((q,index)=>({...q,hintParagraphs:test.questions[index].hintParagraphs,hintSentence:test.questions[index].hintSentence}));
-      return {room:publicRoom(room),test:reviewTest,...await analyzeRoom(room,test),notes:room.reviewNotes||[],revision:room.revision};
+      return {room:publicRoom(room),test:reviewTest,...await analyzeRoom(room,test),notes:room.reviewNotes||[],highlights:room.reviewHighlights||[],revision:room.revision};
     }
     if(['readingRoomStart','readingRoomEnd','readingRoomTime','readingBoard','readingMonitor','readingTeacherNote','readingTeacherMark','readingRemoveStudent'].includes(action)){
       const room=await requireRoom(b.roomId);
