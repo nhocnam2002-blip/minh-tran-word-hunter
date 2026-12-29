@@ -165,3 +165,28 @@ test('flowchart answer pairs work in either order and reject reusing an answer',
   assert.equal(correctAt(parsed,['water','clay'],1),true);
   assert.equal(correctAt(parsed,['water','water'],1),false);
 });
+
+test('three order-independent choice slots accept any order with no repeated choice', async t=>{
+  const {parseTest,correctAt}=require('../shared/reading-rules.cjs');
+  const options=['A. Alpha','B. Beta','C. Gamma','D. Delta'];
+  const input={title:'Choose three',passage:'Alpha, Beta and Gamma are eligible.',minutes:10,questions:[1,2,3].map(originalNumber=>({
+    type:'multiple-choice',prompt:'Choose THREE eligible options.',originalNumber,options,answers:['a','b','c'],pairGroup:'three'
+  }))};
+  const fail=message=>{throw new Error(message)};
+  const parsed=parseTest(input,fail);
+  assert.deepEqual(['c','a','b'].map((_,i)=>correctAt(parsed,['c','a','b'],i)),[true,true,true]);
+  assert.deepEqual(['a','c','a'].map((_,i)=>correctAt(parsed,['a','c','a'],i)),[true,true,false]);
+  assert.throws(()=>parseTest({...input,questions:input.questions.slice(0,2)},fail),/distinct accepted answers/);
+  const {call,answer,advance,teacher}=fixture(t);
+  const {test:created}=await call('readingSave',{test:input},teacher);
+  await call('readingManage',{id:created.id,revision:created.revision,operation:'publish',value:true},teacher);
+  let state=await call('readingStart',{id:created.id,mode:'escape'});
+  state=await answer(state,'c');
+  state=await answer(state,'c');
+  assert.equal(state.good,false);
+  assert.equal(state.index,1);
+  advance(30000);
+  state=await answer(state,'a');
+  state=await answer(state,'b');
+  assert.equal(state.result.score,3);
+});

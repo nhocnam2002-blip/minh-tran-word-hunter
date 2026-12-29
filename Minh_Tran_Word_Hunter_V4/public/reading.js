@@ -831,7 +831,7 @@ window.WhReading=(()=>{
           const chosen=choice.value===item.answer,correct=item.expected.includes(choice.value);
           return `<div class="read-review-choice ${correct?'correct':chosen?'incorrect':''}">${esc(choice.label)}${correct?' ✓':chosen?' ✕':''}</div>`;
         }).join(''):'';
-        return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Enter two different answers; either order.</small>':''}</article>`;
+        return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Use each answer once. Any order is accepted.</small>':''}</article>`;
       }).join('');
       show(`<div class="read-review-heading"><div><h2>${esc(test.title)}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
         <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>

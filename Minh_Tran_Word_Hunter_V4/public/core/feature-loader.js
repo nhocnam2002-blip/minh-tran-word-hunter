@@ -10,7 +10,7 @@
     reading: Object.freeze([
       ['/reading-voice.js?v=3','WhReadingVoice'],
       ['/reading-notes-export.js?v=correction-4','WhReadingNotesExport'],
-      ['/reading.js?v=live-remove-1','WhReading']
+      ['/reading.js?v=vol08-1','WhReading']
     ].map(Object.freeze)),
     scanning: Object.freeze([
       ['/scanning-match.js?v=1','WhScanningMatch'],

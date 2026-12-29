@@ -26,12 +26,18 @@ window.WhReadingCovers=(()=>{
  ['vol5-t2-p1','vol5-t10-p1','vol6-t6-p3','vol6-t4-p3'].forEach((id,slot)=>{
   vol56Covers.set(id,Object.freeze({src:'/reading-covers/atlas-vol56-04.webp',cols:2,rows:2,col:slot%2,row:Math.floor(slot/2)}));
  });
+ const vol8Covers=new Map();
+ for(let index=0;index<36;index++){
+  const slot=index%12, atlas=Math.floor(index/12)+1;
+  const id=`vol8-t${Math.floor(index/3)+1}-p${index%3+1}`;
+  vol8Covers.set(id,Object.freeze({src:`/reading-covers/atlas-vol08-${atlas}.webp`,cols:4,rows:3,col:slot%4,row:Math.floor(slot/4)}));
+ }
  const byId=new Map();
  groups.forEach((ids,index)=>{const cols=index===0?3:4,rows=index===0?2:4;
   ids.forEach((id,slot)=>byId.set(id,Object.freeze({src:'/reading-covers/atlas-'+String(index+1).padStart(2,'0')+'.webp',cols,rows,col:slot%cols,row:Math.floor(slot/cols)})));
  });
  return Object.freeze({
-  get:test=>byId.get(String(test?.id||''))||vol34Covers.get(String(test?.id||''))||vol56Covers.get(String(test?.id||''))||null,
+  get:test=>byId.get(String(test?.id||''))||vol34Covers.get(String(test?.id||''))||vol56Covers.get(String(test?.id||''))||vol8Covers.get(String(test?.id||''))||null,
   getOrange:level=>{
    const [book,test,passage]=[level?.book,level?.test,level?.passage].map(Number);
    if(!Number.isInteger(book)||book<10||book>20||!Number.isInteger(test)||test<1||test>4||!Number.isInteger(passage)||passage<1||passage>3)return null;
