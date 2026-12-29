@@ -76,7 +76,7 @@ test('concurrent purchases and feeding cannot overdraw a shared inventory',async
 test('EXP reports pending gifts without adopting, including a peak followed by a loss',async()=>{
   const user={sub:'owner',role:'student'};
   const owned={};
-  let count=50,reads=0;
+  let count=12,reads=0;
   const account=createProgress({
     auth:{requireUser:async()=>user},consumeBudget:async()=>{},
     db:async(table,query)=>{
@@ -96,6 +96,7 @@ test('EXP reports pending gifts without adopting, including a peak followed by a
   assert.equal((await account({})).petGifts,undefined);
   assert.equal(reads,0);
   const result=await account({},true);
+  assert.equal(result.totalExp,165);
   assert.equal(result.level,4);
   assert.deepEqual(result.petGifts,['cow']);
   owned.cow={adoptedAt:100};

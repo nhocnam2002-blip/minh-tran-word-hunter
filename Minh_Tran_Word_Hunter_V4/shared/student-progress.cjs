@@ -3,13 +3,33 @@
 const {winnerFor,matchExp}=require('./battlefield.cjs');
 const {pendingGifts}=require('./student-pet.cjs');
 
+const maxLevel = 130;
+const expTiers = [
+  {through:5, increase:10},
+  {through:15, increase:15},
+  {through:30, increase:20},
+  {through:45, increase:25},
+  {through:60, increase:30},
+  {through:75, increase:35},
+  {through:90, increase:40},
+  {through:115, increase:45},
+  {through:130, increase:50}
+];
+const levelThresholds = [0, 0];
+let requiredExp = 30;
+for (let level = 2; level <= maxLevel; level++) {
+  levelThresholds.push(levelThresholds[level - 1] + requiredExp);
+  requiredExp += expTiers.find(tier => level <= tier.through).increase;
+}
+
 function levelFor(totalExp) {
-  const level = Math.floor((Math.sqrt(1 + 8 * totalExp / 50) - 1) / 2);
+  const level = levelThresholds.findLastIndex(threshold => totalExp >= threshold);
+  const threshold = levelThresholds[level];
   return {
     level,
     totalExp,
-    exp: totalExp - 25 * level * (level + 1),
-    nextExp: 50 * (level + 1)
+    exp: totalExp - threshold,
+    nextExp: level === maxLevel ? 0 : levelThresholds[level + 1] - threshold
   };
 }
 
