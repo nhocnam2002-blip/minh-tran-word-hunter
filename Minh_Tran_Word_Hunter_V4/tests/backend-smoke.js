@@ -35,7 +35,16 @@ global.fetch=async(url,o={})=>{
  }
  if(u.pathname.endsWith('/auth/v1/signup')){const user={id:'10000000-0000-4000-8000-000000000005',email:body.email,app_metadata:{}};accounts[body.email]=user;return json({user,access_token:'mock'});}
  if(u.pathname==='/auth/v1/admin/users'&&method==='GET')return json({users:Object.values(accounts)});
- if(u.pathname.includes('/auth/v1/admin/users/')&&method==='GET')return json(Object.values(accounts).find(a=>a.id===name));
+ if(u.pathname.includes('/auth/v1/admin/users/')&&['GET','DELETE'].includes(method)){
+   const account=Object.values(accounts).find(a=>a.id===name);
+   if(!account)return new Response(JSON.stringify({error_code:'user_not_found'}),{status:404});
+   if(method==='DELETE'){
+     assert.deepEqual(body,{should_soft_delete:false});
+     delete accounts[account.email];
+     for(const [sid,session] of tables.wh_auth_sessions)if(session.user_id===account.id)tables.wh_auth_sessions.delete(sid);
+   }
+   return json(account);
+ }
  if(u.pathname.includes('/auth/v1/admin/users/')&&method==='PUT'){const user=Object.values(accounts).find(a=>a.id===name);Object.assign(user,body);return json(user);}
  if(u.pathname.includes('/auth/v1/token'))return accounts[body.email]&&body.password!=='wrong-password'?json({user:accounts[body.email],access_token:jwt(accounts[body.email])}):new Response('{}',{status:401});
  if(u.pathname.endsWith('/auth/v1/user')||u.pathname.includes('/auth/v1/factors')){
@@ -339,10 +348,48 @@ assert.equal((await request('onlineTimeSummary',{},presenceCookie)).statusCode,4
 for(let i=0;i<2;i++)assert.equal((await request('onlineTimeHeartbeat',{},presenceCookie)).statusCode,200);
 const presenceRows=[...tables.wh_workspace.values()].filter(row=>row.id.startsWith('online-time-'));
 assert.equal(presenceRows.length,1);
-const presence=JSON.parse((await request('onlineTimeSummary',{},adminCookie)).body).days;
+const report=JSON.parse((await request('onlineTimeSummary',{},adminCookie)).body);
+const presence=report.days;
 assert.equal(presence.length,7);
-assert.deepEqual(presence[0],{date:presenceRows[0].id.slice(12,22),users:1,averageMinutes:1});
+assert.deepEqual(presence[0],{date:presenceRows[0].id.slice(12,22),users:1,totalMinutes:1,averageMinutes:1});
 assert.equal(presence[1].averageMinutes,null);
+assert.equal(report.totalMinutes,1);
+assert.equal(report.weekMinutes,1);
+
+const disposable={id:'20000000-0000-4000-8000-000000000001',email:'cleanup@example.invalid',app_metadata:{role:'student'}};
+accounts[disposable.email]=disposable;
+const cleanupCookie=await login(disposable.email);
+const dashboard=JSON.parse((await request('adminDashboard',{},adminCookie)).body);
+const cleanupKey=dashboard.users.find(user=>user.id===disposable.id).onlineKey;
+for(const [date,count] of [[presence[0].date,2],[presence[6].date,65],['2020-01-01',60]]){
+  const id='online-time-'+date+'-'+cleanupKey;
+  tables.wh_workspace.set(id,{id,data:{count}});
+}
+const totals=JSON.parse((await request('onlineTimeSummary',{},adminCookie)).body);
+assert.equal(totals.firstDate,'2020-01-01');
+assert.equal(totals.totalMinutes,128);
+assert.equal(totals.weekMinutes,68);
+assert.equal(totals.minutesByAccount[cleanupKey],127);
+assert.deepEqual(totals.days[0],{date:presence[0].date,users:2,totalMinutes:3,averageMinutes:1.5});
+
+const deletion={userId:disposable.id,confirmEmail:disposable.email,role:'student'};
+assert.equal((await request('deleteAccount',deletion)).statusCode,401);
+for(const cookie of [teacherCookie,presenceCookie])assert.equal((await request('deleteAccount',deletion,cookie)).statusCode,403);
+assert.equal((await request('deleteAccount',{...deletion,userId:accounts['admin@example.invalid'].id},adminCookie)).statusCode,403);
+assert.equal((await request('deleteAccount',{...deletion,userId:'invalid'},adminCookie)).statusCode,400);
+assert.equal((await request('deleteAccount',{...deletion,confirmEmail:'wrong@example.invalid'},adminCookie)).statusCode,409);
+disposable.app_metadata.role='admin';
+assert.equal((await request('deleteAccount',deletion,adminCookie)).statusCode,403);
+disposable.app_metadata.role='student';
+assert.equal((await request('me',{},cleanupCookie)).statusCode,200);
+assert.equal((await request('deleteAccount',deletion,adminCookie)).statusCode,200);
+assert.equal((await request('deleteAccount',deletion,adminCookie)).statusCode,404);
+assert.equal((await request('me',{},cleanupCookie)).statusCode,401);
+const afterDelete=JSON.parse((await request('adminDashboard',{},adminCookie)).body);
+assert.equal(afterDelete.counts.student,dashboard.counts.student-1);
+assert.ok(!afterDelete.users.some(user=>user.id===disposable.id));
+assert.equal(JSON.parse((await request('onlineTimeSummary',{},adminCookie)).body).totalMinutes,128);
+console.log('PASS: Admin-only account deletion, stale confirmations, session revocation and cumulative online time.');
 
 const otherCookie=await login('other@example.invalid');
 process.env.ADVENTURE_PREVIEW='0';

@@ -335,6 +335,7 @@ function teacher(){
   const titles={settings:'Settings',decoder:'Decoding Lab',classroom:'Classroom',battlefield:'Battlefield',scanning:'Scanning Zone',readingStudio:'Reading Studio',readingEscape:'Escape Room',decision:'Critical Strike',admin:'Admin dashboard',feedback:'Student Feedback',studio:'Create a new hunt',bank:'Knowledge Bank',library:'Word Hunter',knowledge:'Knowledge Library',progress:'Student progress'};
   app.innerHTML=`<div class="layout"><aside>${window.WhDashboard.toggleButton()}<div class="brand"><small>Minh Tran Learning</small><img class="reasy-logo sidebar-logo" src="/reasy-sidebar-logo.webp" alt="Reasy" width="588" height="237"></div><div class="nav">${nav.map(([id,icon,label])=>`<button type="button" title="${esc(label)}" aria-label="${esc(label)}" data-act="nav" data-id="${id}" class="${page===id?'active':''} ${id==='feedback'&&feedbackUnread?'feedback-unread':''}">${window.WhDashboard.navContent(icon,label)}</button>`).join('')}</div><div class="asidefoot">${runtime.online?'● Cloud workspace':'● Local demo workspace'}<br>${runtime.ai?'AI configured':'AI not configured'}<br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="setup">⚙ Online & AI setup</button><br><button class="tiny ghost" style="color:white;margin-top:10px" data-act="backup">Backup JSON</button>${runtime.online?'<button class="tiny ghost" style="color:white;margin-top:10px" data-act="logout">Sign out</button>':''}</div></aside><main class="main"><div class="top"><div><div class="eyebrow">${isAdmin?'Admin workspace':'Teacher workspace'} <span class="tag">${isAdmin?'Admin':'Teacher'}</span></div><h1>${titles[page]||titles.studio}</h1></div>${['knowledge','admin','feedback','scanning','readingStudio','readingEscape','decision','battlefield','classroom','decoder','settings'].includes(page)?'':'<button class="ghost" data-act="demo">▶ Play demo</button>'}</div>${!runtime.online?'<div class="notice">Local demo: data stays in this browser. Cloud links, private teacher access and cross-device results require Supabase + Cloudflare Pages configuration.</div>':''}<div id="content">${page==='settings'?staffSettings():page==='decoder'?'<div id="decoderApp"></div>':page==='classroom'?'<div id="classroomApp"></div>':page==='studio'?studio():page==='bank'?bank():page==='library'?library():page==='scanning'?'<div id="scanningZone"></div>':['readingStudio','readingEscape'].includes(page)?'<div id="readingApp"></div>':page==='battlefield'?'<div id="battlefieldApp"></div>':page==='decision'?'<div id="decisionApp"></div>':page==='knowledge'?knowledgePage():page==='admin'?adminDashboard():page==='feedback'?window.WhEngagement.inbox(feedbackInbox,esc):page==='progress'?onlineProgressPage():studio()}</div></main></div>`;
   paintAdventure();
+  if(isAdmin&&page==='admin')void showOnlineTime(app.querySelector('[data-act="onlinetimesummary"]'));
   if(page==='settings')bindStaffSettings();
   if(page==='classroom')window.WhClassroom.mount($('#classroomApp'),{api,user:authSession.user,copy});
   paintFeedback();void pollFeedback();
@@ -398,7 +399,6 @@ async function showFeedbackInbox(append=false){
     if(authSession.user===user&&page==='feedback')teacher();
   }
 }
-const onlineTimeLabel='Thời gian online trung bình';
 let onlineTimeTimer=null;
 
 function scheduleOnlineTime(){
@@ -416,28 +416,63 @@ document.addEventListener('visibilitychange',scheduleOnlineTime);
 window.addEventListener('pagehide',()=>clearTimeout(onlineTimeTimer));
 window.addEventListener('pageshow',event=>{if(event.persisted)scheduleOnlineTime();});
 
+function onlineDuration(minutes){
+  const hours=Math.floor(minutes/60);
+  const rest=minutes%60;
+  if(!hours)return rest+' phút';
+  return hours.toLocaleString('vi-VN')+' giờ'+(rest?' '+rest+' phút':'');
+}
+
 async function showOnlineTime(button){
-  const output=button.closest('section')?.querySelector('[data-online-time]');
-  if(!output||button.disabled)return;
+  if(!button||button.disabled||authSession.user?.role!=='admin')return;
+  const dashboard=button.closest('.admin-dashboard');
+  const output=dashboard.querySelector('[data-online-time]');
+  const details=output.querySelector('details')?.open;
   button.disabled=true;
-  output.textContent='Đang tải số liệu…';
+  output.setAttribute('aria-busy','true');
   try{
-    const {days}=await api('onlineTimeSummary',{},true);
+    const {days,totalMinutes,weekMinutes,firstDate,minutesByAccount}=await api('onlineTimeSummary',{},true);
     if(!output.isConnected)return;
+    const formatDate=value=>value.split('-').reverse().join('/');
+    const metric=(label,minutes)=>'<div><span>'+esc(label)+'</span><strong>'+onlineDuration(minutes)+'</strong></div>';
     const rows=days.map(day=>{
-      const [year,month,date]=day.date.split('-');
       const average=day.averageMinutes===null?'—':day.averageMinutes.toLocaleString('vi-VN')+' phút';
-      return '<tr><td>'+esc(date+'/'+month+'/'+year)+'</td><td>'+esc(day.users)+'</td><td>'+esc(average)+'</td></tr>';
+      return '<tr><td>'+esc(formatDate(day.date))+'</td><td>'+esc(day.users)+'</td><td><strong>'+onlineDuration(day.totalMinutes)+'</strong></td><td>'+esc(average)+'</td></tr>';
     }).join('');
-    output.innerHTML='<div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Tài khoản online</th><th>Trung bình mỗi tài khoản</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    output.innerHTML='<div class="online-metrics">'+metric(firstDate?'Từ '+formatDate(firstDate):'Từ khi ghi nhận',totalMinutes)+
+      metric('7 ngày gần nhất',weekMinutes)+metric('Hôm nay',days[0].totalMinutes)+'</div>'+
+      '<details'+(details?' open':'')+'><summary>Chi tiết 7 ngày</summary><div class="tablewrap"><table><thead><tr><th>Ngày</th><th>Tài khoản online</th><th>Tổng thời gian</th><th>Trung bình mỗi tài khoản</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+    for(const cell of dashboard.querySelectorAll('[data-online-key]')){
+      cell.textContent=onlineDuration(minutesByAccount[cell.dataset.onlineKey]||0);
+    }
   }catch(error){
-    if(output.isConnected)output.textContent=error.message;
-  }finally{button.disabled=false;}
+    if(output.isConnected){
+      output.textContent='Chưa tải được thời gian online. Bấm Làm mới để thử lại.';
+      for(const cell of dashboard.querySelectorAll('[data-online-key]'))cell.textContent='—';
+    }
+  }finally{
+    output.removeAttribute('aria-busy');
+    button.disabled=false;
+  }
 }
 
 function onlineTimePanel(){
-  return '<section class="panel"><div class="sectionhead"><h2>'+onlineTimeLabel+'</h2><button type="button" class="tiny ghost" data-act="onlinetimesummary">Xem 7 ngày</button></div>'+
-    '<p>Giờ Việt Nam. Mỗi phút chỉ tính một lần trên mỗi tài khoản khi Reasy đang hiển thị. Các tài khoản có ít nhất một phút được đưa vào trung bình.</p><div data-online-time aria-live="polite"></div></section>';
+  return '<section class="panel admin-usage"><div class="sectionhead"><h2>Tổng thời gian online</h2><button type="button" class="tiny ghost" data-act="onlinetimesummary">Làm mới</button></div>'+
+    '<div data-online-time aria-live="polite">Đang tải số liệu…</div>'+
+    '<p class="muted">Theo giờ Việt Nam. Mỗi tài khoản được tính một lần mỗi phút khi Reasy đang hiển thị. Tổng bao gồm thời gian của các tài khoản đã xóa.</p></section>';
+}
+
+function adminAccountRow(user,adventurePreview){
+  const student=user.role==='student';
+  const adventure=user.role==='admin'?'Admin':!student?'—':adventurePreview?'Available':'Disabled';
+  const profile=student?'<button class="tiny ghost" data-act="studentprofile" data-id="'+esc(user.id)+'">View profile</button>':'';
+  const canDelete=user.email&&user.id!==authSession.user.sub&&['student','teacher'].includes(user.role);
+  const remove=canDelete?'<button type="button" class="tiny danger" data-act="deleteaccount" data-id="'+esc(user.id)+
+    '" data-email="'+esc(user.email)+'" data-role="'+esc(user.role)+'" aria-label="Xóa tài khoản '+esc(user.email)+'">Xóa</button>':'';
+  const date=value=>value?esc(new Date(value).toLocaleDateString()):'—';
+  return '<tr><td>'+esc(user.email||'—')+'</td><td><span class="tag">'+esc(user.role)+'</span></td>'+
+    '<td>'+date(user.createdAt)+'</td><td>'+date(user.lastSignInAt)+'</td><td data-online-key="'+esc(user.onlineKey)+'">—</td>'+
+    '<td>'+adventure+'</td><td><div class="account-actions">'+(profile+remove||'—')+'</div></td></tr>';
 }
 
 function adminDashboard(){
@@ -447,7 +482,7 @@ function adminDashboard(){
   const users=[...(d.users||[])].sort((a,b)=>(roleOrder[a.role]??3)-(roleOrder[b.role]??3));
   const max=Math.max(1,...growth.map(m=>m.admin+m.teacher+m.student));
   const chart=growth.map((m,index)=>{const x=42+index*55,scale=140/max,hS=m.student*scale,hT=m.teacher*scale,hA=m.admin*scale,y=180-hS-hT-hA,label=m.month.slice(5);return `<g><rect x="${x}" y="${y+hT+hA}" width="28" height="${hS}" rx="3" fill="#315fda"><title>${m.month}: ${m.student} students</title></rect><rect x="${x}" y="${y+hA}" width="28" height="${hT}" rx="3" fill="#31a88a"><title>${m.month}: ${m.teacher} teachers</title></rect><rect x="${x}" y="${y}" width="28" height="${hA}" rx="3" fill="#8c55d8"><title>${m.month}: ${m.admin} admins</title></rect><text x="${x+14}" y="199" text-anchor="middle" font-size="10" fill="#526581">${label}</text></g>`}).join('');
-  return `<section class="admin-dashboard">${onlineTimePanel()}${d.adventurePreview?'<button type="button" data-act="adventure">✦ Explore Adventure map</button>':''}<div class="grid admin-stats"><article class="panel stat"><small>Student accounts</small><strong>${counts.student||0}</strong></article><article class="panel stat"><small>Teacher accounts</small><strong>${counts.teacher||0}</strong></article><article class="panel stat"><small>Admin accounts</small><strong>${counts.admin||0}</strong></article><article class="panel stat"><small>Total accounts</small><strong>${d.total||0}</strong></article></div><article class="panel"><div class="sectionhead"><h2>Email tài khoản đã đăng ký · ${users.length}</h2><button class="tiny ghost" data-act="staffinvite">Create staff invitation</button><button class="tiny ghost" data-act="refreshadmin">Cập nhật</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Registered</th><th>Last sign-in</th><th>Adventure</th><th>Profile</th></tr></thead><tbody>${users.map(user=>`<tr><td>${esc(user.email||'—')}</td><td><span class="tag">${esc(user.role)}</span></td><td>${user.createdAt?esc(new Date(user.createdAt).toLocaleDateString()):'—'}</td><td>${user.lastSignInAt?esc(new Date(user.lastSignInAt).toLocaleDateString()):'—'}</td><td>${user.role==='admin'?'Admin':user.role!=='student'?'—':d.adventurePreview?'Available':'Disabled'}</td><td>${user.role==='student'?'<button class="tiny ghost" data-act="studentprofile" data-id="'+esc(user.id)+'">View profile</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="4">No accounts found.</td></tr>'}</tbody></table></div></article><article class="panel"><div class="sectionhead"><h2>Account growth · last 12 months</h2></div><div class="admin-chart-legend"><span><i style="background:#315fda"></i>Students</span><span><i style="background:#31a88a"></i>Teachers</span><span><i style="background:#8c55d8"></i>Admins</span></div><svg viewBox="0 0 720 215" role="img" aria-label="Monthly account registrations over the last 12 months" class="admin-growth-chart"><line x1="35" y1="180" x2="705" y2="180" stroke="#cdd9ea"/><line x1="35" y1="40" x2="35" y2="180" stroke="#cdd9ea"/>${chart}</svg></article></section>`;
+  return `<section class="admin-dashboard">${onlineTimePanel()}${d.adventurePreview?'<button type="button" data-act="adventure">✦ Explore Adventure map</button>':''}<div class="grid admin-stats"><article class="panel stat"><small>Student accounts</small><strong>${counts.student||0}</strong></article><article class="panel stat"><small>Teacher accounts</small><strong>${counts.teacher||0}</strong></article><article class="panel stat"><small>Admin accounts</small><strong>${counts.admin||0}</strong></article><article class="panel stat"><small>Total accounts</small><strong>${d.total||0}</strong></article></div><article class="panel"><div class="sectionhead"><h2>Email tài khoản đã đăng ký · ${users.length}</h2><button class="tiny ghost" data-act="staffinvite">Create staff invitation</button><button class="tiny ghost" data-act="refreshadmin">Cập nhật</button></div><div class="tablewrap"><table class="admin-accounts"><thead><tr><th>Email</th><th>Role</th><th>Registered</th><th>Last sign-in</th><th>Tổng online</th><th>Adventure</th><th>Thao tác</th></tr></thead><tbody>${users.map(user=>adminAccountRow(user,d.adventurePreview)).join('')||'<tr><td colspan="7">No accounts found.</td></tr>'}</tbody></table></div></article><article class="panel"><div class="sectionhead"><h2>Account growth · last 12 months</h2></div><div class="admin-chart-legend"><span><i style="background:#315fda"></i>Students</span><span><i style="background:#31a88a"></i>Teachers</span><span><i style="background:#8c55d8"></i>Admins</span></div><svg viewBox="0 0 720 215" role="img" aria-label="Monthly account registrations over the last 12 months" class="admin-growth-chart"><line x1="35" y1="180" x2="705" y2="180" stroke="#cdd9ea"/><line x1="35" y1="40" x2="35" y2="180" stroke="#cdd9ea"/>${chart}</svg></article></section>`;
 }
 
 
@@ -997,7 +1032,7 @@ const actionDispatcher = window.WhActionRegistry.create([
     state: {
       get page(){return page;}
     },
-    api, authSession, esc, modal, refreshAdminDashboard, showFeedbackInbox, showOnlineTime, teacher
+    api, authSession, esc, modal, notify, refreshAdminDashboard, showFeedbackInbox, showOnlineTime, teacher
   }),
   progressController.actions,
   window.WhAuthoringActions.create({

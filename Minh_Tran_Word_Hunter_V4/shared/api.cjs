@@ -414,6 +414,7 @@ async function handle(b,event,classContext){
     return a==='signup'?auth.signup(b):b.key!==undefined?auth.legacyLogin(b.key):auth.login(b);
   }
   if(a==='createStaffInvite')return auth.createStaffInvite(b,event);
+  if(a==='deleteAccount')return auth.deleteAccount(b,event);
   if(a==='promoteToAdmin')return auth.promoteToAdmin(b,event);
   if(a==='verifyMfa')return auth.verifyMfa(b);
   if(a==='studentPasswordChange')return auth.changeStudentPassword(b,event);
@@ -520,6 +521,7 @@ async function handle(b,event,classContext){
     const counts={admin:0,teacher:0,student:0};
     const monthly={};
     for(const user of users){
+      user.onlineKey=security.hashedKey(user.id);
       counts[user.role]=(counts[user.role]||0)+1;
       const date=user.createdAt&&new Date(user.createdAt);
       if(!date||Number.isNaN(date.getTime()))continue;
