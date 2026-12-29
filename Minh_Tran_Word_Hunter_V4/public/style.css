@@ -351,6 +351,56 @@ th{background:var(--surface);color:var(--ink)}
 .admin-dashboard [style*="background:#315fda"]{background:var(--primary)!important}
 .admin-dashboard [style*="background:#31a88a"]{background:var(--line)!important}
 .admin-dashboard [style*="background:#8c55d8"]{background:var(--ink)!important}
+.admin-dashboard { min-width:0; }
+.online-metrics {
+  display:grid;
+  grid-template-columns:1.2fr 1fr 1fr;
+  gap:12px;
+  margin:14px 0;
+  font-variant-numeric:tabular-nums;
+}
+.online-metrics > div { padding:16px 18px; background:var(--surface); border-radius:14px; }
+.online-metrics > div:first-child { background:var(--primary); color:#fff; }
+.online-metrics span { font-size:.88rem; font-weight:600; }
+.online-metrics strong { display:block; margin-top:5px; font-size:clamp(1.15rem,2vw,1.7rem); }
+.admin-usage summary { cursor:pointer; font-weight:700; padding:.4rem 0; }
+.admin-usage .muted { font-size:.84rem; line-height:1.5; margin:.55rem 0 0; }
+.admin-usage [aria-busy="true"] { opacity:.7; }
+.admin-accounts td:first-child { overflow-wrap:anywhere; min-width:10rem; }
+.admin-accounts [data-online-key] { font-variant-numeric:tabular-nums; font-weight:650; }
+.account-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.account-actions button { white-space:nowrap; }
+.account-delete-dialog {
+  width:min(29rem,calc(100% - 2rem));
+  border:1px solid var(--line);
+  background:var(--paper);
+  color:var(--ink);
+  border-radius:18px;
+  padding:clamp(18px,4vw,28px);
+  overflow-wrap:anywhere;
+}
+.account-delete-dialog::backdrop { background:rgb(26 47 57 / 52%); }
+.account-delete-dialog p { line-height:1.55; margin:12px 0; }
+.account-delete-dialog [role="alert"] { color:#9f2940; }
+.account-delete-dialog .row { margin-top:18px; justify-content:flex-end; }
+.account-delete-dialog .danger { color:white; background:#a42540; }
+.account-delete-dialog .danger:disabled { color:#715960; background:#e6dee0; cursor:not-allowed; }
+@media (max-width:760px) {
+  .online-metrics { grid-template-columns:1fr 1fr; gap:8px; }
+  .online-metrics > div { padding:12px; }
+  .online-metrics > div:first-child { grid-column:1/-1; }
+  .admin-accounts { min-width:0; }
+  .admin-accounts thead { position:absolute; height:1px; width:1px; overflow:hidden; clip-path:inset(50%); }
+  .admin-accounts tbody { display:block; }
+  .admin-accounts tr { display:grid; grid-template-columns:minmax(0,1fr) auto; border-bottom:1px solid var(--line); padding:12px 0; }
+  .admin-accounts td { border:0; padding:5px 2px; }
+  .admin-accounts td:first-child { min-width:0; font-weight:700; }
+  .admin-accounts td:nth-child(n+3) { grid-column:1/-1; display:flex; justify-content:space-between; }
+  .admin-accounts td:nth-child(3)::before { content:'Registered'; }
+  .admin-accounts td:nth-child(4)::before { content:'Last sign-in'; }
+  .admin-accounts td:nth-child(5)::before { content:'Tổng online'; }
+  .admin-accounts td:nth-child(6)::before { content:'Adventure'; }
+}
 
 /* A shared smoky palette for activity selections. Question and status states keep their own colors. */
 :where(.game-card,.word-hunter-card,.exam-card,.scan-level-card,.read-test,.decision-card,

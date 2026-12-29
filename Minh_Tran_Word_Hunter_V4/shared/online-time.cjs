@@ -38,30 +38,43 @@ module.exports = function createOnlineTime({db, auth, fail, accountKey, consumeB
     const admin = await auth.requireUser(event, ['admin']);
     await consumeBudget('online-time-summary:' + admin.sub, 15, 60);
     const today = now();
-    const days = [];
-    const pageSize = 500;
-    for (let offset = 0; offset < 7; offset++) {
-      const date = calendarDay(today - offset * dayMs);
-      const prefix = 'online-time-' + date + '-';
-      let cursor = prefix;
-      let users = 0;
-      let totalMinutes = 0;
-      while (true) {
-        const rows = await db('wh_workspace', 'id=like.' + prefix + '*&id=gt.' +
-          encodeURIComponent(cursor) + '&select=id,count:data->count&order=id.asc&limit=' + pageSize);
-        for (const row of rows) {
-          const count = Number(row.count);
-          if (count > 0 && count <= 1440) {
-            users++;
-            totalMinutes += count;
-          }
+    const days = Array.from({length:7}, (_, offset) => ({
+      date:calendarDay(today - offset * dayMs), users:0, totalMinutes:0, averageMinutes:null
+    }));
+    const byDate = new Map(days.map(day => [day.date, day]));
+    const minutesByAccount = Object.create(null);
+    let totalMinutes = 0;
+    let firstDate = null;
+    let cursor = 'online-time-';
+    const pageSize = 1000;
+    // One row per account and Vietnam calendar day, including historical usage
+    // from accounts that have since been removed.
+    for (;;) {
+      const rows = await db('wh_workspace', 'id=like.online-time-*&id=gt.' +
+        encodeURIComponent(cursor) + '&select=id,count:data->count&order=id.asc&limit=' + pageSize);
+      for (const row of rows) {
+        const count = Number(row.count);
+        const match = /^online-time-(\d{4}-\d{2}-\d{2})-(.+)$/.exec(row.id);
+        if (!match || !Number.isInteger(count) || count < 1 || count > 1440) continue;
+        const [, date, key] = match;
+        if (date > days[0].date) continue;
+        if (!firstDate || date < firstDate) firstDate = date;
+        totalMinutes += count;
+        minutesByAccount[key] = (minutesByAccount[key] || 0) + count;
+        const day = byDate.get(date);
+        if (day) {
+          day.users++;
+          day.totalMinutes += count;
         }
-        if (rows.length < pageSize) break;
-        cursor = rows[rows.length - 1].id;
       }
-      days.push({date, users, averageMinutes: users ? Math.round(totalMinutes / users * 10) / 10 : null});
+      if (rows.length < pageSize) break;
+      cursor = rows[rows.length - 1].id;
     }
-    return {days};
+    for (const day of days) {
+      if (day.users) day.averageMinutes = Math.round(day.totalMinutes / day.users * 10) / 10;
+    }
+    const weekMinutes = days.reduce((sum, day) => sum + day.totalMinutes, 0);
+    return {days, totalMinutes, weekMinutes, firstDate, minutesByAccount};
   }
 
   return {heartbeat, summary};

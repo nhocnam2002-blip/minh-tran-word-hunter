@@ -48,6 +48,9 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     if (!response.ok) {
       const message = String(data.msg || data.message || data.error_description || data.error || '').toLowerCase();
       const code = String(data.code || data.error_code || '').toLowerCase();
+      if (response.status === 404 && path.startsWith('admin/users/') && (code === 'user_not_found' || message.includes('user not found'))) {
+        fail('Tài khoản không còn tồn tại. Hãy cập nhật danh sách.', 404);
+      }
       const authError = `${message} ${code}`;
       if (path.startsWith('factors') && response.status !== 429) fail('Authenticator verification failed. Check your code and try again.', 401);
       if ([409, 422].includes(response.status) || /already registered|already been registered|already exists|email_exists|user_already_exists/.test(authError)) {
@@ -78,11 +81,11 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     return claims;
   }
 
-  async function requireUser(event, roles) {
+  async function requireUser(event, roles, fresh = false) {
     const claims = decode(bearer(event));
     if (claims.sid) {
       let cached = sessionCache.get(claims.sid);
-      if (!cached || cached.until <= Date.now()) {
+      if (fresh || !cached || cached.until <= Date.now()) {
         const rows = await db('wh_auth_sessions', `id=eq.${encodeURIComponent(claims.sid)}&revoked_at=is.null&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&select=id,user_id,role,email,created_at`);
         cached = rows[0] ? { ...rows[0], until: Math.min(Date.now() + 5000, claims.exp) } : null;
         if (cached) cacheSession(claims.sid, cached);
@@ -97,7 +100,7 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     if (!['teacher', 'student', 'admin'].includes(claims.role)) fail('This account has no valid role.', 403);
     if(claims.role!=='student'){
       let current=staffRoleCache.get(claims.sub);
-      if(!current||current.until<=Date.now()){
+      if(fresh||!current||current.until<=Date.now()){
         const user=await supabase('admin/users/'+encodeURIComponent(claims.sub),'GET',undefined,true);
         const record=user.user||user;
         current={role:record.app_metadata?.role,mfaRequired:record.app_metadata?.reasy_mfa===true,blocked:Date.parse(record.banned_until)>Date.now()||Boolean(record.deleted_at),until:Date.now()+60000};
@@ -233,6 +236,34 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     return user?.id===id&&(user.app_metadata?.role||'student')==='student'&&!user.deleted_at&&!(Date.parse(user.banned_until)>Date.now());
   }
 
+  async function deleteAccount(body, event) {
+    const actor = await requireUser(event, ['admin'], true);
+    const {userId, confirmEmail, role} = body;
+    if (typeof userId !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(userId) ||
+        typeof confirmEmail !== 'string' || !confirmEmail.trim()) fail('Chọn tài khoản và nhập email xác nhận.');
+    if (userId === actor.sub) fail('Bạn đang sử dụng tài khoản này.', 403);
+    await consumeBudget('delete-account:' + actor.sub, 20, 60);
+    const path = 'admin/users/' + userId;
+    const response = await supabase(path, 'GET', undefined, true);
+    const target = response.user || response;
+    const currentRole = target.app_metadata?.role || 'student';
+    if (!['student', 'teacher'].includes(currentRole)) fail('Tài khoản này được bảo vệ.', 403);
+    if (target.id !== userId || target.deleted_at || currentRole !== role ||
+        target.email?.trim().toLowerCase() !== confirmEmail.trim().toLowerCase()) {
+      fail('Thông tin tài khoản không khớp. Hãy kiểm tra lại email và vai trò.', 409);
+    }
+
+    // wh_auth_sessions references auth.users with ON DELETE CASCADE.
+    await supabase(path, 'DELETE', {should_soft_delete:false}, true);
+    for (const [sid, session] of sessionCache) {
+      if (session.user_id === userId) sessionCache.delete(sid);
+    }
+    staffRoleCache.delete(userId);
+    invalidateProfile(userId);
+    console.info(JSON.stringify({event:'security_audit', action:'deleteAccount', actor:hashedKey(actor.sub), target:hashedKey(userId), outcome:'success'}));
+    return {deleted:true};
+  }
+
   async function listUsers() {
     const users = [];
     for (let page = 1; page <= 100; page++) {
@@ -289,5 +320,5 @@ module.exports = function createAuth({ env, fail, safeEqual, sign, db, consumeBu
     return { loggedOut: true };
   }
 
-  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, isActiveStudent, listUsers, createStaffInvite, promoteToAdmin, changeStudentPassword, invalidateProfile };
+  return { requireUser, signup, login, verifyMfa, legacyLogin, logout, isActiveStudent, listUsers, deleteAccount, createStaffInvite, promoteToAdmin, changeStudentPassword, invalidateProfile };
 };
