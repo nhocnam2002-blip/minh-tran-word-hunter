@@ -24,6 +24,22 @@ function release(root){
   });
   for(const o of all){o.dispose();o.image?.close?.()}
 }
+const warmGlow=new T.Color(0x51360e);
+const restingGlow=new WeakMap();
+export function setBuildingHighlight(id,model,active){
+  // The ring and name already indicate selection. Keep the custom glass
+  // and masonry colours intact on pointer, keyboard, touch and guide focus.
+  if(id==='scanning-zone'||id==='decoding-lab')return;
+  model.traverse(mesh=>{
+    const material=mesh.material;
+    if(!material?.emissive)return;
+    // Multiple meshes can share one material. Always start with its own
+    // resting colour, never with a glow captured from another mesh.
+    if(!restingGlow.has(material))restingGlow.set(material,material.emissive.clone());
+    material.emissive.copy(restingGlow.get(material));
+    if(active)material.emissive.add(warmGlow);
+  });
+}
 export async function createWorld(ctx){
   const {stage,root,byId,localized,vi,signal}=ctx;
   const label=(a,b)=>vi?a:b;
@@ -261,13 +277,8 @@ export async function createWorld(ctx){
       lod();clipForeground();
       const active=stage.dataset.tour||stage.dataset.active;
       if(active!==previous){
-        for(const [id,o] of buildings)if(id===previous||id===active)o.traverse(m=>{
-          if(m.material?.emissive){
-            m.userData.base??=m.material.emissive.clone();
-            m.material.emissive.copy(m.userData.base);
-            if(id===active)m.material.emissive.add(new T.Color(0x51360e))
-          }
-        });
+        if(buildings.has(previous))setBuildingHighlight(previous,buildings.get(previous),false);
+        if(buildings.has(active))setBuildingHighlight(active,buildings.get(active),true);
         previous=active;
         const obj=buildings.get(active);highlight.visible=!!obj;
         if(obj){highlight.position.copy(obj.position);highlight.position.y=.104;highlight.scale.setScalar(active==='battlefield'?7.25:5.4)}
