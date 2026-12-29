@@ -71,7 +71,7 @@ test('Adventure Archive displays two centered, labelled cards and routes student
   const preview=archiveFixture({student:false});preview.tabs[1].onclick();assert.match(preview.status.textContent,/signed in as a student/);assert.equal(preview.routes.length,0);
 });
 test('only active student Adventure uses sidebar-free feature layout; map and utility actions stay reachable',()=>{
-  const start=appSource.indexOf('function paintAdventure(){'),end=appSource.indexOf('async function toggleAdventureGrant',start);
+  const start=appSource.indexOf('function paintAdventure(){'),end=appSource.indexOf('async function openStudentAdventure',start);
   let active=false,actions,navButton;
   const main={querySelector:()=>actions,prepend(node){actions=node;}};
   const layout={querySelector:()=>main,classList:{toggle(name,value){assert.equal(name,'reasy-adventure-feature');active=value;}}};

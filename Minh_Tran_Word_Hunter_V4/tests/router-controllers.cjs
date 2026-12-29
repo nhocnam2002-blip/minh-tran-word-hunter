@@ -192,13 +192,13 @@ test('action registry routes all aliases once, preserves lookup/sync order and s
   assert.throws(()=>registry.create([{x:1}],{}),/Invalid action/);
 });
 
-test('all 104 previously delegated action names are registered exactly once',()=>{
+test('delegated action names are registered exactly once',()=>{
   const names=['navigation-actions','archive-actions','staff-actions','progress-controller','authoring-actions','catalog-actions','live-room-controller','play-actions','account-actions'];
   const maps=names.map(name=>{const instance=require('../public/controllers/'+name+'.js').create({});return instance.actions||instance;});
   const actual=registry.create(maps,{}).actionNames().sort();
-  const expected='onlinetimesummary adventuregrant adventure studentexperience nav librarycategory studentdecoder studentbattlefield studentdecision studentreadingstudio studentreadingescape studentscanning studentprofile studentmilestones studentsettings studentfeedback refreshfeedback morefeedback feedbackimage studenthistory morehistory studentstars starmode unstarvocab unstarstudent studentclassroom studentknowledge knowledge-book knowledge-books knowledge-chapter knowledge-lesson knowledge-search knowledge-clear-search refreshprogress staffinvite refreshadmin toggleadminowned deleteattempt progressreview mode setup importai practice new generate extract mark unmark manual editq delq addoption removeoption closemodal selectall deselect addsource editsource delsource savegame publish publishshare preview demo playgame editgame duplicate pin rename togglepub assignlibrary deletegame designroom createroom openlastroom launchroom fullscreenroom revealroom cancelreveal confirmreveal hidepodium copyroom sharegame copylink invite qr backup studentlibrary takeactivity logout backteacher motion start answer studycontinue reward togglemotion lobby star starfilter replaywrong vocabexport mistakeexport refreshreadingresults'.split(' ').sort();
+  const expected='onlinetimesummary adventure studentexperience nav librarycategory studentdecoder studentbattlefield studentdecision studentreadingstudio studentreadingescape studentscanning studentprofile studentmilestones studentsettings studentfeedback refreshfeedback morefeedback feedbackimage studenthistory morehistory studentstars starmode unstarvocab unstarstudent studentclassroom studentknowledge knowledge-book knowledge-books knowledge-chapter knowledge-lesson knowledge-search knowledge-clear-search refreshprogress staffinvite refreshadmin toggleadminowned deleteattempt progressreview mode setup importai practice new generate extract mark unmark manual editq delq addoption removeoption closemodal selectall deselect addsource editsource delsource savegame publish publishshare preview demo playgame editgame duplicate pin rename togglepub assignlibrary deletegame designroom createroom openlastroom launchroom fullscreenroom revealroom cancelreveal confirmreveal hidepodium copyroom sharegame copylink invite qr backup studentlibrary takeactivity logout backteacher motion start answer studycontinue reward togglemotion lobby star starfilter replaywrong vocabexport mistakeexport refreshreadingresults'.split(' ').sort();
   assert.deepEqual(actual,expected);
-  assert.equal(actual.length,104);
+  assert.equal(actual.length,103);
 });
 
 function controllerInBrowser(name,globals={}){

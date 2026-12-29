@@ -362,9 +362,7 @@ async function adventureAllowed(user){
   if(E.ADVENTURE_PREVIEW!=='1'||!user.sub)return false;
   if(user.role==='admin')return true;
   if(user.role!=='student')return false;
-  if(user.demoStudent)return await auth.adventureRecipient(user.sub)===user.sub;
-  const [grant]=await db('wh_workspace','id=eq.adventure-grant-'+encodeURIComponent(user.sub)+'&select=data');
-  return grant?.data?.enabled===true && await auth.adventureRecipient(user.sub)===user.sub;
+  return auth.isActiveStudent(user.sub);
 }
 async function handle(b,event,classContext){
   const a=b.action;
@@ -479,16 +477,6 @@ async function handle(b,event,classContext){
     if(updated!==true)fail('Game not found.',404);
     return {protected:b.protected};
   }
-  if(a==='setAdventureGrant'){
-    const actor=await auth.requireUser(event,['admin']);
-    if(E.ADVENTURE_PREVIEW!=='1')fail('Adventure disabled.',403);
-    if(typeof b.userId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(b.userId)||typeof b.enabled!=='boolean')fail('Invalid account or setting.');
-    await consumeBudget('adventure-grants:'+actor.sub,60,60);
-    const recipient=await auth.adventureRecipient(b.userId);
-
-    await db('wh_workspace','','POST',{id:'adventure-grant-'+recipient,data:{enabled:b.enabled,by:actor.sub,at:Date.now()}});
-    return {enabled:b.enabled};
-  }
   if(a==='adventureAccess'||a==='setAdventureView'){
     const user=await auth.requireUser(event);
     if(!await adventureAllowed(user))fail('Adventure unavailable.',403);
@@ -503,16 +491,6 @@ async function handle(b,event,classContext){
   if(a==='adminDashboard'){
     await auth.requireUser(event,['admin']);
     const users=await auth.listUsers();
-    if(E.ADVENTURE_PREVIEW==='1'){
-      const enabled=new Set();
-      for(let offset=0;;){
-        const rows=await db('wh_workspace','id=like.adventure-grant-*&select=id,data&order=id&limit=500&offset='+offset);
-        for(const row of rows)if(row.data.enabled===true)enabled.add(row.id.slice('adventure-grant-'.length));
-        if(rows.length<500)break;
-        offset+=rows.length;
-      }
-      for(const user of users)user.adventureEnabled=enabled.has(user.id);
-    }
     const counts={admin:0,teacher:0,student:0};
     const monthly={};
     for(const user of users){
