@@ -59,7 +59,11 @@ window.WhStudentSettings=(()=>{
   const modes=root.querySelector('#settingsModes');
   const account=root.querySelector('#settingsAccount');
   const pet=root.querySelector('#settingsPet');
-  const petPage=window.WhPet.mount(pet,{api,language,user,celebrations,decoderEnabled});
+  function refreshLevel(){
+   return loadExp().then(data=>{if(level.isConnected)level.innerHTML=levelPanel(data,vi);})
+    .catch(()=>{if(level.isConnected)level.innerHTML=levelPanel(null,vi,true);});
+  }
+  const petPage=window.WhPet.mount(pet,{api,language,user,celebrations,decoderEnabled,onEnergyTick:refreshLevel});
   level.innerHTML=levelPanel(null,vi);
   modes.innerHTML=modeProgress(null,null,vi,decoderEnabled);
   let accountReady=false,accountLoading=false;
@@ -99,6 +103,7 @@ window.WhStudentSettings=(()=>{
    const tab=editGoal?root.querySelector('[data-settings-page="account"]'):event.target.closest('[data-settings-page]');
    if(!tab)return;
    const page=tab.dataset.settingsPage;
+   if(page==='overview'&&overview.hidden)void refreshLevel();
    overview.hidden=page!=='overview';pet.hidden=page!=='pet';account.hidden=page!=='account';
    petPage.setVisible(page==='pet');
    for(const item of root.querySelectorAll('[data-settings-page]'))item.setAttribute('aria-pressed',String(item===tab));
@@ -127,8 +132,7 @@ window.WhStudentSettings=(()=>{
    };
   await Promise.all([
    fetchProfile().catch(()=>{}),
-   loadExp().then(data=>{if(level.isConnected)level.innerHTML=levelPanel(data,vi);})
-    .catch(()=>{if(level.isConnected)level.innerHTML=levelPanel(null,vi,true);}),
+   refreshLevel(),
    api('studentMilestones',{},true).then(data=>{
     milestones=data;
     showAchievements();

@@ -13,7 +13,7 @@
  const picture=(id,lazy=true)=>'<img src="'+art(id)+'" alt="" width="300" height="300"'+(lazy?' loading="lazy"':'')+'>';
  const button=(operation,target,label,disabled=false)=>'<button type="button" class="ghost" data-pet-op="'+operation+'" data-pet-target="'+target+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 
- function mount(root,{api,language,user,celebrations,decoderEnabled}){
+ function mount(root,{api,language,user,celebrations,decoderEnabled,onEnergyTick}){
   const vi=language==='vi';
   const t=(a,b)=>vi?a:b;
   const name=id=>names[id]?.[vi?0:1]||'';
@@ -22,7 +22,7 @@
   const petPages={home:t('Nhà mèo','Cat room'),inventory:t('Kho','Inventory'),shop:'Shop'};
   const level=n=>t('Cấp ','Level ')+n;
   const pageButton=(page,label)=>'<button type="button" class="ghost" data-pet-page="'+page+'">'+label+'</button>';
-  let state,page='home',busy=false,message='',hungryTimer,visible=false;
+  let state,page='home',busy=false,message='',energyTimer,receivedAt,visible=false;
   let world,worldLoading=false,worldFailed=false,pendingAction,observer;
   const worldHost=document.createElement('div');
   worldHost.className='pet-world';
@@ -43,10 +43,28 @@
    return '<details class="pet-care"'+(guideOpen?' open':'')+'><summary>'+
     '<span>'+t('Cẩm nang chăm mèo','Cat care guide')+'</span></summary>'+
     '<div class="pet-care-body"><p>'+t('Hoàn thành mỗi bài để nhận một phần thức ăn. Thắng một trận Battlefield để nhận 1 xu.','Finish an activity to earn one serving of food. Win a Battlefield match to earn 1 coin.')+'</p>'+
-    '<ul>'+ways.map(([id,source])=>reward(id,source,name(id))).join('')+reward('coin','Battlefield',t('1 xu mỗi trận thắng','1 coin per win'))+'</ul>'+
-    '<p>'+t('Sau 24 giờ chưa ăn, bé sẽ lăn ra xin ăn. Vào Kho, chọn món rồi bấm Cho ăn. Dùng xu trong Shop để mua áo, đồ chơi và nhà cho bé.','After 24 hours without a meal, your cat rolls over for food. In Inventory, pick a treat and tap Feed. Spend coins in the Shop on outfits, toys and a cat house.')+'</p>'+
+    '<ul>'+ways.map(([id,source])=>reward(id,source,name(id)+' · +'+state.foodEnergy[id])).join('')+reward('coin','Battlefield',t('1 xu mỗi trận thắng','1 coin per win'))+'</ul>'+
+    '<p>'+t('Cứ 6 giờ, mỗi bé tặng bạn EXP rồi giảm 25 năng lượng, kể cả khi bạn offline.','Every 6 hours, each cat gives you EXP, then loses 25 energy, even while you’re offline.')+'</p>'+
+    '<div class="pet-rates">'+[[t('Trên 80','Over 80'),5],['60–80',3],['40–59',1],[t('Dưới 40','Under 40'),0]].map(([range,exp])=>
+     '<span>'+range+' <b>'+exp+' EXP</b></span>').join('')+'</div>'+
+    '<p>'+t('Vào Kho để cho bé ăn. Khi hết năng lượng, bé sẽ lăn ra xin ăn. Dùng xu trong Shop để mua áo, đồ chơi và nhà cho bé.','Feed your cat from Inventory. At zero energy, your cat rolls over for food. Spend coins in the Shop on outfits, toys and a cat house.')+'</p>'+
     '<div class="pet-care-actions">'+pageButton('inventory',t('Mở kho thức ăn','Open food inventory'))+
     pageButton('shop',t('Ghé Shop','Visit shop'))+'</div></div></details>';
+  }
+
+  function energyBar(pet){
+   const label=t('Năng lượng','Energy');
+   const tone=pet.energy>80?'high':pet.energy>=60?'good':pet.energy>=40?'low':'empty';
+   return '<span class="pet-meter" data-energy-tone="'+tone+'"><span>'+label+' <b>'+pet.energy+' / 100</b></span>'+
+    '<progress aria-label="'+label+'" value="'+pet.energy+'" max="100"></progress></span>';
+  }
+
+  function energyPanel(pet){
+   const next=pet.energy>0
+    ? '<b>+'+pet.nextReward+' EXP</b> '+t('sau','in')+' <span data-pet-countdown></span>'
+    : t('Cho bé ăn để tạo EXP','Feed your cat to earn EXP');
+   return '<div class="pet-energy">'+energyBar(pet)+'<div><span>'+next+'</span><span>'+
+    t('Đã tạo ','Earned ')+pet.earnedExp+' EXP</span></div></div>';
   }
 
   function home(){
@@ -69,7 +87,7 @@
     '<div class="pet-camera">'+camera('zoomOut',t('Thu nhỏ','Zoom out'),'−')+camera('zoomIn',t('Phóng to','Zoom in'),'+')+
     camera('reset',t('Đặt lại góc nhìn','Reset view'),'↺')+'</div>'+
     '<span class="pet-camera-hint">'+t('Kéo để xoay · Chạm để vuốt ve','Drag to rotate · Tap to pet')+'</span></div>'+
-    '<div class="pet-details"><h2>'+name(id)+'</h2>'+
+    '<div class="pet-details"><h2>'+name(id)+'</h2>'+energyPanel(pet)+
     '<p class="pet-mood'+(hungry?' pet-hungry':'')+'">'+(hungry?t('Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!'):t('Bé đang thư giãn','Your cat is relaxing'))+'</p>'+
     '<div class="pet-live-controls">'+button('pet',id,t('Vuốt ve','Pet'))+button('run',id,t('Chạy','Run'))+button('jump',id,t('Nhảy','Jump'))+button('drink',id,t('Uống nước','Drink'))+
     button('sit',id,t('Ngồi','Sit'))+button('lie',id,t('Nằm','Lie down'))+button('groom',id,t('Rửa mặt','Groom'))+
@@ -78,14 +96,18 @@
     (pet.outfit?'<p class="pet-accessory">'+picture(pet.outfit)+' '+t('Đang mặc','Wearing')+' '+name(pet.outfit)+'</p>':'')+
     Object.keys(state.placed).filter(item=>state.placed[item]).map(item=>'<p class="pet-accessory">'+picture(item)+' '+name(item)+'</p>').join('')+
     pageButton('inventory',t('Cho ăn','Feed'))+'</div></section>'+
-    (cats.length>1?'<section><h2>'+t('Mèo của bạn','Your cats')+'</h2><div class="pet-grid">'+cats.map(([cat])=>card(cat,'',button('select',cat,id===cat?t('Đang chăm','Active cat'):t('Chăm bé này','Select cat'),id===cat))).join('')+'</div></section>':'')+
+    (cats.length>1?'<section><h2>'+t('Mèo của bạn','Your cats')+'</h2><div class="pet-grid">'+cats.map(([cat,entry])=>card(cat,energyBar(entry.pet),button('select',cat,id===cat?t('Đang chăm','Active cat'):t('Chăm bé này','Select cat'),id===cat))).join('')+'</div></section>':'')+
     (gear?'<section><h2>'+t('Đồ dùng đã mua','Owned equipment')+'</h2><div class="pet-grid">'+gear+'</div></section>':'');
   }
 
   function inventory(){
-   return '<section><h2>'+t('Kho thức ăn','Food inventory')+'</h2><div class="pet-grid">'+Object.entries(sources).map(([id,source])=>{
+   const pet=state.cats[state.active].pet;
+   const full=pet.energy===100;
+   return '<section><h2>'+t('Kho thức ăn','Food inventory')+'</h2><div class="pet-feeding"><strong>'+name(state.active)+'</strong>'+energyPanel(pet)+'</div><div class="pet-grid">'+Object.entries(sources).map(([id,source])=>{
     const count=state.food[id];
-    return card(id,source+' · <strong>×'+count+'</strong>',button('feed',id,t('Cho ăn','Feed'),!count));
+    const action=full&&state.demo?button('previewFeed',id,t('Xem thử','Preview')) :
+     button('feed',id,full?t('Bé đã no','Full'):t('Cho ăn','Feed'),!count||full);
+    return card(id,source+' · <strong>×'+count+'</strong><br><b class="pet-restore">+'+state.foodEnergy[id]+t(' năng lượng',' energy')+'</b>',action);
    }).join('')+'</div></section>';
   }
 
@@ -99,9 +121,36 @@
     '</div></section>';
   }
 
+  function updateClock(){
+   clearTimeout(energyTimer);
+   if(!root.isConnected||!visible||!state?.unlocked)return;
+   const elapsed=Date.now()-receivedAt;
+   const next=Math.min(...Object.values(state.cats).filter(cat=>cat.pet?.energy>0).map(cat=>cat.pet.nextTickIn));
+   if(!Number.isFinite(next))return;
+   if(elapsed>=next){
+    if(busy){energyTimer=setTimeout(updateClock,1000);return;}
+    void refresh();
+    onEnergyTick?.();
+    return;
+   }
+   const clock=root.querySelector('[data-pet-countdown]');
+   let delay=next-elapsed;
+   if(clock){
+    const remaining=state.cats[state.active].pet.nextTickIn-elapsed;
+    const minutes=Math.ceil(remaining/60000);
+    const hours=Math.floor(minutes/60);
+    const duration=[];
+    if(hours)duration.push(hours+t(' giờ','h'));
+    if(minutes%60)duration.push((minutes%60)+t(' phút','m'));
+    clock.textContent=duration.join(' ');
+    delay=Math.min(delay,remaining%60000||60000);
+   }
+   energyTimer=setTimeout(updateClock,delay);
+  }
+
   function render(){
    if(!root.isConnected)return;
-   clearTimeout(hungryTimer);
+   clearTimeout(energyTimer);
    const live='<p class="pet-status" data-pet-status role="status"></p>';
    if(!state.unlocked){
     root.innerHTML='<section class="pet-home pet-locked">'+picture('cow')+'<div class="pet-details"><h2>'+t('Mở khóa Pet ở cấp 5','Unlock Pet at level 5')+'</h2><p>'+t('Bạn sẽ nhận Mèo Bò Sữa khi đạt cấp 5.','You’ll receive Cow Cat at level 5.')+'</p><strong>'+level(state.level)+' / 5</strong></div></section>';
@@ -118,10 +167,7 @@
    }
    status(message);
    syncWorld();
-   const remaining=state.cats[state.active].pet.hungryIn;
-   if(remaining&&page==='home')hungryTimer=setTimeout(()=>{
-    if(root.isConnected){state.cats[state.active].pet.hungryIn=0;render();}
-   },remaining);
+   updateClock();
   }
 
   function showRoomError(){
@@ -177,7 +223,7 @@
      }
     });
     observer=new MutationObserver(()=>{
-     if(!root.isConnected){clearTimeout(hungryTimer);observer.disconnect();world.dispose();}
+     if(!root.isConnected){clearTimeout(energyTimer);observer.disconnect();world.dispose();}
     });
     observer.observe(document.body,{childList:true,subtree:true});
     syncWorld();
@@ -204,6 +250,7 @@
    if(!state)root.innerHTML='<p role="status">'+t('Đang mở Pet…','Loading Pet…')+'</p>';
    try{
     state=await api('studentPet',{},true);
+    receivedAt=Date.now();
     if(state.gifts?.length){page='home';guideOpen=true;}
     render();
     if(root.isConnected&&visible&&state.unlocked){
@@ -226,6 +273,9 @@
    }
    const {petOp:operation,petTarget:target}=action.dataset;
    if(operation==='retry'){await refresh();return;}
+   if(operation==='previewFeed'){
+    page='home';message='';render();react('feed',target);return;
+   }
    if(operation==='reloadWorld'){
     worldFailed=false;render();return;
    }
@@ -240,7 +290,8 @@
    action.disabled=true;
    status(t('Đang lưu…','Saving…'));
    try{
-    state=await api('studentPetAction',{operation,target},true);
+    state=await api('studentPetAction',{operation,target,cat:state.active},true);
+    receivedAt=Date.now();
     if(['feed','equip','play','place'].includes(operation)||(operation==='buy'&&target==='house'))page='home';
     const adopted=operation==='buy'&&Object.hasOwn(state.cats,target);
     if(operation==='select')page='home';
@@ -264,12 +315,22 @@
     }
     if(['feed','equip','play'].includes(operation))root.querySelector('.pet-live-controls [data-pet-op="pet"]')?.focus({preventScroll:true});
     else root.querySelector('[data-pet-op="'+operation+'"][data-pet-target="'+target+'"]:not(:disabled)')?.focus();
-   }catch{
+   }catch(error){
+    if(operation==='feed'&&error.status===409){
+     busy=false;
+     message=t('Mèo hoặc kho vừa thay đổi. Kiểm tra lại trước khi cho ăn.','Your cat or inventory changed. Check before feeding.');
+     await refresh();
+     return;
+    }
     status(t('Chưa lưu được thao tác. Hãy thử lại.','Could not save this action. Please try again.'),true);
     action.disabled=false;
    }finally{busy=false;}
   };
-  return {refresh,setVisible(value){visible=value;syncWorld();}};
+  return {refresh,setVisible(value){
+   visible=value;
+   if(!visible)clearTimeout(energyTimer);
+   syncWorld();
+  }};
  }
 
  window.WhPet={mount};

@@ -1,4 +1,5 @@
 'use strict';
+const {foodEnergy,energyAt,petStatus}=require('./pet-energy.cjs');
 
 const cats={cow:{level:5,cost:0},tiger:{level:50,cost:60},chubby:{level:80,cost:100}};
 const shop={
@@ -6,7 +7,6 @@ const shop={
   wand:{cost:15,kind:'play'},ball:{cost:12,kind:'play'},scratch:{cost:20,kind:'place'},
   house:{cost:50,kind:'place'},mouse:{cost:35,kind:'play'}
 };
-const hungerTime=24*60*60*1000;
 const owns=(record,key)=>Object.hasOwn(record,key);
 
 // A gift is pending until the Pet room adopts it. Use this same rule for
@@ -19,21 +19,21 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
   return async function studentPet(event,request){
     const user=await auth.requireUser(event,['student']);
     await consumeBudget('student-pet:'+user.sub,60,60);
-    const rewards=await progress(user.sub);
     const key='student-pet-'+user.sub;
     const query='id=eq.'+encodeURIComponent(key);
-    const at=now();
 
     for(let attempt=0;attempt<5;attempt++){
       const current=(await db('wh_workspace',query+'&select=data'))[0]?.data;
       const state=current||{revision:0,coinsSpent:0,foodUsed:{},cats:{},items:{},placed:{},active:'cow'};
+      const at=now();
+      const rewards=await progress(user.sub,state.cats,at);
       let changed=false;
       if(owns(state.items,'house')&&!owns(state.placed,'house')){
         state.placed.house=true;
         changed=true;
       }
       function adopt(cat){
-        state.cats[cat]={adoptedAt:at,meals:0,plays:0};
+        state.cats[cat]={adoptedAt:at,energyAt:at,energy:100,meals:0,plays:0};
         changed=true;
       }
       const gifts=pendingGifts(state.cats,rewards.peakLevel,user.demoStudent);
@@ -65,13 +65,19 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
             if(!owns(state.cats,target))fail('Adopt this cat first.',403);
             state.active=target;
             break;
-          case 'feed':
-            if(!owns(rewards.food,target))fail('Unknown Pet food.');
+          case 'feed': {
+            if(!owns(foodEnergy,target))fail('Unknown Pet food.');
+            if(request.cat && request.cat!==state.active)fail('Your active cat changed. Refresh Pet.',409);
             if(!count(target))fail('This food is out of stock.',409);
+            const snapshot=energyAt(active,at);
+            if(snapshot.energy===100)fail('Your cat is full.',409);
+            Object.assign(active,snapshot);
+            active.energy=Math.min(100,active.energy+foodEnergy[target]);
             state.foodUsed[target]=(state.foodUsed[target]||0)+1;
             active.lastFedAt=at;
             active.meals++;
             break;
+          }
           case 'equip':
           case 'play':
           case 'place':
@@ -99,10 +105,9 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
         food:Object.fromEntries(Object.keys(rewards.food).map(food=>[food,count(food)])),
         cats:Object.fromEntries(Object.entries(cats).map(([id,entry])=>{
           const pet=state.cats[id];
-          const hungryIn=pet?Math.max(0,(pet.lastFedAt??pet.adoptedAt)+hungerTime-at):null;
-          return [id,{...entry,pet:pet?{...pet,hungryIn}:null}];
+          return [id,{...entry,pet:pet?petStatus(pet,at):null}];
         })),
-        shop,gifts
+        shop,gifts,foodEnergy
       };
     }
     fail('Pet changed in another tab. Please try again.',409);

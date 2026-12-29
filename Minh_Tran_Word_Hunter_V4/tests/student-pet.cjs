@@ -3,6 +3,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const createPet=require('../shared/student-pet.cjs');
 const createProgress=require('../shared/student-progress.cjs');
+const {petStatus}=require('../shared/pet-energy.cjs');
+const sixHours=6*60*60*1000;
 
 function fixture(){
   const rows=new Map();
@@ -24,7 +26,7 @@ function fixture(){
     }
   });
   const student={role:'student',id:'one'};
-  return {rewards,pet,student,moveTime:ms=>{now+=ms;},call:(operation,target)=>pet(student,operation?{operation,target}:null)};
+  return {rewards,pet,student,rows,now:()=>now,moveTime:ms=>{now+=ms;},call:(operation,target)=>pet(student,operation?{operation,target}:null)};
 }
 
 test('student access, level gifts, hunger and feeding survive separate visits',async()=>{
@@ -38,12 +40,16 @@ test('student access, level gifts, hunger and feeding survive separate visits',a
   assert.deepEqual((await call()).gifts,[]);
   assert.equal(opened.active,'cow');
   assert.equal(opened.cats.cow.pet.hungryIn,86_400_000);
+  assert.equal(opened.cats.cow.pet.energy,100);
+  await assert.rejects(call('feed','kibble'),{status:409});
   assert.equal(opened.cats.tiger.pet,null);
   moveTime(86_400_001);
   assert.equal((await call()).cats.cow.pet.hungryIn,0);
   const fed=await call('feed','kibble');
   assert.equal(fed.cats.cow.pet.meals,1);
-  assert.equal(fed.cats.cow.pet.hungryIn,86_400_000);
+  assert.equal(fed.cats.cow.pet.hungryIn,sixHours-1);
+  assert.equal(fed.cats.cow.pet.energy,25);
+  assert.equal(fed.cats.cow.pet.earnedExp,9);
   assert.equal(fed.food.kibble,0);
   await assert.rejects(call('feed','kibble'),{status:409});
   rewards.peakLevel=80;
@@ -61,16 +67,93 @@ test('student access, level gifts, hunger and feeding survive separate visits',a
 });
 
 test('concurrent purchases and feeding cannot overdraw a shared inventory',async()=>{
-  const {call,rewards}=fixture();
+  const {call,rewards,moveTime}=fixture();
   rewards.peakLevel=5;
   const purchases=await Promise.allSettled([call('buy','tiger'),call('buy','chubby')]);
   assert.equal(purchases.filter(result=>result.status==='fulfilled').length,1);
   const saved=await call();
   assert.equal(saved.coins,saved.cats.tiger.pet?40:0);
+  moveTime(sixHours);
   const meals=await Promise.allSettled([call('feed','shrimp'),call('feed','shrimp')]);
   assert.equal(meals.filter(result=>result.status==='fulfilled').length,1);
   assert.equal((await call()).cats.cow.pet.meals,1);
   await assert.rejects(call('buy','constructor'),{status:400});
+});
+
+test('energy ticks pay at the starting energy, including the exact reward boundaries',()=>{
+  const at=2_000_000_000_000;
+  for(const [energy,exp] of [[0,0],[39,0],[40,1],[59,1],[60,3],[79,3],[80,3],[81,5],[100,5]]){
+    const pet={energyAt:at,energy};
+    const before=petStatus(pet,at+sixHours-1);
+    assert.equal(before.energy,energy);
+    assert.equal(before.nextTickIn,1);
+    assert.equal(before.nextReward,exp);
+    assert.equal(before.earnedExp,0);
+    const after=petStatus(pet,at+sixHours);
+    assert.equal(after.energy,Math.max(0,energy-25));
+    assert.equal(after.earnedExp,exp);
+  }
+  const legacy=petStatus({adoptedAt:at-20*sixHours,lastFedAt:at-2*sixHours},at);
+  assert.equal(legacy.energy,50);
+  assert.equal(legacy.earnedExp,8);
+  const dormant=petStatus({adoptedAt:100},at);
+  assert.equal(dormant.energy,0);
+  assert.equal(dormant.earnedExp,0);
+});
+
+test('each meal restores only the chosen cat, up to 100, with a fixed six-hour clock',async()=>{
+  for(const [food,energy] of Object.entries({kibble:25,jerky:40,soup:50,pate:70,shrimp:80})){
+    const {call,rewards,moveTime,pet,student}=fixture();
+    rewards.peakLevel=80;
+    await call();
+    moveTime(300*sixHours+3000);
+    await call('select','tiger');
+    await assert.rejects(pet(student,{operation:'feed',target:food,cat:'cow'}),{status:409});
+    const fed=await call('feed',food);
+    assert.equal(fed.cats.tiger.pet.energy,energy);
+    assert.equal(fed.cats.tiger.pet.earnedExp,9);
+    assert.equal(fed.cats.tiger.pet.nextTickIn,sixHours-3000);
+    assert.equal(fed.cats.cow.pet.energy,0);
+    assert.equal(fed.food[food],0);
+    moveTime(sixHours-3000);
+    assert.equal((await call()).cats.tiger.pet.energy,energy-25);
+    const secondFood=food==='shrimp'?'pate':'shrimp';
+    const second=await call('feed',secondFood);
+    assert.equal(second.cats.tiger.pet.energy,Math.min(100,energy-25+fed.foodEnergy[secondFood]));
+  }
+});
+
+test('offline awards count once across reads, feeding, leaderboard and chronological battle losses',async()=>{
+  const {call,rewards,moveTime,rows,now}=fixture();
+  rewards.peakLevel=80;
+  await call();
+  const start=now();
+  const user={id:'one',sub:'one',role:'student'};
+  const progress=createProgress({
+    now,auth:{listUsers:async()=>[user]},consumeBudget:async()=>{},
+    db:async(table,query)=>{
+      if(table!=='wh_workspace')return [];
+      if(query.includes('student-pet-'))return [{id:'student-pet-one',cats:rows.get('student-pet-one').cats}];
+      if(query.includes('like.battle-room-')&&now()>start+sixHours)return [{
+        kind:'Friendly',status:'finished',finishedAt:start+sixHours+1,
+        players:[{id:'one',team:1},{id:'two',team:2}],winner:2
+      }];
+      return [];
+    }
+  });
+  moveTime(sixHours);
+  assert.equal((await progress.progress('one')).totalExp,15);
+  moveTime(sixHours);
+  assert.equal((await progress.progress('one')).totalExp,9);
+  const fed=await call('feed','shrimp');
+  assert.equal(fed.cats.cow.pet.energy,100);
+  assert.equal(fed.cats.cow.pet.earnedExp,8);
+  assert.equal(fed.cats.cow.pet.energyAwards,undefined);
+  assert.equal((await progress.progress('one')).totalExp,9);
+  moveTime(sixHours);
+  assert.equal((await progress.progress('one')).totalExp,16);
+  assert.equal((await progress.rankings(user)).mine.totalExp,16);
+  assert.equal((await call()).cats.cow.pet.earnedExp,13);
 });
 
 test('EXP reports pending gifts without adopting, including a peak followed by a loss',async()=>{
@@ -94,9 +177,10 @@ test('EXP reports pending gifts without adopting, including a peak followed by a
     }
   }).account;
   assert.equal((await account({})).petGifts,undefined);
-  assert.equal(reads,0);
+  assert.equal(reads,1);
   const result=await account({},true);
   assert.equal(result.totalExp,165);
+  assert.equal(reads,2);
   assert.equal(result.level,4);
   assert.deepEqual(result.petGifts,['cow']);
   owned.cow={adoptedAt:100};
