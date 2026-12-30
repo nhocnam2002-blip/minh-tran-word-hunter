@@ -1,7 +1,7 @@
 import * as T from './vendor/three/three.module.min.js';
 import {bodyGeometry,tailGeometry,rig} from './pet-anatomy.mjs';
 import {catProfile,createCoat} from './pet-coat.mjs';
-import {createFace} from './pet-face.mjs';
+import {createFace} from './pet-face.mjs?v=3';
 import {createWardrobe} from './pet-outfit.mjs';
 
 const {clamp,lerp,smoothstep}=T.MathUtils;
@@ -60,9 +60,12 @@ function animator(r,p,frame,face,coat){
     pos[2].set(-.09-.035*sit,(rear+fore)*.5+.039+.019*run*sin(gait),.019*stride*sin(gait));
     pos[3].set(.405-.148*sit+.047*down,fore,.032*swat);
     turn(1,0,0,.49*arch);turn(2,0,0,arch);turn(3,0,.10*yaw,.46*arch);
-    const pitch=-.6*down-.14*sleep+.074*jump+.091*pet-.28*groom+.037*rock-.037*chew;
+    const {mood='relaxed',yawn=0}=input;
+    const bright=mood==='energetic',sad=mood==='hungry';
+    const fatigue=sad?1:mood==='exhausted'?.85:mood==='tired'?.47:0;
+    const pitch=.27*yawn-.135*fatigue*idle-.6*down-.14*sleep+.074*jump+.091*pet-.28*groom+.037*rock-.037*chew;
     const headX=.67-.19*sit+.09*crouch+.16*down-.085*sleep-.035*groom;
-    const headY=1.145+lift+breath*1.4+bob-.54*crouch+.034*sit-.606*down-.233*sleep
+    const headY=1.145-.083*fatigue*idle+lift+breath*1.4+bob-.54*crouch+.034*sit-.606*down-.233*sleep
       -.026*chew-.106*groom-.038*lick+.068*jump+.023*rock;
     pos[5].set(headX,Math.max(.414-.081*sleep,headY-.217*rollAmount),-.119*sin(yaw)+.097*groom);
     pos[4].lerpVectors(pos[3],pos[5],.55);
@@ -114,12 +117,15 @@ function animator(r,p,frame,face,coat){
     pos[tailStart].set(pos[1].x-.212,rear+.044-.04*sit,0);
     for(let j=0;j<=12;j++){
       const f=j/12,k=tailStart+j;
-      const motion=sin(t*2.1-3.5*f)*(.24+.052*stride)*(1-.82*sleep);
+      const motion=sin(t*2.1-3.5*f)*(.24+.052*stride)*(1-.8*fatigue)*(1-.82*sleep);
       const hook=p.id==='cow';
       const tailPitch=hook?.03+2.54*smoothstep(f,.11,1.18)+.08*motion:
         lerp(-.42+.75*f*f+.29*sin(2*t-f*3)+.47*jump-.24*run,-.68+.65*f,rest);
       const tailYaw=hook?.32*motion:lerp(.12+motion+.29*f,2.85*smoothstep(f,0,1)+.29+motion*.23,rest);
-      turn(k,0,tailYaw,-tailPitch);
+      const raised=hook?tailPitch+.48:1.24+.22*sin(t*3-f*3)-.33*f;
+      const droop=hook?tailPitch-.63:-.73+.65*f;
+      const angle=lerp(tailPitch,bright?raised:droop,(bright?1:fatigue)*(1-rest));
+      turn(k,0,tailYaw,-angle);
       if(j<12){
         step.set(-p.tailLength/12,0,0).applyQuaternion(rot[k]);
         pos[k+1].copy(pos[k]).add(step);
@@ -136,7 +142,7 @@ function animator(r,p,frame,face,coat){
     frame.rotation.x=roll;
     frame.position.set(0,(1-Math.cos(roll))*.416,-Math.sin(roll)*.416);
     const blink=Math.max(0,1-Math.abs((t+.31*sin(.68*t))%4.27-3.42)/.121);
-    face({time:t,blink:Math.max(sleep,blink,.71*headDown+.24*chew,.66*groom,.8*pet),
+    face({time:t,yawn,bright,sad,droop:fatigue,blink:Math.max(yawn,sad?.26:fatigue*.69,sleep,blink,.71*headDown+.24*chew,.66*groom,.8*pet),
       gazeX:-.57*look+.14*sin(t*.85),gazeY:-.61*headDown+.14*sin(t*1.35),
       chew:Math.max(chew,lick),smile:Math.max(pet,headDown,groom),
       earFlick:Math.max(pet,.85*Math.max(0,sin(2.8*t))**22)*(1-sleep)});

@@ -215,3 +215,10 @@ test('Pet counts completions by source and awards one coin per Battlefield win',
   assert.deepEqual(result.food,{kibble:1,jerky:1,soup:1,pate:1,shrimp:1});
   assert.equal(result.coins,2);
 });
+
+test('cat mood follows quarter bars including partial refills',()=>{
+ const window={};
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../public/student-pet.js'),'utf8'),{window});
+ assert.deepEqual([0,1,25,26,50,51,75,76,100].map(window.WhPet.mood),
+  ['hungry','exhausted','exhausted','tired','tired','relaxed','relaxed','energetic','energetic']);
+});

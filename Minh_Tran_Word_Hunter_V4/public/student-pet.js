@@ -13,6 +13,13 @@
  const picture=(id,lazy=true)=>'<img src="'+art(id)+'" alt="" width="300" height="300"'+(lazy?' loading="lazy"':'')+'>';
  const button=(operation,target,label,disabled=false)=>'<button type="button" class="ghost" data-pet-op="'+operation+'" data-pet-target="'+target+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 
+ function mood(energy){
+  return energy>75?'energetic':energy>50?'relaxed':energy>25?'tired':energy>0?'exhausted':'hungry';
+ }
+ const moods={
+  energetic:['Tràn đầy sức sống','Energetic'],relaxed:['Thư thái','Relaxed'],
+  tired:['Mệt mỏi','Tired'],exhausted:['Uể oải','Exhausted'],hungry:['Đói bụng','Hungry']
+ };
  function mount(root,{api,language,user,celebrations,decoderEnabled,onEnergyTick}){
   const vi=language==='vi';
   const t=(a,b)=>vi?a:b;
@@ -69,8 +76,8 @@
 
   function energyBar(pet){
    const label=t('Năng lượng','Energy');
-   const tone=pet.energy>80?'high':pet.energy>=60?'good':pet.energy>=40?'low':'empty';
-   return '<span class="pet-meter" data-energy-tone="'+tone+'"><span>'+label+' <b>'+pet.energy+' / 100</b></span>'+
+   const tone=mood(pet.energy);
+   return '<span class="pet-meter" data-energy-tone="'+tone+'"><span>'+t(...moods[tone])+' <b>'+pet.energy+' / 100</b></span>'+
     '<progress aria-label="'+label+'" value="'+pet.energy+'" max="100"></progress></span>';
   }
 
@@ -103,7 +110,7 @@
     camera('reset',t('Đặt lại góc nhìn','Reset view'),'↺')+'</div>'+
     '<span class="pet-camera-hint">'+t('Kéo để xoay · Chạm để vuốt ve','Drag to rotate · Tap to pet')+'</span></div>'+
     '<div class="pet-details"><h2>'+name(id)+'</h2>'+energyPanel(pet)+
-    '<p class="pet-mood'+(hungry?' pet-hungry':'')+'">'+(hungry?t('Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!'):t('Bé đang thư giãn','Your cat is relaxing'))+'</p>'+
+    '<p class="pet-mood'+(hungry?' pet-hungry':'')+'">'+(hungry?t('Ọt ọt… Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!'):t('Bé đang nhìn quanh','Your cat is looking around'))+'</p>'+
     '<div class="pet-live-controls">'+actions.entries.map(action=>actionButton(action,id)).join('')+
     button('wake',id,t('Gọi dậy','Wake up'))+'</div>'+
     '<p>'+t('Bữa đã ăn','Meals')+' <strong>'+pet.meals+'</strong> · '+t('Lượt chơi','Play sessions')+' <strong>'+pet.plays+'</strong></p>'+
@@ -200,7 +207,7 @@
     const pet=state.cats[state.active].pet;
     stage.prepend(worldHost);
     stage.dataset.worldReady='true';
-    world.update({breed:state.active,outfit:pet.outfit,room:state.placed,needsFood:pet.hungryIn===0});
+    world.update({breed:state.active,outfit:pet.outfit,room:state.placed,mood:mood(pet.energy)});
     world.active(true);
     if(pendingAction){
      world.interact(...pendingAction);
@@ -211,7 +218,7 @@
    if(worldFailed){showRoomError();return;}
    if(worldLoading)return;
    worldLoading=true;
-   import('/pet-world.mjs?v=action-levels-1').then(({mountPetWorld})=>{
+   import('/pet-world.mjs?v=moods-2').then(({mountPetWorld})=>{
     if(!root.isConnected)return;
     world=mountPetWorld(worldHost,{
      onPet:()=>{if(allowAction('pet')){status(t('Bé thích được bạn vuốt ve!','Your cat enjoyed the pets!'));react('pet');}},
@@ -231,8 +238,8 @@
        feed:t('Bé đang ăn','Your cat is eating'),
        drink:t('Bé đang uống nước','Your cat is drinking'),
        house:t('Bé đang vào nhà','Your cat is going into its house'),
-       idle:t('Bé đang thư giãn','Your cat is relaxing'),
-       hungry:t('Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!')
+       idle:t('Bé đang nhìn quanh','Your cat is looking around'),
+       hungry:t('Ọt ọt… Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!')
       };
       if(label)label.textContent=messages[behavior]??t('Bé đang chơi','Your cat is playing');
      }
@@ -350,5 +357,5 @@
   }};
  }
 
- window.WhPet={mount};
+ window.WhPet={mount,mood};
 })();

@@ -191,7 +191,9 @@ function makeEye(head, profile, front, side) {
   const position = geometry.attributes.position, uv = geometry.attributes.uv;
   const irisRadius = .061*profile.eyeSize;
   let lastBlink = -1, lastSmile = -1;
-  return (blink, gazeX, gazeY, smile) => {
+  return (blink, gazeX, gazeY, smile, bright, sad) => {
+    iris.material.emissive?.setHex(bright?0x302510:0);
+    if(sad)gazeY-=.33;
     // Hold a gentle, closed arc while chewing, licking or being petted.
     blink = Math.min(1,blink*(1+.61*smile));
     gaze.set(-gazeX*.146,gazeY*.107);
@@ -271,9 +273,15 @@ function makeMouth(head,profile,front) {
   }),skin('#dd8582',.40));
   const origin=-.173*height;
   tongue.position.set(front(origin,0)+.003,origin,0);
+  const opening=detail(head,new T.SphereGeometry(1,20,14),skin('#592932',.8));
+  opening.position.copy(tongue.position);
   let lastSmile=-1;
-  return (chew,smile)=>{
-    const amount=Math.max(chew,profile.id==='cow'?.55:0);
+  return (chew,smile,yawn)=>{
+    opening.visible=yawn>.01;
+    opening.scale.set(.014,.052*yawn,.049*Math.sqrt(yawn));
+    opening.position.y=origin-.024*yawn;
+    tongue.position.y=origin-.054*yawn;
+    const amount=Math.max(chew,yawn,profile.id==='cow'?.55:0);
     tongue.visible=amount>.05;
     tongue.scale.set(1.17*amount,amount, .62+.29*amount);
     if(Math.abs(lastSmile-smile)<.004)return;
@@ -397,8 +405,8 @@ function makeEar(head,profile,side,addFur) {
     });
   }
   bristles(root,down,'#ecd9bd',.47);
-  return (time,flick)=>{
-    root.rotation.x=side*(.026+.022*Math.sin(time*1.85+side)+flick*.17);
+  return (time,flick,droop)=>{
+    root.rotation.x=side*(.56*droop+.026+.022*Math.sin(time*1.85+side)+flick*.17);
     root.rotation.y=side*(-.31+flick*.27);
     root.rotation.z=-.016-flick*.27;
   };
@@ -413,11 +421,11 @@ export function createFace(head,profile,addFur) {
   makeNose(head,profile,front);
   const mouth=makeMouth(head,profile,front);
   makeWhiskers(head,profile,front);
-  const animate=({time=0,blink=0,gazeX=0,gazeY=0,chew=0,smile=0,earFlick=0}={})=>{
-    for(const eye of eyes)eye(clamp(blink,0,1),gazeX,gazeY,smile);
-    ears[0](time,earFlick);
-    ears[1](time,earFlick*.62);
-    mouth(chew,smile);
+  const animate=({time=0,blink=0,gazeX=0,gazeY=0,chew=0,smile=0,bright=false,sad=false,droop=0,yawn=0,earFlick=0}={})=>{
+    for(const eye of eyes)eye(clamp(blink,0,1),gazeX,gazeY,smile,bright,sad);
+    ears[0](time,earFlick,droop);
+    ears[1](time,earFlick*.62,droop);
+    mouth(chew,smile,yawn);
   };
   animate();
   return animate;
