@@ -87,3 +87,20 @@ test('untrusted text is escaped throughout the reasoning guide',()=>{
  assert.doesNotMatch(html,/<img src=x/);
  assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);
 });
+
+test('summary word bank explains grammar, preserves the option code and inserts just its wording',()=>{
+ const q={type:'summary-completion',prompt:'The team hired ____.',limit:1,
+   choices:[{value:'a',label:'A. helpers'},{value:'b',label:'B. tools'}],
+   reasoning:{grammar:'Cần một danh từ chỉ người.',comparison:'Tác giả nhắc đến những người phụ việc.'},
+   distractors:'Tools chỉ dụng cụ.'};
+ const html=render(q,item(27,['a'],'b'));
+ assert.match(html,/Lọc từ theo ngữ pháp và nghĩa/);
+ assert.match(html,/Cần một danh từ chỉ người/);
+ assert.match(html,/A\. helpers/);
+ assert.match(html,/B\. tools/);
+ assert.match(html,/The team hired <mark>helpers<\/mark>\./);
+ assert.doesNotMatch(html,/tối đa 1 từ/);
+ for(const type of ['matching-information','multiple-choice']){
+   assert.doesNotMatch(render({...q,type},item(27,['a'])),/Lọc từ theo|rr-completed/);
+ }
+});

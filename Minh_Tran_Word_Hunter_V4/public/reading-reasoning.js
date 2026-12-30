@@ -8,7 +8,7 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const norm=value=>text(value).normalize('NFKC').toLowerCase().replace(/\s+/g,' ').replace(/[‘’]/g,"'");
   const judgment=q=>['tfng','ynng'].includes(q.type);
-  const completion=q=>['sentence-completion','summary-completion','note-completion','table-completion','flowchart-completion','diagram-label','short-answer'].includes(q.type)&&!q.choices?.length;
+  const completion=q=>['sentence-completion','summary-completion','note-completion','table-completion','flowchart-completion','diagram-label','short-answer'].includes(q.type)&&(q.type==='summary-completion'||!q.choices?.length);
   const splitSource=value=>{
     const s=text(value),match=s.match(/(?:^|\n)\s*(?:Giải thích\/Minh chứng từ tài liệu gốc|Minh chứng từ tài liệu gốc|Source explanation|Source evidence)\s*:\s*/i);
     return match?{analysis:s.slice(0,match.index).trim(),source:s.slice(match.index+match[0].length).trim()}:{analysis:s,source:''};
@@ -77,12 +77,12 @@
   function guidance(q,vi){
     const t=(a,b)=>vi?a:b;
     if(judgment(q))return t('Tách câu thành đối tượng + điều được khẳng định. Để ý nơi chốn, thời gian, số lượng và các từ giới hạn.','Separate the subject from the claim. Check place, time, quantity and limiting words.');
+    if(q.type==='summary-completion'&&q.choices?.length)return t('Đọc cả câu tóm tắt. Loại các từ sai ngữ pháp trước, rồi đối chiếu nghĩa của những từ còn lại với bài đọc.','Read the whole summary sentence. Filter the word bank by grammar, then check the remaining meanings against the passage.');
     if(completion(q))return q.type==='short-answer'?t('Tìm đúng loại thông tin câu hỏi cần: người, nơi, số lượng, lý do hay sự vật.','Identify the information required: a person, place, quantity, reason or thing.'):t('Đọc cả phần trước và sau chỗ trống để hiểu câu đang thiếu ý gì.','Read both sides of the blank to identify the missing information.');
     if(q.type==='matching-headings')return t('Xác định chủ đề và ý chính của cả đoạn, không chỉ một câu ví dụ.','Identify the topic and main idea of the whole paragraph, not just one example.');
     if(q.type==='matching-information')return t('Tìm đúng chi tiết được hỏi; không cần đó là ý chính của đoạn.','Find the specific detail requested; it need not be the paragraph’s main idea.');
     if(q.type==='matching-names'||q.type==='matching-features')return t('Xác định người/nhóm được nhắc đến và thông tin thực sự thuộc về họ.','Identify the person or group and the information actually attributed to them.');
     if(q.type==='matching-endings')return t('Ghép phần đầu và phần cuối thành một câu đúng cả ngữ pháp lẫn nội dung bài.','Join the beginning and ending so the whole sentence is grammatical and supported.');
-    if(q.type==='summary-completion')return t('Xét nghĩa và ngữ pháp của từng lựa chọn trong toàn bộ câu tóm tắt.','Check each option against the meaning and grammar of the entire summary sentence.');
     return t('Xác định điều đề hỏi rồi so sánh từng phương án với thông tin trong bài.','Identify what is being asked and compare each option with the passage.');
   }
   function trapGuide(q,vi){
@@ -115,6 +115,8 @@
     const vi=language==='vi',t=(a,b)=>vi?a:b;
     const context=contextFor(q,item,test),authored=q.reasoning||{};
     const expected=Array.isArray(item.expected)?item.expected:[],answers=expected.map(value=>choiceLabel(q,value));
+    const wordBank=q.type==='summary-completion'&&q.choices?.length>0;
+    const inserted=wordBank?text(answers[0]).replace(/^[A-Za-z0-9]+[.):\-]\s+/,''):answers[0];
     const correct=answers.join(' / ');
     const given=choiceLabel(q,item.answer);
     const decision=verdict(q,expected,vi);
@@ -130,8 +132,8 @@
       para(authored.meaning,'rr-meaning')+para(authored.focus||guidance(q,vi)));
     if(completion(q)){
       const clues=grammarClues(context,vi);
-      const limit=Number(q.limit)>0?'<span class="rr-limit">'+t('Giới hạn chấm: tối đa ','Grading limit: up to ')+Number(q.limit)+t(' từ',' word(s)')+'</span>':'';
-      step(t(q.type==='short-answer'?'Xác định thông tin cần tìm':'Dự đoán loại từ','Predict the required information / word form'),
+      const limit=wordBank?'<span class="rr-limit">'+t('Chọn từ hoặc cụm từ trong danh sách','Choose from the word bank')+'</span>':Number(q.limit)>0?'<span class="rr-limit">'+t('Giới hạn chấm: tối đa ','Grading limit: up to ')+Number(q.limit)+t(' từ',' word(s)')+'</span>':'';
+      step(wordBank?t('Lọc từ theo ngữ pháp và nghĩa','Filter by grammar and meaning'):t(q.type==='short-answer'?'Xác định thông tin cần tìm':'Dự đoán loại từ','Predict the required information / word form'),
         limit+(text(authored.grammar)?para(authored.grammar):clues.length?clues.map(clue=>'<div class="rr-clue"><b lang="en">'+esc(clue.cue)+'</b>'+para(clue.detail)+'</div>').join(''):para(q.type==='short-answer'?t('Chú ý từ để hỏi: who (ai), where (ở đâu), when (khi nào), how many (bao nhiêu), why (vì sao).','Check the question word: who, where, when, how many or why.'):t('Nhìn từ đứng trước và sau vị trí cần điền để đoán ý và dạng từ; sau đó xác nhận trong bài.','Use the surrounding words to predict the meaning and word form, then verify them in the passage.'))));
     }
     step(t('Giải mã keyword & paraphrase','Decode keywords & paraphrases'),
@@ -148,7 +150,7 @@
       return '<div class="rr-decision-card '+card.tone+(active?' is-selected':'')+'"'+(active?' aria-current="true"':'')+'><b>'+card.label+(active?' <span aria-label="'+t('Đáp án đúng','Correct answer')+'">✓</span>':'')+'</b><span>'+card.detail+'</span></div>';
     }).join('')+'</div>':'';
     step(t('So sánh & đối chiếu','Compare the evidence'),
-      quote+para(authored.evidenceMeaning,'rr-meaning')+logic+para(authored.comparison||analysis)+sourceNote,'rr-compare');
+      quote+para(authored.evidenceMeaning,'rr-meaning')+para(authored.comparison||analysis)+logic+sourceNote,'rr-compare');
     const traps=text(q.distractors);
     const resultContext=completion(q)&&context.blank&&!q.pairGroup&&answers.length===1?
       context.prompt.split(/(_{2,}|\.{4,})/,3):null;
@@ -156,7 +158,7 @@
     step(t('Chốt đáp án','Final answer'),
       '<div class="rr-final"><div class="rr-final-top"><span>'+t('Đáp án đúng','Correct answer')+'</span><strong>'+esc(correct||'—')+'</strong></div>'+
       '<div class="rr-attempt '+(item.correct?'is-correct':given?'is-wrong':'is-empty')+'"><span>'+t('Bạn đã trả lời','Your answer')+'</span><b>'+esc(given||t('Bỏ trống','Unanswered'))+'</b></div>'+
-      (resultContext?'<p class="rr-completed" lang="en">'+esc(resultContext[0])+'<mark>'+esc(answers[0])+'</mark>'+esc(resultContext[2]||'')+'</p>':'')+
+      (resultContext?'<p class="rr-completed" lang="en">'+esc(resultContext[0])+'<mark>'+esc(inserted)+'</mark>'+esc(resultContext[2]||'')+'</p>':'')+
       (q.pairGroup?para(t('Các đáp án trong nhóm có thể đổi thứ tự, mỗi đáp án chỉ dùng một lần.','Answers in this group may be in any order; use each once.')):'')+'</div>','rr-conclusion');
     return '<div class="rr-guide" lang="'+(vi?'vi':'en')+'"><div class="rr-guide-heading"><span class="rr-guide-icon" aria-hidden="true">↳</span><div><strong>'+t('Bản đồ tư duy lời giải','Reasoning map')+'</strong><small>'+t('Theo từng bước từ câu hỏi đến đáp án','Follow the reasoning from question to answer')+'</small></div></div><ol class="rr-steps">'+steps.join('')+'</ol></div>';
   }
