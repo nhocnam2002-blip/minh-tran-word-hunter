@@ -125,9 +125,9 @@ const origin=process.env.REASY_UI_ORIGIN||'https://reasy.test';
     await select(passage,'residents');await p.locator('[data-vocab-select]').click();
     assert.equal(await p.evaluate(()=>savedWord),'residents');
     await p.locator('input[name=q0]').first().check();
-    await button('fullscreen').click();
     for(const width of [1440,390]){
       await p.setViewportSize({width,height:820});
+      await button('fullscreen').click();
       await p.waitForTimeout(180);
       const submit=await p.locator('.read-submit').boundingBox(),strip=await p.locator('.read-nav-buttons').boundingBox();
       assert(submit.x+submit.width<=width&&submit.x+submit.width>width-55&&submit.y>700);
@@ -135,6 +135,10 @@ const origin=process.env.REASY_UI_ORIGIN||'https://reasy.test';
       await p.locator('.read-nav-buttons').evaluate(el=>el.scrollLeft=el.scrollWidth);
       assert.equal((await p.locator('.read-submit').boundingBox()).x,submit.x);
       if(process.env.REASY_SHOTS)await p.screenshot({path:process.env.REASY_SHOTS+'/Reading-submit-'+width+'.png'});
+      if(width===1440){
+        await button('fullscreen').click();
+        await p.waitForFunction(()=>!document.fullscreenElement);
+      }
     }
     await p.locator('.read-submit').click();
     await p.locator('.read-result-summary').waitFor();
