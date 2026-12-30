@@ -214,3 +214,15 @@
 .pet-meter[data-energy-tone="exhausted"] { --energy-color:#e6791b; }
 .pet-meter[data-energy-tone="hungry"] { --energy-color:#ce3c38; }
 .pet-meter[data-energy-tone="hungry"] progress { outline:2px solid var(--energy-color); }
+
+.pet-preview-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: .75rem 0;
+}
+.pet-preview-options button[aria-pressed="true"] {
+  background: #385968;
+  border-color: #385968;
+  color: white;
+}

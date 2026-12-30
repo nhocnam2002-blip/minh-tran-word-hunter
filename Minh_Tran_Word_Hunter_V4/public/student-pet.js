@@ -16,6 +16,8 @@
  function mood(energy){
   return energy>75?'energetic':energy>50?'relaxed':energy>25?'tired':energy>0?'exhausted':'hungry';
  }
+ const previewCats=['cow','tiger','chubby'];
+ const previewLevels=[100,75,50,25,0];
  const moods={
   energetic:['Tràn đầy sức sống','Energetic'],relaxed:['Thư thái','Relaxed'],
   tired:['Mệt mỏi','Tired'],exhausted:['Uể oải','Exhausted'],hungry:['Đói bụng','Hungry']
@@ -45,6 +47,8 @@
   }
   const pageButton=(page,label)=>'<button type="button" class="ghost" data-pet-page="'+page+'">'+label+'</button>';
   let state,page='home',busy=false,message='',energyTimer,receivedAt,visible=false;
+  let preview=null;
+  const canPreview=()=>user.role==='student'&&user.demoStudent===true&&state?.demo===true;
   let world,worldLoading=false,worldFailed=false,pendingAction,observer;
   const worldHost=document.createElement('div');
   worldHost.className='pet-world';
@@ -89,11 +93,24 @@
     t('Đã tạo ','Earned ')+pet.earnedExp+' EXP</span></div></div>';
   }
 
+  function previewControls(){
+   const choice=(operation,value,label,selected)=>'<button type="button" class="ghost" data-pet-op="'+operation+
+    '" data-pet-target="'+value+'" aria-pressed="'+selected+'">'+label+'</button>';
+   return '<p>'+t('Xem thử năng lượng. Chọn mèo và mức để xem bé phản ứng.',
+    'Energy preview. Choose a cat and energy level to see its reaction.')+'</p>'+
+    '<div class="pet-preview-options" role="group" aria-label="'+t('Chọn mèo','Choose a cat')+'">'+
+    previewCats.map(cat=>choice('previewCat',cat,name(cat),cat===preview.breed)).join('')+'</div>'+
+    '<div class="pet-preview-options" role="group" aria-label="'+t('Chọn năng lượng','Choose energy')+'">'+
+    previewLevels.map(energy=>choice('previewEnergy',energy,energy+'% · '+t(...moods[mood(energy)]),energy===preview.energy)).join('')+'</div>'+
+    button('closeEnergyPreview','',t('Thoát xem thử','Exit preview'));
+  }
+
   function home(){
-   const id=state.active,pet=state.cats[id].pet;
-   const hungry=pet.hungryIn===0;
+   const id=preview?.breed??state.active;
+   const pet=preview??state.cats[id].pet;
+   const hungry=pet.energy===0;
    const cats=Object.entries(state.cats).filter(([,cat])=>cat.pet);
-   const gear=Object.entries(state.items).map(([item])=>{
+   const gear=preview?'':Object.entries(state.items).map(([item])=>{
     const {kind}=state.shop[item];
     const label={
      equip:pet.outfit===item?t('Cởi áo','Take off'):t('Mặc áo','Equip'),
@@ -109,15 +126,17 @@
     '<div class="pet-camera">'+camera('zoomOut',t('Thu nhỏ','Zoom out'),'−')+camera('zoomIn',t('Phóng to','Zoom in'),'+')+
     camera('reset',t('Đặt lại góc nhìn','Reset view'),'↺')+'</div>'+
     '<span class="pet-camera-hint">'+t('Kéo để xoay · Chạm để vuốt ve','Drag to rotate · Tap to pet')+'</span></div>'+
-    '<div class="pet-details"><h2>'+name(id)+'</h2>'+energyPanel(pet)+
+    '<div class="pet-details"><h2>'+name(id)+'</h2>'+(preview?energyBar(pet):energyPanel(pet))+
     '<p class="pet-mood'+(hungry?' pet-hungry':'')+'">'+(hungry?t('Ọt ọt… Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!'):t('Bé đang nhìn quanh','Your cat is looking around'))+'</p>'+
+    (preview?previewControls():
     '<div class="pet-live-controls">'+actions.entries.map(action=>actionButton(action,id)).join('')+
     button('wake',id,t('Gọi dậy','Wake up'))+'</div>'+
     '<p>'+t('Bữa đã ăn','Meals')+' <strong>'+pet.meals+'</strong> · '+t('Lượt chơi','Play sessions')+' <strong>'+pet.plays+'</strong></p>'+
     (pet.outfit?'<p class="pet-accessory">'+picture(pet.outfit)+' '+t('Đang mặc','Wearing')+' '+name(pet.outfit)+'</p>':'')+
     Object.keys(state.placed).filter(item=>state.placed[item]).map(item=>'<p class="pet-accessory">'+picture(item)+' '+name(item)+'</p>').join('')+
-    pageButton('inventory',t('Cho ăn','Feed'))+'</div></section>'+
-    (cats.length>1?'<section><h2>'+t('Mèo của bạn','Your cats')+'</h2><div class="pet-grid">'+cats.map(([cat,entry])=>card(cat,energyBar(entry.pet),button('select',cat,id===cat?t('Đang chăm','Active cat'):t('Chăm bé này','Select cat'),id===cat))).join('')+'</div></section>':'')+
+    pageButton('inventory',t('Cho ăn','Feed'))+
+    (canPreview()?'<div class="pet-preview-options">'+button('openEnergyPreview','',t('Xem thử 5 mức năng lượng','Preview 5 energy states'))+'</div>':''))+'</div></section>'+
+    (!preview&&cats.length>1?'<section><h2>'+t('Mèo của bạn','Your cats')+'</h2><div class="pet-grid">'+cats.map(([cat,entry])=>card(cat,energyBar(entry.pet),button('select',cat,id===cat?t('Đang chăm','Active cat'):t('Chăm bé này','Select cat'),id===cat))).join('')+'</div></section>':'')+
     (gear?'<section><h2>'+t('Đồ dùng đã mua','Owned equipment')+'</h2><div class="pet-grid">'+gear+'</div></section>':'');
   }
 
@@ -204,10 +223,10 @@
     return;
    }
    if(world){
-    const pet=state.cats[state.active].pet;
+    const pet=preview??state.cats[state.active].pet;
     stage.prepend(worldHost);
     stage.dataset.worldReady='true';
-    world.update({breed:state.active,outfit:pet.outfit,room:state.placed,mood:mood(pet.energy)});
+    world.update({breed:preview?.breed??state.active,outfit:pet.outfit,room:preview?{}:state.placed,mood:mood(pet.energy),preview});
     world.active(true);
     if(pendingAction){
      world.interact(...pendingAction);
@@ -218,11 +237,11 @@
    if(worldFailed){showRoomError();return;}
    if(worldLoading)return;
    worldLoading=true;
-   import('/pet-world.mjs?v=moods-2').then(({mountPetWorld})=>{
+   import('/pet-world.mjs?v=energy-preview-1').then(({mountPetWorld})=>{
     if(!root.isConnected)return;
     world=mountPetWorld(worldHost,{
-     onPet:()=>{if(allowAction('pet')){status(t('Bé thích được bạn vuốt ve!','Your cat enjoyed the pets!'));react('pet');}},
-     onDrink:()=>{if(allowAction('drink'))react('drink');},
+     onPet:()=>{if(!preview&&allowAction('pet')){status(t('Bé thích được bạn vuốt ve!','Your cat enjoyed the pets!'));react('pet');}},
+     onDrink:()=>{if(!preview&&allowAction('drink'))react('drink');},
      onBehavior:behavior=>{
       const label=root.querySelector('.pet-mood');
       const messages={
@@ -290,11 +309,28 @@
    const action=event.target.closest('[data-pet-op]');
    if(busy||(!tab&&!action))return;
    if(tab){
-    page=tab.dataset.petPage;message='';render();
+    preview=null;page=tab.dataset.petPage;message='';render();
     root.querySelector('.pet-header [data-pet-page="'+page+'"]')?.focus();
     return;
    }
    const {petOp:operation,petTarget:target}=action.dataset;
+   if(['openEnergyPreview','previewCat','previewEnergy','closeEnergyPreview'].includes(operation)){
+    if(!canPreview())return;
+    if(operation==='openEnergyPreview')preview={breed:state.active,energy:100};
+    else if(!preview)return;
+    else if(operation==='previewCat'&&previewCats.includes(target))preview={...preview,breed:target};
+    else if(operation==='previewEnergy'&&previewLevels.includes(Number(target)))preview={...preview,energy:Number(target)};
+    else if(operation==='closeEnergyPreview')preview=null;
+    else return;
+    pendingAction=null;
+    render();
+    world?.enableAudio();
+    const focusOp=operation==='openEnergyPreview'?'previewCat':operation==='closeEnergyPreview'?'openEnergyPreview':operation;
+    const focusTarget=operation==='openEnergyPreview'?preview.breed:target;
+    root.querySelector('[data-pet-op="'+focusOp+'"][data-pet-target="'+focusTarget+'"]')?.focus({preventScroll:true});
+    return;
+   }
+   if(preview&&!['zoomIn','zoomOut','reset','reloadWorld'].includes(operation))return;
    if(operation==='retry'){await refresh();return;}
    if(operation==='previewFeed'){
     page='home';message='';render();react('feed',target);return;
