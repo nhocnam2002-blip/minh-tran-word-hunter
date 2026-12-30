@@ -11,15 +11,15 @@
       ['/reading-voice.js?v=3','WhReadingVoice'],
       ['/reading-notes-export.js?v=correction-4','WhReadingNotesExport'],
       ['/reading-reasoning.js?v=1','WhReadingReasoning'],
-      ['/reading.js?v=reasoning-map-1','WhReading']
+      ['/reading.js?v=edition-ranges-1','WhReading']
     ].map(Object.freeze)),
     scanning: Object.freeze([
       ['/scanning-match.js?v=1','WhScanningMatch'],
-      ['/scanning-zone.js?v=source-layout-1','WhScanningZone']
+      ['/scanning-zone.js?v=edition-ranges-1','WhScanningZone']
     ].map(Object.freeze)),
     decision: Object.freeze([Object.freeze(['/decision.js?v=live-remove-1','WhDecision'])]),
     battlefield: Object.freeze([Object.freeze(['/battlefield.js?v=live-remove-1','WhBattlefield'])]),
-    decoder: Object.freeze([Object.freeze(['/decoding-lab.js?v=source-layout-1','WhDecoder'])])
+    decoder: Object.freeze([Object.freeze(['/decoding-lab.js?v=edition-ranges-1','WhDecoder'])])
   });
 
   function create({document, globals}) {
