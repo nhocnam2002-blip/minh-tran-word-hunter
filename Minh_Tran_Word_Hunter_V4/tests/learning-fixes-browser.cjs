@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const origin=process.env.REASY_UI_ORIGIN||'https://reasy.test';
 (async()=>{
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({executablePath:await require('../scripts/browser-path.cjs')(),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
 const page=await browser.newPage({viewport:{width:1300,height:900}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));

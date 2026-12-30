@@ -5,7 +5,7 @@ const path=require('node:path');
 
 // Use the real API handler, grading and session storage with the smoke suite's in-memory DB.
 module.exports=async ({request,studentCookie,invite})=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const browser=await chromium.launch({executablePath:await require('../scripts/browser-path.cjs')()});
   try{
     const page=await browser.newPage({reducedMotion:'reduce'});
     const errors=[],calls=[];

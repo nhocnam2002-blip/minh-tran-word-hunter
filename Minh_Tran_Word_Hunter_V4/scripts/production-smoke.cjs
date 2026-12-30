@@ -28,7 +28,7 @@ async function verify(browser){
 }
 
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const browser=await chromium.launch({executablePath:await require('../scripts/browser-path.cjs')()});
   try{
     for(let attempt=1;attempt<=3;attempt++){
       try{await verify(browser);console.log('PASS production login, script, API and Word Hunter modules');return;}

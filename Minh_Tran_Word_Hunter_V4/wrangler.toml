@@ -24,3 +24,7 @@ DECODER_ENABLED = "admin"
 ADVENTURE_PREVIEW = "1"
 OPENAI_MODEL = "gpt-6.2-sol"
 DECODER_ENABLED = "1"
+
+# Abort Workers Builds before upload if any pre-release check fails.
+[build]
+command = "npm run verify"

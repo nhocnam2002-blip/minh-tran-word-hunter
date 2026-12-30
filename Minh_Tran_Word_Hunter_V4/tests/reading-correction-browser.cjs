@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const origin=process.env.REASY_UI_ORIGIN||'https://reasy.test';
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const browser=await chromium.launch({executablePath:await require('../scripts/browser-path.cjs')()});
   try{
     const p=await browser.newPage({viewport:{width:1440,height:820}});
     p.setDefaultTimeout(5000);

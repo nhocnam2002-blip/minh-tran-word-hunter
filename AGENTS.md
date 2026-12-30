@@ -51,6 +51,6 @@ Các đường dẫn dưới đây tính từ thư mục ứng dụng.
 
 ## Quy trình bắt buộc cho mỗi bản phát hành Reasy
 
-Từ Minh_Tran_Word_Hunter_V4, chạy npm ci, npx playwright install chromium --only-shell (hoặc đặt CHROMIUM_PATH trỏ tới Chromium đã cài) và npm run verify. Dùng Node 22. Khi sửa lỗi, thêm kiểm thử tái hiện lỗi trước khi sửa. Giữ đủ các lớp ESLint no-undef, cú pháp, unit, integration, regression và E2E. Không bỏ qua bài lỗi hoặc dùng tài khoản thật cho E2E. Dữ liệu Decoding Lab riêng chỉ được kiểm tra khi có kho học liệu được cấp quyền.
+Từ Minh_Tran_Word_Hunter_V4, chạy npm ci và npm run verify. Linux dùng Chromium trong lockfile. Máy khác đặt CHROMIUM_PATH hoặc cài trình duyệt của Playwright. Dùng Node 22. Khi sửa lỗi, thêm kiểm thử tái hiện lỗi trước khi sửa. Giữ đủ các lớp ESLint no-undef, cú pháp, unit, integration, regression và E2E. Không bỏ qua bài lỗi hoặc dùng tài khoản thật cho E2E. Dữ liệu Decoding Lab riêng chỉ được kiểm tra khi có kho học liệu được cấp quyền.
 
 Dùng PR vào main và đợi checks cùng Workers Builds thành công trên bản mới nhất. Sau khi công việc được phép phát hành hoàn tất, merge để Cloudflare tự triển khai. Với nội dung chủ dự án còn yêu cầu duyệt, chờ duyệt trước. Theo dõi production-smoke trên đúng commit main. Nếu lỗi, báo rõ bước lỗi và xử lý trước lần phát hành tiếp theo. Không tuyên bố đã xác minh website khi chỉ có bản dựng thành công.
