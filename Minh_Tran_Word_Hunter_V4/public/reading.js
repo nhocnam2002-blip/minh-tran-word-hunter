@@ -4,7 +4,7 @@ window.WhReading=(()=>{
   const displayPassage=text=>window.WhPassageLayout?.format(text)??text;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const passageView=text=>window.WhPassageLayout?.project?.(text,esc)??{
-    text,render:(start,end)=>esc(text.slice(start,end))
+    text,render:(start,end)=>esc(text.slice(start,end)),plain:(start,end)=>text.slice(start,end)
   };
   const selectionText=range=>window.WhPassageLayout?.sourceSelectionText?.(range)??range.toString();
   const types=['tfng','ynng','multiple-choice','multiple-answers','matching-headings','matching-information','matching-names','matching-features','matching-endings','sentence-completion','summary-completion','note-completion','table-completion','flowchart-completion','diagram-label','short-answer'];
@@ -62,7 +62,7 @@ window.WhReading=(()=>{
     const marks=escapeHints(test,q);
     const sentence=marks.find(m=>m.color==='blue'),mark=sentence||marks[0];
     return window.WhReadingReasoning.render({test,q,item,language,
-      evidence:mark?test.passage.slice(mark.start,mark.end):'',evidenceKind:sentence?'sentence':mark?'paragraph':''});
+      evidence:mark?passageView(test.passage).plain(mark.start,mark.end):'',evidenceKind:sentence?'sentence':mark?'paragraph':''});
   }
 
   // Capitalize each word for display while preserving acronyms and word interiors.
