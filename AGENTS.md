@@ -1,0 +1,49 @@
+# Reasy · Bàn giao cho Codex Cloud
+
+Reasy là ứng dụng luyện đọc tiếng Anh cho học sinh, giáo viên và quản trị viên. Nhánh chính là `main`. Mốc đối chiếu cho tài liệu này là [PR #143](https://github.com/nhocnam2002-blip/minh-tran-word-hunter/pull/143). Khi bắt đầu việc mới, kiểm tra mã nguồn hiện tại và yêu cầu mới nhất của chủ dự án.
+
+## Khởi động trong Reasy Cloud
+
+Chọn repo `nhocnam2002-blip/minh-tran-word-hunter`, nhánh `main`. Dùng Node.js 22 như [GitHub Actions](.github/workflows/reasy-checks.yml). Thư mục ứng dụng nằm dưới gốc repo một cấp. Từ gốc repo, chạy các lệnh sau trong cùng một shell.
+
+```sh
+git status --short --branch
+git log -1 --oneline
+cd Minh_Tran_Word_Hunter_V4
+node --version
+npm run check
+npm test
+```
+
+Hai lệnh npm dùng Node và dữ liệu kiểm thử trong repo. Bộ kiểm thử mặc định chạy độc lập với tài khoản và cơ sở dữ liệu thật. Các bài kiểm thử trình duyệt riêng như `tests/celebrations-browser.cjs` cần Playwright và Chromium. Đặt `CHROMIUM_PATH` theo máy chạy nếu cần.
+
+Các đường dẫn dưới đây tính từ thư mục ứng dụng.
+
+## Bản đồ mã nguồn
+
+| Khu vực | Tệp cần xem |
+| --- | --- |
+| Giao diện và điều hướng | `public/index.html`, `public/app.js`, `public/core/`, `public/controllers/`, `public/style.css` |
+| Máy chủ | `worker.js`, `wrangler.toml`, `netlify/functions/api.js` và `shared/api.cjs`. Các yêu cầu gửi POST tới API với trường `action`. |
+| Đăng nhập, quyền, phiên | `shared/auth.cjs`, `shared/mfa.cjs`, `shared/security.cjs`, `public/core/session.js` |
+| Word Hunter, Scanning Zone, Critical Strike, Decoding Lab | `public/word-hunter/`, `shared/api.cjs`, `shared/scanning-zone.cjs`, `shared/decision.cjs`, `shared/decoding-lab.cjs` |
+| Reading Studio và Escape Room | `shared/reading.cjs`, `shared/reading-rules.cjs`, `shared/passage-store.cjs`, `public/reading-covers.js` |
+| Classroom, ôn tập và thi đấu | `shared/classroom.cjs`, `shared/classroom-learning.cjs`, `shared/starred-review.cjs`, `shared/battlefield.cjs` |
+| Home, cấp và Pet | `shared/student-progress.cjs`, `shared/student-pet.cjs`, `shared/pet-energy.cjs`, `public/student-settings.js`, `public/student-pet.js`, `public/pet-world.mjs` |
+| Admin | `shared/online-time.cjs`, `public/controllers/staff-actions.js`, `public/app.js` |
+
+## Các quy tắc cần đối chiếu khi sửa
+
+- Học sinh được chọn Classic hoặc Adventure và lưu lựa chọn. Giáo viên dùng Classic. Admin có thể xem trước Adventure. Mã bản đồ nằm trong `reasy-adventure/` và `public/reasy-world/`. Khi sửa bản đồ, kiểm tra đường quay về Home và các đường vào bài học trực tiếp.
+- Kho Reading dùng chung cho Studio và Escape. Khi nhập đề, rà trùng theo VOL, Test, Passage và nội dung. Kiểm tra ảnh bìa, hình câu hỏi, đáp án và lời giải tiếng Việt dễ hiểu. Thử chấm bài ở cả hai chế độ. Dữ liệu đã xuất bản có thể nằm trong Supabase, nên cần kiểm tra riêng trạng thái xuất bản.
+- Cấp tính từ lịch sử EXP. Cấp 1 bắt đầu ở 0, cấp 5 ở 180, cấp 130 ở 224.480. Bảng xếp hạng ưu tiên cấp rồi tổng EXP và loại tài khoản mẫu. Battlefield yêu cầu EXP dương với học sinh thường.
+- Mèo được tặng ở cấp cao nhất từng đạt 5, 50 và 80. Mỗi bé có 0–100 năng lượng. Mỗi 6 giờ tính EXP trước khi giảm 25 năng lượng. Các mức trên 80, 60–80, 40–59 và dưới 40 lần lượt cho 5, 3, 1 và 0 EXP. Tính cả thời gian offline. Khi đổi logic, kiểm tra cho ăn đồng thời, tải lại và thứ tự cộng EXP với trận thua.
+- Dashboard chỉ dành cho Admin. Xóa đăng nhập học sinh hoặc giáo viên cần xác nhận email và kiểm tra lại quyền phía máy chủ. Lịch sử học tập và thời gian online vẫn được lưu. Mỗi phút hiển thị Reasy được tính một lần trên mỗi tài khoản theo ngày Việt Nam.
+- Quyền và việc chấm điểm phải được kiểm tra ở máy chủ. Dùng tài khoản giả lập cho thao tác xóa. Giữ khóa dịch vụ, email thật, mã xác thực và cookie ngoài Git. Chỉ cấu hình bí mật trong môi trường chạy khi tác vụ thực sự cần.
+
+## Kiểm tra và chuyển giao
+
+1. Xem diff, chạy `git diff --check` cùng hai lệnh npm ở trên. Khi thêm hành động giao diện, kiểm tra cả danh sách đăng ký trong `tests/router-controllers.cjs`. Khi đổi JS hoặc CSS, kiểm tra phiên bản URL trong `public/index.html` và bộ nạp liên quan.
+2. Thử luồng người dùng bị ảnh hưởng trên máy tính và điện thoại. Ghi rõ phần dùng dữ liệu mô phỏng, phần đã kiểm tra trên Reasy và các bước còn vướng.
+3. Với thay đổi mã nguồn, ưu tiên nhánh riêng và pull request. Kiểm tra GitHub Actions và bản xem trước. Khi có yêu cầu triển khai, xác nhận bản dựng Cloudflare Workers của commit trên `main` thành công rồi kiểm tra [Reasy](https://minh-tran-word-hunter.minh-ielts-live.workers.dev/).
+4. Tác vụ cloud cần tệp đã có trong repo hoặc được đính kèm trực tiếp. Ghi lại quyết định mới vào tài liệu này khi quy tắc dự án thay đổi.
