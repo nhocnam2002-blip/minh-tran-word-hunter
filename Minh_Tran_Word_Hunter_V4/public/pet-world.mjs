@@ -205,7 +205,7 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
  const bed=point(house.position.x,-.785,.185);
  const anchor=point(.075,.79);
  const view={...cameraStart},aim=new v3(),target=new v3(0,.616,.15);
- let mood='relaxed',rumbleIn=1;
+ let mood='relaxed',rumbleIn=1,currentPreview=null;
  // Short low, irregular pulses. Browser audio is only unlocked by a user gesture.
  let audio;
  function rumble(){
@@ -285,7 +285,7 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
   for(const prop of Object.values(objects))prop.visible=false;
   toyShadow.visible=false;
  }
- function update({breed,outfit,room,mood:nextMood}){
+ function update({breed,outfit,room,mood:nextMood,preview=null}){
   const needsFood=nextMood==='hungry';
   if(nextMood!==mood||breed!==id){idle=0;rumbleIn=1;idleSequence=0;}
   mood=nextMood;
@@ -302,10 +302,11 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
   cat.outfit(outfit);
   // A full hunger interval can pass while the room is offscreen. Do not
   // resume a stale meal, toy, or nap over the newly hungry state.
-  if(needsFood&&!hungry){
+  if((needsFood&&!hungry)||preview!==currentPreview){
    action=null;afterExit=null;rest='idle';idle=0;clearToys();
    cat.group.position.copy(anchor);cat.group.rotation.y=-.81;
   }
+  currentPreview=preview;
   hungry=needsFood;hasHouse=!!room.house;hasScratch=!!room.scratch;
   if(!hasHouse&&(rest==='sleep'||action?.type==='house'||action?.type==='wake')){
    action=null;rest='idle';cat.group.position.copy(door);
@@ -608,13 +609,14 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
  function listen(target,event,callback,options={}){
   target.addEventListener(event,callback,{...options,signal:listeners.signal});
  }
- listen(host,'pointerdown',()=>{
+ function enableAudio(){
   if(!window.AudioContext)return;
   try{
    audio??=new AudioContext();
    if(audio.state==='suspended')audio.resume().catch(()=>{});
   }catch{/* Audio may be disabled by browser policy. */}
- });
+ }
+ listen(host,'pointerdown',enableAudio);
  function zoomBy(factor){
   view.zoom=clamp(view.zoom*factor,.86,2.68);setDetail();schedule();
  }
@@ -662,7 +664,7 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
 
  resize();
  return {
-  update,
+  update,enableAudio,
   active(value){active=value;lastTime=0;schedule();},
   interact(kind,id){
    if(disposed||!cat)return;
