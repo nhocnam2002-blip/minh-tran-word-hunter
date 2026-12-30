@@ -169,7 +169,8 @@ module.exports = function createStudentProgress({db, auth, consumeBudget, now=Da
     const {exp,peak}=balances(entry?.events||[]);
     const result={...levelFor(exp),title:titleFor(entry?.games.size||0)};
     if(includeGifts){
-      result.petGifts=pendingGifts(ownedCats,levelFor(peak).level,demo);
+      result.peakLevel=levelFor(peak).level;
+      result.petGifts=pendingGifts(ownedCats,result.peakLevel,demo);
     }
     return result;
   }

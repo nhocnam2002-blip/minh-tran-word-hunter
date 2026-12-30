@@ -21,6 +21,21 @@
   let guideOpen=!window.WhCoreUtils.load(guideKey,false);
   const petPages={home:t('Nhà mèo','Cat room'),inventory:t('Kho','Inventory'),shop:'Shop'};
   const level=n=>t('Cấp ','Level ')+n;
+  const actions=window.WhPetActions;
+  const actionLevel=()=>actions.highestLevel(state);
+  const allowAction=operation=>{
+   if(!state?.unlocked)return false;
+   if(actions.unlocked(operation,actionLevel()))return true;
+   status(t('Mở khóa ở cấp ','Unlocks at level ')+actions.required(operation));
+   return false;
+  };
+  function actionButton(action,id){
+   const locked=!actions.unlocked(action.id,actionLevel());
+   const label=t(action.vi,action.en);
+   return '<button type="button" class="ghost'+(locked?' pet-action-locked':'')+'" data-pet-op="'+action.id+'" data-pet-target="'+id+'"'+
+    (locked?' disabled title="'+t('Mở khóa ở cấp ','Unlocks at level ')+action.level+'"':'')+'>'+
+    label+(locked?' <span class="pet-action-level">🔒 '+level(action.level)+'</span>':'')+'</button>';
+  }
   const pageButton=(page,label)=>'<button type="button" class="ghost" data-pet-page="'+page+'">'+label+'</button>';
   let state,page='home',busy=false,message='',energyTimer,receivedAt,visible=false;
   let world,worldLoading=false,worldFailed=false,pendingAction,observer;
@@ -89,8 +104,7 @@
     '<span class="pet-camera-hint">'+t('Kéo để xoay · Chạm để vuốt ve','Drag to rotate · Tap to pet')+'</span></div>'+
     '<div class="pet-details"><h2>'+name(id)+'</h2>'+energyPanel(pet)+
     '<p class="pet-mood'+(hungry?' pet-hungry':'')+'">'+(hungry?t('Bé đang lăn ra xin ăn!','Your cat flopped over asking for food!'):t('Bé đang thư giãn','Your cat is relaxing'))+'</p>'+
-    '<div class="pet-live-controls">'+button('pet',id,t('Vuốt ve','Pet'))+button('run',id,t('Chạy','Run'))+button('jump',id,t('Nhảy','Jump'))+button('drink',id,t('Uống nước','Drink'))+
-    button('sit',id,t('Ngồi','Sit'))+button('lie',id,t('Nằm','Lie down'))+button('groom',id,t('Rửa mặt','Groom'))+
+    '<div class="pet-live-controls">'+actions.entries.map(action=>actionButton(action,id)).join('')+
     button('wake',id,t('Gọi dậy','Wake up'))+'</div>'+
     '<p>'+t('Bữa đã ăn','Meals')+' <strong>'+pet.meals+'</strong> · '+t('Lượt chơi','Play sessions')+' <strong>'+pet.plays+'</strong></p>'+
     (pet.outfit?'<p class="pet-accessory">'+picture(pet.outfit)+' '+t('Đang mặc','Wearing')+' '+name(pet.outfit)+'</p>':'')+
@@ -197,10 +211,11 @@
    if(worldFailed){showRoomError();return;}
    if(worldLoading)return;
    worldLoading=true;
-   import('/pet-world.mjs?v=2').then(({mountPetWorld})=>{
+   import('/pet-world.mjs?v=action-levels-1').then(({mountPetWorld})=>{
     if(!root.isConnected)return;
     world=mountPetWorld(worldHost,{
-     onPet:()=>{status(t('Bé thích được bạn vuốt ve!','Your cat enjoyed the pets!'));react('pet');},
+     onPet:()=>{if(allowAction('pet')){status(t('Bé thích được bạn vuốt ve!','Your cat enjoyed the pets!'));react('pet');}},
+     onDrink:()=>{if(allowAction('drink'))react('drink');},
      onBehavior:behavior=>{
       const label=root.querySelector('.pet-mood');
       const messages={
@@ -238,6 +253,7 @@
   }
 
   function react(kind,item){
+   if(actions.required(kind)&&!allowAction(kind))return;
    const stage=root.querySelector('.pet-stage');
    if(!stage)return;
    if(world&&visible&&!worldHost.dataset.worldLost){world.interact(kind,item);return;}
@@ -254,7 +270,7 @@
     if(state.gifts?.length){page='home';guideOpen=true;}
     render();
     if(root.isConnected&&visible&&state.unlocked){
-     celebrations?.room(user,language,state,()=>root.querySelector('.pet-care')?.scrollIntoView({block:'nearest'}));
+     celebrations?.room(user,language,state,()=>root.querySelector(state.gifts?.length?'.pet-care':'.pet-live-controls')?.scrollIntoView({block:'nearest'}));
     }
    }
    catch{
@@ -283,6 +299,7 @@
     react(operation,target);return;
    }
    if(operation==='pet'){
+    if(!allowAction(operation))return;
     status(t('Bé thích được bạn vuốt ve!','Your cat enjoyed the pets!'));
     react('pet');return;
    }

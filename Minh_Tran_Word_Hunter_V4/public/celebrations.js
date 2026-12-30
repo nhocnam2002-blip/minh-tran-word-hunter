@@ -27,7 +27,7 @@ window.WhCelebrations=(()=>{
   }
 
   function create({load,store,mascot,openPet}){
-    let owner=null,language='en',pending=[],mapTarget=null,dialog=null,previousFocus=null,lastLevel=null;
+    let owner=null,language='en',pending=[],mapTarget=null,dialog=null,previousFocus=null,lastLevel=null,visibleActions=[],noticePreview=false;
     const visited=new Set(),displayed=new Set();
     function decorate(){
       const active=pending.length>0;
@@ -53,7 +53,7 @@ window.WhCelebrations=(()=>{
     }
     function dismiss(restore=true){
       if(!dialog)return;
-      dialog.close();dialog.remove();dialog=null;
+      dialog.close();dialog.remove();dialog=null;visibleActions=[];noticePreview=false;
       if(restore&&previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
       previousFocus=null;
     }
@@ -66,16 +66,38 @@ window.WhCelebrations=(()=>{
       owner=userId(user);
       language=lang;
     }
-    function show(level,gifts,go,preview=false){
+    function newlyUnlocked(progress,seen,promoted){
+      const actions=window.WhPetActions;
+      const peak=actions.highestLevel(progress);
+      if(!peak)return [];
+      const key='pet-actions-level:'+owner;
+      const announced=load(key,null);
+      // First visit on a device establishes a baseline, just like level-up notices.
+      // Never announce an already unlocked tier again after an EXP loss.
+      const before=Number.isSafeInteger(announced)?announced:promoted?Math.max(0,Number(seen)||0):peak;
+      if(peak>before||announced===null)store(key,Math.max(before,peak));
+      return actions.between(before,peak);
+    }
+    function show(level,gifts,go,preview=false,unlockedActions=[]){
+      if(dialog&&!preview&&!noticePreview){
+        const combined=new Set([...visibleActions,...unlockedActions].map(action=>action.id));
+        unlockedActions=window.WhPetActions.entries.filter(action=>combined.has(action.id));
+      }
       const vi=language==='vi',t=(a,b)=>vi?a:b;
       const gift=gifts.length>0;
-      const title=level?t('Thăng cấp!','Level up!'):t('Bạn mới đến rồi!','New companion!');
+      const actionReward=unlockedActions.length>0;
+      const reward=gift||actionReward;
+      const title=level?t('Thăng cấp!','Level up!'):gift?t('Bạn mới đến rồi!','New companion!'):t('Hành động mới!','New cat action!');
+      const actionDetail=actionReward?'<div class="rc-gift rc-pet-actions"><div><small>'+
+        t('Mèo đã mở khóa hành động mới','New cat actions unlocked')+'</small><strong>'+
+        unlockedActions.map(action=>action[vi?'vi':'en']).join(' · ')+'</strong></div></div>':'';
       const label=level?t('Cấp ','Level ')+level:'';
       const portraits=gifts.map(id=>'<img width="62" height="62" src="/pet-art/'+id+'.webp" alt="">').join('');
       const list=gifts.map(id=>names[id][vi?0:1]).join(' · ');
       const detail=gift?'<div class="rc-gift"><div class="rc-photos">'+portraits+'</div><div><small>'+
         t('Bạn đã nhận','You received')+'</small><strong>'+list+'</strong></div></div>':'';
       if(dialog)dismiss(false);
+      visibleActions=unlockedActions;noticePreview=preview;
       previousFocus=document.activeElement;
       dialog=document.createElement('dialog');
       dialog.className='reasy-celebration';
@@ -85,10 +107,10 @@ window.WhCelebrations=(()=>{
       dialog.setAttribute('aria-describedby','rc-detail');
       dialog.innerHTML=fireworks()+'<div class="rc-panel"><button type="button" class="rc-close" aria-label="'+t('Đóng','Close')+'">×</button>'+
         award(level,mascot,vi)+'<h2 id="rc-title">'+title+'<span class="rc-a11y"> '+label+'</span></h2>'+
-        '<div id="rc-detail"><p>'+t('Reasy chúc mừng bạn!','Congratulations from Reasy!')+'</p>'+detail+
+        '<div id="rc-detail"><p>'+t('Reasy chúc mừng bạn!','Congratulations from Reasy!')+'</p>'+detail+actionDetail+
         (gift&&!go?'<p class="rc-path">'+t('Theo dấu sao','Follow the stars')+' <b>★ Home → ★ Pet</b></p>':'')+'</div>'+
-        '<div class="rc-actions">'+(gift?'<button class="rc-visit" type="button">'+(go?t('Chăm bé ngay','Care for your cat'):t('Đến Nhà mèo','Visit cat room'))+'</button>':'')+
-        '<button class="rc-done" type="button" autofocus>'+(gift?t('Để sau','Later'):t('Tiếp tục','Continue'))+'</button></div></div>';
+        '<div class="rc-actions">'+(reward?'<button class="rc-visit" type="button">'+(go?t('Chăm bé ngay','Care for your cat'):t('Đến Nhà mèo','Visit cat room'))+'</button>':'')+
+        '<button class="rc-done" type="button" autofocus>'+(reward?t('Để sau','Later'):t('Tiếp tục','Continue'))+'</button></div></div>';
       const panel=dialog;
       panel.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
       panel.addEventListener('click',e=>{
@@ -118,7 +140,8 @@ window.WhCelebrations=(()=>{
       decorate();
       const announced=valid(load(notifiedKey(user),[]));
       const fresh=pending.filter(id=>!displayed.has(id)&&!announced.includes(id));
-      if(promoted||fresh.length)show(promoted?level:0,fresh);
+      const actions=newlyUnlocked(progress,seen,promoted);
+      if(promoted||fresh.length||actions.length)show(promoted?level:0,fresh,undefined,false,actions);
     }
     function room(user,lang,state,go){
       identify(user,lang);
@@ -127,7 +150,9 @@ window.WhCelebrations=(()=>{
       decorate();
       const announced=valid(load(notifiedKey(user),[]));
       const fresh=valid(state.gifts).filter(id=>!displayed.has(id)&&!announced.includes(id));
-      if(fresh.length)show(0,fresh,go);
+      const seen=load('student-level:'+owner,lastLevel);
+      const actions=newlyUnlocked(state,seen,seen!==null&&state.level>Number(seen));
+      if(fresh.length||actions.length)show(0,fresh,go,false,actions);
     }
     return {update,reset,decorate,map,room,
       preview(user,lang,kind){
@@ -135,7 +160,7 @@ window.WhCelebrations=(()=>{
           user.email?.toLowerCase()!=='nhocnam2002@gmail.com')return;
         if(kind!=='level'&&kind!=='cat')return;
         language=lang;
-        show(kind==='level'?5:0,kind==='cat'?['cow']:[],undefined,true);
+        show(kind==='level'?5:0,kind==='cat'?['cow']:[],undefined,true,kind==='level'?window.WhPetActions.between(0,5):[]);
       },
       purchase(user,lang,id,go){
         identify(user,lang);
