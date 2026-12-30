@@ -198,11 +198,12 @@ window.WhScanningZone=(()=>{
     }
 
     function readingMarkup(level,completed,hint,sentenceHint,answerHint){
+      const text=window.WhPassageLayout?.format(level.text)??level.text;
       const highlights=completed.flatMap(item=>window.WhScanningMatch.rangesFor(level.text,item).map(range=>({...range,index:item.index})));
       const boundaries=[...new Set([0,level.text.length,...[...highlights,hint,sentenceHint,answerHint].filter(Boolean).flatMap(item=>[item.start,item.end])])].sort((a,b)=>a-b);
       const covers=(range,start)=>range&&range.start<=start&&start<range.end;
       return boundaries.slice(0,-1).map((start,index)=>{
-        const segment=escape(level.text.slice(start,boundaries[index+1]));
+        const segment=escape(text.slice(start,boundaries[index+1]));
         const done=highlights.find(item=>covers(item,start));
         const content=done?`<mark class="scan-color-${done.index}">${segment}</mark>`:segment;
         const paragraph=covers(hint,start),sentence=covers(sentenceHint,start),answer=covers(answerHint,start);

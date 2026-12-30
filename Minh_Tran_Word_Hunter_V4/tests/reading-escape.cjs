@@ -190,3 +190,16 @@ test('three order-independent choice slots accept any order with no repeated cho
   state=await answer(state,'b');
   assert.equal(state.result.score,3);
 });
+
+test('verified passage layout keeps paragraph boundaries and character offsets',()=>{
+  const {format}=require('../public/passage-layout.js');
+  const wrapped='They listen to rain over the ocean,\nacoustically measuring not only wind.';
+  const double='The populations around the world. In\n\nboth developed and developing countries.';
+  const initial='Separate sentence.\n\n'+wrapped+'\n\n'+double;
+  const formatted=format(initial);
+  assert.equal(formatted,initial.replace('ocean,\nacoustically','ocean, acoustically')
+    .replace('world. In\n\nboth','world. In  both'));
+  assert.equal(formatted.length,initial.length);
+  assert.equal(formatted.indexOf('countries'),initial.indexOf('countries'));
+  assert.equal(format('Section A\n\nThe article begins here.'),'Section A\n\nThe article begins here.');
+});

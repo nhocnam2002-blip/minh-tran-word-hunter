@@ -1,6 +1,7 @@
 'use strict';
 window.WhReading=(()=>{
   let dispose=()=>{};
+  const displayPassage=text=>window.WhPassageLayout?.format(text)??text;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const types=['tfng','ynng','multiple-choice','multiple-answers','matching-headings','matching-information','matching-names','matching-features','matching-endings','sentence-completion','summary-completion','note-completion','table-completion','flowchart-completion','diagram-label','short-answer'];
   const labels={tfng:'True / False / Not Given',ynng:'Yes / No / Not Given','multiple-choice':'Multiple Choice','multiple-answers':'Multiple Answers','matching-headings':'Matching Headings','matching-information':'Matching Information','matching-names':'Matching Names','matching-features':'Matching Features','matching-endings':'Matching Endings','sentence-completion':'Sentence Completion','summary-completion':'Summary Completion','note-completion':'Note Completion','table-completion':'Table Completion','flowchart-completion':'Flowchart Completion','diagram-label':'Diagram Label','short-answer':'Short Answer'};
@@ -290,7 +291,7 @@ window.WhReading=(()=>{
       const headings=test.questions.map((q,i)=>({q,i})).filter(({q})=>q.type==='matching-headings');
       const result=new Map();
       if(!headings.length)return result;
-      const blocks=[...test.passage.matchAll(/(?:^|\n\s*\n)([^\n][\s\S]*?)(?=\n\s*\n|$)/g)].map(m=>({start:m.index+m[0].indexOf(m[1]),text:m[1]})).filter(b=>!/^\s*(?:>|\*\s*\w+\s*:)/.test(b.text));
+      const blocks=[...displayPassage(test.passage).matchAll(/(?:^|\n\s*\n)([^\n][\s\S]*?)(?=\n\s*\n|$)/g)].map(m=>({start:m.index+m[0].indexOf(m[1]),text:m[1]})).filter(b=>!/^\s*(?:>|\*\s*\w+\s*:)/.test(b.text));
       const labelled=blocks.filter(b=>/^[A-Z](?:[.)])?\s/.test(b.text));
       if(labelled.length>=headings.length){
         for(const {q,i} of headings){const label=q.prompt.match(/(?:paragraph|section)\s+([A-Z])/i)?.[1];const block=label&&labelled.find(b=>b.text[0].toUpperCase()===label.toUpperCase());if(block)result.set(block.start,i);}
@@ -306,11 +307,12 @@ window.WhReading=(()=>{
       return `<button type="button" class="read-drop-slot" data-reading-drop="${i}" data-question-index="${i}" aria-label="Question ${q.originalNumber||i+1}: ${esc(choice?.label||'empty')}" ${locked?'disabled':''}><b>${q.originalNumber||i+1}</b><span>${esc(choice?.label||'Drop or select')}</span></button>${correctionStudio()?classTools(i):''}`;
     }
     function structuredPassage(test,personal,teacherMarks){
+      const text=displayPassage(test.passage);
       const slots=screen==='studio'||correctionStudio()?headingPositions(test):new Map();
-      if(!slots.size)return screen==='class-review'?classSource('passage',test.passage):marksHtml(test.passage,personal,teacherMarks);
-      const points=[...new Set([0,...slots.keys(),test.passage.length])].sort((a,b)=>a-b);
+      if(!slots.size)return screen==='class-review'?classSource('passage',text):marksHtml(text,personal,teacherMarks);
+      const points=[...new Set([0,...slots.keys(),text.length])].sort((a,b)=>a-b);
       const scoped=(marks,start,end)=>marks.filter(m=>!m.scope&&m.start<end&&m.end>start).map(m=>({...m,start:Math.max(0,m.start-start),end:Math.min(end-start,m.end-start)}));
-      return points.slice(0,-1).map((start,n)=>{const end=points[n+1],i=slots.get(start);return (i===undefined?'':dropSlot(test.questions[i],i,correctionStudio()?classAnswers()[i]:draft.answers[i]))+`<span data-read-passage-fragment="${start}">${screen==='class-review'?classSource('passage',test.passage,'span','',start,end):marksHtml(test.passage.slice(start,end),scoped(personal,start,end),scoped(teacherMarks,start,end))}</span>`;}).join('');
+      return points.slice(0,-1).map((start,n)=>{const end=points[n+1],i=slots.get(start);return (i===undefined?'':dropSlot(test.questions[i],i,correctionStudio()?classAnswers()[i]:draft.answers[i]))+`<span data-read-passage-fragment="${start}">${screen==='class-review'?classSource('passage',text,'span','',start,end):marksHtml(text.slice(start,end),scoped(personal,start,end),scoped(teacherMarks,start,end))}</span>`;}).join('');
     }
     function specialGroup(group,test,answers){
       const members=test.questions.map((q,i)=>({q,i})).filter(({q})=>q.groupId===group.id),range=members.map(({q,i})=>q.originalNumber||i+1);
@@ -662,7 +664,7 @@ window.WhReading=(()=>{
     function updatePassage(){
       const passage=root.querySelector('[data-read-passage]');
       const layer=root.querySelector('[data-reading-draw]');
-      if(screen==='monitor'){passage.innerHTML=marksHtml(room.monitor.test.passage,room.monitor.annotations,room.monitor.teacherMarks);layer.innerHTML=drawingsHtml(room.monitor.teacherMarks);return;}
+      if(screen==='monitor'){passage.innerHTML=marksHtml(displayPassage(room.monitor.test.passage),room.monitor.annotations,room.monitor.teacherMarks);layer.innerHTML=drawingsHtml(room.monitor.teacherMarks);return;}
       passage.innerHTML=structuredPassage(state.test,screen==='studio'?draft.annotations:state.annotations||[],screen==='escape'?currentEscapeHints():state.teacherMarks||[]);
       layer.innerHTML=drawingsHtml(state.teacherMarks||[]);
       for(const fragment of root.querySelectorAll('[data-read-text]')){
@@ -840,7 +842,7 @@ window.WhReading=(()=>{
         return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Use each answer once. Any order is accepted.</small>':''}</article>`;
       }).join('');
       show(`<div class="read-review-heading"><div><h2>${esc(displayTitle(test.title))}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
-        <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>
+        <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(displayPassage(test.passage),state.annotations||[],[])}</div></article>
         <div class="read-review-divider" data-review-divider role="separator" tabindex="0" aria-orientation="vertical" aria-label="Adjust passage and questions width" aria-controls="review-passage-pane review-questions-pane" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" title="Drag to resize · Double-click to reset"></div>
         <div class="read-review-right" id="review-questions-pane"><section class="panel read-review-questions" data-review-questions><h3>Review answers</h3>${items}</section>
         <section class="panel read-review-explanation" data-review-explanation hidden><div class="sectionhead"><h3 data-review-explanation-title></h3>${button('Close','close-review-passage')}</div><div data-review-explanation-body></div></section></div></div>
@@ -852,7 +854,7 @@ window.WhReading=(()=>{
       if(!q||!item)return;
       const text=root.querySelector('[data-review-passage-text]'),panel=root.querySelector('[data-review-explanation]');
       const hints=escapeHints(test,q).map(mark=>({...mark,color:'evidence'}));
-      text.innerHTML=marksHtml(test.passage,state.annotations||[],hints);
+      text.innerHTML=marksHtml(displayPassage(test.passage),state.annotations||[],hints);
       panel.querySelector('[data-review-explanation-title]').textContent='Question '+(q.originalNumber||item.number)+' · Explanation';
       panel.querySelector('[data-review-explanation-body]').innerHTML=reviewDetails(test,q,item);
       panel.hidden=false;panel.scrollTop=0;
@@ -1403,7 +1405,7 @@ window.WhReading=(()=>{
         else if(action==='review-jump'&&screen==='review'){root.querySelector('[data-review-question="'+Number(id)+'"]')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});}
         else if(action==='close-review-passage'&&screen==='review'){
           root.querySelector('[data-review-explanation]').hidden=true;
-          root.querySelector('[data-review-passage-text]').innerHTML=marksHtml(state.test.passage,state.annotations||[],[]);
+          root.querySelector('[data-review-passage-text]').innerHTML=marksHtml(displayPassage(state.test.passage),state.annotations||[],[]);
           root.querySelectorAll('[data-review-question].active').forEach(answer=>answer.classList.remove('active'));
         }
         else if(action==='history'){if(screen==='studio')await flush();await myHistory();}
