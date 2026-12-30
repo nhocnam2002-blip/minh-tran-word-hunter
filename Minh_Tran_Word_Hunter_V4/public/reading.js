@@ -667,6 +667,7 @@ window.WhReading=(()=>{
       if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return null;
       const before=range.cloneRange();before.selectNodeContents(passage);before.setEnd(range.startContainer,range.startOffset);
       const start=selectionText(before).length+Number(passage.dataset.readPassageFragment||0),end=start+selectionText(range).length;
+      if(end<=start)return null;
       return {start,end,color:'yellow',...(passage.dataset.readText?{scope:passage.dataset.readText}:{})};
     }
     function updatePassage(){
