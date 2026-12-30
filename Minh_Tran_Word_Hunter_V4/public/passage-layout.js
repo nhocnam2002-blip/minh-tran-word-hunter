@@ -288,6 +288,7 @@
     },
     {
       // Cambridge IELTS 17, pp. 89–90
+      insertions:[{before:"visual images ",after:"such as chess boards",text:"– "}],
       prefix:"A. Next month, a chess player named Timur Gareyev will take on nearly 50 opponents at on",
       length:5065,
       changes:[
@@ -336,5 +337,35 @@
     cache.set(text,display);
     return display;
   }
-  return Object.freeze({format});
+  function project(source,escape){
+    const text=format(source);
+    const edition=editions.find(row=>row.insertions&&row.length===source.length&&source.startsWith(row.prefix)&&
+      row.changes.every(([at,before])=>source[at]===before));
+    const additions=(edition?.insertions||[]).flatMap(({before,after,text:added})=>{
+      const context=before+after,index=source.indexOf(context);
+      if(index<0||index!==source.lastIndexOf(context))return [];
+      return [{at:index+before.length,added}];
+    }).sort((a,b)=>a.at-b.at);
+    function slice(start,end,html){
+      let result='',cursor=start;
+      const encode=html?escape:value=>value;
+      for(const {at,added} of additions){
+        if(at<=start||at>end)continue;
+        result+=encode(text.slice(cursor,at));
+        result+=html?'<span data-passage-insertion>'+escape(added)+'</span>':added;
+        cursor=at;
+      }
+      return result+encode(text.slice(cursor,end));
+    }
+    return {text,render:(start,end)=>slice(start,end,true),plain:(start,end)=>slice(start,end,false)};
+  }
+  function sourceSelectionText(range){
+    const selector='[data-passage-insertion]';
+    const common=range.commonAncestorContainer;
+    if((common.nodeType===1?common:common.parentElement)?.closest(selector))return '';
+    const fragment=range.cloneContents();
+    for(const addition of fragment.querySelectorAll(selector))addition.remove();
+    return fragment.textContent;
+  }
+  return Object.freeze({format,project,sourceSelectionText});
 });

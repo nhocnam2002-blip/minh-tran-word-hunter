@@ -3,6 +3,10 @@ window.WhReading=(()=>{
   let dispose=()=>{};
   const displayPassage=text=>window.WhPassageLayout?.format(text)??text;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const passageView=text=>window.WhPassageLayout?.project?.(text,esc)??{
+    text,render:(start,end)=>esc(text.slice(start,end))
+  };
+  const selectionText=range=>window.WhPassageLayout?.sourceSelectionText?.(range)??range.toString();
   const types=['tfng','ynng','multiple-choice','multiple-answers','matching-headings','matching-information','matching-names','matching-features','matching-endings','sentence-completion','summary-completion','note-completion','table-completion','flowchart-completion','diagram-label','short-answer'];
   const labels={tfng:'True / False / Not Given',ynng:'Yes / No / Not Given','multiple-choice':'Multiple Choice','multiple-answers':'Multiple Answers','matching-headings':'Matching Headings','matching-information':'Matching Information','matching-names':'Matching Names','matching-features':'Matching Features','matching-endings':'Matching Endings','sentence-completion':'Sentence Completion','summary-completion':'Summary Completion','note-completion':'Note Completion','table-completion':'Table Completion','flowchart-completion':'Flowchart Completion','diagram-label':'Diagram Label','short-answer':'Short Answer'};
   const button=(text,action,id='',cls='ghost')=>`<button type="button" class="${cls}" data-read="${action}" data-id="${esc(id)}">${esc(text)}</button>`;
@@ -12,11 +16,11 @@ window.WhReading=(()=>{
   const when=value=>value?new Date(value).toLocaleString():'—';
   const emptyQuestion=()=>({type:'short-answer',prompt:'',answers:[],limit:0,options:[],room:'',explanation:'',hintParagraphs:'',hintSentence:''});
 
-  function marksHtml(passage,personal=[],teacher=[]){
+  function marksHtml(passage,personal=[],teacher=[],render=(start,end)=>esc(passage.slice(start,end))){
     const marks=[...personal,...teacher.slice(0,200)].filter(mark=>!mark.scope&&mark.start>=0&&mark.end<=passage.length&&mark.end>mark.start);
     const points=[...new Set([0,passage.length,...marks.flatMap(mark=>[mark.start,mark.end])])].sort((a,b)=>a-b);
     return points.slice(0,-1).map((start,i)=>{
-      const end=points[i+1],mark=marks.findLast(item=>item.start<=start&&item.end>=end),text=esc(passage.slice(start,end));
+      const end=points[i+1],mark=marks.findLast(item=>item.start<=start&&item.end>=end),text=render(start,end);
       // Keep a student's own highlight visible inside a temporary Escape hint.
       if(mark?.escapeHint){
         const own=personal.findLast(item=>!item.scope&&item.start<=start&&item.end>=end);
@@ -24,6 +28,10 @@ window.WhReading=(()=>{
       }
       return mark?`<mark class="read-mark read-mark-${esc(mark.color)}" title="${esc(mark.note||'')}">${text}</mark>`:text;
     }).join('');
+  }
+  function passageMarks(passage,personal,teacher){
+    const view=passageView(passage);
+    return marksHtml(view.text,personal,teacher,view.render);
   }
   const drawColors={yellow:'#dfb31d',blue:'#235cda',green:'#129369',pink:'#dc4b91',red:'#dc3848',purple:'#7c43ce'};
   function drawingsHtml(marks=[]){
@@ -307,12 +315,12 @@ window.WhReading=(()=>{
       return `<button type="button" class="read-drop-slot" data-reading-drop="${i}" data-question-index="${i}" aria-label="Question ${q.originalNumber||i+1}: ${esc(choice?.label||'empty')}" ${locked?'disabled':''}><b>${q.originalNumber||i+1}</b><span>${esc(choice?.label||'Drop or select')}</span></button>${correctionStudio()?classTools(i):''}`;
     }
     function structuredPassage(test,personal,teacherMarks){
-      const text=displayPassage(test.passage);
+      const {text,render}=passageView(test.passage);
       const slots=screen==='studio'||correctionStudio()?headingPositions(test):new Map();
-      if(!slots.size)return screen==='class-review'?classSource('passage',text):marksHtml(text,personal,teacherMarks);
+      if(!slots.size)return screen==='class-review'?classSource('passage',text,'span','',0,text.length,render):marksHtml(text,personal,teacherMarks,render);
       const points=[...new Set([0,...slots.keys(),text.length])].sort((a,b)=>a-b);
       const scoped=(marks,start,end)=>marks.filter(m=>!m.scope&&m.start<end&&m.end>start).map(m=>({...m,start:Math.max(0,m.start-start),end:Math.min(end-start,m.end-start)}));
-      return points.slice(0,-1).map((start,n)=>{const end=points[n+1],i=slots.get(start);return (i===undefined?'':dropSlot(test.questions[i],i,correctionStudio()?classAnswers()[i]:draft.answers[i]))+`<span data-read-passage-fragment="${start}">${screen==='class-review'?classSource('passage',text,'span','',start,end):marksHtml(text.slice(start,end),scoped(personal,start,end),scoped(teacherMarks,start,end))}</span>`;}).join('');
+      return points.slice(0,-1).map((start,n)=>{const end=points[n+1],i=slots.get(start);return (i===undefined?'':dropSlot(test.questions[i],i,correctionStudio()?classAnswers()[i]:draft.answers[i]))+`<span data-read-passage-fragment="${start}">${screen==='class-review'?classSource('passage',text,'span','',start,end,render):marksHtml(text.slice(start,end),scoped(personal,start,end),scoped(teacherMarks,start,end),(a,b)=>render(start+a,start+b))}</span>`;}).join('');
     }
     function specialGroup(group,test,answers){
       const members=test.questions.map((q,i)=>({q,i})).filter(({q})=>q.groupId===group.id),range=members.map(({q,i})=>q.originalNumber||i+1);
@@ -658,13 +666,13 @@ window.WhReading=(()=>{
       if(!passage||!selected?.rangeCount||selected.isCollapsed)return null;
       if(!passage.contains(range.startContainer)||!passage.contains(range.endContainer))return null;
       const before=range.cloneRange();before.selectNodeContents(passage);before.setEnd(range.startContainer,range.startOffset);
-      const start=before.toString().length+Number(passage.dataset.readPassageFragment||0),end=start+range.toString().length;
+      const start=selectionText(before).length+Number(passage.dataset.readPassageFragment||0),end=start+selectionText(range).length;
       return {start,end,color:'yellow',...(passage.dataset.readText?{scope:passage.dataset.readText}:{})};
     }
     function updatePassage(){
       const passage=root.querySelector('[data-read-passage]');
       const layer=root.querySelector('[data-reading-draw]');
-      if(screen==='monitor'){passage.innerHTML=marksHtml(displayPassage(room.monitor.test.passage),room.monitor.annotations,room.monitor.teacherMarks);layer.innerHTML=drawingsHtml(room.monitor.teacherMarks);return;}
+      if(screen==='monitor'){passage.innerHTML=passageMarks(room.monitor.test.passage,room.monitor.annotations,room.monitor.teacherMarks);layer.innerHTML=drawingsHtml(room.monitor.teacherMarks);return;}
       passage.innerHTML=structuredPassage(state.test,screen==='studio'?draft.annotations:state.annotations||[],screen==='escape'?currentEscapeHints():state.teacherMarks||[]);
       layer.innerHTML=drawingsHtml(state.teacherMarks||[]);
       for(const fragment of root.querySelectorAll('[data-read-text]')){
@@ -842,7 +850,7 @@ window.WhReading=(()=>{
         return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Use each answer once. Any order is accepted.</small>':''}</article>`;
       }).join('');
       show(`<div class="read-review-heading"><div><h2>${esc(displayTitle(test.title))}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
-        <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(displayPassage(test.passage),state.annotations||[],[])}</div></article>
+        <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${passageMarks(test.passage,state.annotations||[],[])}</div></article>
         <div class="read-review-divider" data-review-divider role="separator" tabindex="0" aria-orientation="vertical" aria-label="Adjust passage and questions width" aria-controls="review-passage-pane review-questions-pane" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" title="Drag to resize · Double-click to reset"></div>
         <div class="read-review-right" id="review-questions-pane"><section class="panel read-review-questions" data-review-questions><h3>Review answers</h3>${items}</section>
         <section class="panel read-review-explanation" data-review-explanation hidden><div class="sectionhead"><h3 data-review-explanation-title></h3>${button('Close','close-review-passage')}</div><div data-review-explanation-body></div></section></div></div>
@@ -854,7 +862,7 @@ window.WhReading=(()=>{
       if(!q||!item)return;
       const text=root.querySelector('[data-review-passage-text]'),panel=root.querySelector('[data-review-explanation]');
       const hints=escapeHints(test,q).map(mark=>({...mark,color:'evidence'}));
-      text.innerHTML=marksHtml(displayPassage(test.passage),state.annotations||[],hints);
+      text.innerHTML=passageMarks(test.passage,state.annotations||[],hints);
       panel.querySelector('[data-review-explanation-title]').textContent='Question '+(q.originalNumber||item.number)+' · Explanation';
       panel.querySelector('[data-review-explanation-body]').innerHTML=reviewDetails(test,q,item);
       panel.hidden=false;panel.scrollTop=0;
@@ -901,7 +909,7 @@ window.WhReading=(()=>{
         <section class="panel"><div class="sectionhead"><h2>Question analysis</h2>${classLegend()}</div><p>${mode==='escape'?'Wrong rate includes students who made at least one mistake or left the room unanswered.':'Wrong rate includes unanswered questions.'} ${count?count+' students in this room.':'No students joined this room.'}</p><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Question</th><th>Wrong (incl. blank)</th><th>Incorrect answers</th><th>Unanswered</th><th>Wrong rate</th><th>Review</th></tr></thead><tbody>${[...questions].sort((a,b)=>b.wrong-a.wrong||a.index-b.index).map(q=>`<tr><td><strong>Q${q.number}</strong></td><td>${q.wrong}/${q.total}</td><td>${q.incorrect}</td><td>${q.unanswered}</td><td>${classBadge(q)}${q.commonWrong?.length?`<details><summary>Common mistake</summary>${q.commonWrong.map(item=>`<div>${esc(item.answer)} · ${item.count} students</div>`).join('')}</details>`:''}</td><td>${button('Review','class-question',q.index,'ghost tiny')}</td></tr>`).join('')}</tbody></table></div></section>
         <section class="panel"><h2>Student ranking</h2><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Rank</th><th>Student</th><th>Score</th><th>Wrong questions</th><th>Of which unanswered</th><th>Time</th></tr></thead><tbody>${students.map(student=>`<tr><td>#${student.rank}</td><td>${esc(student.name)}</td><td><strong>${student.score}/${max}</strong></td><td>${esc(classQuestionList(student,'wrong'))}</td><td>${esc(classQuestionList(student,'unanswered'))}</td><td>${time(student.seconds)}</td></tr>`).join('')||'<tr><td colspan="6">No students joined.</td></tr>'}</tbody></table></div></section>`);
     }
-    function classMarksHtml(source,scope,offset=0){
+    function classMarksHtml(source,scope,offset=0,render){
       const pairs=[...classData.notes,...(classPending?[classPending]:[])].map(note=>{
         const range=scope==='passage'?note.passage:note.question?.scope===scope?note.question:null;
         return range?{...range,color:note.color}:null;
@@ -914,13 +922,13 @@ window.WhReading=(()=>{
       return points.slice(0,-1).map((start,i)=>{
         const end=points[i+1],covers=mark=>mark.start<=start+offset&&mark.end>=end+offset;
         const pair=pairs.findLast(covers),found=evidence.some(covers),highlight=highlights.some(covers);
-        const text=esc(source.slice(start,end)).replace(/\r/g,'&#13;');
+        const text=(render?render(start+offset,end+offset):esc(source.slice(start,end))).replace(/\r/g,'&#13;');
         return pair||found||highlight?`<mark class="read-class-mark${pair?' pair-color-'+pair.color:''}${found?' class-evidence':''}${highlight?' class-highlight':''}">${text}</mark>`:text;
       }).join('');
     }
-    function classSource(scope,source,tag='span',cls='',start=0,end=String(source??'').length){
+    function classSource(scope,source,tag='span',cls='',start=0,end=String(source??'').length,render){
       const text=String(source??'');classSourceText.set(scope,text);
-      return `<${tag} class="${cls}" data-class-source="${esc(scope)}" data-class-offset="${start}" data-class-end="${end}">${classMarksHtml(text.slice(start,end),scope,start)}</${tag}>`;
+      return `<${tag} class="${cls}" data-class-source="${esc(scope)}" data-class-offset="${start}" data-class-end="${end}">${classMarksHtml(text.slice(start,end),scope,start,render)}</${tag}>`;
     }
     // Preserve persisted vocabulary-note offsets while using the student's split prompts/table cells.
     function classMarkedText(text,scope){
@@ -1025,7 +1033,7 @@ window.WhReading=(()=>{
       const source=startNode?.closest('[data-class-source]');
       if(!source||!root.contains(source)||!source.contains(range.endContainer))return null;
       const before=range.cloneRange();before.selectNodeContents(source);before.setEnd(range.startContainer,range.startOffset);
-      let start=before.toString().length+Number(source.dataset.classOffset||0),end=start+range.toString().length;
+      let start=selectionText(before).length+Number(source.dataset.classOffset||0),end=start+selectionText(range).length;
       const raw=classSourceText.get(source.dataset.classSource)||'';
       while(start<end&&/\s/.test(raw[start]))start++;
       while(end>start&&/\s/.test(raw[end-1]))end--;
@@ -1405,7 +1413,7 @@ window.WhReading=(()=>{
         else if(action==='review-jump'&&screen==='review'){root.querySelector('[data-review-question="'+Number(id)+'"]')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});}
         else if(action==='close-review-passage'&&screen==='review'){
           root.querySelector('[data-review-explanation]').hidden=true;
-          root.querySelector('[data-review-passage-text]').innerHTML=marksHtml(displayPassage(state.test.passage),state.annotations||[],[]);
+          root.querySelector('[data-review-passage-text]').innerHTML=passageMarks(state.test.passage,state.annotations||[],[]);
           root.querySelectorAll('[data-review-question].active').forEach(answer=>answer.classList.remove('active'));
         }
         else if(action==='history'){if(screen==='studio')await flush();await myHistory();}

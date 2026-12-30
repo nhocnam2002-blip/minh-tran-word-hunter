@@ -198,12 +198,12 @@ window.WhScanningZone=(()=>{
     }
 
     function readingMarkup(level,completed,hint,sentenceHint,answerHint){
-      const text=window.WhPassageLayout?.format(level.text)??level.text;
+      const view=window.WhPassageLayout?.project?.(level.text,escape);
       const highlights=completed.flatMap(item=>window.WhScanningMatch.rangesFor(level.text,item).map(range=>({...range,index:item.index})));
       const boundaries=[...new Set([0,level.text.length,...[...highlights,hint,sentenceHint,answerHint].filter(Boolean).flatMap(item=>[item.start,item.end])])].sort((a,b)=>a-b);
       const covers=(range,start)=>range&&range.start<=start&&start<range.end;
       return boundaries.slice(0,-1).map((start,index)=>{
-        const segment=escape(text.slice(start,boundaries[index+1]));
+        const segment=view?.render(start,boundaries[index+1])??escape(level.text.slice(start,boundaries[index+1]));
         const done=highlights.find(item=>covers(item,start));
         const content=done?`<mark class="scan-color-${done.index}">${segment}</mark>`:segment;
         const paragraph=covers(hint,start),sentence=covers(sentenceHint,start),answer=covers(answerHint,start);
@@ -429,9 +429,10 @@ window.WhScanningZone=(()=>{
       const before=range.cloneRange();
       before.selectNodeContents(passage);
       before.setEnd(range.startContainer,range.startOffset);
-      const text=range.toString();
-      const start=before.toString().length+text.length-text.trimStart().length;
-      const end=before.toString().length+text.trimEnd().length;
+      const selectedText=range=>window.WhPassageLayout?.sourceSelectionText?.(range)??range.toString();
+      const text=selectedText(range), prefix=selectedText(before).length;
+      const start=prefix+text.length-text.trimStart().length;
+      const end=prefix+text.trimEnd().length;
       return end>start?{start,end}:null;
     }
 
