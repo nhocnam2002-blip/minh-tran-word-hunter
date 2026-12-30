@@ -57,6 +57,10 @@ function parseTest(input,fail){
     const pairGroup=string(raw.pairGroup,40);
     const question={type,prompt,limit,groupId,slot,options,originalNumber,pairGroup,reviewStatus:string(raw.reviewStatus,40),room:string(raw.room,100)||'Room '+(index+1),
       explanation:string(raw.explanation,4000),paraphrases:string(raw.paraphrases,3000),distractors:string(raw.distractors,4000),hintParagraphs:string(raw.hintParagraphs,100),hintSentence:string(raw.hintSentence,2000)};
+    if(raw.reasoning&&typeof raw.reasoning==='object'&&!Array.isArray(raw.reasoning)){
+      const reasoning=Object.fromEntries(['meaning','focus','grammar','evidenceMeaning','comparison'].map(key=>[key,typeof raw.reasoning[key]==='string'?string(raw.reasoning[key],2000):'']).filter(([,value])=>value));
+      if(Object.keys(reasoning).length)question.reasoning=reasoning;
+    }
     const provided=Array.isArray(raw.answers)?raw.answers:String(raw.answer??'').split('|');
     const answers=[...new Set(provided.slice(0,20).map(value=>answerValue(question,value,questionGroups)).filter(Boolean))];
     if(!prompt||!answers.length||!Number.isInteger(limit)||limit<0||limit>20)fail('Complete question '+(index+1)+' and its answer key.');
@@ -85,9 +89,9 @@ function parseTest(input,fail){
 }
 
 function publicQuestion(question,groups,allowAnswer=false){
-  const {answers,explanation,paraphrases,distractors,hintSentence,hintParagraphs,reviewStatus,...rest}=question;
+  const {answers,explanation,paraphrases,distractors,hintSentence,hintParagraphs,reviewStatus,reasoning,...rest}=question;
   return {...rest,choices:optionsFor(question,groups),hasLens:Boolean(hintSentence),
-    ...(allowAnswer?{answers,explanation,paraphrases,distractors,hintSentence,hintParagraphs,reviewStatus}:{})};
+    ...(allowAnswer?{answers,explanation,paraphrases,distractors,hintSentence,hintParagraphs,reviewStatus,...(reasoning?{reasoning}:{})}:{})};
 }
 
 function correctAt(test,answers,index){

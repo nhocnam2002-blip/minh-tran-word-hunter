@@ -42,7 +42,7 @@ test('finished-room analysis uses the frozen test, unsubmitted attempts, and exa
   const result=await run('readingRoomAnalysis',{roomId:room.id});
   assert.equal(result.students.length,10);assert.equal(result.test.passage,sample.passage);
   assert.equal(result.test.questions[0].hintSentence,sample.questions[0].hintSentence);
-  for(const q of result.test.questions)for(const key of ['answers','explanation','paraphrases','distractors'])assert.ok(!(key in q),key+' must not be returned for class correction');
+  for(const q of result.test.questions)for(const key of ['answers','explanation','paraphrases','distractors','reasoning'])assert.ok(!(key in q),key+' must not be returned for class correction');
   assert.deepEqual(result.questions.map(q=>q.commonWrong),[[{answer:'FALSE',count:6}],[{answer:'TRUE',count:7}],[{answer:'TRUE',count:3}],[],[]]);
   assert.deepEqual(result.questions.map(q=>[q.wrong,q.unanswered,q.rate,q.severity]),[[6,0,60,'orange'],[7,0,70,'orange'],[3,0,30,'medium'],[0,0,0,'low'],[1,1,10,'low']]);
   assert.ok(result.students.every((person,i)=>i===0||person.score<=result.students[i-1].score));
