@@ -32,7 +32,7 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   async function load() {
-    if (!books) ({ books } = await readJson('/knowledge-books.json?v=orange-1'));
+    if (!books) ({ books } = await readJson('/knowledge-books.json?v=orange-2'));
     return books;
   }
 

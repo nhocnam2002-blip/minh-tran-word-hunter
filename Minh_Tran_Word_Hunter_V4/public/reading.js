@@ -61,6 +61,9 @@ window.WhReading=(()=>{
     return '<div class="read-review-details">'+(blocks.join('')||'<p>No explanation is available for this question.</p>')+'</div>';
   }
 
+  // Capitalize each word for display while preserving acronyms and word interiors.
+  const displayTitle = title => String(title ?? '').replace(/(^|[^\p{L}\p{M}\p{N}'’])\p{L}/gu, word => word.toUpperCase());
+
   function mount(root,{api,user,mode,roomId,attemptId,historyView=false,copy,host=false,adventure=user?.adventure?.active===true}){
     dispose();
     const controller=new AbortController(),{signal}=controller;
@@ -136,7 +139,7 @@ window.WhReading=(()=>{
       return `<article class="panel read-test read-illustrated-test" ${attrs}>
         ${readingCover(test)}
         <div class="read-illustrated-content"><div class="read-card-badges"><span class="tag read-passage-badge">${esc(badge)}</span>${test.completedModes?.includes(mode)?'<span class="tag completed-tag">✓ Completed</span>':''}</div>
-          <h3 title="${esc(title)}">${esc(shortTitle)}</h3><p class="read-card-source">${esc(source)}</p>
+          <h3 title="${esc(displayTitle(title))}">${esc(displayTitle(shortTitle))}</h3><p class="read-card-source">${esc(source)}</p>
           <p class="read-card-metadata"><span>${esc(test.count)} questions</span><span>${esc(test.minutes?test.minutes+' min':'Unlimited')}</span></p>
           <div class="row read-actions">${button(mode==='escape'?'Play':'Start test','start',test.id,'primary')}</div>
         </div></article>`;
@@ -161,7 +164,7 @@ window.WhReading=(()=>{
         return `<article class="panel read-test${illustratedLibrary?' read-illustrated-test read-staff-test':''}" ${attrs}>
           ${illustratedLibrary?readingCover(test):''}<div class="${illustratedLibrary?'read-illustrated-content':''}">
           ${teacher?`<div class="row"><span class="tag">${test.published?'Published':'Draft'}</span>${test.reviewRequired?'<span class="tag warn">Needs editorial review</span>':''}${test.protected?'<span class="tag purple">Admin managed</span>':''}</div>`:test.completedModes?.includes(mode)?'<div><span class="tag completed-tag">✓ Completed</span></div>':''}
-          <h3>${esc(test.title)}</h3><p>${esc(test.source||'IELTS Reading')}</p><p>${test.count} questions · ${test.minutes?test.minutes+' min':'Unlimited'}</p>
+          <h3>${esc(displayTitle(test.title))}</h3><p>${esc(test.source||'IELTS Reading')}</p><p>${test.count} questions · ${test.minutes?test.minutes+' min':'Unlimited'}</p>
           <div class="row read-actions">${button(teacher?'Preview':mode==='escape'?'Play':'Start test','start',test.id,'primary')}
             ${teacher?button('Duplicate','duplicate',test.id)+
               (editable?button('Edit','edit',test.id)+button(test.published?'Unpublish':'Publish','publish',test.id)+button('Delete','delete',test.id,'danger tiny'):'')+
@@ -412,7 +415,7 @@ window.WhReading=(()=>{
     }
     const paperLabel=()=>root.classList.contains('escape-light')?'Dark mode':'Light mode';
     function timerHead(title,detail){
-      return `<div class="read-play-head"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${adventureEscape&&screen==='escape'?button(paperLabel(),'escape-paper'):''}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
+      return `<div class="read-play-head"><div><h2>${esc(displayTitle(title))}</h2><p>${esc(detail)}</p></div><div class="row"><strong data-reading-clock></strong>${adventureEscape&&screen==='escape'?button(paperLabel(),'escape-paper'):''}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>`;
     }
     function renderState(){
       if(!visible())return;
@@ -745,7 +748,7 @@ window.WhReading=(()=>{
       const wrong=count-result.score-skipped,correctAngle=count?result.score/count*360:0,wrongAngle=count?(result.score+wrong)/count*360:0;
       const success=result.score===count;
       const treasure=mode==='escape'&&success&&state.index===count&&test.chestMessage;
-      show(`<div class="read-result-summary">${treasure?treasurePanel():`<section class="panel read-result-banner"><span class="eyebrow">${mode==='escape'?'Escape Room':'Reading Studio'}</span><h2>${success?'Great work!':'Practice complete'}</h2><p>${esc(test.title)}</p><div class="read-score-orbit" aria-hidden="true"><span>${result.accuracy}%</span></div><p>${success?'You answered every question correctly.':'Review your answers and learn from the evidence.'}</p></section>`}
+      show(`<div class="read-result-summary">${treasure?treasurePanel():`<section class="panel read-result-banner"><span class="eyebrow">${mode==='escape'?'Escape Room':'Reading Studio'}</span><h2>${success?'Great work!':'Practice complete'}</h2><p>${esc(displayTitle(test.title))}</p><div class="read-score-orbit" aria-hidden="true"><span>${result.accuracy}%</span></div><p>${success?'You answered every question correctly.':'Review your answers and learn from the evidence.'}</p></section>`}
         <section class="panel read-result-overview"><header class="read-result-top"><h2>Test results</h2><div><small>Time taken</small><strong>${time(result.seconds)}</strong></div></header>
         <div class="read-result-stats"><div class="read-result-donut" style="--correct-angle:${correctAngle}deg;--wrong-angle:${wrongAngle}deg" role="img" aria-label="${result.score} correct, ${wrong} incorrect, ${skipped} unanswered"><div><strong>${result.score}/${count}</strong><span>Correct answers</span></div></div>
         <dl class="read-result-legend"><div><dt><i class="is-correct"></i>Correct</dt><dd>${result.score}</dd></div><div><dt><i class="is-wrong"></i>Incorrect</dt><dd>${wrong}</dd></div><div><dt><i class="is-skipped"></i>Unanswered</dt><dd>${skipped}</dd></div></dl></div>
@@ -836,7 +839,7 @@ window.WhReading=(()=>{
         }).join(''):'';
         return prefix+`<article class="read-review-item" ${inline?'':`data-review-row="${i}"`}><p>${inline?'':`<b>${q.originalNumber||item.number}.</b> `}${text}</p>${options?`<div class="read-review-choices">${options}</div>`:''}${inline?'':answer}${q.pairGroup?'<small>Use each answer once. Any order is accepted.</small>':''}</article>`;
       }).join('');
-      show(`<div class="read-review-heading"><div><h2>${esc(test.title)}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
+      show(`<div class="read-review-heading"><div><h2>${esc(displayTitle(test.title))}</h2><p>${result.score}/${result.total} correct · ${time(result.seconds)}</p></div><div class="row">${button('← Results','result-summary')}${button('⛶ Fullscreen','fullscreen')}${backButton()}</div></div>
         <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(test.passage,state.annotations||[],[])}</div></article>
         <div class="read-review-divider" data-review-divider role="separator" tabindex="0" aria-orientation="vertical" aria-label="Adjust passage and questions width" aria-controls="review-passage-pane review-questions-pane" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" title="Drag to resize · Double-click to reset"></div>
         <div class="read-review-right" id="review-questions-pane"><section class="panel read-review-questions" data-review-questions><h3>Review answers</h3>${items}</section>
@@ -863,7 +866,7 @@ window.WhReading=(()=>{
       voice.stop();clearTimers();screen='history';route('','?view=history');
       const {attempts}=await call('readingHistory');
       show(`<section class="panel"><div class="sectionhead"><h2>My Reading History</h2>${backButton()}</div><div class="tablewrap"><table><thead><tr><th>Test</th><th>Mode</th><th>Date</th><th>Result</th><th></th></tr></thead>
-      <tbody>${attempts.map(a=>`<tr><td>${esc(a.title)}</td><td>${a.mode==='studio'?'Reading Studio':'Escape Room'}</td><td>${esc(when(a.createdAt))}</td><td>${a.submittedAt?`${a.score}/${a.count}`:'In progress'}</td><td>${button(a.submittedAt?'Review':'Continue','resume',a.mode+':'+a.id)}</td></tr>`).join('')||'<tr><td colspan="5">No Reading attempts yet.</td></tr>'}</tbody></table></div></section>`);
+      <tbody>${attempts.map(a=>`<tr><td>${esc(displayTitle(a.title))}</td><td>${a.mode==='studio'?'Reading Studio':'Escape Room'}</td><td>${esc(when(a.createdAt))}</td><td>${a.submittedAt?`${a.score}/${a.count}`:'In progress'}</td><td>${button(a.submittedAt?'Review':'Continue','resume',a.mode+':'+a.id)}</td></tr>`).join('')||'<tr><td colspan="5">No Reading attempts yet.</td></tr>'}</tbody></table></div></section>`);
     }
     async function resume(id){
       state=await call('readingState',{attemptId:id,...(guestToken?{guestToken}:{})});
@@ -890,7 +893,7 @@ window.WhReading=(()=>{
       screen='class-analysis';route('/room/'+room.id,'?host=1&view=analysis');
       const {students,questions,test}=classData,count=students.length,max=questions.length;
       const mean=count?Math.round(students.reduce((n,student)=>n+student.score,0)/count*10)/10:0;
-      show(`<section class="panel read-class-header"><div class="sectionhead"><div><h2>Class analysis</h2><p>${esc(test.title)} · Live Room finished</p></div>${button('← Rooms','rooms')}</div>
+      show(`<section class="panel read-class-header"><div class="sectionhead"><div><h2>Class analysis</h2><p>${esc(displayTitle(test.title))} · Live Room finished</p></div>${button('← Rooms','rooms')}</div>
         <div class="read-class-metrics"><div><span>Students</span><strong>${count}</strong></div><div><span>Average score</span><strong>${count?mean+'/'+max:'—'}</strong></div><div><span>Questions</span><strong>${max}</strong></div></div>
         <div class="row">${correctionLinks(room.id)}${button('⛶ Fullscreen','fullscreen')}</div>${statusBox()}</section>
         <section class="panel"><div class="sectionhead"><h2>Question analysis</h2>${classLegend()}</div><p>${mode==='escape'?'Wrong rate includes students who made at least one mistake or left the room unanswered.':'Wrong rate includes unanswered questions.'} ${count?count+' students in this room.':'No students joined this room.'}</p><div class="tablewrap"><table class="read-class-table"><thead><tr><th>Question</th><th>Wrong (incl. blank)</th><th>Incorrect answers</th><th>Unanswered</th><th>Wrong rate</th><th>Review</th></tr></thead><tbody>${[...questions].sort((a,b)=>b.wrong-a.wrong||a.index-b.index).map(q=>`<tr><td><strong>Q${q.number}</strong></td><td>${q.wrong}/${q.total}</td><td>${q.incorrect}</td><td>${q.unanswered}</td><td>${classBadge(q)}${q.commonWrong?.length?`<details><summary>Common mistake</summary>${q.commonWrong.map(item=>`<div>${esc(item.answer)} · ${item.count} students</div>`).join('')}</details>`:''}</td><td>${button('Review','class-question',q.index,'ghost tiny')}</td></tr>`).join('')}</tbody></table></div></section>
@@ -966,7 +969,7 @@ window.WhReading=(()=>{
       if(!keepLocation){classEvidence=[];classEvidenceIndex=null;}classSourceText=new Map();
       const {test,questions,students}=classData,answers=classAnswers();
       selectedCard=null;
-      const head=`<div class="read-play-head"><div><h2>${esc(test.title)}</h2><p>Teacher correction · ${students.length} students</p></div><div class="row">${adventureEscape?button(paperLabel(),'escape-paper'):''}${button('← Analysis','class-analysis')}${button('Undo highlight','class-undo-highlight')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>`;
+      const head=`<div class="read-play-head"><div><h2>${esc(displayTitle(test.title))}</h2><p>Teacher correction · ${students.length} students</p></div><div class="row">${adventureEscape?button(paperLabel(),'escape-paper'):''}${button('← Analysis','class-analysis')}${button('Undo highlight','class-undo-highlight')}${button('Copy correction link','copy-class-review')}${button('⛶ Fullscreen','fullscreen')}</div></div>`;
       const noteOpen=continuing&&root.querySelector('[data-class-notes]')?.open;
       const notes=`<details class="panel read-class-notes" data-class-notes ${noteOpen?'open':''}><summary>Vocabulary · Synonyms &amp; paraphrases <span data-class-note-count></span></summary><div class="read-class-toolbar"><div><strong data-class-note-instruction></strong></div><div class="row"><label data-class-meaning hidden>Vietnamese meaning <input maxlength="500" data-class-word-meaning placeholder="Nghĩa tiếng Việt"></label>${button('Save word','class-save-word','','primary')}${button('Cancel','class-cancel-note')}</div></div><div data-class-notes-list></div><div class="row">${button('Export Excel','class-export','','primary')}</div></details>`;
       let right;
