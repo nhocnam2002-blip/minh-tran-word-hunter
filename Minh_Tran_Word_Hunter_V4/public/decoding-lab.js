@@ -2,6 +2,7 @@
 'use strict';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(action,label,id='',primary=false)=>`<button type="button" class="${primary?'primary':'ghost'}" data-decoder="${action}" data-key="${esc(id)}">${esc(label)}</button>`;
+const displayPassage=text=>window.WhPassageLayout?.format(text)??text;
 let dispose=()=>{};
 function mount(root,{api,user,assignment,content,passage,attempt}={}){
   dispose();if(!root)return;let alive=true,busy=false,seq=0,catalog=null,tab='library',collection='all',query='',source=null,level='sentence',target=null,analysis=null,lesson=null,active=null,picked=null,translation='',history=[],marks=[],error='';
@@ -36,16 +37,34 @@ function mount(root,{api,user,assignment,content,passage,attempt}={}){
     for(const s of ss){out+=esc(source.text.slice(cursor,s.start));out+=`<span class="decoder-pick-sentence ${s.id===target?'decoder-selected-sentence':''}" role="button" tabindex="0" data-decoder="choose" data-key="${esc(s.id)}" aria-label="Phân tích câu">${esc(source.text.slice(s.start,s.end))}</span>`;cursor=s.end;}
     return out+esc(source.text.slice(cursor,p.end));
   }
+  function readingParagraphs(item,ranges){
+    const paragraphs=source.paragraphs;
+    return paragraphs.map((paragraph,index)=>{
+      const previous=paragraphs[index-1],next=paragraphs[index+1];
+      const gapBefore=previous?source.text.slice(previous.end,paragraph.start):'';
+      const gapAfter=next?source.text.slice(paragraph.end,next.start):'';
+      const joinsPrevious=/^[ \t]+$/.test(gapBefore);
+      const joinsNext=/^[ \t]+$/.test(gapAfter);
+      const current=item&&item.start>=paragraph.start&&item.start<paragraph.end;
+      const content=passageParagraph(paragraph,ranges);
+      if(!joinsPrevious&&!joinsNext){
+        return '<div class="decoder-paragraph'+(current?' decoder-current':'')+'" data-paragraph="'+esc(paragraph.id)+'">'+content+'</div>';
+      }
+      return (joinsPrevious?esc(gapBefore):'<div class="decoder-paragraph">')+
+        '<span class="'+(current?'decoder-current':'')+'" data-paragraph="'+esc(paragraph.id)+'">'+
+        content+'</span>'+(joinsNext?'':'</div>');
+    }).join('');
+  }
   function passageView(){
     const rows=level==='sentence'?source.sentences.filter(x=>x.available):source.paragraphs.filter(x=>source.discourse.some(d=>d.paragraphId===x.id));
     const item=rows.find(x=>x.id===target);const ranges=analysis?.items?.flatMap(d=>d.ranges.map(r=>({...r,kind:'clause',label:d.role})))||[];
-    return `<section class="panel decoder-panel">${btn('back','← Practice Library')}<h2>${esc(source.title)}</h2><p>${esc(source.source)}</p><div class="decoder-nav">${btn('level','Level 1 · Sentence Decoder','sentence',level==='sentence')}${btn('level','Level 2 · Passage Decoder','passage',level==='passage')}${btn('startAll','Practice cả bài','',true)+ (level==='passage'?btn('analyzeAll','Sơ đồ toàn bài'):'')}</div><div class="decoder-split"><div class="decoder-reading"><h3>Bài đọc</h3>${source.paragraphs.map((p,i)=>`<div class="decoder-paragraph ${item&&item.start>=p.start&&item.start<p.end?'decoder-current':''}" data-paragraph="${esc(p.id)}">${passageParagraph(p,ranges)}</div>`).join('')}</div><div class="decoder-controls"><h3>Analysis Mode</h3><label>${level==='sentence'?'Chọn câu':'Chọn đoạn'}<select data-decoder-filter="target"><option value="">Chọn...</option>${rows.map((r,i)=>`<option value="${esc(r.id)}" ${r.id===target?'selected':''}>${level==='sentence'?'Câu':'Đoạn'} ${i+1} · ${esc(source.text.slice(r.start,r.end).slice(0,65))}</option>`).join('')}</select></label>${item?`<div class="decoder-nav">${btn('analyze','Xem phân tích','',true)}${btn('startTarget','Practice câu/đoạn này')}${btn('mark','☆ Bookmark')}</div><p class="decoder-sentence">${esc(source.text.slice(item.start,item.end))}</p>`:''}${analysis?.annotation?layers(source.text.slice(analysis.annotation.range.start,analysis.annotation.range.end),analysis.annotation,analysis.annotation.range.start):''}${analysis?.items?.map(d=>`<article class="decoder-card"><h3>${esc(d.role)}</h3><p>${esc(d.summary)}</p>${d.ranges.map(r=>`<p class="decoder-sentence">${esc(source.text.slice(r.start,r.end))}</p>`).join('')}</article>`).join('')||''}</div></div></section>`;
+    return `<section class="panel decoder-panel">${btn('back','← Practice Library')}<h2>${esc(source.title)}</h2><p>${esc(source.source)}</p><div class="decoder-nav">${btn('level','Level 1 · Sentence Decoder','sentence',level==='sentence')}${btn('level','Level 2 · Passage Decoder','passage',level==='passage')}${btn('startAll','Practice cả bài','',true)+ (level==='passage'?btn('analyzeAll','Sơ đồ toàn bài'):'')}</div><div class="decoder-split"><div class="decoder-reading"><h3>Bài đọc</h3>${readingParagraphs(item,ranges)}</div><div class="decoder-controls"><h3>Analysis Mode</h3><label>${level==='sentence'?'Chọn câu':'Chọn đoạn'}<select data-decoder-filter="target"><option value="">Chọn...</option>${rows.map((r,i)=>`<option value="${esc(r.id)}" ${r.id===target?'selected':''}>${level==='sentence'?'Câu':'Đoạn'} ${i+1} · ${esc(source.text.slice(r.start,r.end).slice(0,65))}</option>`).join('')}</select></label>${item?`<div class="decoder-nav">${btn('analyze','Xem phân tích','',true)}${btn('startTarget','Practice câu/đoạn này')}${btn('mark','☆ Bookmark')}</div><p class="decoder-sentence">${esc(source.text.slice(item.start,item.end))}</p>`:''}${analysis?.annotation?layers(source.text.slice(analysis.annotation.range.start,analysis.annotation.range.end),analysis.annotation,analysis.annotation.range.start):''}${analysis?.items?.map(d=>`<article class="decoder-card"><h3>${esc(d.role)}</h3><p>${esc(d.summary)}</p>${d.ranges.map(r=>`<p class="decoder-sentence">${esc(source.text.slice(r.start,r.end))}</p>`).join('')}</article>`).join('')||''}</div></div></section>`;
   }
   function attemptView(){
     const a=active,p=a.progress;
     const progress=`<p class="decoder-muted">${p.done}/${a.total} đã làm · ${p.correct}/${p.unassisted} đúng độc lập · ${p.assisted} có hỗ trợ · ${p.selfChecked} tự đối chiếu</p>`;
     if(a.completed)return `<section class="panel decoder-panel"><h2>Hoàn thành bài luyện</h2><h3>${esc(a.title)}</h3>${progress}<p>Độ chính xác độc lập: ${p.accuracy===null?'Chưa có lượt độc lập':p.accuracy+'%'}</p><div class="decoder-cards">${Object.entries(p.skills||{}).map(([skill,m])=>`<div class="decoder-card"><h3>${esc(skill)}</h3><p>${m.correct}/${m.unassisted} đúng độc lập · ${m.assisted} hỗ trợ · ${m.selfChecked} tự đối chiếu</p></div>`).join('')}</div>${btn('back','Về Decoding Lab','',true)}</section>`;
-    const t=a.task,txt=a.source.text,r=t.range,feedback=a.feedback;
+    const t=a.task,txt=displayPassage(a.source.text),r=t.range,feedback=a.feedback;
     const ranges=[...(picked&&t.type==='span'?[{...picked,kind:'picked',label:'Đã chọn'}]:[]),...(a.hint?.range?[{...a.hint.range,kind:'clause',label:'Gợi ý'}]:[]),...(feedback?.expected||[]).filter(x=>x.range).map(x=>({...x.range,kind:'correct',label:'Đáp án tham khảo'}))];
     return `<section class="panel decoder-panel">${btn('back','← Về Lab')}<h2>${esc(a.title)}</h2>${progress}<progress max="${a.total}" value="${p.done}"></progress><p>${esc(a.source.source)} · Câu luyện ${a.index+1}/${a.total}</p><h3>${esc(t.prompt)}</h3><div class="decoder-task-text" data-decoder-tasktext>${highlight(txt,r.start,r.end,ranges)}</div>${t.type==='span'&&!feedback?`<p class="decoder-muted">Bôi chọn trực tiếp trên câu. Hoặc chọn vị trí bắt đầu/kết thúc bằng bàn phím.</p><div class="decoder-filter"><label>Từ bắt đầu<select data-decoder-filter="start"><option value="">Chọn...</option>${wordOptions(txt.slice(r.start,r.end),r.start,'start')}</select></label><label>Từ kết thúc<select data-decoder-filter="end"><option value="">Chọn...</option>${wordOptions(txt.slice(r.start,r.end),r.start,'end')}</select></label></div><p data-decoder-picked>${picked?esc(txt.slice(picked.start,picked.end)):'Chưa chọn'}</p>`:''}${t.type==='choice'?`<div class="decoder-options">${t.options.map(o=>`<label><input type="radio" name="decoder-option" value="${esc(o.id)}" ${picked===o.id?'checked':''} ${feedback?'disabled':''}> ${esc(o.label)}</label>`).join('')}</div>`:''}${t.type==='translate'?'<label>Bản dịch của em<textarea data-decoder-translation rows="5" '+(feedback?'readonly':'')+'>'+esc(feedback?.submitted||translation)+'</textarea></label>':''}${a.hint?`<div class="decoder-notice">${esc(a.hint.text)}</div>`:''}${feedback?`<div class="decoder-feedback"><strong>${feedback.selfCheck?'Tự đối chiếu':feedback.correct?'Chính xác':'Chưa chính xác'}</strong><p>${esc(feedback.explanation)}</p>${feedback.reference?`<p>${esc(feedback.reference)}</p>`:''}${feedback.expected?.map(x=>`<p>${esc(x.text)}</p>`).join('')||''}${feedback.assisted?'<small>Lượt này được ghi là có hỗ trợ/đã xem trước.</small>':''}</div><div class="decoder-nav">${btn('mutate','Thử lại','Retry')}${btn('mutate','Tiếp theo','Next',true)}</div>`:`<div class="decoder-nav">${btn('mutate','Kiểm tra','Submit',true)}${btn('mutate','Gợi ý','Hint')}${btn('mutate','Hiện đáp án','Reveal')}</div>`}</section>`;
   }
@@ -56,7 +75,7 @@ function mount(root,{api,user,assignment,content,passage,attempt}={}){
     filters();if(busy)root.querySelectorAll('[data-decoder]').forEach(b=>b.disabled=true);
   }
   function route(params={}){if(!rootOK())return;const q=new URLSearchParams(params);window.history.replaceState({},'','/decoding-lab'+(q.size?'?'+q:''));}
-  async function openPassage(id,position,lev='sentence'){source=await call('decoderPassage',{id});lesson=active=null;tab='library';level=lev;target=position||null;analysis=null;route({passage:id});}
+  async function openPassage(id,position,lev='sentence'){const data=await call('decoderPassage',{id});source={...data,text:displayPassage(data.text)};lesson=active=null;tab='library';level=lev;target=position||null;analysis=null;route({passage:id});}
   async function openAttempt(id){active=await call('decoderAttempt',{id});picked=null;translation='';route({attempt:id});}
   async function start(id,targetId=null,lev='sentence'){active=await call('decoderStart',{id,level:lev,...(targetId?{target:targetId}:{})});picked=null;translation='';route({attempt:active.id});}
   async function work(fn){if(busy||!rootOK())return;const n=++seq;busy=true;error='';render();try{await fn();}catch(e){error=e.message||'Không tải được dữ liệu.';}finally{if(rootOK()&&n===seq){busy=false;render();}}}
