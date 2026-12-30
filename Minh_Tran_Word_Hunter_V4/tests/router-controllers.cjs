@@ -295,6 +295,9 @@ test('Word Hunter starts online practice, invite links, assignments and retries'
     {search:'?classAssignment=assignment-42',only:null,invite:null,assignment:'assignment-42'},
     {search:'?invite=class-code&classAssignment=assignment-42',only:['q2'],invite:'class-code',retry:'result-42'}
   ];
+  for(const practice of ['mixed','synonym','antonym','paraphrase'])
+  for(const motion of ['floating','static'])
+  for(const studyMode of [false,true])
   for(const scenario of scenarios){
     const calls=[],notices=[];
     let rendered=0;
@@ -302,7 +305,7 @@ test('Word Hunter starts online practice, invite links, assignments and retries'
     const context=vm.createContext({
       location, URLSearchParams, router, route:()=>router.gameId(location),
       authSession:{user:student}, accountDisplayName:()=> 'Test Student',
-      studentConfig:{name:'',practice:'synonym',studyMode:true},
+      studentConfig:{name:'',practice,studyMode,motion},
       game:{id:'g1'}, lastResult:{id:'result-42'},preview:false,playing:null,
       runtime:{online:true},readStudent(){},stop(){},notify:m=>notices.push(m),
       api:async(...args)=>{calls.push(args);return {state:{status:'active'},session:'session-42',question:{id:'q1'}};},
@@ -317,13 +320,41 @@ test('Word Hunter starts online practice, invite links, assignments and retries'
     assert.equal(auth,true);
     assert.equal(payload.id,'g1');
     assert.equal(payload.name,'Test Student');
-    assert.equal(payload.practice,'synonym');
-    assert.equal(payload.studyMode,true);
+    assert.equal(payload.practice,practice);
+    assert.equal(payload.studyMode,studyMode);
     assert.equal(payload.invite,scenario.invite);
     assert.equal(payload.classAssignmentId,scenario.assignment);
     assert.equal(payload.retryResultId,scenario.retry);
     assert.equal(rendered,1);
     assert.equal(context.playing.cloud,true);
     assert.equal(context.playing.session,'session-42');
+  }
+});
+
+test('Word Hunter Live joins and starts with the room session for guests and students', async()=>{
+  const source=fs.readFileSync(require('node:path').join(__dirname,'../public/app.js'),'utf8');
+  const handler=source.slice(source.indexOf('async function registerLivePlayer('),source.indexOf('function watchLivePlayer('));
+  for(const signed of [false,true]){
+    const calls=[];
+    const ctx=vm.createContext({
+      $:()=>({}),studentConfig:{name:'Test'},roomJoinSession:null,roomGuestToken:null,
+      authSession:{hasCredential:()=>signed},sessionStorage:{getItem:()=>null,setItem(){}},
+      guestRoomKey:id=>id,window:{},game:null,playing:null,renderArena(){},
+      showRoomJoinError:(_,error)=>{throw error;},
+      api:async(action,data,auth)=>{
+        calls.push(action);
+        assert.equal(auth,signed);
+        assert.equal(data.roomId,'room1');
+        if(action==='joinRoom')return {room:{started:true},session:'s1',guestToken:signed?null:'guest'};
+        assert.equal(data.session,'s1');
+        assert.equal(data.guestToken,signed?null:'guest');
+        return {settings:{sound:false},state:{},session:'s1',question:{id:'q1'}};
+      }
+    });
+    vm.runInContext(handler,ctx);
+    await ctx.registerLivePlayer('room1');
+    assert.deepEqual(calls,['joinRoom','start']);
+    assert.equal(ctx.playing.liveRoom,true);
+    assert.equal(ctx.playing.question.id,'q1');
   }
 });

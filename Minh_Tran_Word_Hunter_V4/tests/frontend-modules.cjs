@@ -93,3 +93,33 @@ test('study cards keep Vietnamese translation, escape custom content and show th
   assert.match(review.studyExampleList([{sentence:'The chart shows a sharp decline in sales.'}],{}),/Biểu đồ cho thấy doanh số bán hàng sụt giảm mạnh/);
   assert.equal(review.optionMeaning(q,{text:'limited',correct:true,vi:'Nghĩa riêng'}),'Nghĩa riêng');
 });
+
+test('Word Hunter renders answers after finish and when reopening a saved result', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
+  const bindings = source.match(/^const .* = window\.WhWordHunterStudy;$/m)[0];
+  const handlers = source.match(/^(?:async function finish\(|function reviewPage\().*$/gm);
+  const result = {score:42,review:[{
+    question:{type:'synonym',options:[
+      {id:'a',text:'scarce',correct:true,vi:'khan hiếm'},
+      {id:'b',text:'common',vi:'phổ biến'}
+    ]},wrong:[{id:'b'}]
+  }]};
+  let html;
+  const noop = () => {};
+  const ctx = vm.createContext({
+    window:{WhWordHunterStudy:review}, playing:{cloud:true}, api:async()=>({result}),
+    stop:noop, preview:false, store:noop, load:()=>0, game:{id:'game'},
+    history:{replaceState:noop}, prepareStudentReview:noop, authSession:{user:{role:'student'}},
+    roomRoute:()=>false, isStarred:()=>false, kinds:{}, cat:'', esc:utils.esc,
+    duration:String, fmt:String, gameShell:value=>{html=value;}, notify:assert.fail
+  });
+  vm.runInContext([bindings,...handlers].join('\n'),ctx);
+  await ctx.finish();
+  for(const history of [false,true]){
+    if(history){html='';ctx.studentResultView=true;ctx.reviewPage(result);}
+    assert.match(html,/Total score.*<strong>42<\/strong>/);
+    assert.match(html,/✓ scarce.*khan hiếm/);
+    assert.match(html,/✕ common.*phổ biến/);
+    assert.equal(html.includes('Replay mistakes'),!history);
+  }
+});
