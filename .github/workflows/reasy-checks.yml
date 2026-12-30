@@ -5,16 +5,53 @@ on:
     branches: [main]
 permissions:
   contents: read
+defaults:
+  run:
+    working-directory: Minh_Tran_Word_Hunter_V4
 jobs:
   checks:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Minh_Tran_Word_Hunter_V4
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
+      - run: npm run lint
       - run: npm run check
-      - run: npm test
+      - run: npm run unit
+      - run: npm run integration
+      - run: npm run regression
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run e2e
+  production-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Wait for Cloudflare production build of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..48}; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.app.id == 85455 and .name == "Workers Builds: minh-tran-word-hunter")][0].conclusion // "pending"')
+            case "$state" in
+              success) exit 0 ;;
+              pending) sleep 10 ;;
+              *) echo "::error::Cloudflare build $state"; exit 1 ;;
+            esac
+          done
+          echo "::error::Cloudflare build timed out"
+          exit 1
+      - run: npm run smoke
