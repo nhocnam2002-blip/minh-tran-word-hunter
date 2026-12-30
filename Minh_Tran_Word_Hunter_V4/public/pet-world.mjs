@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import {createCat} from './pet-model.mjs?v=2';
+import {createCat} from './pet-model.mjs?v=3';
 
 const {clamp,lerp,damp}=T.MathUtils;
 const ease=t=>t*t*(3-2*t);
@@ -205,6 +205,23 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
  const bed=point(house.position.x,-.785,.185);
  const anchor=point(.075,.79);
  const view={...cameraStart},aim=new v3(),target=new v3(0,.616,.15);
+ let mood='relaxed',rumbleIn=1;
+ // Short low, irregular pulses. Browser audio is only unlocked by a user gesture.
+ let audio;
+ function rumble(){
+  if(audio?.state!=='running')return;
+  for(const delay of [0,.24,.39]){
+   const osc=audio.createOscillator(),gain=audio.createGain(),at=audio.currentTime+delay;
+   osc.type='triangle';
+   osc.frequency.setValueAtTime(132+Math.random()*32,at);
+   osc.frequency.exponentialRampToValueAtTime(64,at+.22);
+   gain.gain.setValueAtTime(0,at);
+   gain.gain.linearRampToValueAtTime(.055,at+.05);
+   gain.gain.linearRampToValueAtTime(0,at+.24);
+   osc.connect(gain).connect(audio.destination);
+   osc.start(at);osc.stop(at+.25);
+  }
+ }
  let cat,id,hungry=false,rest='idle',behavior='',action=null,afterExit=null;
  let active=false,visible=false,disposed=false,contextLost=false;
  let frame=0,lastTime=0,clock=.5,gait=0,idle=0,idleSequence=0,look=0;
@@ -268,7 +285,10 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
   for(const prop of Object.values(objects))prop.visible=false;
   toyShadow.visible=false;
  }
- function update({breed,outfit,room,needsFood}){
+ function update({breed,outfit,room,mood:nextMood}){
+  const needsFood=nextMood==='hungry';
+  if(nextMood!==mood||breed!==id){idle=0;rumbleIn=1;idleSequence=0;}
+  mood=nextMood;
   if(id!==breed){
    // State is held by the student service. Retain only the active GPU rig.
    cat?.dispose();
@@ -340,7 +360,8 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
   if(type==='wake'){if(inBed)end.copy(door);duration=.29;}
   let approach=0;
   if(end.distanceTo(start)>.035){
-   const speed=type==='run'?2.20:1.28;
+   const pace={energetic:1.22,relaxed:1,tired:.67,exhausted:.39,hungry:.3}[mood];
+   const speed=(type==='run'?2.20:1.28)*pace;
    approach=.17+start.distanceTo(end)/speed;
   }
   action={type,start,end,elapsed:0,approach,duration};
@@ -427,6 +448,13 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
     posture.crouch=.78*(1-ramp(position.z,.09,.84));
     posture.headDown=.39*posture.crouch;
    }
+   // Turn back towards the room as the last stride slows, so the
+   // next idle expression stays visible after running to either side.
+   if((type==='walk'||type==='run')&&approach){
+    const turn=ramp(move.elapsed/approach,.67,1);
+    const yaw=end.x<0?-.99:-Math.PI+.99;
+    cat.group.rotation.y+=shortestAngle(yaw-cat.group.rotation.y)*turn;
+   }
    if(approaching){
     if(toyNames.includes(type))chase(move,0,dt,posture);
     return;
@@ -474,7 +502,7 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
   else if(type==='sit')posture.sit=ease(t);
 
   if(t<1)return;
-  rest=type==='house'?'sleep':['sit','lie'].includes(type)?type:'idle';
+  rest=type==='house'?'sleep':hungry?'idle':['sit','lie'].includes(type)?type:'idle';
   action=null;idle=0;clearToys();
   position.y=rest==='sleep'?bed.y:floorLevel;
   if(afterExit){
@@ -484,10 +512,13 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
 
  function animate(dt){
   clock+=dt;
-  const posture={time:clock};
+  const posture={time:clock,mood};
+  if(hungry&&rest==='idle'&&!action&&(rumbleIn-=dt)<=0){rumble();rumbleIn=16;}
   if(action)perform(action,dt,posture);
   else{
    idle+=dt;
+   if(mood==='tired'&&rest!=='sleep'&&!reduced.matches)
+    posture.yawn=Math.sin(Math.PI*clamp((idle-4)/2.2,0,1))**2;
    if(rest==='sleep')Object.assign(posture,{crouch:1,sleep:1,headDown:.4});
    else if(rest==='lie')posture.crouch=1;
    else if(rest==='sit')posture.sit=1;
@@ -495,9 +526,13 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
     posture.crouch=.94;
     posture.roll=Math.PI*.84*(reduced.matches?1:ramp(idle,.12,1.08));
    }
-   if(!hungry&&rest!=='sleep'&&!reduced.matches&&idle>13){
+   if(!hungry&&rest!=='sleep'&&!reduced.matches&&idle>({energetic:4,relaxed:13,tired:18,exhausted:rest==='lie'?27:3}[mood])){
     const n=idleSequence++%4;
-    if(n===1)begin('groom');
+    if(mood==='energetic'){
+     if(n%2)begin('jump');
+     else begin('run','',point(cat.group.position.x<0?.91:-.91,1.03));
+    }else if(mood==='exhausted')begin(rest==='lie'?'sit':'lie');
+    else if(n===1)begin('groom');
     else if(n===0)begin('sit');
     else begin('walk','',n===2?point(-.88,1.16):anchor);
    }
@@ -573,6 +608,13 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
  function listen(target,event,callback,options={}){
   target.addEventListener(event,callback,{...options,signal:listeners.signal});
  }
+ listen(host,'pointerdown',()=>{
+  if(!window.AudioContext)return;
+  try{
+   audio??=new AudioContext();
+   if(audio.state==='suspended')audio.resume().catch(()=>{});
+  }catch{/* Audio may be disabled by browser policy. */}
+ });
  function zoomBy(factor){
   view.zoom=clamp(view.zoom*factor,.86,2.68);setDetail();schedule();
  }
@@ -633,7 +675,7 @@ export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{
   dispose(){
    if(disposed)return;
    disposed=true;cancelAnimationFrame(frame);
-   resizeObserver.disconnect();viewportObserver.disconnect();listeners.abort();
+   resizeObserver.disconnect();viewportObserver.disconnect();listeners.abort();audio?.close().catch(()=>{});
    cat?.dispose();
    const geometries=new Set(),materials=new Set(),textures=new Set([scene.environment]);
    scene.traverse(object=>{

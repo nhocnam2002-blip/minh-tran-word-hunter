@@ -56,10 +56,10 @@
   background:#fff;
   border-radius:.65rem;
 }
-.pet-rates span:nth-child(1), .pet-meter[data-energy-tone="high"] { --energy-color:#168269; }
-.pet-rates span:nth-child(2), .pet-meter[data-energy-tone="good"] { --energy-color:#24789f; }
-.pet-rates span:nth-child(3), .pet-meter[data-energy-tone="low"] { --energy-color:#af6909; }
-.pet-rates span:nth-child(4), .pet-meter[data-energy-tone="empty"] { --energy-color:#b74638; }
+.pet-rates span:nth-child(1) { --energy-color:#168269; }
+.pet-rates span:nth-child(2) { --energy-color:#24789f; }
+.pet-rates span:nth-child(3) { --energy-color:#af6909; }
+.pet-rates span:nth-child(4) { --energy-color:#b74638; }
 .pet-rates b { color:var(--energy-color); }
 .pet-energy {
   border:1px solid #c2d3d9;
@@ -207,3 +207,10 @@
 @media (max-width: 650px) {
   .pet-home { grid-template-columns: minmax(0,1fr); }
 }
+
+.pet-meter[data-energy-tone="energetic"] { --energy-color:#11965b; }
+.pet-meter[data-energy-tone="relaxed"] { --energy-color:#569a42; }
+.pet-meter[data-energy-tone="tired"] { --energy-color:#e5b319; }
+.pet-meter[data-energy-tone="exhausted"] { --energy-color:#e6791b; }
+.pet-meter[data-energy-tone="hungry"] { --energy-color:#ce3c38; }
+.pet-meter[data-energy-tone="hungry"] progress { outline:2px solid var(--energy-color); }

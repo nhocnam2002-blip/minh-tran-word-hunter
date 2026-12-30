@@ -60,6 +60,16 @@ for(const [id,shirt] of [['cow','hoodie'],['tiger','jersey'],['chubby','tank']])
       pose(cat,{stride:1,run:1,gait:2.43},4);
       skeleton.update();
       assert.ok(skeleton.boneMatrices.every(Number.isFinite));
+      pose(cat,{mood:'energetic'},5);
+      const raised=tail[13];
+      pose(cat,{mood:'exhausted'},5);
+      assert.ok(raised>tail[13]);
+      assert.ok(head.matrixWorld.elements[13]<origin);
+      pose(cat,{mood:'tired',yawn:1},6);
+      skeleton.update();
+      assert.ok(skeleton.boneMatrices.every(Number.isFinite));
+      pose(cat,{mood:'hungry',crouch:.94,roll:Math.PI*.84},7);
+      assert.ok(head.matrixWorld.elements[13]>.3);
       cat.outfit(null);
       assert.equal(garment.visible,false);
     }finally{
