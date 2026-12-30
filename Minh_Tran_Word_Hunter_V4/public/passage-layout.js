@@ -262,6 +262,47 @@
     "ll patterns will contribute to\u0000understanding major climate ch",
     "ter as a ‘natural’ rain gauge,\u0000the measurement of rainfall ov"
   ]);
+  // Checked against the printed Cambridge IELTS 17 editions.
+  // These substitutions retain the positions used by Scanning and Decoder.
+  const editions=[
+    {
+      // Cambridge IELTS 17, pp. 16–17
+      prefix:"In the first half of the 1800s, London's population grew at an astonishing rate, and the",
+      length:5457,
+      changes:[
+        [38,"'","’"], [371,"'","’"], [851,"'","’"], [1289,"'","’"], [1611,"'","’"],
+        [1694,"'","’"], [1770,"-","–"], [2660,"'","‘"], [2674,"'","’"], [3039,"'","’"],
+        [3227,"'","’"], [3970,"'","’"], [4161,"'","’"], [4176,"'","‘"], [4190,"'","’"],
+        [4442,"'","’"], [4583,"'","’"], [5222,"'","‘"], [5236,"'","’"], [5422,"'","’"]
+      ]
+    },
+    {
+      // Cambridge IELTS 17, pp. 37–38
+      prefix:"In late 1946 or early 1947, three Bedouin teenagers were tending their goats and sheep n",
+      length:4789,
+      changes:[
+        [2490,"'","‘"], [2498,"'","’"], [2695,"-","–"], [3579,"\\"," "], [3807,"-","–"],
+        [3828,"'","‘"], [3857,"'","’"], [3859,"-","–"], [3872,"'","‘"], [4038,"'","’"],
+        [4329,"'","’"]
+      ]
+    },
+    {
+      // Cambridge IELTS 17, pp. 89–90
+      prefix:"A. Next month, a chess player named Timur Gareyev will take on nearly 50 opponents at on",
+      length:5065,
+      changes:[
+        [1,"."," "], [732,"."," "], [745,"'","’"], [1029,"'","‘"], [1137,"'","’"],
+        [1191,"'","‘"], [1210,"'","’"], [1351,"'","’"], [1355,"."," "], [1580,"'","’"],
+        [1798,"."," "], [2118,"."," "], [2405,"'","‘"], [2435,"'","’"], [2451,"'","‘"],
+        [2496,"'","’"], [2505,"'","’"], [2729,"'","’"], [3074,"'","’"], [3089,"."," "],
+        [3382,"'","‘"], [3437,"'","’"], [3453,"'","‘"], [3461,"'","’"], [3543,"'","’"],
+        [3692,"'","’"], [3845,"'","’"], [4018,"'","‘"], [4177,"'","’"], [4195,"."," "],
+        [4253,"'","’"], [4298,"'","’"], [4474,"-","–"], [4643,"'","’"], [4671,"."," "],
+        [4815,"'","‘"], [4821,"'","’"], [4867,";",","], [4873,"'","’"], [4903,"'","’"],
+        [4914,"'","‘"], [5064,"'","’"]
+      ]
+    }
+  ];
   const cache=new Map();
   const edge=(text,tail)=>{
     const chars=Array.from(text.trim());
@@ -284,7 +325,13 @@
       }
       parts[i]=lines.join('');
     }
-    const display=parts.join('');
+    let display=parts.join('');
+    const edition=editions.find(row=>row.length===text.length&&text.startsWith(row.prefix));
+    if(edition&&edition.changes.every(([at,before])=>text[at]===before)){
+      const chars=display.split('');
+      for(const [at,,after] of edition.changes)chars[at]=after;
+      display=chars.join('');
+    }
     if(cache.size>=32)cache.delete(cache.keys().next().value);
     cache.set(text,display);
     return display;
