@@ -28,8 +28,8 @@ function loaderFixture(){
 
 test('login entry defers feature files and each fixed manifest points to a shipped asset',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-  assert.equal(names.length,8);
-  assert.equal(new Set(names.map(a=>a.src)).size,8);
+  assert.equal(names.length,9);
+  assert.equal(new Set(names.map(a=>a.src)).size,9);
   for(const {src} of names){
     assert.match(src,/^\/[a-z-]+\.js\?v=[a-z0-9-]+$/);
     assert.ok(fs.existsSync(path.join(__dirname,'../public',src.split('?')[0])));
@@ -54,7 +54,7 @@ test('Reading dependencies load in order; concurrent and repeated opens share th
   assert.equal(await first,f.globals.WhReading);
   assert.equal(await second,f.globals.WhReading);
   assert.equal(await f.loader.load('reading'),f.globals.WhReading);
-  assert.equal(f.scripts.length,3);
+  assert.equal(f.scripts.length,4);
   await assert.rejects(f.loader.load('constructor'),/Unknown feature/);
 });
 
