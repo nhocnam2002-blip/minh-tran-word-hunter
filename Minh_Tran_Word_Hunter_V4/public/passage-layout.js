@@ -370,8 +370,7 @@
   }
   function project(source,escape){
     const text=format(source);
-    const edition=editions.find(row=>row.insertions&&row.length===source.length&&source.startsWith(row.prefix)&&
-      row.changes.every(([at,before])=>source[at]===before));
+    const edition=editions.find(row=>row.insertions&&row.length===source.length&&source.startsWith(row.prefix));
     const additions=(edition?.insertions||[]).flatMap(({before,after,text:added})=>{
       const context=before+after,index=source.indexOf(context);
       if(index<0||index!==source.lastIndexOf(context))return [];

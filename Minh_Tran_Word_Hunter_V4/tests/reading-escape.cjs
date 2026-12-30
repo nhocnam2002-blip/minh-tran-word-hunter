@@ -203,3 +203,19 @@ test('verified passage layout keeps paragraph boundaries and character offsets',
   assert.equal(formatted.indexOf('countries'),initial.indexOf('countries'));
   assert.equal(format('Section A\n\nThe article begins here.'),'Section A\n\nThe article begins here.');
 });
+
+test('restored word in Bats to the Rescue preserves stored highlight boundaries',()=>{
+  const {project}=require('../public/passage-layout.js');
+  const prefix="*How Madagascar's bats are helping to save the rainforest*\n\nThere are few places in the ";
+  const phrase='(echolocation used by bats to target their prey)';
+  const source=(prefix+phrase).padEnd(5514,' ');
+  const start=prefix.length,end=start+phrase.length;
+  const usedAt=source.indexOf('used by bats');
+  const view=project(source,value=>value);
+  assert.equal(view.text.length,source.length);
+  assert.equal(view.plain(start,end),'(echolocation sequences used by bats to target their prey)');
+  assert.equal(view.plain(usedAt,end),'used by bats to target their prey)');
+  assert.match(view.render(start,end),/<span data-passage-insertion>sequences <\/span>/);
+  const ambiguous=(prefix+phrase+' '+phrase).padEnd(source.length,' ');
+  assert.equal(project(ambiguous,value=>value).plain(start,end),phrase);
+});
