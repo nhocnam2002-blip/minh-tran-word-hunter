@@ -50,16 +50,11 @@ window.WhReading=(()=>{
     return marks;
   }
 
-  function reviewDetails(test,q={},item){
+  function reviewDetails(test,q={},item,language='vi'){
     const marks=escapeHints(test,q);
-    const mark=marks.find(m=>m.color==='blue')||marks[0];
-    const evidence=mark?test.passage.slice(mark.start,mark.end):'';
-    const blocks=[];
-    if(evidence)blocks.push('<div class="read-evidence"><h4>Evidence</h4><mark>'+esc(evidence)+'</mark></div>');
-    if(q.explanation||item.explanation)blocks.push('<section class="read-explanation"><h4>Explanation</h4><p>'+esc(q.explanation||item.explanation)+'</p></section>');
-    if(q.paraphrases)blocks.push('<section class="read-paraphrases"><h4>Paraphrases &amp; synonyms</h4><p>'+esc(q.paraphrases)+'</p></section>');
-    if(q.distractors)blocks.push('<section class="read-distractors"><h4>Why other answers are incorrect</h4><p>'+esc(q.distractors)+'</p></section>');
-    return '<div class="read-review-details">'+(blocks.join('')||'<p>No explanation is available for this question.</p>')+'</div>';
+    const sentence=marks.find(m=>m.color==='blue'),mark=sentence||marks[0];
+    return window.WhReadingReasoning.render({test,q,item,language,
+      evidence:mark?test.passage.slice(mark.start,mark.end):'',evidenceKind:sentence?'sentence':mark?'paragraph':''});
   }
 
   // Capitalize each word for display while preserving acronyms and word interiors.
@@ -73,6 +68,8 @@ window.WhReading=(()=>{
     let classData=null,classPending=null,classSelected=null,classEvidence=[],classEvidenceIndex=null,classSourceText=new Map(),classIndex=0;
     const classTeacherAnswers=new Map();
     const teacher=Boolean(user&&user.role!=='student');
+    const reviewLanguage=user?.experience?.language==='en'?'en':'vi';
+    const reviewText=(vi,en)=>reviewLanguage==='vi'?vi:en;
     const adventureEscape=mode==='escape'&&adventure;
     const illustratedLibrary=!teacher||mode==='escape';
     const base=mode==='escape'?'/reading-escape-room':'/reading-studio';
@@ -214,7 +211,14 @@ window.WhReading=(()=>{
         ${field('groupId','Question group ID (optional)',q.groupId||'')}${field('slot','Group blank number',q.slot||0,'number','min="0" max="40"')}
       </div>${textarea('prompt','Question',q.prompt||'',2)}${textarea('options','Options (one per line)',(q.options||[]).join('\n'),3)}
       ${field('answers','Correct answer(s)',(q.answers||[]).join(' | '),'text','required')}
-      ${textarea('explanation','Explanation',q.explanation||'',3)}${textarea('paraphrases','Question ↔ passage (one pair per line)',q.paraphrases||'',3)}${textarea('distractors','Why other options are incorrect',q.distractors||'',3)}<div class="grid">${field('hintParagraphs','Hint paragraph(s)',q.hintParagraphs||'')}${field('hintSentence','Key sentence copied from passage',q.hintSentence||'')}</div>
+      <details class="read-reasoning-edit" ${q.reasoning&&Object.values(q.reasoning).some(Boolean)?'open':''}><summary>Reasoning map · additional guidance / hướng dẫn tư duy</summary>
+      <p class="read-hint">Optional. Keep language simple. Explain the exact claim or missing information, grammar cues (completion only), and translate verified evidence if useful. The existing paraphrases, explanation and distractors form the remaining steps.</p>
+      ${textarea('reasoningMeaning','Question meaning / Nghĩa câu hỏi (Vietnamese)',q.reasoning?.meaning||'',2)}
+      ${textarea('reasoningFocus','What to look for / Cần tìm thông tin gì',q.reasoning?.focus||'',2)}
+      ${textarea('reasoningGrammar','Grammar clues / Dấu hiệu xác định dạng từ',q.reasoning?.grammar||'',2)}
+      ${textarea('reasoningEvidenceMeaning','Evidence translation / Nghĩa câu minh chứng',q.reasoning?.evidenceMeaning||'',3)}
+      ${textarea('reasoningComparison','Detailed comparison / Phân tích cụ thể vì sao chọn đáp án (optional)',q.reasoning?.comparison||'',4)}</details>
+      ${textarea('explanation','Short explanation / Giải thích ngắn (also used in Escape Room)',q.explanation||'',3)}${textarea('paraphrases','Question ↔ passage (one pair per line)',q.paraphrases||'',3)}${textarea('distractors','Why other options are incorrect',q.distractors||'',3)}<div class="grid">${field('hintParagraphs','Hint paragraph(s)',q.hintParagraphs||'')}${field('hintSentence','Key sentence copied from passage',q.hintSentence||'')}</div>
       ${button('Remove question','remove-question',i,'danger tiny')}</fieldset>`;
     }
     function groupEditor(group,index){
@@ -241,7 +245,7 @@ window.WhReading=(()=>{
           const value=name=>element.querySelector('[name="'+name+'"]').value;
           return {...editor.questions[index],type:value('type'),room:value('room'),limit:Number(value('limit')),
             groupId:value('groupId'),slot:Number(value('slot')),prompt:value('prompt'),options:value('options').split(/\r?\n/).map(o=>o.trim()).filter(Boolean),
-            answers:value('answers').split('|').map(a=>a.trim()).filter(Boolean),explanation:value('explanation'),paraphrases:value('paraphrases'),distractors:value('distractors'),hintParagraphs:value('hintParagraphs'),hintSentence:value('hintSentence')};
+            answers:value('answers').split('|').map(a=>a.trim()).filter(Boolean),reasoning:{meaning:value('reasoningMeaning'),focus:value('reasoningFocus'),grammar:value('reasoningGrammar'),evidenceMeaning:value('reasoningEvidenceMeaning'),comparison:value('reasoningComparison')},explanation:value('explanation'),paraphrases:value('paraphrases'),distractors:value('distractors'),hintParagraphs:value('hintParagraphs'),hintSentence:value('hintSentence')};
         })};
     }
     async function importTest(raw){
@@ -767,7 +771,7 @@ window.WhReading=(()=>{
       return `<span class="read-review-answer ${status}" data-review-question="${index}"><b class="read-review-number">${q.originalNumber||item.number}</b>
         ${given?`<span class="read-review-given">${esc(given)}</span>`:'<span class="read-review-empty">Unanswered</span>'}
         ${item.correct?'':`<span aria-hidden="true">→</span><strong class="read-review-expected">${esc(expected)}</strong>`}
-        ${button('Locate info','locate',index,'ghost tiny read-locate')}</span>`;
+        <button type="button" class="ghost tiny read-locate" data-read="locate" data-id="${index}" aria-label="${reviewText('Giải thích và định vị câu ','Explain and locate question ')}${q.originalNumber||item.number}" title="${reviewText('Giải thích và định vị thông tin','Explain and locate evidence')}">${reviewText('Giải thích','Explain')}</button></span>`;
     }
     // Persist the split on this device; both Reading Studio and Escape Room use the same review.
     function mountReviewDivider(){
@@ -845,7 +849,7 @@ window.WhReading=(()=>{
         <span data-vocab-status role="status"></span><div class="read-review-workbench read-review-resizable"><article class="panel read-review-reading" id="review-passage-pane"><h3>Reading passage</h3><div class="read-passage" data-review-passage-text>${marksHtml(displayPassage(test.passage),state.annotations||[],[])}</div></article>
         <div class="read-review-divider" data-review-divider role="separator" tabindex="0" aria-orientation="vertical" aria-label="Adjust passage and questions width" aria-controls="review-passage-pane review-questions-pane" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" title="Drag to resize · Double-click to reset"></div>
         <div class="read-review-right" id="review-questions-pane"><section class="panel read-review-questions" data-review-questions><h3>Review answers</h3>${items}</section>
-        <section class="panel read-review-explanation" data-review-explanation hidden><div class="sectionhead"><h3 data-review-explanation-title></h3>${button('Close','close-review-passage')}</div><div data-review-explanation-body></div></section></div></div>
+        <section class="panel read-review-explanation" data-review-explanation hidden><div class="sectionhead"><h3 data-review-explanation-title></h3>${button(reviewText('Đóng','Close'),'close-review-passage')}</div><div data-review-explanation-body></div></section></div></div>
         <nav class="read-review-nav" aria-label="Review question navigation">${result.items.map((item,i)=>`<button type="button" data-read="review-jump" data-id="${i}" class="${item.correct?'correct':item.answer?'incorrect':'unanswered'}" aria-label="Question ${test.questions[i].originalNumber||item.number}">${test.questions[i].originalNumber||item.number}</button>`).join('')}</nav>`);
       mountReviewDivider();
     }
@@ -853,16 +857,21 @@ window.WhReading=(()=>{
       const {test,result}=state,q=test.questions[index],item=result.items[index];
       if(!q||!item)return;
       const text=root.querySelector('[data-review-passage-text]'),panel=root.querySelector('[data-review-explanation]');
-      const hints=escapeHints(test,q).map(mark=>({...mark,color:'evidence'}));
+      const locations=escapeHints(test,q),sentence=locations.find(mark=>mark.color==='blue');
+      const hints=(sentence?[sentence]:locations).map(mark=>({...mark,color:'evidence'}));
       text.innerHTML=marksHtml(displayPassage(test.passage),state.annotations||[],hints);
-      panel.querySelector('[data-review-explanation-title]').textContent='Question '+(q.originalNumber||item.number)+' · Explanation';
-      panel.querySelector('[data-review-explanation-body]').innerHTML=reviewDetails(test,q,item);
+      panel.querySelector('[data-review-explanation-title]').textContent=reviewText('Câu ','Question ')+(q.originalNumber||item.number)+' · '+reviewText('Giải thích đáp án','Answer explanation');
+      panel.querySelector('[data-review-explanation-body]').innerHTML=reviewDetails(test,q,item,reviewLanguage);
       panel.hidden=false;panel.scrollTop=0;
       for(const answer of root.querySelectorAll('[data-review-question]'))answer.classList.toggle('active',Number(answer.dataset.reviewQuestion)===index);
+      for(const nav of root.querySelectorAll('[data-read="review-jump"]')){
+        if(Number(nav.dataset.id)===index)nav.setAttribute('aria-current','true');else nav.removeAttribute('aria-current');
+      }
       const evidence=text.querySelector('.read-mark-evidence');
       if(evidence)evidence.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
       const question=root.querySelector('[data-review-question="'+index+'"]');
       if(question)question.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
+      if(window.matchMedia('(max-width:900px)').matches)panel.scrollIntoView({behavior:'smooth',block:'start'});
     }
     async function myHistory(){
       voice.stop();clearTimers();screen='history';route('','?view=history');
@@ -1402,9 +1411,10 @@ window.WhReading=(()=>{
         else if(action==='view-details'&&screen==='result'){enterFullscreen();renderReview();}
         else if(action==='result-summary'&&screen==='review'){renderResult();}
         else if(action==='locate'&&screen==='review'){locateReview(Number(id));}
-        else if(action==='review-jump'&&screen==='review'){root.querySelector('[data-review-question="'+Number(id)+'"]')?.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});}
+        else if(action==='review-jump'&&screen==='review'){locateReview(Number(id));}
         else if(action==='close-review-passage'&&screen==='review'){
           root.querySelector('[data-review-explanation]').hidden=true;
+          for(const nav of root.querySelectorAll('[data-read="review-jump"]'))nav.removeAttribute('aria-current');
           root.querySelector('[data-review-passage-text]').innerHTML=marksHtml(displayPassage(state.test.passage),state.annotations||[],[]);
           root.querySelectorAll('[data-review-question].active').forEach(answer=>answer.classList.remove('active'));
         }
