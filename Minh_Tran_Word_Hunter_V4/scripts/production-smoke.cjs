@@ -20,9 +20,9 @@ async function verify(browser){
     const config=await page.request.post(origin+'/api',{data:{action:'config'},timeout:15000});
     assert.equal(config.status(),200);
     assert.equal((await config.json()).online,true);
-    assert.ok(await page.evaluate(()=>typeof window.WhRouter.inviteCode==='function' &&
-      typeof window.WhWordHunterStudy.optionMeaning==='function' &&
-      typeof window.WhStudyContent.strings==='function'));
+    assert.ok(await page.evaluate(()=>typeof globalThis.WhRouter.inviteCode==='function' &&
+      typeof globalThis.WhWordHunterStudy.optionMeaning==='function' &&
+      typeof globalThis.WhStudyContent.strings==='function'));
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
