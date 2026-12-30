@@ -169,7 +169,7 @@ const forwardYaw=(from,to)=>Math.atan2(from.z-to.z,to.x-from.x);
 const shortestAngle=theta=>Math.atan2(Math.sin(theta),Math.cos(theta));
 const cameraStart={angle:.145,pitch:.275,zoom:1};
 
-export function mountPetWorld(host,{onPet=()=>{},onBehavior=()=>{}}={}){
+export function mountPetWorld(host,{onPet=()=>{},onDrink=()=>{},onBehavior=()=>{}}={}){
  const mobile=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
@@ -561,7 +561,7 @@ export function mountPetWorld(host,{onPet=()=>{},onBehavior=()=>{}}={}){
   if(localRay.intersectsBox(bounds)){onPet();return;}
   if(house.visible&&ray.intersectObject(house,true).length){begin('house');return;}
   if(scratch.visible&&ray.intersectObject(scratch,true).length){begin('scratch');return;}
-  if(ray.intersectObject(water,true).length){begin('drink');return;}
+  if(ray.intersectObject(water,true).length){onDrink();return;}
   if(ray.ray.intersectPlane(groundPlane,worldPoint)){
    const x=clamp(worldPoint.x,-1.57,1.12);
    const z=clamp(worldPoint.z,x<-.45&&hasHouse?.79:.43,1.43);

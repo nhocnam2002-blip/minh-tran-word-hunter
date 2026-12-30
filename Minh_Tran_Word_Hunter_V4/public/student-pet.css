@@ -188,6 +188,8 @@
   pointer-events: none;
 }
 .pet-live-controls button { padding: .4rem .72rem; }
+.pet-live-controls button.pet-action-locked { opacity: 1; background: #e4ebed; color: #52656d; border-color: #afc1c8; box-shadow: none; cursor: not-allowed; }
+.pet-action-level { display: inline-block; font-size: .76em; font-weight: 500; white-space: nowrap; }
 .pet-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%, 11rem),1fr)); gap: .9rem; }
 .pet-card {
   display: flex;

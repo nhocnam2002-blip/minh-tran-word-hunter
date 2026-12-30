@@ -101,7 +101,7 @@ module.exports=function createStudentPet({db,auth,fail,consumeBudget,progress,no
         if(!saved.length)continue;
       }
       return {
-        unlocked,demo:user.demoStudent===true,level:rewards.level,coins:balance(),active:state.active,items:state.items,placed:state.placed,
+        unlocked,demo:user.demoStudent===true,level:rewards.level,peakLevel:rewards.peakLevel,coins:balance(),active:state.active,items:state.items,placed:state.placed,
         food:Object.fromEntries(Object.keys(rewards.food).map(food=>[food,count(food)])),
         cats:Object.fromEntries(Object.entries(cats).map(([id,entry])=>{
           const pet=state.cats[id];

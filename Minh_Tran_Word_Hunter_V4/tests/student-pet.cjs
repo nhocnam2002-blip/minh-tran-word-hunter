@@ -37,6 +37,8 @@ test('student access, level gifts, hunger and feeding survive separate visits',a
   rewards.peakLevel=5;
   const opened=await call();
   assert.deepEqual(opened.gifts,['cow']);
+  assert.equal(opened.peakLevel,5);
+  assert.equal(opened.level,4);
   assert.deepEqual((await call()).gifts,[]);
   assert.equal(opened.active,'cow');
   assert.equal(opened.cats.cow.pet.hungryIn,86_400_000);
@@ -182,6 +184,7 @@ test('EXP reports pending gifts without adopting, including a peak followed by a
   assert.equal(result.totalExp,165);
   assert.equal(reads,2);
   assert.equal(result.level,4);
+  assert.equal(result.peakLevel,5);
   assert.deepEqual(result.petGifts,['cow']);
   owned.cow={adoptedAt:100};
   assert.deepEqual((await account({},true)).petGifts,[]);

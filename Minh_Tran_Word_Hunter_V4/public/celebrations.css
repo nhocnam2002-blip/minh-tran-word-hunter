@@ -85,6 +85,8 @@ dialog.reasy-celebration {
 .rc-photos img { width:clamp(42px,10vw,60px); height:auto; border-radius:50%; border:2px solid var(--sun); }
 .rc-photos img+img { margin-left:-20px; }
 .rc-gift small { display:block; font-size:.82rem; color:#d3e3ff; }
+.rc-pet-actions { border-color:#ffdf78a0; background:#fbd96c18; text-align:center; }
+.rc-pet-actions strong { color:#ffeb9c !important; }
 .rc-gift strong { color:white; display:block; font-size:1.07rem; line-height:1.26; margin-top:.22rem; }
 .rc-panel .rc-path { color:#ced9f6; font-size:.85rem; font-weight:400; }
 .rc-path b { color:var(--sun); white-space:nowrap; }
