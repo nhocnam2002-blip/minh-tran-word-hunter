@@ -84,9 +84,11 @@ export function program(state, now) {
           side && i % 2 ? 1 : 0,
         );
   }
+  const seconds = Math.ceil(left / 1000);
   const title =
-    left > 60000
-      ? ""
+    !s.target ? "" : left > 60000
+      ? [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+          .map((n) => String(n).padStart(2, "0")).join(":")
       : left > 0
         ? String(Math.ceil(left / 1000))
         : left > -30000

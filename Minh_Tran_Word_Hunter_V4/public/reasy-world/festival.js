@@ -59,19 +59,37 @@ export function festival(opts) {
     volume.oninput();
   };
   const controls = {}, launches = [];
+  let feedback, received = 0, pending, last = 0;
+  function report(message) {
+    status.textContent = message;
+    if (feedback) feedback.textContent = message;
+  }
+  function refresh() {
+    if (pending) return pending;
+    const started = Date.now();
+    pending = ctx.festivalApi("festivalState", {}, true)
+      .then((msg) => receive(msg, started))
+      .finally(() => { pending = null; });
+    return pending;
+  }
   async function send(type, data = {}) {
-    if (ws?.readyState !== 1) {
-      status.textContent = "Offline";
-      return;
-    }
     try {
-      await ctx.festivalApi(
+      if (!received || (ws?.readyState !== 1 && Date.now() - received > 2000)) await refresh();
+      const started = Date.now();
+      const result = await ctx.festivalApi(
         "festivalControl",
         { command: { type, revision: state.revision, ...data } },
         true,
       );
+      if (result.state) receive(result, started);
+      else await refresh();
+      if (feedback) feedback.textContent = data.patch?.target
+        ? ctx.motion()
+          ? "Đã đặt lịch. Pháo hoa sẽ bắn khi đếm xong."
+          : "Đã đặt lịch. Bật lại hiệu ứng để xem pháo hoa trên máy này."
+        : "Đã cập nhật";
     } catch (e) {
-      status.textContent = e.message;
+      report(e.message);
       sync();
     }
   }
@@ -166,20 +184,38 @@ export function festival(opts) {
       year = input("Năm", "text");
     greeting.placeholder = "HAPPY NEW YEAR!";
     year.maxLength = 4;
-    function schedule(at) {
+    greeting.maxLength = 80;
+    year.inputMode = "numeric";
+    feedback = el(panel, "small");
+    feedback.setAttribute("role", "status");
+    const localTime = (field) => Date.parse(field.value + "+07:00");
+    async function schedule(at) {
+      if (!received || Date.now() - received > 30000) {
+        try {
+          await refresh();
+        } catch (e) {
+          return report(e.message);
+        }
+      }
+      if (at === undefined) at = Date.now() + offset + 60000;
+      const until = end.value ? localTime(end) : 0;
+      if (end.value && !(until > at))
+        return report("Giờ kết thúc phải sau giờ bắn.");
+      if (!/^\d{0,4}$/.test(year.value)) return report("Năm chỉ gồm chữ số.");
       if (!(at > Date.now() + offset))
-        return (status.textContent = "Chọn thời gian trong tương lai");
+        return report("Chọn giờ bắn trong tương lai (UTC+7).");
+      report("Đang gửi lịch…");
       set({
         target: at,
-        end: end.value ? Date.parse(end.value + ":00+07:00") : 0,
+        end: until,
         year: year.value || String(new Date(at + 25200000).getUTCFullYear()),
         greeting: greeting.value || "HAPPY NEW YEAR!",
         auto: false,
         night: false,
       });
     }
-    btn("Schedule", () => schedule(Date.parse(target.value + ":00+07:00")));
-    btn("Start 60s", () => schedule(Date.now() + offset + 60000));
+    btn("Schedule", () => schedule(localTime(target)));
+    btn("Start 60s", () => schedule());
     btn("End / Reset", reset);
     btn("Emergency Stop", () => send("reset"));
   }
@@ -189,26 +225,34 @@ export function festival(opts) {
       ws.send("sync");
     }
   }
+  function receive(msg, started) {
+    if (life.aborted || msg.state.revision < state.revision) return;
+    const now = Date.now();
+    received = now;
+    state = msg.state;
+    last = 0;
+    offset = msg.now - now + (started ? Math.round((now - started) / 2) : 0);
+    const effective = program(state, msg.now).s;
+    for (const [key, input] of Object.entries(controls)) {
+      if (input.type === "checkbox") input.checked = effective[key];
+      else input.value = effective[key];
+    }
+    invalidate();
+  }
   function connect() {
     if (life.aborted) return;
-    ws = new WebSocket(
-      location.origin.replace(/^http/, "ws") + "/api/festival",
-    );
+    try {
+      ws = new WebSocket(
+        location.origin.replace(/^http/, "ws") + "/api/festival",
+      );
+    } catch {
+      return; // The authenticated HTTP poll remains available.
+    }
     ws.onopen = sync;
     ws.onmessage = (e) => {
-      const msg = JSON.parse(e.data);
-      state = msg.state;
-      last = 0;
-      delay = 1000;
-      offset =
-        msg.now - Date.now() + (ping ? Math.round((Date.now() - ping) / 2) : 0);
+      receive(JSON.parse(e.data), ping);
       ping = 0;
-      const effective = program(state, msg.now).s;
-      for (const [key, input] of Object.entries(controls)) {
-        if (input.type === "checkbox") input.checked = effective[key];
-        else input.value = effective[key];
-      }
-      invalidate();
+      delay = 1000;
     };
     ws.onclose = () => {
       status.textContent = "Offline";
@@ -223,6 +267,11 @@ export function festival(opts) {
     sync();
     invalidate();
   }, 20000);
+  const fallback = setInterval(() => {
+    if (document.hidden || life.aborted) return;
+    if (ws?.readyState !== 1 || !received || Date.now() - received > 30000)
+      refresh().catch(() => { status.textContent = "Offline"; });
+  }, 4000);
   const countdown = setInterval(() => {
     if (!ctx.motion() && state.settings.target) invalidate();
   }, 500);
@@ -237,21 +286,22 @@ export function festival(opts) {
   );
   life.addEventListener("abort", () => {
     clearInterval(timer);
+    clearInterval(fallback);
     clearInterval(countdown);
     clearTimeout(retry);
     ws?.close();
     title.remove();
     panel.remove();
   });
-  let last = 0;
+
   return () => {
     const now = Date.now() + offset,
       frame = program(state, now);
-    if (now - last > 1000 && ws.readyState === 1) {
+    if (now - last > 1000 && received && Date.now() - received < 30000) {
       last = now;
       const s = frame.s;
       status.textContent =
-        "● Live · " +
+        (ws?.readyState === 1 ? "● Live · " : "HTTP · ") +
         (s.paused ? "Paused" : s.auto ? "Auto" : s.night ? "Night" : "Day") +
         (s.target > frame.time
           ? " · " + Math.ceil((s.target - frame.time) / 1000) + "s"

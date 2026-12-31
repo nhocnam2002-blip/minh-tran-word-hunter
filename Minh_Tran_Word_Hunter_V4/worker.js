@@ -60,6 +60,7 @@ export default {
         httpMethod: request.method,
         headers: Object.fromEntries(request.headers.entries()),
         body,
+        festivalState: async ()=> (await festival(env).fetch("https://internal/snapshot")).json(),
         festival: async (actor,command)=> (await festival(env).fetch("https://internal/control",{method:"POST",body:JSON.stringify({actor,command})})).json(),
       });
 
