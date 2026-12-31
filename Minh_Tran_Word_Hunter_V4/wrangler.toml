@@ -28,3 +28,10 @@ DECODER_ENABLED = "1"
 # Abort Workers Builds before upload if any pre-release check fails.
 [build]
 command = "npm run verify"
+[[durable_objects.bindings]]
+name = "FESTIVAL"
+class_name = "Festival"
+
+[[migrations]]
+tag = "festival-v1"
+new_sqlite_classes = ["Festival"]

@@ -1,3 +1,5 @@
+export {Festival} from "./festival.mjs";
+const festival=env=>env.FESTIVAL.get(env.FESTIVAL.idFromName("world"));
 import wordHunterApi from './shared/api.cjs';
 
 import script from './reasy-adventure/map.js.txt';
@@ -44,6 +46,12 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
 
+    if(pathname==="/api/festival" && request.headers.get("Upgrade")?.toLowerCase()==="websocket"){
+      if(request.method!=="GET"||request.headers.get("Origin")!==new URL(request.url).origin)return new Response(null,{status:403});
+      const access=await wordHunterApi.handler({httpMethod:"POST",headers:{...Object.fromEntries(request.headers),"x-reasy-session":"1"},body:JSON.stringify({action:"adventureAccess"})});
+      if(access.statusCode!==200)return new Response(null,{status:403});
+      return festival(env).fetch(request);
+    }
     if (pathname.startsWith('/api/adventure/')) return adventureAsset(request,pathname);
     if (pathname === '/api' || pathname.startsWith('/api/')) {
       const body = request.method === 'POST' ? await readBody(request) : '';
@@ -52,6 +60,7 @@ export default {
         httpMethod: request.method,
         headers: Object.fromEntries(request.headers.entries()),
         body,
+        festival: async (actor,command)=> (await festival(env).fetch("https://internal/control",{method:"POST",body:JSON.stringify({actor,command})})).json(),
       });
 
       return new Response(result.body, {

@@ -504,6 +504,13 @@ async function handle(b,event,classContext){
     if(updated!==true)fail('Game not found.',404);
     return {protected:b.protected};
   }
+  if(a==='festivalControl'){
+    const actor=await auth.requireUser(event,['admin']);
+    if(!event.festival||!await adventureAllowed(actor))fail('Festival unavailable.',403);
+    const result=await event.festival(actor.sub,b.command);
+    if(result.error)fail(result.error,409);
+    return result;
+  }
   if(a==='adventureAccess'||a==='setAdventureView'){
     const user=await auth.requireUser(event);
     if(!await adventureAllowed(user))fail('Adventure unavailable.',403);

@@ -392,7 +392,7 @@ export async function mountAdventureMap(target, options = {}) {
       const {createWorld}=await import('/reasy-world/world.js');
       if(disposed)return {dispose,setMotion,updateProgress,openGuide:()=>{}};
       world=await createWorld({
-        root,stage,byId,localized,vi:language==='vi',signal:loading.signal,motion:()=>motion,fallback,
+        admin:options.admin,festivalApi:options.festivalApi,root,stage,byId,localized,vi:language==='vi',signal:loading.signal,motion:()=>motion,fallback,
         hover(id){if(!busy){if(id)setHighlight(lookup(id),byId.get(id));else hide()}},
         activate(id,pointerType){activate(lookup(id),byId.get(id),{pointerType})},
         reposition(){if(current&&!tooltip.hidden)position(lookup(current.dataset.area))}

@@ -296,7 +296,7 @@ async function openAdventure(trigger,{mapLanding=false}={}){
     const availableArea=id=>id==='archive'||!!destination(id);
     const learner=studentView?window.WhAdventureLearning:null;
     const adventurePrefs=learner?.preferences(owner)||{};
-    await mountAdventureMap(target,{...adventurePrefs,signal,authorize:verify,onExit:classic,language,fullscreen:studentView,
+    await mountAdventureMap(target,{...adventurePrefs,festivalApi:api,admin:access.role==="admin",signal,authorize:verify,onExit:classic,language,fullscreen:studentView,
       progressPromise:learner?.progress(owner,api,availableArea,runtime.studentGames),
       autoGuide:studentView&&!owner.adventure.guideSeen,
       onGuideSeen:studentView?async()=>{if(authSession.user!==owner||owner.adventure?.guideSeen)return;await api('adventureGuideSeen',{},true);if(authSession.user===owner&&owner.adventure)owner.adventure.guideSeen=true;}:undefined,
