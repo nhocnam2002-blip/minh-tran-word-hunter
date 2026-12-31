@@ -162,6 +162,19 @@ export function lanterns(world, buildings) {
     totalEmissiveRadiance+=targetLight*counter*(.19+.78*spill)*diffuseColor.rgb*vec3(1.35,.87,.38);
   `,
   );
+  // Isolate the three training dummies from the rails and their dark bases.
+  localLight(
+    buildings.get("critical-strike"),
+    "paint",
+    `
+    float lane=clamp(floor(stall.x/2.39+.5),-1.,1.);
+    float body=smoothstep(1.42,1.55,stall.y)*(1.-smoothstep(.93,1.24,abs(stall.z)));
+    vec3 hue=lane<-.5?vec3(.04,1.,.28):lane>.5?vec3(1.,.52,.015):vec3(1.,.035,.018);
+    float ink=1.-smoothstep(.735,.78,stall.z);
+    float shade=.23+.16*smoothstep(1.5,3.9,stall.y)+.12*abs(stall.x-2.39*lane);
+    totalEmissiveRadiance+=targetLight*body*ink*hue*shade;
+  `,
+  );
   // Pools of amber light on the stage planks retain the wood texture.
   localLight(
     buildings.get("critical-strike"),

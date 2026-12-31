@@ -101,7 +101,7 @@ export class Festival {
   }
   async fetch(req) {
     if (req.method === "GET") {
-      const [client, server] = Object.values(new WebSocketPair());
+      const [client, server] = Object.values(new globalThis.WebSocketPair());
       this.ctx.acceptWebSocket(server);
       server.send(this.message());
       return new Response(null, { status: 101, webSocket: client });
