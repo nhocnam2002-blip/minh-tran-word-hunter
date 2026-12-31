@@ -5,6 +5,26 @@ import { change } from "../festival.mjs";
 const start = 1700000000000;
 const set = (patch) =>
   change(initial(), { revision: 0, type: "set", patch }, start);
+test("live greetings never launch, delay or restart the show", () => {
+  const target = start + 60000;
+  const liveGreeting = "Chúc cả lớp năm mới vui vẻ! 🎉";
+  const scheduled = set({ target, end: target + 90000 });
+  const live = change(scheduled, { type:"set", revision:1, patch:{liveGreeting} }, start + 1000);
+  for (const now of [target - 1, target, target + 31000]) {
+    const frame = program(live, now);
+    assert.equal(frame.s.liveGreeting, liveGreeting);
+    assert.deepEqual(frame.shots, program(scheduled, now).shots);
+  }
+  assert.equal(program(live, target - 1).title, "1");
+  assert.equal(program(live, target + 90000).s.liveGreeting, "");
+  for (const type of ["stop", "reset"]) {
+    assert.equal(change(live, { type, revision:2 }, target).settings.liveGreeting, "");
+  }
+  assert.equal(program(set({ liveGreeting }), start).shots.length, 0);
+  for (const bad of [null, 22, "x".repeat(81), "a\nb"]) {
+    assert.throws(() => set({ liveGreeting:bad }));
+  }
+});
 test("Battlefields cue is deterministic and expires for late joins", () => {
   const state = change(
     initial(),

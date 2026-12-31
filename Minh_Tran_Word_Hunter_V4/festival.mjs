@@ -4,6 +4,7 @@ function valid(key, v) {
     return Number.isSafeInteger(v) && v >= 0 && v < 8640000000000000;
   if (key === "year") return typeof v === "string" && /^\d{0,4}$/.test(v);
   if (key === "greeting") return typeof v === "string" && v.length <= 80;
+  if (key === "liveGreeting") return typeof v === "string" && v.length <= 80 && !/[\r\n]/.test(v);
   if (key === "pattern") return patterns.includes(v);
   if (key === "palette") return ["Mix", "Gold", "Mint", "Rose"].includes(v);
   return (
@@ -46,7 +47,7 @@ export function change(old, c, now) {
         throw Error("Check end time");
       break;
     case "stop":
-      Object.assign(s, { auto: false, target: 0, paused: 0 });
+      Object.assign(s, { auto: false, target: 0, paused: 0, liveGreeting: "" });
       state.shots = [];
       break;
     case "pause":

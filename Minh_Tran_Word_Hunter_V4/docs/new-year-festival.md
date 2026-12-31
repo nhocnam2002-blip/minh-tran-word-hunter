@@ -3,6 +3,8 @@
 ## Vận hành
 
 - Đăng nhập Admin, mở bản đồ 3D Adventure và bấm 🎆 trên thanh công cụ.
+- Gõ vào **Lời chúc trực tiếp** để hiện ngay trên bản đồ 3D của mọi người, tối đa 80 ký tự. Xóa hết để ẩn. Lời chúc này giữ nguyên khi tải lại, cho tới khi Admin xóa, bấm Stop hoặc Reset, hoặc sự kiện hết giờ.
+- Khi đếm ngược, lời chúc trực tiếp hiện dưới đồng hồ. Khi đếm xong, lời chúc trực tiếp được ưu tiên. Nếu để trống, **Lời chúc lúc 0** và năm vẫn hiện trong 30 giây như trước. Sửa lời chúc trực tiếp không thay đổi lịch hoặc bắn pháo hoa.
 - Chờ đèn Live. Chọn Peaceful Night cho cảnh đêm hoặc Festival Night để tự bắn. Bấm Battlefields, Left, Right, All hay Grand Finale để bắn trực tiếp. Auto chạy tiếp khi Admin đóng tab.
 - Schedule dùng giờ Việt Nam (UTC+7). Nhập giờ giao thừa, có thể đặt thời điểm kết thúc và lời chúc. Start 60s khởi động đếm ngược trực tiếp cho mọi người đang xem.
 - Trước giao thừa 10 phút đảo chuyển sang cảnh đêm, trước 1 phút hiển thị số giây. Khi đặt lịch, các loạt đang chờ bị hủy và lệnh bắn tay tạm khóa. Đúng lúc đếm ngược kết thúc, pháo hoa mới phóng từ cả ba vị trí. Sau 30 giây cao trào, chương trình tiếp tục tự bắn tới khi kết thúc.

@@ -199,3 +199,12 @@
 .festival-panel button{font:600 13px system-ui;padding:7px 10px;margin:2px;color:#15354a;background:#ffedcc;border:none;border-radius:12px;cursor:pointer}
 .festival-panel button:hover{background:#ffcf68}
 .festival-panel button:disabled{opacity:.48;cursor:not-allowed}
+.rw-on .festival-greeting{position:absolute;pointer-events:none;z-index:6;top:7%;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;box-sizing:border-box;padding:.28em .78em .38em;border:1px solid #f7d78f9e;border-radius:1em;background:#112a42e8;color:#ffe9a4;box-shadow:0 4px 20px #06152940;font:800 clamp(18px,3cqw,46px)/1.24 system-ui;text-align:center;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 1px 3px #3e2106}
+.rw-on .festival-greeting:empty{display:none}
+.rw-on .festival-title:not(:empty)+.festival-greeting{top:calc(9% + clamp(30px,4.8vw,92px) + 8px)}
+@container(min-width:750px){
+  .rw-on .ra-stage:has(.festival-panel:not([hidden])) :is(.festival-title,.festival-greeting){left:calc(50% - 175px);max-width:calc(100% - 385px)}
+}
+.festival-panel .festival-composer{display:block;font-weight:700;color:#ffdc84;margin:14px 0 4px;text-transform:none}
+.festival-panel .festival-composer input{display:block;box-sizing:border-box;width:100%;max-width:none;margin-top:5px;padding:9px 10px;border-radius:9px;border:1px solid #d9b469;background:#fff9eb;color:#142a40;font:500 16px/1.25 system-ui;text-transform:none}
+.festival-panel .festival-composer input:focus-visible{outline:2px solid #83ebcb;outline-offset:2px}
