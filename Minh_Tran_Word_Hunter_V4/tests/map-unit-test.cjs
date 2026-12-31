@@ -122,6 +122,29 @@ const flush=()=>new Promise(r=>setTimeout(r,510));
   assert.equal(find(target,'ra-map-image')[0].src,undefined);
   mounted.dispose();assert.equal(disposedWorld,1);
 
+  const media={matches:true,addEventListener(_,fn){this.changed=fn},removeEventListener(){}};
+  global.matchMedia=()=>media;
+  global.__reasyTestWorld=async ctx=>{worldContext=ctx;return {dispose(){},invalidate(){}};};
+  const reduced=await mount3D(target,{...localOptions,language:'en',autoGuide:false});
+  const resume=find(target,'ra-control').find(b=>b.textContent==='Resume effects');
+  assert.equal(worldContext.motion(),false);
+  assert.equal(resume.disabled,false,'3D viewers can resume with system reduced motion');
+  resume.emit('click');
+  assert.equal(worldContext.motion(),true);
+  assert.equal(resume.textContent,'Pause effects');
+  resume.emit('click');
+  assert.equal(worldContext.motion(),false);
+  resume.emit('click');
+  media.matches=false;media.changed();
+  media.matches=true;media.changed();
+  assert.equal(worldContext.motion(),false,'respect a new system preference');
+  resume.emit('click');
+  worldContext.fallback();
+  assert.equal(worldContext.motion(),false,'3D opt-in cannot carry into 2D');
+  assert.equal(resume.disabled,true);
+  reduced.dispose();
+  media.matches=false;
+
   global.__reasyTestWorld=async()=>{throw Error('simulated WebGL failure');};
   const originalWarn=console.warn;console.warn=()=>{};
   try{

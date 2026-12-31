@@ -12,6 +12,7 @@
 - Nút loa mở thanh âm lượng cá nhân. Chọn 0 để tắt tiếng. Trình duyệt cần thao tác người dùng để phát âm thanh. Test sound chỉ phát tại máy Admin. Pause effects trên thanh đầu trang là tùy chọn riêng của từng máy.
 - Chỉ người dùng đang mở World Map 3D và có quyền Adventure nhận sự kiện. Classic, trang bài học và bản dự phòng 2D không phát hiệu ứng.
 - Khi Admin đặt lịch, pháo hoa tự hiện khi đếm về 0. Máy đang giảm chuyển động hoặc tạm dừng hiệu ứng sẽ thấy pháo hoa tĩnh, không âm thanh. Học sinh không cần bấm thêm. Lệnh Pause, Stop và Reset của Admin vẫn áp dụng cho mọi máy.
+- Trên bản đồ 3D, người xem có thể chọn **Resume effects / Bật hiệu ứng** ngay cả khi thiết bị đang giảm chuyển động. Lựa chọn này chỉ bật chuyển động cho lần mở bản đồ hiện tại trên thiết bị đó. Khi mở lại bản đồ, Reasy tiếp tục tôn trọng cài đặt giảm chuyển động của máy.
 
 ## Triển khai Cloudflare
 
