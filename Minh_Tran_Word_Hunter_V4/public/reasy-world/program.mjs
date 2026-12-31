@@ -34,6 +34,7 @@ export const defaults = {
   target: 0,
   end: 0,
   greeting: "HAPPY NEW YEAR!",
+  liveGreeting: "",
   year: "",
   since: 0,
   paused: 0,

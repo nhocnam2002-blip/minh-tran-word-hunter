@@ -1,4 +1,4 @@
-import {festival} from "./festival.js?v=still-1";
+import {festival} from "./festival.js?v=live-greeting-1";
 import * as T from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/GLTFLoader.js';
 import {landscape} from './environment/island.js';

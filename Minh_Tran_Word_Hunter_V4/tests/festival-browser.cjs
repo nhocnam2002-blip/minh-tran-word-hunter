@@ -19,9 +19,17 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
       });
       page.on('pageerror',e=>errors.push(e.message));
       const target = Date.now()+60000;
-      let now = target-15000;
+      let now = target-60000;
       let state = change(initial(), {type:'set',revision:0,patch:{target,year:'2027'}},target-60000);
       let send;
+      await page.exposeFunction('testAdmin',async (action,payload)=>{
+        if (action==='festivalControl') {
+          await new Promise(resolve=>setTimeout(resolve,100));
+          state = change(state,payload.command,now);
+          send();
+        }
+        return {now,state};
+      });
       await page.routeWebSocket('**/api/festival',socket=>{
         send = () => socket.send(JSON.stringify({now,state}));
         socket.onMessage(send);
@@ -53,9 +61,9 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
           navigate(){},onExit(){},festivalApi:async()=>{throw Error('Expected WebSocket sync');}
         });
       });
-      const title = page.locator('.festival-title');
+      const title = page.locator('.ra-stage .festival-title');
       await page.waitForFunction(()=>/^\d+$/.test(document.querySelector('.festival-title')?.textContent));
-      if (!mobile) await page.getByText('Tạm dừng hiệu ứng',{exact:true}).click();
+      if (!mobile) await page.getByText('Tạm dừng hiệu ứng',{exact:true}).evaluate(button=>button.click());
       await page.locator('.ra-motion-off').waitFor();
       assert.equal(await page.evaluate(()=>window.trails),0,'no early launch');
       now = target-1200;
@@ -85,10 +93,47 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
       const stopped = await page.evaluate(()=>window.trails);
       await page.waitForTimeout(700);
       assert.equal(await page.evaluate(()=>window.trails),stopped,'no shells after admin reset');
+      assert.equal(await page.locator('.festival-composer').count(),0);
+      // Exercise a second, independent Admin control panel against the same
+      // simulated event. Keep its render loop idle while the student watches.
+      await page.evaluate(async()=>{
+        const {festival} = await import('/reasy-world/festival.js?v=live-greeting-1');
+        const stage = document.body.appendChild(document.createElement('div'));
+        const life = new AbortController();
+        window.adminLife = life;
+        window.WebSocket = class { constructor(){throw Error('Admin HTTP only');} };
+        festival({ctx:{admin:true,motion:()=>true,festivalApi:window.testAdmin},stage,
+          life:life.signal,invalidate(){},tool(name,icon,fn){
+            const button = stage.appendChild(document.createElement('button'));
+            button.textContent = name;
+            button.onclick = fn;
+            return button;
+          }});
+        stage.querySelector('.festival-panel').hidden = false;
+      });
+      const editor = page.getByLabel('Lời chúc trực tiếp');
+      const banner = page.locator('.ra-stage .festival-greeting');
+      await editor.fill('Xin chào!');
+      await page.waitForFunction(()=>document.querySelector('.ra-stage .festival-greeting').textContent==='Xin chào!');
+      await editor.fill('Chúc');
+      await editor.fill('Chúc mừng năm mới <b>Reasy</b> 🎉');
+      await page.waitForFunction(()=>document.querySelector('.ra-stage .festival-greeting').textContent.endsWith('🎉'));
+      assert.equal(await banner.textContent(),'Chúc mừng năm mới <b>Reasy</b> 🎉');
+      assert.equal(await banner.locator('b').count(),0);
+      assert.equal(await page.evaluate(()=>window.trails),stopped);
+      await page.getByRole('button',{name:'Start 60s'}).evaluate(button=>button.click());
+      await title.waitFor();
+      const scheduled = state.settings.target;
+      const box = await title.boundingBox();
+      assert.ok((await banner.boundingBox()).y >= box.y + box.height);
+      await editor.fill('');
+      await banner.waitFor({state:'hidden'});
+      assert.equal(state.settings.target,scheduled);
+      await page.evaluate(()=>window.adminLife.abort());
       await page.evaluate(()=>window.mapHandle.dispose());
       await page.close();
       assert.deepEqual(errors,[]);
-      console.log('PASS automatic 3D fireworks, admin pause, resume and reset',mobile?'mobile reduced motion':'desktop paused');
+      console.log('PASS automatic 3D fireworks, admin pause, resume, reset and live greetings',mobile?'mobile reduced motion':'desktop paused');
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
