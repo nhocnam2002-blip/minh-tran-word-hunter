@@ -106,3 +106,14 @@ test("scheduling cancels a queued finale, including shots due after zero", () =>
   assert.deepEqual(program(scheduled, start + 2999).shots, []);
   assert.equal(program(scheduled, start + 3000).shots.length, 3);
 });
+
+test("a fresh countdown releases an earlier pause and displays the full schedule", () => {
+  const paused = change(initial(), { type: "pause", revision: 0 }, start);
+  const target = start + 125000;
+  const scheduled = change(paused, { type: "set", revision: 1, patch: { target } }, start + 5000);
+  assert.equal(program(scheduled, target - 120000).title, "00:02:00");
+  assert.equal(program(scheduled, target - 60000).title, "60");
+  assert.equal(program(scheduled, target - 1).shots.length, 0);
+  assert.equal(program(scheduled, target).shots.length, 3);
+  assert.equal(program(initial(), start).title, "");
+});

@@ -36,7 +36,10 @@ export function change(old, c, now) {
         throw Error("Invalid setting");
       if (c.patch.target && c.patch.target <= now)
         throw Error("Schedule must be in the future");
-      if (c.patch.target) state.shots = [];
+      if (c.patch.target) {
+        state.shots = [];
+        s.paused = 0;
+      }
       if (c.patch.auto && !s.auto) s.since = now + 600;
       Object.assign(s, c.patch);
       if (s.end && s.end <= Math.max(now, s.target))
@@ -103,6 +106,8 @@ export class Festival {
   }
   async fetch(req) {
     if (req.method === "GET") {
+      if (new URL(req.url).pathname === "/snapshot")
+        return Response.json({ now: Date.now(), state: this.state });
       const [client, server] = Object.values(new globalThis.WebSocketPair());
       this.ctx.acceptWebSocket(server);
       server.send(this.message());
@@ -140,7 +145,7 @@ export class Festival {
       try {
         ws.send(msg);
       } catch {}
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, now, state: next });
   }
   webSocketMessage(ws, msg) {
     if (msg === "sync") ws.send(this.message());

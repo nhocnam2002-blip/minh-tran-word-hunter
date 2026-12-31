@@ -406,6 +406,9 @@ assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,200);
   assert.equal((await control(demoCookie)).statusCode,403);
   assert.equal((await control(otherCookie)).statusCode,403);
   assert.equal((await control(adminCookie)).statusCode,200);
+  const snapshot=cookie=>handler({httpMethod:"POST",headers:{cookie,"x-reasy-session":"1"},body:JSON.stringify({action:"festivalState",command:{type:"reset"}}),festivalState:async()=>({now:123}),festival:async()=>commands.push("unexpected")});
+  assert.equal((await snapshot(otherCookie)).statusCode,403);
+  assert.equal(JSON.parse((await snapshot(demoCookie)).body).now,123);
   assert.equal(commands.length,1);
 }
 const welcomeStudent=await login('student@example.invalid');
