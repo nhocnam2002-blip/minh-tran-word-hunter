@@ -1,0 +1,94 @@
+// Render real 3D frames with a simulated server clock. Never send live commands.
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const fs = require('node:fs');
+const origin = 'https://reasy.test';
+const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Policy: ')[1].trim();
+
+(async () => {
+  const {change} = await import('../festival.mjs');
+  const {initial} = await import('../public/reasy-world/program.mjs');
+  const browser = await chromium.launch({executablePath:await require('../scripts/browser-path.cjs')(),
+    args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  try {
+    const errors = [];
+    for (const mobile of [false, true]) {
+      const page = await browser.newPage({
+        viewport:mobile ? {width:390,height:844} : {width:960,height:640},
+        reducedMotion:mobile ? 'reduce' : 'no-preference', hasTouch:mobile
+      });
+      page.on('pageerror',e=>errors.push(e.message));
+      const target = Date.now()+60000;
+      let now = target-15000;
+      let state = change(initial(), {type:'set',revision:0,patch:{target,year:'2027'}},target-60000);
+      let send;
+      await page.routeWebSocket('**/api/festival',socket=>{
+        send = () => socket.send(JSON.stringify({now,state}));
+        socket.onMessage(send);
+      });
+      await page.route('**/*',route=>{
+        const path = new URL(route.request().url()).pathname;
+        if (path==='/') return route.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':csp},
+          body:'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/api/adventure/map.css"><body style="margin:0"><div id="map" style="height:100vh"></div>'});
+        if (path.endsWith('/map.webp')) return route.fulfill({path:'reasy-adventure/map.webp'});
+        if (path.startsWith('/api/adventure/')) return route.fulfill({
+          path:'reasy-adventure/'+path.split('/').pop()+'.txt',
+          contentType:path.endsWith('.js')?'text/javascript':'text/css'
+        });
+        return route.fulfill({path:'public'+path});
+      });
+      await page.goto(origin);
+      await page.evaluate(async () => {
+        // Count the actual spark-trail draws, not the countdown or the stars.
+        const gl = WebGL2RenderingContext.prototype, draw = gl.drawElementsInstanced;
+        window.trails = 0;
+        gl.drawElementsInstanced = function(mode,count,type,offset,instances) {
+          if (count===22*6 && instances>0 && this.getAttribLocation(this.getParameter(this.CURRENT_PROGRAM),'originAge')>=0)
+            window.trails++;
+          return draw.apply(this,arguments);
+        };
+        const {mountAdventureMap} = await import('/api/adventure/map.js');
+        window.mapHandle = await mountAdventureMap(document.querySelector('#map'),{
+          fullscreen:true,language:'vi',authorize:async()=>({allowed:true,role:'student',granted:true}),
+          navigate(){},onExit(){},festivalApi:async()=>{throw Error('Expected WebSocket sync');}
+        });
+      });
+      const title = page.locator('.festival-title');
+      await page.waitForFunction(()=>/^\d+$/.test(document.querySelector('.festival-title')?.textContent));
+      if (!mobile) await page.getByText('Tạm dừng hiệu ứng',{exact:true}).click();
+      await page.locator('.ra-motion-off').waitFor();
+      assert.equal(await page.evaluate(()=>window.trails),0,'no early launch');
+      now = target-1200;
+      send();
+      await page.getByText('HAPPY NEW YEAR! 2027',{exact:true}).waitFor();
+      await page.waitForFunction(()=>window.trails>0,null,{timeout:6000});
+      assert.equal(await page.locator('.ra-motion-off').count(),1,'map remains still');
+      assert.equal(await page.locator('.festival-panel h4').count(),0,'no admin controls');
+      now = target+2000;
+      state = change(state,{type:'pause',revision:1},now);
+      send();
+      await page.waitForFunction(()=>document.querySelector('.festival-panel small').textContent.includes('Paused'));
+      const paused = await page.evaluate(()=>window.trails);
+      await page.waitForTimeout(750);
+      assert.equal(await page.evaluate(()=>window.trails),paused,'no shells during admin pause');
+      state = change(state,{type:'resume',revision:2},now);
+      send();
+      await page.waitForFunction(n=>window.trails>n,paused);
+      if (mobile) await page.emulateMedia({reducedMotion:'no-preference'});
+      else await page.getByText('Bật hiệu ứng',{exact:true}).click();
+      await page.locator('.ra-motion-off').waitFor({state:'detached'});
+      const before = await page.evaluate(()=>window.trails);
+      await page.waitForFunction(n=>window.trails>n+2,before);
+      state = change(state,{type:'reset',revision:3},now);
+      send();
+      await title.waitFor({state:'hidden'});
+      const stopped = await page.evaluate(()=>window.trails);
+      await page.waitForTimeout(700);
+      assert.equal(await page.evaluate(()=>window.trails),stopped,'no shells after admin reset');
+      await page.evaluate(()=>window.mapHandle.dispose());
+      await page.close();
+      assert.deepEqual(errors,[]);
+      console.log('PASS automatic 3D fireworks, admin pause, resume and reset',mobile?'mobile reduced motion':'desktop paused');
+    }
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});

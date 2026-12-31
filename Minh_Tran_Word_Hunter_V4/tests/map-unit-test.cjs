@@ -102,7 +102,7 @@ const flush=()=>new Promise(r=>setTimeout(r,510));
   global.WebGLRenderingContext=function(){};
   const fakeModule='data:text/javascript;base64,'+Buffer.from(
     'export const createWorld=ctx=>globalThis.__reasyTestWorld(ctx);').toString('base64');
-  const pendingSource=source.replace("'/reasy-world/world.js'",JSON.stringify(fakeModule));
+  const pendingSource=source.replace(/'\/reasy-world\/world\.js(?:\?[^']*)?'/,JSON.stringify(fakeModule));
   const {mountAdventureMap:mount3D}=await import('data:text/javascript;base64,'+Buffer.from(pendingSource).toString('base64'));
   let finish,worldContext,disposedWorld=0;
   global.__reasyTestWorld=ctx=>{worldContext=ctx;return new Promise(resolve=>{finish=resolve;});};

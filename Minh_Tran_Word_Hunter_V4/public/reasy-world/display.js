@@ -87,7 +87,7 @@ export function display(
     col.setXYZ(n, color.r * a, color.g * a, color.b * a);
     size.setX(n++, r < 0 ? r * scale : Math.max(1, r * scale));
   }
-  function shell(shot, time, s, count) {
+  function shell(shot, time, s, count, silent = false) {
     const { side, seed, pattern } = shot,
       age = (time - shot.at) / 1000;
     const fountain = pattern === "Fountain",
@@ -145,19 +145,13 @@ export function display(
         u.origins.value[side + 1].set(pan, projected.y);
       }
     }
-    const id = shot.at + "-" + seed;
-    audio.play(s, id + "l", "launch", age, pan, camera.zoom, seed);
-    if (!fountain)
-      audio.play(s, id + "b", "boom", t - delay, pan, camera.zoom, seed);
-    audio.play(
-      s,
-      id + "s",
-      "sparks",
-      age - (fountain ? 0.15 : 1.33),
-      pan,
-      camera.zoom,
-      seed,
-    );
+    if (!silent) {
+      const id = shot.at + "-" + seed;
+      audio.play(s, id + "l", "launch", age, pan, camera.zoom, seed);
+      if (!fountain)
+        audio.play(s, id + "b", "boom", t - delay, pan, camera.zoom, seed);
+      audio.play(s, id + "s", "sparks", age - (fountain ? 0.15 : 1.33), pan, camera.zoom, seed);
+    }
     if (!side)
       lamp.intensity = Math.max(
         lamp.intensity,
@@ -369,7 +363,17 @@ export function display(
             1 - i / 32,
           );
     }
-    if (motion)
+    if (!motion && !s.paused && shots.length) {
+      // Use the same 3D renderer for a silent still. Keep one stable bloom per
+      // active launch site, even as scheduled volleys change seeds and shapes.
+      const sites = new Set();
+      for (const {side, pattern} of shots) {
+        if (sites.has(side)) continue;
+        sites.add(side);
+        const shape = s.target && time < s.target + 30000 ? "Chrysanthemum" : pattern;
+        shell({side, seed:91 + side, pattern:shape, at:0}, 1800, s, 84, true);
+      }
+    } else if (motion)
       for (const shot of shots
         .filter((x) => time - x.at < 5700)
         .sort((a, b) => b.at - a.at))
