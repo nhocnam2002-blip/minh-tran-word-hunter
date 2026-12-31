@@ -82,8 +82,11 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
       state = change(state,{type:'resume',revision:2},now);
       send();
       await page.waitForFunction(n=>window.trails>n,paused);
-      if (mobile) await page.emulateMedia({reducedMotion:'no-preference'});
-      else await page.getByText('Bật hiệu ứng',{exact:true}).click();
+      const resume = page.getByRole('button',{name:'Bật hiệu ứng',exact:true});
+      assert.ok(await resume.isEnabled());
+      if (mobile) await resume.tap();
+      else await resume.click();
+      assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),mobile);
       await page.locator('.ra-motion-off').waitFor({state:'detached'});
       const before = await page.evaluate(()=>window.trails);
       await page.waitForFunction(n=>window.trails>n+2,before);

@@ -347,13 +347,16 @@ export async function mountAdventureMap(target, options = {}) {
     if(current&&!tooltip.hidden) position(localized.find(b=>b.id===current.dataset.area));
     if(guideOverlay)scrollToCat();
   });
-  function setMotion(enabled) {
+  function setMotion(enabled, fromButton = false) {
     world?.invalidate();
-    motionChoice=!!enabled;motion = motionChoice && !media.matches;
+    // Reduced motion is the default. Only a viewer's explicit 3D Resume
+    // click can override it until a new preference, map mount or fallback.
+    motionChoice=!!enabled;
+    motion = motionChoice && (!media.matches || (fromButton && !!world));
     root.classList.toggle('ra-motion-off',!motion);if(!motion){clearGlow();catAnimation?.cancel();catAnimation=null;}
     motionButton.textContent = motion ? l.pause : l.resume;
     motionButton.setAttribute('aria-pressed',String(!motion));
-    motionButton.disabled = media.matches;
+    motionButton.disabled = media.matches && !world;
   }
   function onPreference() {setMotion(motionChoice);}
   function dispose() {
@@ -361,7 +364,7 @@ export async function mountAdventureMap(target, options = {}) {
     disposed = true;loading.abort();world?.dispose();clearGlow(); clearTimeout(hoverTimer);clearTimeout(clickTimer);clickResolve?.();stopGuide(false); resize.disconnect(); media.removeEventListener('change',onPreference);
     signal?.removeEventListener('abort',dispose); root.remove();
   }
-  motionButton.addEventListener('click',()=>{setMotion(!motion);try{options.onMotionChange?.(motionChoice);}catch{}});
+  motionButton.addEventListener('click',()=>{setMotion(!motion,true);try{options.onMotionChange?.(motionChoice);}catch{}});
   exit.addEventListener('click',async()=>{dispose(); await onExit();});
   root.addEventListener('keydown',e=>{if(e.key==='Escape'){if(guideOverlay){e.preventDefault();e.stopPropagation();stopGuide();}else hide();}});
   stage.addEventListener('click',e=>{if(e.target===stage||e.target===image)hide();});
@@ -382,7 +385,7 @@ export async function mountAdventureMap(target, options = {}) {
     root.append(loadingBadge);
     const fallback=()=>{
       if(disposed)return;
-      world=null;hide();
+      world=null;setMotion(motionChoice);hide();
       image.src=url.href;
       status.textContent=language==='vi'?'Đang dùng bản đồ minh họa.':'Using the illustrated map.';
       title.textContent=l.title+' · 2D';
@@ -398,6 +401,7 @@ export async function mountAdventureMap(target, options = {}) {
         reposition(){if(current&&!tooltip.hidden)position(lookup(current.dataset.area))}
       });
       if(!world&&!disposed)fallback();
+      if(world&&!disposed)setMotion(motionChoice);
     }catch(error){if(!disposed){console.warn('Adventure 3D',error);fallback();}}
     finally{
       loadingBadge.remove();root.classList.remove('rw-pending');frame.inert=false;guideButton.disabled=false;
