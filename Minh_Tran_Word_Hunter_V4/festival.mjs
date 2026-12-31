@@ -36,6 +36,7 @@ export function change(old, c, now) {
         throw Error("Invalid setting");
       if (c.patch.target && c.patch.target <= now)
         throw Error("Schedule must be in the future");
+      if (c.patch.target) state.shots = [];
       if (c.patch.auto && !s.auto) s.since = now + 600;
       Object.assign(s, c.patch);
       if (s.end && s.end <= Math.max(now, s.target))
@@ -58,6 +59,7 @@ export function change(old, c, now) {
       }
       break;
     case "fire": {
+      if (s.target > now) throw Error("Chờ đếm ngược kết thúc để bắn pháo hoa.");
       if (
         s.paused ||
         ![-1, 0, 1, 2].includes(c.side) ||

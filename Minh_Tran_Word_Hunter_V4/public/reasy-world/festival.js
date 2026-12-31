@@ -58,7 +58,7 @@ export function festival(opts) {
     volume.value = sound.volume ? 0 : restore * 100;
     volume.oninput();
   };
-  const controls = {};
+  const controls = {}, launches = [];
   async function send(type, data = {}) {
     if (ws?.readyState !== 1) {
       status.textContent = "Offline";
@@ -82,7 +82,9 @@ export function festival(opts) {
       sound.enable().then(updateSpeaker);
     });
     function btn(text, fn) {
-      el(panel, "button", text).onclick = fn;
+      const button = el(panel, "button", text);
+      button.onclick = fn;
+      return button;
     }
     function section(t) {
       el(panel, "h4", t);
@@ -138,9 +140,9 @@ export function festival(opts) {
       ["Triple", 0, "Fan"],
       ["Grand Finale", 2, "Finale"],
     ])
-      btn(name, () =>
+      launches.push(btn(name, () =>
         send("fire", { side, pattern: pattern || state.settings.pattern }),
-      );
+      ));
     section("Fireworks");
     fields("auto frequency density size palette pattern");
     for (const type of ["pause", "resume", "stop"]) btn(type, () => send(type));
@@ -255,6 +257,10 @@ export function festival(opts) {
           ? " · " + Math.ceil((s.target - frame.time) / 1000) + "s"
           : "");
     }
+    const counting = frame.s.target > frame.time;
+    for (const button of launches) {
+      if (button.disabled !== counting) button.disabled = counting;
+    }
     if (title.textContent !== frame.title) title.textContent = frame.title;
     speaker.hidden =
       !ctx.admin &&
@@ -266,6 +272,7 @@ export function festival(opts) {
       frame.s,
       !ctx.motion() ||
         !!frame.s.paused ||
+        counting ||
         document.hidden ||
         (!frame.shots.length && !ctx.admin),
     );

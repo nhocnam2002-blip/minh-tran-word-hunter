@@ -5,7 +5,7 @@
 - Đăng nhập Admin, mở bản đồ 3D Adventure và bấm 🎆 trên thanh công cụ.
 - Chờ đèn Live. Chọn Peaceful Night cho cảnh đêm hoặc Festival Night để tự bắn. Bấm Battlefields, Left, Right, All hay Grand Finale để bắn trực tiếp. Auto chạy tiếp khi Admin đóng tab.
 - Schedule dùng giờ Việt Nam (UTC+7). Nhập giờ giao thừa, có thể đặt thời điểm kết thúc và lời chúc. Start 60s khởi động đếm ngược trực tiếp cho mọi người đang xem.
-- Trước giao thừa 10 phút đảo chuyển sang cảnh đêm, trước 5 phút bắt đầu pháo hoa, trước 1 phút hiển thị số giây. Sau 30 giây cao trào, chương trình tiếp tục tự bắn tới khi kết thúc.
+- Trước giao thừa 10 phút đảo chuyển sang cảnh đêm, trước 1 phút hiển thị số giây. Khi đặt lịch, các loạt đang chờ bị hủy và lệnh bắn tay tạm khóa. Đúng lúc đếm ngược kết thúc, pháo hoa mới phóng từ cả ba vị trí. Sau 30 giây cao trào, chương trình tiếp tục tự bắn tới khi kết thúc.
 - Pause tạm dừng chương trình, Resume dịch mốc giao thừa theo thời gian đã dừng. Giờ kết thúc vẫn là giờ tuyệt đối. Stop hủy lịch và dừng bắn. End / Reset trở về ban ngày. Emergency Stop đặt lại ngay.
 - Nút loa mở thanh âm lượng cá nhân. Chọn 0 để tắt tiếng. Trình duyệt cần thao tác người dùng để phát âm thanh. Test sound chỉ phát tại máy Admin. Pause effects trên thanh đầu trang là tùy chọn riêng của từng máy.
 - Chỉ người dùng đang mở World Map 3D và có quyền Adventure nhận sự kiện. Classic, trang bài học và bản dự phòng 2D không phát hiệu ứng.
