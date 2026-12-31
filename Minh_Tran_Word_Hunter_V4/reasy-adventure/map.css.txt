@@ -198,3 +198,4 @@
 .festival-panel :is(input,select){max-width:60%;accent-color:#f2bc67}
 .festival-panel button{font:600 13px system-ui;padding:7px 10px;margin:2px;color:#15354a;background:#ffedcc;border:none;border-radius:12px;cursor:pointer}
 .festival-panel button:hover{background:#ffcf68}
+.festival-panel button:disabled{opacity:.48;cursor:not-allowed}

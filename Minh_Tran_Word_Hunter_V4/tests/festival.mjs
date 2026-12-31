@@ -26,7 +26,7 @@ test("schedule runs without admin and returns to day at expiry", () => {
   const state = set({ target, end, year: "2027" });
   assert.equal(program(state, start).s.night, false);
   assert.equal(program(state, target - 599999).s.night, true);
-  assert.ok(program(state, target - 150000).shots.every((x) => x.side !== 0));
+  assert.equal(program(state, target - 150000).shots.length, 0);
   assert.equal(program(state, target - 100).title, "1");
   assert.equal(program(state, target).title, "HAPPY NEW YEAR! 2027");
   assert.deepEqual(
@@ -82,4 +82,27 @@ test("Grand Finale queues 42 distinct cues and reset cancels all pending shots",
   assert.equal(new Set(state.shots.map((s) => s.at + "-" + s.seed)).size, 42);
   const stopped = change(state, { revision: 1, type: "reset" }, start + 1000);
   assert.equal(program(stopped, start + 3000).shots.length, 0);
+});
+
+test("Start 60s stays silent through the last millisecond and launches at zero", () => {
+  const target = start + 60000;
+  const state = set({ target, auto: true });
+  for (let remaining = 60000; remaining > 0; remaining -= 125) {
+    assert.equal(program(state, target - remaining).shots.length, 0);
+  }
+  assert.equal(program(state, target - 1).title, "1");
+  assert.equal(program(state, target - 1).shots.length, 0);
+  const first = program(state, target).shots;
+  assert.equal(first.length, 3);
+  assert.ok(first.every((shot) => shot.at === target));
+  assert.ok(program(state, target + 31000).shots.some((shot) => shot.at >= target + 30000));
+  assert.throws(() => change(state, { revision: 1, type: "fire", side: 0, pattern: "Peony" }, target - 1));
+});
+
+test("scheduling cancels a queued finale, including shots due after zero", () => {
+  const queued = change(initial(), { type: "fire", revision: 0, side: 2, pattern: "Finale" }, start);
+  const scheduled = change(queued, { type: "set", revision: 1, patch: { target: start + 3000 } }, start + 700);
+  assert.deepEqual(scheduled.shots, []);
+  assert.deepEqual(program(scheduled, start + 2999).shots, []);
+  assert.equal(program(scheduled, start + 3000).shots.length, 3);
 });
