@@ -117,3 +117,15 @@ test("a fresh countdown releases an earlier pause and displays the full schedule
   assert.equal(program(scheduled, target).shots.length, 3);
   assert.equal(program(initial(), start).title, "");
 });
+
+test("admin stop or reset cancels the countdown even on a late viewer", () => {
+  const target = start + 60000;
+  for (const type of ["stop", "reset"]) {
+    const state = change(set({ target }), { type, revision: 1 }, target - 1);
+    for (const time of [target, target + 1800, target + 31000]) {
+      const frame = program(state, time);
+      assert.equal(frame.title, "");
+      assert.deepEqual(frame.shots, []);
+    }
+  }
+});

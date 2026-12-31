@@ -9,6 +9,7 @@
 - Pause tạm dừng chương trình, Resume dịch mốc giao thừa theo thời gian đã dừng. Giờ kết thúc vẫn là giờ tuyệt đối. Stop hủy lịch và dừng bắn. End / Reset trở về ban ngày. Emergency Stop đặt lại ngay.
 - Nút loa mở thanh âm lượng cá nhân. Chọn 0 để tắt tiếng. Trình duyệt cần thao tác người dùng để phát âm thanh. Test sound chỉ phát tại máy Admin. Pause effects trên thanh đầu trang là tùy chọn riêng của từng máy.
 - Chỉ người dùng đang mở World Map 3D và có quyền Adventure nhận sự kiện. Classic, trang bài học và bản dự phòng 2D không phát hiệu ứng.
+- Khi Admin đặt lịch, pháo hoa tự hiện khi đếm về 0. Máy đang giảm chuyển động hoặc tạm dừng hiệu ứng sẽ thấy pháo hoa tĩnh, không âm thanh. Học sinh không cần bấm thêm. Lệnh Pause, Stop và Reset của Admin vẫn áp dụng cho mọi máy.
 
 ## Triển khai Cloudflare
 

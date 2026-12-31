@@ -1,5 +1,5 @@
 import { initial, program, patterns } from "./program.mjs";
-import { display } from "./display.js";
+import { display } from "./display.js?v=still-1";
 import { audio } from "./sound.js";
 export function festival(opts) {
   const { ctx, stage, tool, life, invalidate } = opts;
@@ -272,9 +272,28 @@ export function festival(opts) {
     if (ws?.readyState !== 1 || !received || Date.now() - received > 30000)
       refresh().catch(() => { status.textContent = "Offline"; });
   }, 4000);
-  const countdown = setInterval(() => {
-    if (!ctx.motion() && state.settings.target) invalidate();
-  }, 500);
+  // A still map has no continuous draw loop. Wake at server cue boundaries
+  // even if the admin sends no further messages after scheduling the show.
+  let wake;
+  function scheduleWake(now, frame) {
+    clearTimeout(wake);
+    wake = undefined;
+    if (ctx.motion()) return;
+    const {target, end, paused, auto, since} = frame.s;
+    let next = end || Infinity;
+    if (!paused) {
+      if (target > now) next = Math.min(next, target - (Math.ceil((target - now) / 1000) - 1) * 1000);
+      else if (target && now < target + 30000) next = Math.min(next, target + 30000);
+      if (auto && !target) {
+        for (const delta of [0, 180, 335]) if (since + delta > now) next = Math.min(next, since + delta);
+      }
+      for (const shot of state.shots) {
+        if (shot.at > now) next = Math.min(next, shot.at);
+        else if (shot.at + 6000 > now) next = Math.min(next, shot.at + 6000);
+      }
+    }
+    if (Number.isFinite(next)) wake = setTimeout(invalidate, Math.min(2147483647, Math.max(1, next - now)));
+  }
   document.addEventListener(
     "visibilitychange",
     () => {
@@ -287,7 +306,7 @@ export function festival(opts) {
   life.addEventListener("abort", () => {
     clearInterval(timer);
     clearInterval(fallback);
-    clearInterval(countdown);
+    clearTimeout(wake);
     clearTimeout(retry);
     ws?.close();
     title.remove();
@@ -297,6 +316,7 @@ export function festival(opts) {
   return () => {
     const now = Date.now() + offset,
       frame = program(state, now);
+    if (wake !== undefined || !ctx.motion()) scheduleWake(now, frame);
     if (now - last > 1000 && received && Date.now() - received < 30000) {
       last = now;
       const s = frame.s;
