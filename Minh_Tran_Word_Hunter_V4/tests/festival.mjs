@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { initial, program } from "../public/reasy-world/program.mjs";
+import { change } from "../festival.mjs";
+const start = 1700000000000;
+const set = (patch) =>
+  change(initial(), { revision: 0, type: "set", patch }, start);
+test("Battlefields cue is deterministic and expires for late joins", () => {
+  const state = change(
+    initial(),
+    { revision: 0, type: "fire", side: 0, pattern: "Willow" },
+    start,
+  );
+  assert.equal(program(state, start).shots.length, 0);
+  const frame = program(state, start + 800);
+  assert.equal(frame.shots[0].side, 0);
+  assert.deepEqual(
+    frame,
+    program(JSON.parse(JSON.stringify(state)), start + 800),
+  );
+  assert.equal(program(state, start + 7000).shots.length, 0);
+});
+test("schedule runs without admin and returns to day at expiry", () => {
+  const target = start + 700000,
+    end = target + 120000;
+  const state = set({ target, end, year: "2027" });
+  assert.equal(program(state, start).s.night, false);
+  assert.equal(program(state, target - 599999).s.night, true);
+  assert.ok(program(state, target - 150000).shots.every((x) => x.side !== 0));
+  assert.equal(program(state, target - 100).title, "1");
+  assert.equal(program(state, target).title, "HAPPY NEW YEAR! 2027");
+  assert.deepEqual(
+    new Set(program(state, target).shots.map((x) => x.side)),
+    new Set([-1, 0, 1]),
+  );
+  assert.equal(program(state, end).s.night, false);
+  assert.equal(program(state, end).shots.length, 0);
+});
+test("pause, resume, stop, stale command and invalid inputs", () => {
+  const state = set({ auto: true });
+  const paused = change(state, { revision: 1, type: "pause" }, start + 800);
+  const resumed = change(
+    paused,
+    { revision: 2, type: "resume" },
+    start + 10000,
+  );
+  assert.equal(program(resumed, start + 10000).shots[0].at, start + 9800);
+  assert.equal(
+    change(resumed, { revision: 3, type: "stop" }, start + 11000).settings.auto,
+    false,
+  );
+  assert.throws(() => change(resumed, { revision: 2, type: "reset" }, start));
+  for (const patch of [
+    { volume: 101 },
+    { paused: 2 },
+    { pattern: "bad" },
+    { night: 1 },
+    { end: start - 1 },
+    { size: -1 },
+  ])
+    assert.throws(() => set(patch));
+});
+
+test("Festival Night alternates large shells with low bursts on both shores", () => {
+  const state = set({ auto: true, night: true });
+  for (let ms = 2000; ms < 12000; ms += 125) {
+    const { shots } = program(state, start + 600 + ms);
+    const active = shots.filter((shot) => start + 600 + ms - shot.at < 2000);
+    assert.deepEqual(
+      new Set(active.map((shot) => shot.side)),
+      new Set([-1, 0, 1]),
+    );
+    assert.ok(active.some((shot) => shot.tier === 1));
+  }
+});
+test("Grand Finale queues 42 distinct cues and reset cancels all pending shots", () => {
+  const state = change(
+    initial(),
+    { revision: 0, type: "fire", side: 2, pattern: "Finale" },
+    start,
+  );
+  assert.equal(new Set(state.shots.map((s) => s.at + "-" + s.seed)).size, 42);
+  const stopped = change(state, { revision: 1, type: "reset" }, start + 1000);
+  assert.equal(program(stopped, start + 3000).shots.length, 0);
+});

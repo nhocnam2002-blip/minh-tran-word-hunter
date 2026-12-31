@@ -400,6 +400,14 @@ assert.equal((await request('adventureAccess')).statusCode,401);
 assert.equal((await request('adventureAccess',{},demoCookie)).statusCode,200);
 assert.equal((await request('adventureAccess',{},otherCookie)).statusCode,403);
 assert.equal((await request('adventureAccess',{},adminCookie)).statusCode,200);
+{
+  const commands=[];
+  const control=cookie=>handler({httpMethod:"POST",headers:{cookie,"x-reasy-session":"1"},body:JSON.stringify({action:"festivalControl",command:{type:"reset"}}),festival:async(actor,command)=>{commands.push([actor,command.type]);return {ok:true}}});
+  assert.equal((await control(demoCookie)).statusCode,403);
+  assert.equal((await control(otherCookie)).statusCode,403);
+  assert.equal((await control(adminCookie)).statusCode,200);
+  assert.equal(commands.length,1);
+}
 const welcomeStudent=await login('student@example.invalid');
 assert.equal((await request('dismissReadingTip',{},adminCookie)).statusCode,403);
 assert.equal((await request('dismissReadingTip',{},welcomeStudent)).statusCode,200);

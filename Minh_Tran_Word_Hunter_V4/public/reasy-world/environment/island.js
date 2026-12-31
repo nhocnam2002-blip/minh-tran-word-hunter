@@ -49,6 +49,7 @@ export function landscape(world,config,clock,assets,quality){
     seed=previousSeed;
 
     const mesh=new T.Mesh(g,sea?water(clock):new T.MeshStandardMaterial({vertexColors:true,roughness:1}));
+    if(sea)mesh.material.uniforms.channel.value.set(river.x,river.source,river.width,21);
     mesh.receiveShadow=!sea;world.add(mesh);
   }
   surface(false);surface(true);
@@ -90,14 +91,14 @@ export function landscape(world,config,clock,assets,quality){
     }
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(tint,3));
     g.setIndex(faces);g.computeVertexNormals();
-    const road=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));road.receiveShadow=true;world.add(road);
+    const road=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));road.userData.walkway=true;road.receiveShadow=true;world.add(road);
   }
   const tiles=new T.InstancedMesh(stone,new T.MeshStandardMaterial(),pebbles.length);
   pebbles.forEach(([x,z,a,r,h,kind],i)=>{
     temp.position.set(x,.024,z);temp.scale.set(r,h,r*.63);temp.rotation.y=a;temp.updateMatrix();tiles.setMatrixAt(i,temp.matrix);
     tiles.setColorAt(i,new T.Color(kind==='brick'?0xd88351:choose([0xfad28c,0xffdea0,0xe8ad69,0xf1c183])));
   });
-  tiles.receiveShadow=true;world.add(tiles);
+  tiles.userData.walkway=true;tiles.receiveShadow=true;world.add(tiles);
   function tree(x,z,size,kind){
     place('trees/'+kind+Math.floor(rand()*3),x,z,rand()*6,size,ground(x,z)-.055);
     shadows.push([x,z,1.85*size,1.48*size]);
@@ -231,6 +232,6 @@ export function landscape(world,config,clock,assets,quality){
     temp.scale.set(2.54,1.08+.47*cos(j),1.84);
     temp.updateMatrix();clouds.setMatrixAt(i,temp.matrix)
   }
-  world.add(clouds);updates.push(t=>{clouds.position.x=3.5*sin(t*.079)});
+  clouds.name='clouds';world.add(clouds);updates.push(t=>{clouds.position.x=3.5*sin(t*.079)});
   return t=>{for(const f of updates)f(t)}
 }

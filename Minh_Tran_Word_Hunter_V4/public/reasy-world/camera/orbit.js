@@ -10,10 +10,16 @@ export function orbit(canvas,camera,world,actions,signal){
     camera.top=span/2;camera.bottom=-span/2;camera.left=-span*w/h/2;camera.right=-camera.left;
     update();
   }
+  // Leave room above the arena for shells without changing the user's pose.
+  let festival=0;
+  function frameFestival(amount){
+    if(amount===festival)return;
+    festival=amount;update();
+  }
   function update(){
     const {x,y,z,a,h,zoom}=pose;
     camera.position.set(x+80*Math.sin(a)*Math.cos(h),y+80*Math.sin(h),z+80*Math.cos(a)*Math.cos(h));
-    camera.lookAt(x,y,z);camera.zoom=zoom;camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    camera.lookAt(x,y,z);camera.zoom=zoom*(1-festival*Math.max(0,Math.min(1,2-zoom))*(w/h<1?.19:.28));camera.updateProjectionMatrix();camera.updateMatrixWorld()
   }
   function move(to,instant=false){
     const delta=to.a-pose.a;
@@ -42,7 +48,7 @@ export function orbit(canvas,camera,world,actions,signal){
   function tilt(){move({h:pose.h>.31?.072:.72})}
   function pan(dx,dy){
     inspecting=null;
-    const scale=span/(h*pose.zoom),a=pose.a,d=dy/Math.max(.28,Math.sin(pose.h));
+    const scale=span/(h*camera.zoom),a=pose.a,d=dy/Math.max(.28,Math.sin(pose.h));
     pose.x=clamp(pose.x-scale*(dx*Math.cos(a)+d*Math.sin(a)),-31,31);
     pose.z=clamp(pose.z+scale*(dx*Math.sin(a)-d*Math.cos(a)),-31,31)
   }
@@ -79,5 +85,5 @@ export function orbit(canvas,camera,world,actions,signal){
   listen('pointercancel',e=>pointers.delete(e.pointerId));
   listen('pointerleave',()=>actions.hover(null));
   resize();
-  return {get inspecting(){return inspecting},resize,overview,focus,zoom,spin,tilt,tick,pose,update,move};
+  return {frameFestival,get inspecting(){return inspecting},resize,overview,focus,zoom,spin,tilt,tick,pose,update,move};
 }

@@ -1,3 +1,4 @@
+import {festival} from "./festival.js";
 import * as T from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/GLTFLoader.js';
 import {landscape} from './environment/island.js';
@@ -145,6 +146,7 @@ export async function createWorld(ctx){
         for(let i=0;i<data.length;i+=16)if(blocked(data[i+12],data[i+14],1.45))data[i+13]=-20;
         batch.instanceMatrix.needsUpdate=true;
       }
+      world.userData.syncLights?.();
     }
     const ray=new T.Raycaster(),pos=new T.Vector2(),targets=[...buildings.values()];
     const highlight=new T.Mesh(new T.RingGeometry(.945,1,64),new T.MeshBasicMaterial({color:0xffed94,side:T.DoubleSide,transparent:true,opacity:.92}));
@@ -271,7 +273,7 @@ export async function createWorld(ctx){
       }
     }
     function project(){
-      const key=[...Object.values(controls.pose),stage.dataset.tour,stage.dataset.active,canvas.clientWidth,canvas.clientHeight,quality,controls.inspecting?.name].join();
+      const key=[camera.zoom,...Object.values(controls.pose),stage.dataset.tour,stage.dataset.active,canvas.clientWidth,canvas.clientHeight,quality,controls.inspecting?.name].join();
       if(key===projectionKey)return;
       projectionKey=key;
       lod();clipForeground();
@@ -299,6 +301,7 @@ export async function createWorld(ctx){
       }
       ctx.reposition();
     }
+    const show=ctx.festivalApi?festival({clock,controls,ctx,stage,tool,scene,camera,sun,rim,world,buildings,life,invalidate,quality:()=>quality}):null;
     function draw(t){
       clock.value=t;animate(t);
       if(journey){
@@ -308,7 +311,7 @@ export async function createWorld(ctx){
         if(k===1){journey=null;renderer.shadowMap.needsUpdate=true}
       }
       if(scanner)scanner.rotation.y=t*.76;
-      project();renderer.render(scene,camera);
+      show?.();project();renderer.render(scene,camera);
     }
     function loop(t){
       if(disposed)return;
