@@ -136,6 +136,7 @@ const create=require('../shared/word-vault.cjs');
                 await wait('[data-flip="'+i+'"].up');
                 assert.match(await page.locator('.wv-message').innerText(),new RegExp(longest.word+'.*Đã mở chốt'));
                 assert.ok(await page.locator('[data-flip="'+i+'"] .wv-front').evaluate(el=>el.scrollWidth<=el.clientWidth));
+                if(longest.word.length>9)assert.ok(await page.locator('[data-flip="'+i+'"] .wv-front wbr').count());
                 await snap('long');
               }
             }
