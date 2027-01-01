@@ -28,8 +28,8 @@ function loaderFixture(){
 
 test('login entry defers feature files and each fixed manifest points to a shipped asset',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-  assert.equal(names.length,11);
-  assert.equal(new Set(names.map(a=>a.src)).size,11);
+  assert.equal(names.length,14);
+  assert.equal(new Set(names.map(a=>a.src)).size,14);
   for(const {src} of names){
     assert.match(src,/^\/[a-z-]+\.js\?v=[a-z0-9-]+$/);
     assert.ok(fs.existsSync(path.join(__dirname,'../public',src.split('?')[0])));

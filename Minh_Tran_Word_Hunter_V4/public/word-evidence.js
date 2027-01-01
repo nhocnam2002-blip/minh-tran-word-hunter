@@ -300,5 +300,5 @@
     dispose=()=>{closed=true;clean();root.removeEventListener('click',handle);dialog.close();dialog.remove();};
     request('list');
   }
-  window.WhWordEvidence={mount,unmount};
+  window.WhWordEvidence={mount,unmount,glove,lamp};
 })();

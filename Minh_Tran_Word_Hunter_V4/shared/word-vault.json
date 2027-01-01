@@ -1,0 +1,287 @@
+[
+  [
+    {
+      "id": "001",
+      "words": [
+        "teach",
+        "teacher"
+      ]
+    },
+    {
+      "id": "002",
+      "words": [
+        "help",
+        "helpful"
+      ]
+    },
+    {
+      "id": "003",
+      "words": [
+        "care",
+        "careless"
+      ]
+    },
+    {
+      "id": "004",
+      "words": [
+        "develop",
+        "development"
+      ]
+    },
+    {
+      "id": "005",
+      "words": [
+        "improve",
+        "improvement"
+      ]
+    },
+    {
+      "id": "006",
+      "words": [
+        "beauty",
+        "beautiful"
+      ]
+    },
+    {
+      "id": "007",
+      "words": [
+        "quick",
+        "quickly"
+      ]
+    },
+    {
+      "id": "008",
+      "words": [
+        "enjoy",
+        "enjoyment"
+      ]
+    },
+    {
+      "id": "009",
+      "words": [
+        "danger",
+        "dangerous"
+      ]
+    },
+    {
+      "id": "010",
+      "words": [
+        "slow",
+        "slowly"
+      ]
+    }
+  ],
+  [
+    {
+      "id": "011",
+      "words": [
+        "decide",
+        "decision"
+      ]
+    },
+    {
+      "id": "012",
+      "words": [
+        "succeed",
+        "success"
+      ]
+    },
+    {
+      "id": "013",
+      "words": [
+        "explain",
+        "explanation"
+      ]
+    },
+    {
+      "id": "014",
+      "words": [
+        "choose",
+        "choice"
+      ]
+    },
+    {
+      "id": "015",
+      "words": [
+        "permit",
+        "permission"
+      ]
+    },
+    {
+      "id": "016",
+      "words": [
+        "believe",
+        "belief"
+      ]
+    },
+    {
+      "id": "017",
+      "words": [
+        "pronounce",
+        "pronunciation"
+      ]
+    },
+    {
+      "id": "018",
+      "words": [
+        "maintain",
+        "maintenance"
+      ]
+    },
+    {
+      "id": "019",
+      "words": [
+        "describe",
+        "description"
+      ]
+    },
+    {
+      "id": "020",
+      "words": [
+        "receive",
+        "reception"
+      ]
+    }
+  ],
+  [
+    {
+      "id": "021",
+      "words": [
+        "creation",
+        "create",
+        "creative",
+        "creatively"
+      ]
+    },
+    {
+      "id": "012",
+      "words": [
+        "success",
+        "succeed",
+        "successful",
+        "successfully"
+      ]
+    },
+    {
+      "id": "022",
+      "words": [
+        "attraction",
+        "attract",
+        "attractive",
+        "attractively"
+      ]
+    },
+    {
+      "id": "023",
+      "words": [
+        "difference",
+        "differ",
+        "different",
+        "differently"
+      ]
+    },
+    {
+      "id": "024",
+      "words": [
+        "competition",
+        "compete",
+        "competitive",
+        "competitively"
+      ]
+    }
+  ],
+  [
+    {
+      "id": "025",
+      "words": [
+        "unpredictability",
+        "predict",
+        "unpredictable",
+        "unpredictably"
+      ]
+    },
+    {
+      "id": "026",
+      "words": [
+        "disagreement",
+        "agree",
+        "agreeable",
+        "agreeably"
+      ]
+    },
+    {
+      "id": "027",
+      "words": [
+        "dissatisfaction",
+        "satisfy",
+        "satisfactory",
+        "satisfactorily"
+      ]
+    },
+    {
+      "id": "028",
+      "words": [
+        "independence",
+        "depend",
+        "independent",
+        "independently"
+      ]
+    },
+    {
+      "id": "029",
+      "words": [
+        "misunderstanding",
+        "understand",
+        "understandable",
+        "understandably"
+      ]
+    }
+  ],
+  [
+    {
+      "id": "030",
+      "words": [
+        "analysis",
+        "analyse",
+        "analytical",
+        "analytically"
+      ]
+    },
+    {
+      "id": "031",
+      "words": [
+        "criticism",
+        "criticise",
+        "critical",
+        "critically"
+      ]
+    },
+    {
+      "id": "032",
+      "words": [
+        "justification",
+        "justify",
+        "justifiable",
+        "justifiably"
+      ]
+    },
+    {
+      "id": "033",
+      "words": [
+        "interpretation",
+        "interpret",
+        "interpretive",
+        "interpretively"
+      ]
+    },
+    {
+      "id": "034",
+      "words": [
+        "persuasion",
+        "persuade",
+        "persuasive",
+        "persuasively"
+      ]
+    }
+  ]
+]

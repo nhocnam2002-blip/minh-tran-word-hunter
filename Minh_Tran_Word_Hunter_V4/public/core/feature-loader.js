@@ -21,8 +21,11 @@
     battlefield: Object.freeze([Object.freeze(['/battlefield.js?v=live-remove-1','WhBattlefield'])]),
     decoder: Object.freeze([
       ['/word-lesson.js?v=1','WhWordLesson'],
-      ['/word-evidence.js?v=1','WhWordEvidence'],
-      ['/decoder-rooms.js?v=3','WhDecoderRooms']
+      ['/word-evidence.js?v=2','WhWordEvidence'],
+      ['/word-family-lesson.js?v=1','WhFamilyLesson'],
+      ['/word-vault.js?v=1','WhWordVault'],
+      ['/word-family.js?v=1','WhWordHub'],
+      ['/decoder-rooms.js?v=4','WhDecoderRooms']
     ].map(Object.freeze))
   });
 
