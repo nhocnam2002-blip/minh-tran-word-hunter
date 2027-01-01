@@ -11,7 +11,7 @@
       ['/reading-voice.js?v=3','WhReadingVoice'],
       ['/reading-notes-export.js?v=correction-4','WhReadingNotesExport'],
       ['/reading-reasoning.js?v=2','WhReadingReasoning'],
-      ['/reading.js?v=edition-ranges-2','WhReading']
+      ['/reading.js?v=answer-only-1','WhReading']
     ].map(Object.freeze)),
     scanning: Object.freeze([
       ['/scanning-match.js?v=1','WhScanningMatch'],

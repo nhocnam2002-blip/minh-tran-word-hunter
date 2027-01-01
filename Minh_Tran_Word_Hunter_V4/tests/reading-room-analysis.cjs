@@ -215,13 +215,24 @@ test('teacher correction renders the same grouped controls as student Studio, an
     {type:'short-answer',originalNumber:29,prompt:'A ____ example',choices:[]}
   ]};
   const data={room:{id:'layout'},test:testData,students:[],notes:[{color:2,question:{scope:'g:1:content',start:17,end:22},passage:{start:0,end:1}}],questions:testData.questions.map((q,index)=>({index,number:q.originalNumber,rate:50,severity:'orange',wrong:1,total:2}))};
-  const code=fs.readFileSync(require('node:path').join(__dirname,'../public/reading.js'),'utf8').replace('    const launch=roomId?',`    window.layoutTest={render(data){room=data.room;classData=data;renderClassCorrection();},student(test){screen='studio';draft={answers:test.questions.map(()=>''),annotations:[]};state={test};return studioQuestions(test,draft.answers);},jump(index){jumpClassQuestion(index);}};return;\n    const launch=roomId?`);
+  const code=fs.readFileSync(require('node:path').join(__dirname,'../public/reading.js'),'utf8').replace('    const launch=roomId?',`    window.layoutTest={reviewAnswer,render(data){room=data.room;classData=data;renderClassCorrection();},student(test){screen='studio';draft={answers:test.questions.map(()=>''),annotations:[]};state={test};return studioQuestions(test,draft.answers);},jump(index){jumpClassQuestion(index);}};return;\n    const launch=roomId?`);
   function mount(mode){
     const root={innerHTML:'',isConnected:true,dataset:{},classList:{toggle(){},remove(){},contains(){return false}},querySelector(){return null},querySelectorAll(){return []},addEventListener(){}};
     const context={window:{WhReadingVoice:{create(){return {stop(){}}}}},document:{querySelector(){return true},addEventListener(){}},history:{replaceState(){}},location:{origin:'https://example.test'},AbortController,crypto:{randomUUID},setTimeout,clearTimeout,setInterval,clearInterval};
     vm.runInNewContext(code,context);context.window.WhReading.mount(root,{mode,user:{role:'teacher'},api:async()=>{},host:true});return {root,helpers:context.window.layoutTest};
   }
   const studio=mount('studio'),original=studio.helpers.student(testData);
+  for(const mode of ['studio','escape']){
+    const {reviewAnswer}=mount(mode).helpers;
+    const item={answer:'a',expected:['b'],correct:false};
+    const q={...testData.questions[0],reviewStatus:'answer-only'};
+    const html=reviewAnswer(item,q,0);
+    assert.match(html,/read-review-expected">B</);
+    assert.doesNotMatch(html,/data-read="locate"/);
+    assert.match(reviewAnswer(item,{...q,explanation:'A new explanation'},0),/data-read="locate"/);
+    assert.match(reviewAnswer(item,{...q,reasoning:{comparison:'Evidence'}},0),/data-read="locate"/);
+    assert.match(reviewAnswer(item,testData.questions[0],0),/data-read="locate"/);
+  }
   assert.match(original,/read-match-matrix/);assert.match(original,/read-inline-blank/);
   studio.helpers.render(data);
   assert.match(studio.root.innerHTML,/read-workbench read-class-student-workbench/);
