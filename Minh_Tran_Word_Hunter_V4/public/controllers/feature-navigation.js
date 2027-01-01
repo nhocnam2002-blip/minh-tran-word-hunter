@@ -52,7 +52,7 @@
       if (!direct) history.replaceState({},'','/decoding-lab');
       if (authSession.user.role==='student') {state.studentPage='decoder';student();}
       else {state.page='decoder';teacher();}
-      // Keep the empty workspace reachable from the menu, island and saved links.
+      return lifecycle.enter('decoder',$('#decoderApp'),{});
     }
     function showReading(mode,options={}) {
       const role = authSession.user?.role, teacherAccess = role==='teacher'||role==='admin';

@@ -1,0 +1,29 @@
+#decoderApp .lab-tabs {flex-wrap:wrap; margin-bottom:24px}
+.lab-heading {display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:20px}
+.lab-heading h2 {margin:0}
+.lab-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:18px}
+#decoderApp .lab-card {
+  --tone:#4381ad; --wash:#eef6fd;
+  display:grid; grid-template-columns:1fr auto; gap:20px 6px; align-items:center;
+  background:linear-gradient(150deg,var(--wash),var(--paper));
+  border:1px solid var(--line); border-radius:18px; padding:28px 20px 18px;
+  box-shadow:0 3px 0 var(--line); font-size:1.1rem; color:var(--ink);
+  text-align:left; max-width:360px; white-space:normal;
+}
+#decoderApp .lab-card:nth-child(2){--tone:#cc7558;--wash:#fff1ec}
+#decoderApp .lab-card:nth-child(3){--tone:#c18b26;--wash:#fff7dd}
+#decoderApp .lab-card:nth-child(4){--tone:#368776;--wash:#e3f6ef}
+#decoderApp .lab-card:nth-child(5){--tone:#8270ae;--wash:#f2eefa}
+#decoderApp .lab-card:is(:hover,:focus-visible){border-color:var(--tone);box-shadow:0 3px 0 var(--tone)}
+.lab-card>span:last-child {font-size:1.35rem;color:var(--tone)}
+.lab-folder {grid-column:1/-1;justify-self:center;position:relative;width:98px;height:70px;margin:15px 0 4px;background:var(--tone);border-radius:0 10px 10px 10px;isolation:isolate}
+.lab-folder::before,.lab-folder::after {content:"";position:absolute;background:inherit;z-index:-1}
+.lab-folder::before {width:46px;height:12px;left:0;top:-10px;border-radius:8px 14px 0 0}
+.lab-folder::after {inset:12px -3px 0 3px;border-radius:7px;transform:skew(-6deg);background:linear-gradient(#ffffff38,transparent),var(--tone);box-shadow:0 -6px white,0 5px 7px #25384519}
+.lab-folder svg {display:block;width:34px;height:34px;margin:24px auto 0;color:white}
+@media(max-width:540px){
+  .lab-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #decoderApp .lab-card{padding:14px 8px;font-size:.95rem;gap:10px 2px;overflow-wrap:anywhere}
+  #decoderApp .lab-tabs button{flex:1;padding-inline:6px;font-size:.88rem}
+  .lab-folder{transform:scale(.83)}
+}
