@@ -17,11 +17,20 @@ const {chromium}=require('playwright');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if(process.env.LAB_PREVIEW)await page.screenshot({path:process.env.LAB_PREVIEW+width+'.png'});
       await click('Word');
-      for(const name of ['Kiến thức','Game']){
+      const active=page.locator('.lab-heading [aria-pressed=true]');
+      assert.equal(await active.innerText(),'Knowledge');
+      assert.equal(await cards.count(),0);
+      for(const name of ['Game','Knowledge','Game']){
         await click(name);
-        assert.equal(await page.locator('h2').innerText(),name);
-        await click('← Word');
+        assert.equal(await active.innerText(),name);
+        assert.equal(await page.locator('h2').innerText(),'Word');
+        assert.equal(await page.locator('.lab-body [data-section]').getAttribute('data-section'),name);
       }
+      await click('← Learning Room');
+      await click('Word');
+      assert.equal(await active.innerText(),'Knowledge');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.LAB_PREVIEW)await page.screenshot({path:process.env.LAB_PREVIEW+'word-'+width+'.png'});
       await click('← Learning Room');
       await click('Article');
       await click('Practice Room');

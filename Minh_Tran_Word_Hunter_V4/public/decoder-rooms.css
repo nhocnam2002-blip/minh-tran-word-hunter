@@ -27,3 +27,5 @@
   #decoderApp .lab-tabs button{flex:1;padding-inline:6px;font-size:.88rem}
   .lab-folder{transform:scale(.83)}
 }
+.lab-title,.lab-sections {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lab-title {gap:14px}
