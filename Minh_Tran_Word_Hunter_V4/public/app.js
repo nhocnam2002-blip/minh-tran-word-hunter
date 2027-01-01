@@ -47,6 +47,7 @@ const celebrations=window.WhCelebrations?.create({
   }
 });
 function expResult(action,result){
+  if(action==='decoderEvidence')return result.report?.earned>0;
   if(action==='finish')return result.result?.completed===true;
   if(action==='scanAnswer'||action==='scanRoomAnswer')return result.completed===true;
   if(action==='decisionAnswer')return result.attempt?.completed===true;

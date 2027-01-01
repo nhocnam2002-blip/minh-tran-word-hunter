@@ -20,7 +20,7 @@
   }
   let dispose;
   function unmount(){dispose?.();dispose=null;}
-  function mount(root){
+  function mount(root,{api}={}){
     unmount();
     let folder = '', section = '';
     root.innerHTML = '<div class="read-library-tabs lab-tabs" role="group" aria-label="Decoding Lab">'+
@@ -28,6 +28,7 @@
       '</div><div class="lab-body"></div>';
     const body=root.querySelector('.lab-body');
     function render(practice,focus){
+      window.WhWordEvidence.unmount();
       for(const tab of root.querySelectorAll('.lab-tabs button')){
         const active=(tab.dataset.lab==='Practice Room')===practice;
         tab.className=active?'primary':'ghost';
@@ -39,6 +40,7 @@
       const heading=`<div class="lab-heading"><button type="button" class="ghost tiny" data-lab="back">← Learning Room</button><div class="lab-title"><h2 tabindex="-1">${folder}</h2>${buttons}</div></div>`;
       const content=section?`<section aria-label="${section}" data-section="${section}">${empty}</section>`:empty;
       body.innerHTML=practice?empty:folder?heading+content:cards();
+      if(section)window.WhWordEvidence.mount(body.querySelector('[data-section]'),{section,api});
       if(focus)body.querySelector(focus)?.focus();
     }
     function navigate(e){
@@ -61,7 +63,7 @@
       }
     }
     root.addEventListener('click',navigate);
-    dispose=()=>root.removeEventListener('click',navigate);
+    dispose=()=>{window.WhWordEvidence.unmount();root.removeEventListener('click',navigate);};
     render(false);
   }
   window.WhDecoderRooms={mount,unmount};

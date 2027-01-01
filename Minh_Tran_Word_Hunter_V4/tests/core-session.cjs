@@ -307,6 +307,7 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
     WhVocabulary:{install(){},modes:{}},
     WhStarredReview:{install(){},mount(){}},
     WhScanningMatch:{},WhReadingVoice:{},WhReadingNotesExport:{},WhReadingReasoning:{},
+    WhWordLesson:{}, WhWordEvidence:{},
     WhDecoderRooms:{unmount(){},mount:()=>views.push({type:'rooms'})},
     WhDecoder:{unmount(){},mount:(_,options)=>views.push({type:'decoder',options})},
     WhScanningZone:{unmount(){},mount:(_,options)=>views.push({type:'scanning',options})},

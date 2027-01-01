@@ -25,17 +25,18 @@ module.exports = function createStudentModeStats({db, auth, consumeBudget, compl
     await consumeBudget('student-mode-stats:' + user.sub, 15, 60);
     const complete = '&data->>completed=eq.true&data->>removedAt=is.null';
     const reading = '&data->>removedAt=is.null&data->>submittedAt=gt.0';
-    const [scanning, studio, escape, decision, decoder] = await Promise.all([
+    const [scanning, studio, escape, decision, decoder, wordMissions] = await Promise.all([
       completedScanLevels(user),
       completedIds(user.sub, 'reading-attempt-', 'testId', reading + '&data->>mode=eq.studio'),
       // Escape Room records all rooms unlocked when the finish reason is completed.
       completedIds(user.sub, 'reading-attempt-', 'testId', reading + '&data->>mode=eq.escape', true),
       completedIds(user.sub, 'decision-attempt-', 'gameId', complete),
-      completedIds(user.sub, 'decoder-attempt-', 'resourceId', complete)
+      completedIds(user.sub, 'decoder-attempt-', 'resourceId', complete),
+      db('wh_workspace','id=eq.word-evidence-'+encodeURIComponent(user.sub)+'&select=completedCount:data->completedCount')
     ]);
     return {modes:{
       scanning:scanning.size,
-      studio:studio.size, escape:escape.size, decision:decision.size, decoder:decoder.size
+      studio:studio.size, escape:escape.size, decision:decision.size, decoder:decoder.size+(wordMissions[0]?.completedCount||0)
     }};
   };
 };
