@@ -27,7 +27,9 @@
       ['Learning Room','Practice Room'].map(name=>'<button type="button" data-lab="'+name+'">'+name+'</button>').join('')+
       '</div><div class="lab-body"></div>';
     const body=root.querySelector('.lab-body');
+    let disposePhrase;
     function render(practice,focus){
+      disposePhrase?.();disposePhrase=null;
       window.WhWordHub.unmount();
       for(const tab of root.querySelectorAll('.lab-tabs button')){
         const active=(tab.dataset.lab==='Practice Room')===practice;
@@ -39,8 +41,11 @@
         sections.map(name=>`<button type="button" class="tiny ${section===name?'primary':'ghost'}" data-lab="${name}" aria-pressed="${section===name}">${name}</button>`).join('')+'</div>' : '';
       const heading=`<div class="lab-heading"><button type="button" class="ghost tiny" data-lab="back">← Learning Room</button><div class="lab-title"><h2 tabindex="-1">${folder}</h2>${buttons}</div></div>`;
       const content=section?`<section aria-label="${section}" data-section="${section}">${empty}</section>`:empty;
-      body.innerHTML=practice?empty:folder?heading+content:cards();
-      if(section)window.WhWordHub.mount(body.querySelector('[data-section]'),{section,api});
+      body.innerHTML=practice?empty:folder?heading+(folder==='Phrase'?'<section aria-label="Phrase"></section>':content):cards();
+      if(section)window.WhWordHub.mount(body.querySelector('[data-section]'),{section,api,openPhrase:()=>{
+        folder='Phrase';section='';render(false,'h2');
+      }});
+      if(folder==='Phrase')disposePhrase=window.WhWordEscape.phrase(body.querySelector('section'),api);
       if(focus)body.querySelector(focus)?.focus();
     }
     function navigate(e){
@@ -63,7 +68,7 @@
       }
     }
     root.addEventListener('click',navigate);
-    dispose=()=>{window.WhWordHub.unmount();root.removeEventListener('click',navigate);};
+    dispose=()=>{disposePhrase?.();window.WhWordHub.unmount();root.removeEventListener('click',navigate);};
     render(false);
   }
   window.WhDecoderRooms={mount,unmount};

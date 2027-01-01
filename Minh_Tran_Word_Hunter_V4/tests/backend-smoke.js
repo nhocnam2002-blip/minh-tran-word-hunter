@@ -287,6 +287,12 @@ assert.equal((await request('decoderEvidence',{op:'list'},teacherCookie)).status
 assert.equal((await request('decoderEvidence',{op:'list'},demoCookie)).statusCode,200);
 for(const cookie of [presenceCookie,teacherCookie])assert.equal((await request('decoderVault',{op:'list'},cookie)).statusCode,403);
 for(const cookie of [demoCookie,adminCookie])assert.equal((await request('decoderVault',{op:'list'},cookie)).statusCode,200);
+for(const cookie of [presenceCookie,teacherCookie])assert.equal((await request('decoderEscape',{op:'list'},cookie)).statusCode,403);
+for(const cookie of [demoCookie,adminCookie])assert.equal((await request('decoderEscape',{op:'list'},cookie)).statusCode,200);
+const escapeStart=JSON.parse((await request('decoderEscape',{op:'start',mission:'01',revision:null},adminCookie)).body);
+assert.equal(escapeStart.play.options.length,2);
+assert.equal(escapeStart.play.correct,undefined);
+assert.equal(escapeStart.play.why,undefined);
 const evidenceStart=JSON.parse((await request('decoderEvidence',{op:'start',mission:1,revision:null},adminCookie)).body);
 assert.equal(evidenceStart.play.secured,0);
 assert.deepEqual(Object.keys(evidenceStart.play.card).sort(),['key','text']);

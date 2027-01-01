@@ -1,0 +1,674 @@
+{
+  "01": [
+    {
+      "text": "The first Moon landing marked a turning point for humanity. It was a ______ achievement.",
+      "options": [
+        "historic",
+        "historical"
+      ],
+      "correct": 0,
+      "vi": "Lần đầu con người đặt chân lên Mặt Trăng là một thành tựu mang tính bước ngoặt.",
+      "why": "*A turning point* nhấn mạnh tầm quan trọng đặc biệt. *Historical* chỉ mối liên hệ với quá khứ.",
+      "ref": "CW01"
+    },
+    {
+      "text": "The development of international trade contributed significantly to ______ growth.",
+      "options": [
+        "economical",
+        "economic"
+      ],
+      "correct": 1,
+      "vi": "Sự phát triển của thương mại quốc tế đóng góp đáng kể vào tăng trưởng kinh tế.",
+      "why": "*Economic growth* chỉ sự tăng trưởng của nền kinh tế. *Economical* diễn tả sự tiết kiệm.",
+      "ref": "CW02"
+    },
+    {
+      "text": "The organisation campaigns for the ______ treatment of laboratory animals so that they suffer as little as possible.",
+      "options": [
+        "human",
+        "humane"
+      ],
+      "correct": 1,
+      "vi": "Tổ chức vận động để động vật thí nghiệm được đối xử nhân đạo, ít phải chịu đau đớn nhất có thể.",
+      "why": "*Suffer as little as possible* nêu mục tiêu giảm đau đớn cho động vật.",
+      "ref": "CW03"
+    },
+    {
+      "text": "The river was contaminated by waste from nearby ______ facilities that manufacture steel.",
+      "options": [
+        "industrial",
+        "industrious"
+      ],
+      "correct": 0,
+      "vi": "Dòng sông bị ô nhiễm bởi chất thải từ các cơ sở công nghiệp sản xuất thép gần đó.",
+      "why": "Cơ sở sản xuất thép thuộc ngành công nghiệp. *Industrious* thường miêu tả người chăm chỉ.",
+      "ref": "CW04"
+    },
+    {
+      "text": "The discovery attracted a ______ amount of international attention.",
+      "options": [
+        "considerable",
+        "considerate"
+      ],
+      "correct": 0,
+      "vi": "Phát hiện này thu hút sự chú ý đáng kể của quốc tế.",
+      "why": "*Amount* cần một từ chỉ mức độ. *Considerate* miêu tả thái độ chu đáo.",
+      "ref": "CW05"
+    },
+    {
+      "text": "Coastal communities must ______ to rising sea levels.",
+      "options": [
+        "adopt",
+        "adapt"
+      ],
+      "correct": 1,
+      "vi": "Các cộng đồng ven biển phải thích nghi với mực nước biển dâng.",
+      "why": "*Adapt to* đi với hoàn cảnh thay đổi. *Adopt* nhận trực tiếp đối tượng được áp dụng.",
+      "ref": "CW06"
+    },
+    {
+      "text": "Researchers are investigating the long-term ______ of noise pollution on memory.",
+      "options": [
+        "effect",
+        "affect"
+      ],
+      "correct": 0,
+      "vi": "Các nhà nghiên cứu đang tìm hiểu tác động lâu dài của ô nhiễm tiếng ồn lên trí nhớ.",
+      "why": "Cụm *the long-term … of X on Y* cần danh từ chỉ tác động.",
+      "ref": "CW07"
+    },
+    {
+      "text": "Many rural communities still lack ______ to basic healthcare services.",
+      "options": [
+        "excess",
+        "access"
+      ],
+      "correct": 1,
+      "vi": "Nhiều cộng đồng nông thôn vẫn chưa tiếp cận được các dịch vụ y tế cơ bản.",
+      "why": "*Lack access to* diễn tả việc thiếu điều kiện tiếp cận dịch vụ.",
+      "ref": "CW08"
+    },
+    {
+      "text": "Archaeologists discovered several tools at the excavation ______.",
+      "options": [
+        "sight",
+        "site"
+      ],
+      "correct": 1,
+      "vi": "Các nhà khảo cổ phát hiện một số công cụ tại địa điểm khai quật.",
+      "why": "*At the excavation site* xác định nơi tìm thấy hiện vật.",
+      "ref": "CW09"
+    },
+    {
+      "text": "The unexpected victory significantly boosted the team’s ______.",
+      "options": [
+        "morale",
+        "moral"
+      ],
+      "correct": 0,
+      "vi": "Chiến thắng bất ngờ nâng cao đáng kể tinh thần của đội.",
+      "why": "*Boost morale* là nâng cao tinh thần. Câu không bàn về điều đúng hay sai.",
+      "ref": "CW10"
+    }
+  ],
+  "02": [
+    {
+      "text": "The engine delivers the same power with half the fuel, making it more fuel-______.",
+      "options": [
+        "effective",
+        "efficient"
+      ],
+      "correct": 1,
+      "vi": "Động cơ cho cùng công suất với một nửa lượng nhiên liệu nên tiết kiệm nhiên liệu hơn.",
+      "why": "*Same power* giữ nguyên kết quả. *Half the fuel* cho biết nguồn lực tiêu hao giảm.",
+      "ref": "CW11"
+    },
+    {
+      "text": "Although production expenses stayed the same, the shop increased the retail ______ of the product.",
+      "options": [
+        "price",
+        "cost"
+      ],
+      "correct": 0,
+      "vi": "Dù chi phí sản xuất giữ nguyên, cửa hàng vẫn tăng giá bán lẻ sản phẩm.",
+      "why": "*Retail price* là mức cửa hàng niêm yết cho người mua.",
+      "ref": "CW12"
+    },
+    {
+      "text": "The farm grew twice as many vegetables, but their nutritional ______ remained unchanged.",
+      "options": [
+        "quantity",
+        "quality"
+      ],
+      "correct": 1,
+      "vi": "Trang trại trồng được số rau gấp đôi, nhưng chất lượng dinh dưỡng của rau giữ nguyên.",
+      "why": "Số lượng đã tăng gấp đôi. *Nutritional quality* cho biết khía cạnh giữ nguyên.",
+      "ref": "CW13"
+    },
+    {
+      "text": "The recycling centre accepts every type of glass ______ broken mirrors.",
+      "options": [
+        "except",
+        "accept"
+      ],
+      "correct": 0,
+      "vi": "Trung tâm tái chế nhận mọi loại thuỷ tinh trừ gương vỡ.",
+      "why": "*Every type* tạo một tập hợp. Gương vỡ là ngoại lệ bị loại ra.",
+      "ref": "CW14"
+    },
+    {
+      "text": "The soil contains too much salt and is therefore not ______ for growing rice.",
+      "options": [
+        "convenient",
+        "suitable"
+      ],
+      "correct": 1,
+      "vi": "Đất chứa quá nhiều muối nên không phù hợp để trồng lúa.",
+      "why": "Độ mặn là điều kiện sinh trưởng của cây. *Convenient* đánh giá sự thuận tiện.",
+      "ref": "CW15"
+    },
+    {
+      "text": "The orchestra specialises in European ______ music of the eighteenth century, especially works by Haydn and Mozart.",
+      "options": [
+        "classical",
+        "classic"
+      ],
+      "correct": 0,
+      "vi": "Dàn nhạc chuyên chơi nhạc cổ điển châu Âu thế kỷ XVIII, nhất là tác phẩm của Haydn và Mozart.",
+      "why": "Tên các nhà soạn nhạc và thời kỳ xác định truyền thống âm nhạc cổ điển.",
+      "ref": "CW16"
+    },
+    {
+      "text": "The region experienced several weeks of ______ heat, which destroyed much of the harvest.",
+      "options": [
+        "intense",
+        "intensive"
+      ],
+      "correct": 0,
+      "vi": "Khu vực trải qua nhiều tuần nắng nóng gay gắt, khiến phần lớn mùa màng bị thiệt hại.",
+      "why": "*Intense heat* nói về cường độ nhiệt. *Intensive* thường dùng cho hoạt động tập trung nhiều nguồn lực.",
+      "ref": "CW17"
+    },
+    {
+      "text": "The factory has a working backup generator. Since the main supply has never failed, the generator has remained ______.",
+      "options": [
+        "useless",
+        "unused"
+      ],
+      "correct": 1,
+      "vi": "Nhà máy có một máy phát điện dự phòng hoạt động tốt. Vì nguồn điện chính chưa từng bị ngắt, máy dự phòng vẫn chưa được sử dụng.",
+      "why": "*Working* loại cách hiểu vô dụng. Nguồn điện chính chưa từng ngắt nên chưa cần dùng máy dự phòng.",
+      "ref": "CW18"
+    },
+    {
+      "text": "Scientists calculated that the satellite faced a 2% ______ of collision.",
+      "options": [
+        "risk",
+        "danger"
+      ],
+      "correct": 0,
+      "vi": "Các nhà khoa học tính được vệ tinh có nguy cơ va chạm 2%.",
+      "why": "Con số 2% lượng hoá xác suất. Cụm tự nhiên là *a 2% risk of collision*.",
+      "ref": "CW19"
+    },
+    {
+      "text": "The barriers are designed to ______ animals from entering the motorway.",
+      "options": [
+        "avoid",
+        "prevent"
+      ],
+      "correct": 1,
+      "vi": "Rào chắn được thiết kế để ngăn động vật đi vào đường cao tốc.",
+      "why": "Cấu trúc *prevent animals from entering* nêu đối tượng và hành động bị ngăn lại.",
+      "ref": "CW20"
+    }
+  ],
+  "03": [
+    {
+      "text": "Global temperatures are expected to ______ by another two degrees.",
+      "options": [
+        "raise",
+        "rise"
+      ],
+      "correct": 1,
+      "vi": "Nhiệt độ toàn cầu được dự báo sẽ tăng thêm hai độ.",
+      "why": "Chủ ngữ là đại lượng tăng. *By another two degrees* là mức tăng, không phải tân ngữ.",
+      "ref": "CW21"
+    },
+    {
+      "text": "The government introduced measures to ______ carbon emissions.",
+      "options": [
+        "reduce",
+        "decline"
+      ],
+      "correct": 0,
+      "vi": "Chính phủ đưa ra các biện pháp nhằm cắt giảm khí thải carbon.",
+      "why": "*Carbon emissions* là tân ngữ trực tiếp của động từ mang nghĩa làm giảm.",
+      "ref": "CW22"
+    },
+    {
+      "text": "The university agreed to ______ the application deadline by two weeks.",
+      "options": [
+        "extend",
+        "expand"
+      ],
+      "correct": 0,
+      "vi": "Trường đại học đồng ý gia hạn nộp hồ sơ thêm hai tuần.",
+      "why": "*Extend a deadline* kéo dài thời hạn. *Expand* thường dùng khi tăng quy mô.",
+      "ref": "CW23"
+    },
+    {
+      "text": "Engineers decided to ______ timber for concrete in the construction process.",
+      "options": [
+        "replace",
+        "substitute"
+      ],
+      "correct": 1,
+      "vi": "Các kỹ sư quyết định dùng gỗ thay cho bê tông trong quá trình xây dựng.",
+      "why": "*Substitute timber for concrete* đặt vật liệu mới trước. Với *replace*, câu sẽ là *replace concrete with timber*.",
+      "ref": "CW24"
+    },
+    {
+      "text": "Engineers conducted additional tests to ______ that the structure was safe.",
+      "options": [
+        "ensure",
+        "assure"
+      ],
+      "correct": 0,
+      "vi": "Các kỹ sư thực hiện thêm phép thử để bảo đảm công trình an toàn.",
+      "why": "Sau chỗ trống là mệnh đề *that* nêu kết quả. *Assure* thường cần người được trấn an.",
+      "ref": "CW25"
+    },
+    {
+      "text": "Activated carbon can ______ pollutants onto its surface without drawing them into its interior.",
+      "options": [
+        "absorb",
+        "adsorb"
+      ],
+      "correct": 1,
+      "vi": "Than hoạt tính có thể hấp phụ chất ô nhiễm lên bề mặt mà không hút chúng vào phần bên trong.",
+      "why": "*Onto its surface* là dấu hiệu hấp phụ. *Absorb* diễn tả quá trình hấp thụ vào bên trong.",
+      "ref": "CW26"
+    },
+    {
+      "text": "Visitors are advised to ______ their seats online before arriving at the theatre.",
+      "options": [
+        "preserve",
+        "reserve"
+      ],
+      "correct": 1,
+      "vi": "Khách được khuyên đặt chỗ trực tuyến trước khi đến nhà hát.",
+      "why": "*Reserve a seat* là đặt chỗ. Người ta có thể *preserve* chính toà nhà hát.",
+      "ref": "CW27"
+    },
+    {
+      "text": "Researchers managed to ______ a previously unknown species of insect living in the forest.",
+      "options": [
+        "discover",
+        "invent"
+      ],
+      "correct": 0,
+      "vi": "Các nhà nghiên cứu phát hiện một loài côn trùng trước đó chưa được biết đến trong rừng.",
+      "why": "Loài đã sống trong rừng trước khi con người biết đến nó.",
+      "ref": "CW28"
+    },
+    {
+      "text": "Scientists had to ______ the entire sensor in water to test its resistance to pressure.",
+      "options": [
+        "emerge",
+        "immerse"
+      ],
+      "correct": 1,
+      "vi": "Các nhà khoa học phải nhúng toàn bộ cảm biến vào nước để kiểm tra khả năng chịu áp suất.",
+      "why": "*Immerse something in water* đưa vật vào nước. *Emerge from water* mô tả vật nổi lên.",
+      "ref": "CW29"
+    },
+    {
+      "text": "Unexpected complications may ______ during the final stage of the experiment.",
+      "options": [
+        "arise",
+        "arouse"
+      ],
+      "correct": 0,
+      "vi": "Những vấn đề phức tạp ngoài dự kiến có thể nảy sinh trong giai đoạn cuối của thí nghiệm.",
+      "why": "Các vấn đề tự phát sinh. *Arouse* cần một đối tượng được khơi gợi.",
+      "ref": "CW30"
+    }
+  ],
+  "04": [
+    {
+      "text": "The team has a five-year programme on memory. Today, 60 volunteers will complete a single controlled ______.",
+      "options": [
+        "experiment",
+        "research"
+      ],
+      "correct": 0,
+      "vi": "Nhóm có chương trình nghiên cứu trí nhớ kéo dài năm năm. Hôm nay, 60 tình nguyện viên sẽ thực hiện một thí nghiệm có đối chứng.",
+      "why": "*A single controlled* giới thiệu một phép thử đếm được trong chương trình lớn hơn.",
+      "ref": "CW31"
+    },
+    {
+      "text": "A footprint is consistent with the suspect’s shoe but also fits many others. It is one piece of circumstantial ______.",
+      "options": [
+        "proof",
+        "evidence"
+      ],
+      "correct": 1,
+      "vi": "Một dấu chân khớp với giày của nghi phạm và nhiều đôi khác. Đó là một bằng chứng gián tiếp.",
+      "why": "*Circumstantial evidence* là bằng chứng gián tiếp. Dấu chân không xác định duy nhất một người.",
+      "ref": "CW32"
+    },
+    {
+      "text": "Both variables rose together. The data show a correlation, but they do not establish that one caused the other. The missing link is ______.",
+      "options": [
+        "correlation",
+        "causation"
+      ],
+      "correct": 1,
+      "vi": "Hai biến cùng tăng. Dữ liệu cho thấy tương quan nhưng chưa chứng minh biến này gây ra biến kia. Mắt xích còn thiếu là quan hệ nhân quả.",
+      "why": "*One caused the other* là nội dung nhóm nghiên cứu chưa chứng minh được.",
+      "ref": "CW33"
+    },
+    {
+      "text": "The team starts with a broad theory of plant growth. From it, the researchers derive a specific, testable ______ about blue light.",
+      "options": [
+        "hypothesis",
+        "theory"
+      ],
+      "correct": 0,
+      "vi": "Từ một lý thuyết rộng về sự phát triển của cây, nhóm rút ra một giả thuyết cụ thể, có thể kiểm nghiệm về ánh sáng xanh.",
+      "why": "Câu phân biệt hệ thống giải thích ban đầu với mệnh đề cụ thể cần kiểm nghiệm.",
+      "ref": "CW34"
+    },
+    {
+      "text": "The team has several goals. Identifying the source of contamination is its ______ objective, and all other goals are secondary.",
+      "options": [
+        "principle",
+        "principal"
+      ],
+      "correct": 1,
+      "vi": "Nhóm có nhiều mục tiêu. Xác định nguồn ô nhiễm là mục tiêu chính, mọi mục tiêu khác là thứ yếu.",
+      "why": "*Secondary* đối chiếu với tính từ mang nghĩa chính yếu.",
+      "ref": "CW35"
+    },
+    {
+      "text": "The design is technically sound, but its running costs exceed our budget. From a financial ______, it is unsustainable.",
+      "options": [
+        "perspective",
+        "prospect"
+      ],
+      "correct": 0,
+      "vi": "Thiết kế tốt về kỹ thuật nhưng chi phí vận hành vượt ngân sách. Xét từ góc độ tài chính, nó không bền vững.",
+      "why": "*From a financial perspective* nêu tiêu chí đánh giá.",
+      "ref": "CW36"
+    },
+    {
+      "text": "Machine A runs on Monday, Wednesday and Friday. Machine B runs on Tuesday, Thursday and Saturday. They operate on ______ days.",
+      "options": [
+        "alternative",
+        "alternate"
+      ],
+      "correct": 1,
+      "vi": "Máy A chạy thứ Hai, Tư, Sáu. Máy B chạy thứ Ba, Năm, Bảy. Hai máy chạy luân phiên cách ngày.",
+      "why": "Lịch A, B, A, B cho thấy hai máy thay phiên nhau.",
+      "ref": "CW37"
+    },
+    {
+      "text": "The revised version failed. The engineers went back to the first version on file, the ______ design from 1998.",
+      "options": [
+        "original",
+        "innovative"
+      ],
+      "correct": 0,
+      "vi": "Phiên bản sửa đổi thất bại. Kỹ sư quay lại bản đầu tiên trong hồ sơ, tức thiết kế gốc năm 1998.",
+      "why": "*First version* và *revised* cho biết thứ tự các phiên bản.",
+      "ref": "CW38"
+    },
+    {
+      "text": "The journal commissioned a detailed analysis of both strengths and weaknesses. It published the article as a full-length ______ of the study.",
+      "options": [
+        "critique",
+        "criticism"
+      ],
+      "correct": 0,
+      "vi": "Tạp chí đặt viết bài phân tích kỹ cả điểm mạnh và điểm yếu, rồi đăng bài dưới dạng một bài đánh giá đầy đủ về nghiên cứu.",
+      "why": "*Full-length* và việc phân tích có hệ thống cả hai mặt khiến *critique* là lựa chọn tự nhiên nhất ở đây.",
+      "ref": "CW39"
+    },
+    {
+      "text": "Room temperature was recorded with calibrated instruments. The researchers used these ______ measurements separately from visitors’ personal impressions.",
+      "options": [
+        "subjective",
+        "objective"
+      ],
+      "correct": 1,
+      "vi": "Nhiệt độ phòng được ghi bằng dụng cụ đã hiệu chuẩn. Nhóm dùng số đo khách quan này riêng với cảm nhận cá nhân của khách.",
+      "why": "Dữ liệu thiết bị được phân biệt rõ với đánh giá theo cảm nhận cá nhân.",
+      "ref": "CW40"
+    }
+  ],
+  "05": [
+    {
+      "text": "The architect was fully ______ of the environmental consequences of the proposed development.",
+      "options": [
+        "conscientious",
+        "conscious"
+      ],
+      "correct": 1,
+      "vi": "Kiến trúc sư nhận thức đầy đủ về hệ quả môi trường của dự án được đề xuất.",
+      "why": "*Conscious of* nhận diện điều người đó biết. *Conscientious* nói về sự tận tâm.",
+      "ref": "CW41"
+    },
+    {
+      "text": "Given the high probability of flooding, moving the equipment upstairs would be a ______ precaution.",
+      "options": [
+        "sensible",
+        "sensitive"
+      ],
+      "correct": 0,
+      "vi": "Với nguy cơ ngập lụt cao, đưa thiết bị lên tầng trên là biện pháp phòng ngừa hợp lý.",
+      "why": "Câu đang đánh giá tính hợp lý của hành động phòng ngừa.",
+      "ref": "CW42"
+    },
+    {
+      "text": "The research focused on the economic and ______ consequences of urbanisation, including changes in family life.",
+      "options": [
+        "sociable",
+        "social"
+      ],
+      "correct": 1,
+      "vi": "Nghiên cứu tập trung vào hệ quả kinh tế và xã hội của đô thị hoá, bao gồm thay đổi trong đời sống gia đình.",
+      "why": "*Consequences* chỉ hệ quả đối với xã hội. *Sociable* chỉ tính thích giao tiếp.",
+      "ref": "CW43"
+    },
+    {
+      "text": "The lake was entirely ______. Engineers created it by building a dam across the valley.",
+      "options": [
+        "artificial",
+        "synthetic"
+      ],
+      "correct": 0,
+      "vi": "Các kỹ sư tạo hồ nhân tạo bằng cách xây đập chắn ngang thung lũng.",
+      "why": "Hồ hình thành nhờ công trình của con người. *Synthetic* thường dùng cho vật liệu tổng hợp.",
+      "ref": "CW44"
+    },
+    {
+      "text": "Although the building looks several centuries old, construction ______ began only twenty years ago.",
+      "options": [
+        "actually",
+        "currently"
+      ],
+      "correct": 0,
+      "vi": "Dù toà nhà trông có vẻ hàng trăm năm tuổi, việc xây dựng thực ra chỉ mới bắt đầu cách đây hai mươi năm.",
+      "why": "*Although* báo hiệu một đính chính. *Twenty years ago* loại nghĩa hiện tại.",
+      "ref": "CW45"
+    },
+    {
+      "text": "Before the storm, the team listed the damage that might occur, labelling it “______ damage” in the forecast.",
+      "options": [
+        "actual",
+        "potential"
+      ],
+      "correct": 1,
+      "vi": "Trước bão, nhóm liệt kê những thiệt hại có thể xảy ra và ghi là “thiệt hại tiềm ẩn” trong bản dự báo.",
+      "why": "*Might occur* và *forecast* nói về khả năng, chưa phải mức thiệt hại đo được.",
+      "ref": "CW46"
+    },
+    {
+      "text": "The technical specification requires a ______ stream of data for 48 hours without a single interruption.",
+      "options": [
+        "continual",
+        "continuous"
+      ],
+      "correct": 1,
+      "vi": "Đặc tả kỹ thuật yêu cầu luồng dữ liệu liên tục suốt 48 giờ, không được ngắt lần nào.",
+      "why": "*Without a single interruption* yêu cầu liền mạch. *Continuous* là cách diễn đạt kỹ thuật chính xác nhất.",
+      "ref": "CW47"
+    },
+    {
+      "text": "The report already covered every issue. It was rewritten in simpler language to make it ______ to non-specialists.",
+      "options": [
+        "comprehensible",
+        "comprehensive"
+      ],
+      "correct": 0,
+      "vi": "Báo cáo đã bao quát mọi vấn đề. Người viết dùng ngôn ngữ đơn giản hơn để người ngoài chuyên môn dễ hiểu.",
+      "why": "*Simpler language* cải thiện độ dễ hiểu. Phạm vi nội dung đã đầy đủ.",
+      "ref": "CW48"
+    },
+    {
+      "text": "The two methods ______ each other because each compensates for the limitations of the other.",
+      "options": [
+        "complement",
+        "compliment"
+      ],
+      "correct": 0,
+      "vi": "Hai phương pháp bổ sung cho nhau vì mỗi phương pháp bù đắp hạn chế của phương pháp kia.",
+      "why": "*Compensates for the limitations* thể hiện quan hệ bổ trợ. Không có người đưa ra lời khen.",
+      "ref": "CW49"
+    },
+    {
+      "text": "From the discrepancies in the security records, the investigators were able to ______ that someone had altered the data.",
+      "options": [
+        "imply",
+        "infer"
+      ],
+      "correct": 1,
+      "vi": "Từ những điểm bất nhất trong nhật ký an ninh, điều tra viên suy ra có người đã sửa dữ liệu.",
+      "why": "*From the discrepancies* chỉ bằng chứng đầu vào. Điều tra viên rút ra kết luận nên dùng *infer*.",
+      "ref": "CW50"
+    }
+  ],
+  "05B": [
+    {
+      "text": "Last year, 60 of 200 visitors were students. This year, 80 of 400 visitors were students.",
+      "options": [
+        "The **number** of visitors who were students increased.",
+        "The **proportion** of visitors who were students increased."
+      ],
+      "correct": 0,
+      "vi": "Năm ngoái có 60 sinh viên trong 200 khách. Năm nay có 80 sinh viên trong 400 khách.",
+      "why": "Số khách là sinh viên đã tăng. Số sinh viên tăng từ 60 lên 80, còn tỷ lệ giảm từ 30% xuống 20%.",
+      "ref": null
+    },
+    {
+      "text": "The gallery’s only income was £90,000 from ticket sales. It paid £70,000 in total expenses.",
+      "options": [
+        "The gallery’s **revenue** was £20,000.",
+        "The gallery’s **profit** was £20,000."
+      ],
+      "correct": 1,
+      "vi": "Nguồn thu duy nhất của phòng tranh là 90.000 bảng tiền vé. Tổng chi phí là 70.000 bảng.",
+      "why": "Lợi nhuận của phòng tranh là 20.000 bảng. Doanh thu là 90.000 bảng. Sau khi trừ 70.000 bảng, lợi nhuận còn 20.000 bảng.",
+      "ref": null
+    },
+    {
+      "text": "The island bought 450 tonnes of rice from overseas suppliers and sold none abroad in June.",
+      "options": [
+        "The island **exported** 450 tonnes of rice in June.",
+        "The island **imported** 450 tonnes of rice in June."
+      ],
+      "correct": 1,
+      "vi": "Tháng Sáu, đảo mua 450 tấn gạo từ nước ngoài và không bán ra nước ngoài tấn nào.",
+      "why": "Tháng Sáu, đảo nhập khẩu 450 tấn gạo. Gạo đi từ nhà cung cấp nước ngoài vào đảo. Lượng xuất khẩu bằng 0.",
+      "ref": null
+    },
+    {
+      "text": "The team tried the tunnel and the bridge, in that order. Only the tunnel was open.",
+      "options": [
+        "Of the two routes, the tunnel and the bridge, only the **former** was open.",
+        "Of the two routes, the tunnel and the bridge, only the **latter** was open."
+      ],
+      "correct": 0,
+      "vi": "Đội thử đường hầm rồi tới cây cầu, theo thứ tự đó. Chỉ đường hầm mở.",
+      "why": "Trong hai lối là đường hầm và cầu, chỉ lối nêu trước mở. Trong danh sách, đường hầm đứng trước. Cầu là lối thứ hai và đã đóng.",
+      "ref": null
+    },
+    {
+      "text": "The three guards waited 2, 4 and 12 minutes respectively.",
+      "options": [
+        "The **mean** waiting time was four minutes.",
+        "The **median** waiting time was four minutes."
+      ],
+      "correct": 1,
+      "vi": "Ba bảo vệ lần lượt chờ 2, 4 và 12 phút.",
+      "why": "Trung vị thời gian chờ là bốn phút. Giá trị giữa là 4. Trung bình cộng là (2 + 4 + 12) / 3 = 6 phút.",
+      "ref": null
+    },
+    {
+      "text": "The archive contained 40 files at dawn and 65 files at noon.",
+      "options": [
+        "The number of files increased **by** 25.",
+        "The number of files increased **to** 25."
+      ],
+      "correct": 0,
+      "vi": "Kho lưu trữ có 40 hồ sơ lúc bình minh và 65 hồ sơ lúc trưa.",
+      "why": "Số hồ sơ tăng thêm 25. Kho có thêm 65 − 40 = 25 hồ sơ. Con số cuối là 65.",
+      "ref": null
+    },
+    {
+      "text": "The east gate shut at noon for repairs. It reopened at 2 p.m. the same day.",
+      "options": [
+        "The closure of the east gate was **temporary**.",
+        "The closure of the east gate was **permanent**."
+      ],
+      "correct": 0,
+      "vi": "Cổng đông đóng lúc trưa để sửa và mở lại lúc 2 giờ chiều cùng ngày.",
+      "why": "Cổng đông chỉ đóng tạm thời. Cổng mở lại sau hai giờ, nên việc đóng cổng chỉ là tạm thời.",
+      "ref": null
+    },
+    {
+      "text": "The lift accepts loads from 50 kg up to and including 600 kg. It rejects all other loads.",
+      "options": [
+        "The **minimum** permitted load is 600 kg.",
+        "The **maximum** permitted load is 600 kg."
+      ],
+      "correct": 1,
+      "vi": "Thang nâng nhận tải từ 50 đến hết 600 kg và từ chối mọi mức khác.",
+      "why": "Tải trọng tối đa được phép là 600 kg. Mức thấp nhất là 50 kg. Mức cao nhất là 600 kg.",
+      "ref": null
+    },
+    {
+      "text": "The only radio belonged to Linh. She let Nam use it for one hour, and he gave it back to her.",
+      "options": [
+        "Nam **lent** the radio for one hour.",
+        "Nam **borrowed** the radio for one hour."
+      ],
+      "correct": 1,
+      "vi": "Chiếc bộ đàm duy nhất thuộc về Linh. Cô cho Nam dùng một giờ rồi Nam trả lại.",
+      "why": "Nam mượn bộ đàm trong một giờ. Linh là người cho mượn. Nam nhận bộ đàm rồi trả lại, nên Nam là người mượn.",
+      "ref": null
+    },
+    {
+      "text": "Every agent must attend the safety briefing. No one may skip it.",
+      "options": [
+        "Attendance at the safety briefing is **compulsory**.",
+        "Attendance at the safety briefing is **optional**."
+      ],
+      "correct": 0,
+      "vi": "Mọi đặc vụ phải dự buổi phổ biến an toàn. Không ai được phép vắng.",
+      "why": "Đặc vụ bắt buộc phải dự buổi phổ biến an toàn. *Must attend* và *no one may skip it* xác nhận nghĩa bắt buộc. *Optional* cho phép người tham gia tự chọn.",
+      "ref": null
+    }
+  ]
+}

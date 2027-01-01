@@ -28,8 +28,12 @@ function loaderFixture(){
 
 test('login entry defers feature files and each fixed manifest points to a shipped asset',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-  assert.equal(names.length,14);
-  assert.equal(new Set(names.map(a=>a.src)).size,14);
+  assert.equal(names.length,16);
+  assert.equal(new Set(names.map(a=>a.src)).size,16);
+  const decoderGlobals=manifest.decoder.map(([,name])=>name);
+  for(const name of ['WhConfusedLesson','WhWordEscape']){
+    assert.ok(decoderGlobals.includes(name)&&decoderGlobals.indexOf(name)<decoderGlobals.indexOf('WhWordHub'));
+  }
   for(const {src} of names){
     assert.match(src,/^\/[a-z-]+\.js\?v=[a-z0-9-]+$/);
     assert.ok(fs.existsSync(path.join(__dirname,'../public',src.split('?')[0])));

@@ -17,6 +17,7 @@
         <strong>${game?'5 nhiệm vụ · Vào game':'Mở bài học'} →</strong></span>
         ${game?(family?vault.art:evidence.lamp):concepts(family)}</button>`;
     }).join('')}
+    ${window.WhWordEscape.catalog(game)}
     ${game?'':`<button type="button" data-word-open="database" class="wc-hero wf-choice wf-mint">
       <span class="wf-text"><small>WORD · TRA CỨU</small><b>Classified Database</b>
         <span>${records.length} họ từ kèm nghĩa, ví dụ và phát âm. Lưu các họ từ cần ôn vào danh sách riêng.</span>
@@ -97,7 +98,7 @@
   }
   let dispose;
   function unmount(){dispose?.();dispose=null;}
-  function mount(root,{section,api}){
+  function mount(root,{section,api,openPhrase}){
     unmount();
     const game=section==='Game';
     let clean,active;
@@ -111,7 +112,9 @@
       active=id;
       root.innerHTML=`<button class="ghost tiny wf-back" data-word-back>← ${game?'Danh sách game':'Danh sách bài học'}</button><div class="wf-body"></div>`;
       const content=root.querySelector('.wf-body');
-      if(id==='classification'){
+      if(id==='confused'){
+        clean=window.WhWordEscape.mount(content,{game,api,openPhrase});
+      }else if(id==='classification'){
         evidence.mount(content,{section,api});clean=evidence.unmount;
       }else if(game){
         clean=vault.mount(content,api);
