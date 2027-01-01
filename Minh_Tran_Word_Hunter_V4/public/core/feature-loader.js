@@ -24,8 +24,10 @@
       ['/word-evidence.js?v=word-plus-1','WhWordEvidence'],
       ['/word-family-lesson.js?v=word-plus-1','WhFamilyLesson'],
       ['/word-vault.js?v=word-plus-1','WhWordVault'],
-      ['/word-family.js?v=word-plus-1','WhWordHub'],
-      ['/decoder-rooms.js?v=4','WhDecoderRooms']
+      ['/confused-lesson.js?v=escape-1','WhConfusedLesson'],
+      ['/word-escape.js?v=escape-1','WhWordEscape'],
+      ['/word-family.js?v=escape-1','WhWordHub'],
+      ['/decoder-rooms.js?v=escape-1','WhDecoderRooms']
     ].map(Object.freeze))
   });
 
