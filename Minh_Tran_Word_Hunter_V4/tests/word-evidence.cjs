@@ -35,6 +35,30 @@ function fixture(){
   }
   return {run,step,rows,advance:ms=>time+=ms,get view(){return v;}};
 }
+test('the three source texts supply distinct contexts across missions',()=>{
+  const grams=new Map();
+  const items=Object.entries(cards).filter(([key])=>key.startsWith('P'));
+  assert.equal(items.length,200);
+  for(const [key,card] of items){
+    const words=card.text.toLowerCase().replace(/\*\*|[.,]/g,'').split(/\s+/);
+    for(let i=3;i<words.length;i++){
+      const gram=words.slice(i-3,i+1).join(' ');
+      assert.ok(!grams.has(gram)||grams.get(gram)===key,key+' repeats '+grams.get(gram));
+      grams.set(gram,key);
+    }
+  }
+});
+
+test('unfinished legacy missions resume without redealing',async()=>{
+  const f=fixture();
+  await f.step('start');
+  const entry=f.rows.get('word-evidence-demo').entries[1];
+  entry.run.deck=Object.keys(cards).filter(k=>k.startsWith('M01-'));
+  delete entry.lastDeck;
+  const resumed=await f.step('start');
+  assert.equal(resumed.play.card.key,'M01-01');
+  assert.equal((await f.step('move',{pick:correct(resumed)})).play.secured,1);
+});
 const correct=v=>cards[v.play.card.key].answer;
 const wrong=v=>correct(v)==='Noun'?'Verb':'Noun';
 
@@ -72,7 +96,22 @@ test('Five shuffled decks, protected keys, paired contexts, durable unlocks and 
     if(mission<5)assert.equal(v.progress[mission].unlocked,true);
   }
   assert.equal(seen.size,100);
-  assert.deepEqual(pairs.sort(),['better','call','change','human','post','process']);
+  assert.equal(new Set(pairs).size,6);
+  for(let mission=1;mission<=5;mission++){
+    await f.step('start',{mission});
+    const deck=f.rows.get('word-evidence-demo').entries[mission].run.deck;
+    assert.equal(deck.length,20);
+    assert.ok(deck.every(key=>!seen.has(key)));
+    assert.equal(new Set(deck.map(key=>cards[key].source.split(' · ')[1])).size,3);
+    for(const key of deck)seen.add(key);
+  }
+  assert.equal(new Set(Array.from(seen,k=>cards[k].target.toLowerCase())).size,200);
+  for(const key of seen){
+    const card=cards[key];
+    assert.match(card.source,/^Orange 20 · Test [123] · Passage 3 · Đoạn [0-9]+$/);
+    assert.ok(card.text.includes('**'+card.target+'**')&&card.why&&card.hint);
+    if(card.contrast)assert.notEqual(card.contrast.answer,card.answer);
+  }
   const again=await f.run({op:'list'});
   assert.ok(again.progress.every(p=>p.completed));
   assert.equal((await f.run({op:'list'},'other')).progress[1].unlocked,false);

@@ -68,7 +68,7 @@
       </div>${art}</header>
       <details class="wc-unit"><summary>Luật chơi · 5 phút mỗi lượt</summary><div class="wc-copy">
         <blockquote>“Đặc vụ, cậu có 5 phút. Ghép các từ cùng họ để mở từng chốt. Mang USB về trước khi dữ liệu bị xoá!”</blockquote>
-        <ol><li>Lật thẻ đầu tiên để bắt đầu. Ghép các từ cùng họ theo thứ tự bất kỳ.</li>
+        <ol><li>Lật thẻ đầu tiên để bắt đầu. Ghép các từ cùng họ theo thứ tự bất kỳ. Mỗi ván mới ưu tiên những họ từ bạn chưa gặp.</li>
         <li>Nếu chọn khác họ, các thẻ sẽ úp lại sau một giây. Hãy nhớ vị trí để thử lại.</li>
         <li>Mỗi bộ đúng mở một chốt. Đồng hồ dừng để bạn xem nghĩa và nghe phát âm.</li>
         <li>Còn một phút, đèn chuyển đỏ. Mười giây cuối có âm báo. Rời màn chơi khi đồng hồ đang chạy vẫn tính giờ.</li>
@@ -186,7 +186,7 @@
     function savedList(){
       const saved=records.filter(r=>data.marks[r.id]?.saved);
       open(`<div class="wc-report wv-report"><div class="wc-meta"><h3>Danh sách ôn · ${saved.length}</h3>${btn('exit','← Missions','ghost tiny')}</div>
-        ${saved.map(r=>`<details class="wf-entry" data-entry="${r.id}"><summary>${r.id} · ${r.forms[0][0]}</summary>${record(r.id,data.marks)}</details>`).join('')||'<p>Chọn Lưu ôn tập khi mở chốt hoặc trong kho 200 họ từ.</p>'}</div>`,'saved');
+        ${saved.map(r=>`<details class="wf-entry" data-entry="${r.id}"><summary>${r.id} · ${r.forms[0][0]}</summary>${record(r.id,data.marks)}</details>`).join('')||`<p>Chọn Lưu ôn tập khi mở chốt hoặc trong kho ${records.length} họ từ.</p>`}</div>`,'saved');
     }
     function showFeedback(id){
       clearInterval(tick);feedback=id;

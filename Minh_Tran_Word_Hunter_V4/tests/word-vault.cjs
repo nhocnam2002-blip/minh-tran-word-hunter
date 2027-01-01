@@ -8,8 +8,8 @@ const vm=require('node:vm');
 const window={};
 vm.runInNewContext(fs.readFileSync(require.resolve('../public/word-family-lesson.js'),'utf8'),{window});
 const {topics,records,missions}=window.WhFamilyLesson;
-test('200 complete records, 9 topics and 100 playable cards with exact family IDs',()=>{
-  assert.equal(records.length,200);
+test('300 complete records, 9 topics and 117 playable families with exact family IDs',()=>{
+  assert.equal(records.length,300);
   assert.equal(missions.length,5);
   assert.equal(topics.length,9);
   assert.equal(decks.length,5);
@@ -18,9 +18,11 @@ test('200 complete records, 9 topics and 100 playable cards with exact family ID
     assert.ok(example.toLowerCase().includes(forms[0][0]));
     assert.ok(forms.every(([word,pos,meaning])=>word&&pos&&meaning));
   });
+  assert.equal(new Set(decks.flat().map(g=>g.id)).size,117);
+  assert.equal(decks.flat().filter(g=>+g.id>200).length,100);
   decks.forEach((level,i)=>{
-    assert.equal(level.length,i<2?10:5);
-    assert.equal(new Set(level.flatMap(g=>g.words)).size,20);
+    assert.ok(level.length>=(i<2?20:10));
+    assert.equal(new Set(level.flatMap(g=>g.words)).size,level.length*(i<2?2:4));
     for(const g of level){
       assert.equal(g.words.length,i<2?2:4);
       for(const w of g.words)assert.ok(records[+g.id-1].forms.some(([word])=>word===w));
@@ -51,6 +53,24 @@ function fixture(){
   }
   return {run,step,rows,advance:ms=>time+=ms,get view(){return v;},deck:()=>rows.get("word-vault-demo").entries[v.mission].run.deck};
 }
+test('the vault deals unseen families first, even when the pool is not divisible by board size',()=>{
+  const {draw}=require('../shared/word-deck.cjs');
+  for(const level of decks){
+    const entry={};
+    const ids=level.map(g=>g.id);
+    const seen=new Set();
+    const count=20/level[0].words.length;
+    let last=[];
+    for(let i=0;i<10;i++){
+      const chosen=draw([...ids],count,entry);
+      assert.equal(chosen.length,count);
+      assert.ok(chosen.every(k=>!last.includes(k)));
+      chosen.forEach(k=>seen.add(k));
+      assert.equal(seen.size,Math.min(ids.length,(i+1)*count));
+      last=chosen;
+    }
+  }
+});
 test('clock starts on first flip, pauses for each record, resumes across visits and persists wins',async()=>{
   const f=fixture();
   await assert.rejects(f.step('start',{mission:2}),{status:403});
@@ -60,7 +80,8 @@ test('clock starts on first flip, pauses for each record, resumes across visits 
     const deck=f.deck();
     assert.ok(!JSON.stringify(v.play).includes(deck[0].word));
     f.advance(340000);
-    for(const family of decks[mission-1]){
+    assert.equal(deck.length,20);
+    for(const family of decks[mission-1].filter(g=>deck.some(c=>c.id===g.id))){
       for(const w of family.words){
         f.advance(500);
         v=await f.step('flip',{index:deck.findIndex(c=>c.word===w)});
@@ -111,13 +132,13 @@ test('mixed family, timeout, retry, marks and duplicate flips are isolated per a
   assert.equal(miss.miss.length,2);
   assert.equal(miss.play.selected.length,0);
   assert.equal(miss.play.remaining,299100);
-  const marks=await f.step('mark',{ids:['012','200'],field:'saved',value:true});
-  assert.ok(marks.marks['012'].saved);
+  const marks=await f.step('mark',{ids:['012','200','300'],field:'saved',value:true});
+  assert.ok(marks.marks['012'].saved&&marks.marks['300'].saved);
   await f.step('mark',{ids:['012'],field:'known',value:true});
   await f.step('mark',{ids:['012'],field:'saved',value:false});
   assert.deepEqual((await f.step('list')).marks['012'],{known:true});
   assert.deepEqual((await f.run({op:'list'},'other')).marks,{});
-  await assert.rejects(f.step('mark',{ids:['201'],field:'saved',value:true}));
+  await assert.rejects(f.step('mark',{ids:['301'],field:'saved',value:true}));
   f.advance(299100);
   const end=await f.step('flip',{index:2});
   assert.equal(end.report.won,false);
@@ -125,5 +146,5 @@ test('mixed family, timeout, retry, marks and duplicate flips are isolated per a
   assert.equal(end.report.errors.length,2);
   const retry=await f.step('start');
   assert.equal(retry.play.remaining,300000);
-  assert.notDeepEqual(f.deck(),deck);
+  assert.ok(f.deck().every(c=>!deck.some(old=>old.id===c.id)));
 });

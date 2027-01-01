@@ -92,21 +92,21 @@
       }).join('')}</div>`;
   }
   function doubleAgent(f){
-    return f?.pair?`<div class="wc-pair"><strong>Double Agent Found!</strong>${[f.pair,f.card].map(c=>`<p>${bold(c.text)} · ${c.answer}</p>`).join('')}</div>`:'';
+    return f?.pair?`<div class="wc-pair"><strong>Double Agent Found! · So sánh hai cách dùng</strong>${[f.card,f.pair].map(c=>`<p>${bold(c.text)} · ${c.answer}</p>`).join('')}</div>`:'';
   }
   function feedback(f,card){
     const title=f.type==='caught'?'The guard saw you!':f.type==='wrong'?'Incorrect classification. Suspicion +1.':'Evidence secured!'+(f.xp?' +10 XP':'');
     return `<section class="wc-feedback" role="status"><h3>${title}</h3>
       ${!f.card?'<p>'+bold(card.text)+'</p>':''}
       ${f.type==='caught'?'<p>Bị phát hiện khi chuyển tài liệu. Nghi ngờ tăng 1, điểm từ loại giữ nguyên.</p>':
-      f.hint?'<p>Gợi ý · '+esc(f.hint)+'</p>':`<p>${bold(f.card.text)} · <b>${f.card.answer}</b></p><p>${esc(f.card.why)}</p>`}
+      f.hint?'<p>Gợi ý · '+esc(f.hint)+'</p>':`<p>${bold(f.card.text)} · <b>${f.card.answer}</b></p><p>${esc(f.card.why)}</p><small>${esc(f.card.source)}</small>`}
       ${doubleAgent(f)}${btn('continue',f.type==='correct'?'Thẻ tiếp theo':'Thử lại')}</section>`;
   }
   function report(r,mission,review){
     const grade=(correct,total)=>total?correct+'/'+total+' · '+Math.round(100*correct/total)+'%':'Chưa có dữ liệu';
     const failed=r.rank==='F';
     return `<section class="wc-report"><div class="wc-meta"><h3>${failed?'Identity exposed!':'Mission complete!'}</h3><b>${r.rank} · ${ranks[r.rank]}</b></div>
-      ${!failed?'<p><b>Evidence secured!'+(r.feedback.xp?' +10 XP':'')+'</b> · '+bold(r.feedback.card.text)+' → '+esc(r.feedback.card.answer)+'</p><p>'+esc(r.feedback.card.why)+'</p>':''}
+      ${!failed?'<p><b>Evidence secured!'+(r.feedback.xp?' +10 XP':'')+'</b> · '+bold(r.feedback.card.text)+' → '+esc(r.feedback.card.answer)+'</p><p>'+esc(r.feedback.card.why)+'</p><small>'+esc(r.feedback.card.source)+'</small>':''}
       ${doubleAgent(r.feedback)}
       <h4>Stealth Performance</h4>
       <p>Files ${r.secured}/20 · Bị bắt ${r.caught} lần · Phân loại sai ${r.wrong} lần · Suspicion ${r.caught+r.wrong}/5</p>
