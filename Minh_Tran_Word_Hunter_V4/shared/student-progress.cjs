@@ -183,9 +183,11 @@ module.exports = function createStudentProgress({db, auth, consumeBudget, now=Da
 
   async function petProgress(userId,cats,at) {
     const rewards={coins:0,food:{kibble:0,jerky:0,soup:0,pate:0,shrimp:0}};
+    const vault='id=eq.word-vault-'+encodeURIComponent(userId)+'&select=wins:data->wins';
     const decoder='id=like.decoder-attempt-*&data->>completed=eq.true&data->>removedAt=is.null&data->>userId=eq.'+encodeURIComponent(userId);
     const [{totals}]=await Promise.all([
       collect(userId,rewards,cats,at),
+      db('wh_workspace',vault).then(rows=>{rewards.food.soup+=Number(rows[0]?.wins)||0;}),
       visitRows(db,'wh_workspace',decoder+'&select=id&order=id.asc&limit=400',()=>{rewards.food.soup++;})
     ]);
     const events=totals.get(userId)?.events||[];
