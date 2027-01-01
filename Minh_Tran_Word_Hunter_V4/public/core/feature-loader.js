@@ -19,7 +19,7 @@
     ].map(Object.freeze)),
     decision: Object.freeze([Object.freeze(['/decision.js?v=live-remove-1','WhDecision'])]),
     battlefield: Object.freeze([Object.freeze(['/battlefield.js?v=live-remove-1','WhBattlefield'])]),
-    decoder: Object.freeze([Object.freeze(['/decoder-rooms.js?v=1','WhDecoderRooms'])])
+    decoder: Object.freeze([Object.freeze(['/decoder-rooms.js?v=2','WhDecoderRooms'])])
   });
 
   function create({document, globals}) {
