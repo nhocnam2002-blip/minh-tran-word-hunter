@@ -307,6 +307,7 @@ async function bootApp({user=null, pathname='/login', search='', remembered=fals
     WhVocabulary:{install(){},modes:{}},
     WhStarredReview:{install(){},mount(){}},
     WhScanningMatch:{},WhReadingVoice:{},WhReadingNotesExport:{},WhReadingReasoning:{},
+    WhDecoderRooms:{unmount(){},mount:()=>views.push({type:'rooms'})},
     WhDecoder:{unmount(){},mount:(_,options)=>views.push({type:'decoder',options})},
     WhScanningZone:{unmount(){},mount:(_,options)=>views.push({type:'scanning',options})},
     WhReading:{unmount(){},mount:(_,options)=>views.push({type:'reading',options})},
@@ -424,13 +425,14 @@ test('composition root dispatches real registered actions to the student and sta
   assert.equal(t.toast.textContent,'Admin access required.');
 });
 
-test('Decoding Lab keeps its empty workspace for menu and old lesson links',async()=>{
+test('Decoding Lab opens the room selector without legacy lessons for menu and old lesson links',async()=>{
   const user={...teacher,role:'admin'};
   const direct=await bootApp({user,pathname:'/decoding-lab',search:'?passage=old&attempt=old',remembered:true});
   const menu=await bootApp({user,pathname:'/admin',remembered:true});
   await menu.click('nav','decoder');
   for(const page of [direct,menu]){
     assert.match(page.app.innerHTML,/<div id="decoderApp"><\/div>/);
+    assert.equal(page.views.at(-1).type,'rooms');
     assert.equal(page.views.some(view=>view.type==='decoder'),false);
     assert.equal(page.calls.some(call=>call.body.action.startsWith('decoder')),false);
   }
