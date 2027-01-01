@@ -68,7 +68,9 @@ const create=require('../shared/word-vault.cjs');
       await wait('.up');
       time+=1000;
       await flip(deck.findIndex(c=>c.id!==deck[0].id));
-      await wait('.miss');await snap('miss');
+      await wait('.miss');
+      assert.ok((await page.locator('.wv-message').textContent()).includes(last.miss.at(-1).word));
+      await snap('miss');
       assert.equal(await page.locator('.miss').count(),2);
       await wait('.wv-stage:not([inert])');
       for(const [i,id] of [...new Set(deck.map(c=>c.id))].entries()){
@@ -107,11 +109,13 @@ const create=require('../shared/word-vault.cjs');
           const shuffled=state.entries[mission].run.deck;
           for(const id of new Set(shuffled.map(c=>c.id))){
             const indexes=shuffled.flatMap((c,i)=>c.id===id?[i]:[]);
+            // Always exercise the long word both as a match and as a readable caption.
+            indexes.sort((a,b)=>Number(shuffled[a].word==='unpredictability')-Number(shuffled[b].word==='unpredictability'));
             for(const i of indexes){
               await flip(i);
               if(shuffled[i].word==='unpredictability'){
                 await wait('[data-flip="'+i+'"].up');
-                assert.match(await page.locator('.wv-message').innerText(),/unpredictability/);
+                assert.match(await page.locator('.wv-message').innerText(),/unpredictability.*Đã mở chốt/);
                 assert.ok(await page.locator('[data-flip="'+i+'"] .wv-front').evaluate(el=>el.scrollWidth<=el.clientWidth));
                 await snap('long');
               }

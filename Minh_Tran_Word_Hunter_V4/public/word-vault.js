@@ -232,7 +232,7 @@
         face(front,card?.word||'');
         el.setAttribute('aria-label',card?.word||(gone?'Chốt đã mở':'Thẻ '+(index+1)));
       });
-      $('.wv-message').textContent=effect==='miss'?'× Khác họ · Hãy nhớ vị trí và thử lại.':effect==='hit'?'✓ Đã mở chốt':
+      $('.wv-message').textContent=effect?extra.at(-1).word+(effect==='hit'?' · ✓ Đã mở chốt':' · × Khác họ'):
         p?.running?(selected.length?selected.at(-1).word+' · '+selected.length+'/'+(data.mission<=2?2:4)+' thẻ':'Ghép '+(data.mission<=2?'2':'4')+' thẻ cùng họ'):!p?.paused?'Lật thẻ đầu tiên để bắt đầu tính giờ.':'Đồng hồ tạm dừng';
     }
     function finish(won){
