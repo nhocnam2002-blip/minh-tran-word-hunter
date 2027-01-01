@@ -1,17 +1,15 @@
 'use strict';
 
-const {randomInt}=require('node:crypto');
+const {draw,shuffle}=require('./word-deck.cjs');
 const levels=require('./word-vault.json');
 const duration=300000;
 const ids=levels.map((_,i)=>i+1);
-const validId=id=>typeof id==='string'&&/^\d{3}$/.test(id)&&+id>=1&&+id<=200;
+const recordCount=300;
+const validId=id=>typeof id==='string'&&/^\d{3}$/.test(id)&&+id>=1&&+id<=recordCount;
 
-function deal(level){
-  const deck=level.flatMap(({id,words})=>words.map(word=>({id,word})));
-  for(let i=deck.length-1;i>0;i--){
-    const j=randomInt(i+1);
-    [deck[i],deck[j]]=[deck[j],deck[i]];
-  }
+function deal(level,entry){
+  const selected=draw(level.map(g=>g.id),20/level[0].words.length,entry);
+  const deck=shuffle(level.filter(g=>selected.includes(g.id)).flatMap(({id,words})=>words.map(word=>({id,word}))));
   return {deck,matched:[],selected:[],errors:{},remaining:duration,since:null,paused:null};
 }
 const remaining=(run,now)=>Math.max(0,run.remaining-(run.since===null?0:Math.max(0,now-run.since)));
@@ -64,7 +62,7 @@ module.exports=function createVault({db,id,consumeBudget,fail,now=Date.now}){
     let dirty=expired.length>0;
     const event={};
     if(op==='mark'){
-      if(!Array.isArray(b.ids)||!b.ids.length||b.ids.length>200||!b.ids.every(validId)||
+      if(!Array.isArray(b.ids)||!b.ids.length||b.ids.length>recordCount||!b.ids.every(validId)||
         !['saved','known'].includes(b.field)||typeof b.value!=='boolean')fail('Hồ sơ không hợp lệ.');
       for(const k of b.ids){
         const flags=state.marks[k]??={};
@@ -81,7 +79,7 @@ module.exports=function createVault({db,id,consumeBudget,fail,now=Date.now}){
       if(expired.includes(mission)){
         event.expired=true;
       }else if(op==='start'){
-        if(!run){entry.run=deal(level);dirty=true;}
+        if(!run){entry.run=deal(level,entry);dirty=true;}
       }else if(op==='next'&&run?.paused){
         run.paused=null;
         run.since=at;
@@ -105,7 +103,7 @@ module.exports=function createVault({db,id,consumeBudget,fail,now=Date.now}){
           run.remaining=remaining(run,at);
           run.since=null;
           run.paused=family;
-          if(run.matched.length===level.length)finish(state,mission,at,true);
+          if(run.matched.length*level[0].words.length===run.deck.length)finish(state,mission,at,true);
         }
         dirty=true;
       }else if(op!=='read')fail('Lượt chơi không hợp lệ. Hãy mở lại nhiệm vụ.',409);

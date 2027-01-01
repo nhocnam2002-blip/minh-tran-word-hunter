@@ -4318,19 +4318,2049 @@ window.WhFamilyLesson = {
         ]
       ],
       "example": "Rapid urbanisation changed the landscape."
+    },
+    {
+      "id": "201",
+      "forms": [
+        [
+          "equipment",
+          "N",
+          "thiết bị"
+        ],
+        [
+          "equip",
+          "V",
+          "trang bị"
+        ]
+      ],
+      "example": "The rescue team checked its equipment."
+    },
+    {
+      "id": "202",
+      "forms": [
+        [
+          "anxiety",
+          "N",
+          "sự lo âu"
+        ],
+        [
+          "anxious",
+          "Adj",
+          "lo lắng"
+        ]
+      ],
+      "example": "A clear plan can reduce anxiety."
+    },
+    {
+      "id": "203",
+      "forms": [
+        [
+          "threat",
+          "N",
+          "mối đe doạ"
+        ],
+        [
+          "threaten",
+          "V",
+          "đe doạ"
+        ]
+      ],
+      "example": "Flooding poses a threat to the village."
+    },
+    {
+      "id": "204",
+      "forms": [
+        [
+          "perception",
+          "N",
+          "sự nhận thức"
+        ],
+        [
+          "perceive",
+          "V",
+          "nhận thức"
+        ]
+      ],
+      "example": "Stress can change our perception of risk."
+    },
+    {
+      "id": "205",
+      "forms": [
+        [
+          "likelihood",
+          "N",
+          "khả năng xảy ra"
+        ],
+        [
+          "likely",
+          "Adj",
+          "có khả năng"
+        ]
+      ],
+      "example": "Rain increases the likelihood of delays."
+    },
+    {
+      "id": "206",
+      "forms": [
+        [
+          "fraud",
+          "N",
+          "hành vi gian lận"
+        ],
+        [
+          "fraudulent",
+          "Adj",
+          "gian lận"
+        ]
+      ],
+      "example": "The bank reported a case of fraud."
+    },
+    {
+      "id": "207",
+      "forms": [
+        [
+          "survival",
+          "N",
+          "sự sống sót"
+        ],
+        [
+          "survive",
+          "V",
+          "sống sót"
+        ]
+      ],
+      "example": "Clean water is vital for survival."
+    },
+    {
+      "id": "208",
+      "forms": [
+        [
+          "hazard",
+          "N",
+          "mối nguy"
+        ],
+        [
+          "hazardous",
+          "Adj",
+          "nguy hiểm"
+        ]
+      ],
+      "example": "Ice on the road is a hazard."
+    },
+    {
+      "id": "209",
+      "forms": [
+        [
+          "evolution",
+          "N",
+          "sự tiến hoá"
+        ],
+        [
+          "evolve",
+          "V",
+          "tiến hoá"
+        ]
+      ],
+      "example": "The class studied the evolution of birds."
+    },
+    {
+      "id": "210",
+      "forms": [
+        [
+          "emotion",
+          "N",
+          "cảm xúc"
+        ],
+        [
+          "emotional",
+          "Adj",
+          "thuộc cảm xúc"
+        ]
+      ],
+      "example": "The speaker showed little emotion."
+    },
+    {
+      "id": "211",
+      "forms": [
+        [
+          "judgment",
+          "N",
+          "sự phán xét"
+        ],
+        [
+          "judge",
+          "V",
+          "đánh giá"
+        ]
+      ],
+      "example": "The umpire must exercise good judgment."
+    },
+    {
+      "id": "212",
+      "forms": [
+        [
+          "precision",
+          "N",
+          "độ chính xác"
+        ],
+        [
+          "precise",
+          "Adj",
+          "chính xác"
+        ]
+      ],
+      "example": "The new instrument measures distance with precision."
+    },
+    {
+      "id": "213",
+      "forms": [
+        [
+          "controversy",
+          "N",
+          "sự tranh cãi"
+        ],
+        [
+          "controversial",
+          "Adj",
+          "gây tranh cãi"
+        ]
+      ],
+      "example": "The rule change caused controversy."
+    },
+    {
+      "id": "214",
+      "forms": [
+        [
+          "discretion",
+          "N",
+          "quyền tuỳ nghi"
+        ],
+        [
+          "discretionary",
+          "Adj",
+          "tuỳ quyết định"
+        ]
+      ],
+      "example": "Teachers have some discretion over deadlines."
+    },
+    {
+      "id": "215",
+      "forms": [
+        [
+          "dimension",
+          "N",
+          "kích thước"
+        ],
+        [
+          "dimensional",
+          "Adj",
+          "thuộc chiều không gian"
+        ]
+      ],
+      "example": "We measured each dimension of the box."
+    },
+    {
+      "id": "216",
+      "forms": [
+        [
+          "analogy",
+          "N",
+          "sự tương đồng"
+        ],
+        [
+          "analogous",
+          "Adj",
+          "tương tự"
+        ]
+      ],
+      "example": "She drew an analogy between memory and a library."
+    },
+    {
+      "id": "217",
+      "forms": [
+        [
+          "autonomy",
+          "N",
+          "quyền tự chủ"
+        ],
+        [
+          "autonomous",
+          "Adj",
+          "tự chủ"
+        ]
+      ],
+      "example": "The new policy gives schools more autonomy."
+    },
+    {
+      "id": "218",
+      "forms": [
+        [
+          "intelligence",
+          "N",
+          "trí thông minh"
+        ],
+        [
+          "intelligent",
+          "Adj",
+          "thông minh"
+        ]
+      ],
+      "example": "The researchers studied animal intelligence."
+    },
+    {
+      "id": "219",
+      "forms": [
+        [
+          "supremacy",
+          "N",
+          "ưu thế vượt trội"
+        ],
+        [
+          "supreme",
+          "Adj",
+          "cao nhất"
+        ]
+      ],
+      "example": "Two teams competed for supremacy in the league."
+    },
+    {
+      "id": "220",
+      "forms": [
+        [
+          "ambiguity",
+          "N",
+          "sự mơ hồ"
+        ],
+        [
+          "ambiguous",
+          "Adj",
+          "mơ hồ"
+        ]
+      ],
+      "example": "A single comma removed the ambiguity."
+    },
+    {
+      "id": "221",
+      "forms": [
+        [
+          "complaint",
+          "N",
+          "lời phàn nàn"
+        ],
+        [
+          "complain",
+          "V",
+          "phàn nàn"
+        ]
+      ],
+      "example": "The airline received a complaint about the delay."
+    },
+    {
+      "id": "222",
+      "forms": [
+        [
+          "depression",
+          "N",
+          "sự suy thoái"
+        ],
+        [
+          "depress",
+          "V",
+          "làm suy giảm"
+        ]
+      ],
+      "example": "The economic depression affected many industries."
+    },
+    {
+      "id": "223",
+      "forms": [
+        [
+          "absorption",
+          "N",
+          "sự hấp thụ"
+        ],
+        [
+          "absorb",
+          "V",
+          "hấp thụ"
+        ]
+      ],
+      "example": "Dark surfaces increase the absorption of heat."
+    },
+    {
+      "id": "224",
+      "forms": [
+        [
+          "exaggeration",
+          "N",
+          "sự phóng đại"
+        ],
+        [
+          "exaggerate",
+          "V",
+          "phóng đại"
+        ]
+      ],
+      "example": "The headline was an exaggeration."
+    },
+    {
+      "id": "225",
+      "forms": [
+        [
+          "cancellation",
+          "N",
+          "sự huỷ bỏ"
+        ],
+        [
+          "cancel",
+          "V",
+          "huỷ"
+        ]
+      ],
+      "example": "Fog caused the cancellation of the flight."
+    },
+    {
+      "id": "226",
+      "forms": [
+        [
+          "repetition",
+          "N",
+          "sự lặp lại"
+        ],
+        [
+          "repeat",
+          "V",
+          "lặp lại"
+        ]
+      ],
+      "example": "Repetition helps us remember new words."
+    },
+    {
+      "id": "227",
+      "forms": [
+        [
+          "induction",
+          "N",
+          "sự tạo ra"
+        ],
+        [
+          "induce",
+          "V",
+          "gây ra"
+        ]
+      ],
+      "example": "The experiment examined the induction of sleep."
+    },
+    {
+      "id": "228",
+      "forms": [
+        [
+          "transmission",
+          "N",
+          "sự truyền tải"
+        ],
+        [
+          "transmit",
+          "V",
+          "truyền đi"
+        ]
+      ],
+      "example": "The storm interrupted the transmission of data."
+    },
+    {
+      "id": "229",
+      "forms": [
+        [
+          "acquisition",
+          "N",
+          "sự tiếp thu"
+        ],
+        [
+          "acquire",
+          "V",
+          "tiếp thu"
+        ]
+      ],
+      "example": "Reading supports the acquisition of vocabulary."
+    },
+    {
+      "id": "230",
+      "forms": [
+        [
+          "exclusion",
+          "N",
+          "sự loại trừ"
+        ],
+        [
+          "exclude",
+          "V",
+          "loại trừ"
+        ]
+      ],
+      "example": "The report explains the exclusion of incomplete data."
+    },
+    {
+      "id": "231",
+      "forms": [
+        [
+          "intervention",
+          "N",
+          "sự can thiệp"
+        ],
+        [
+          "intervene",
+          "V",
+          "can thiệp"
+        ]
+      ],
+      "example": "Early intervention prevented a dispute."
+    },
+    {
+      "id": "232",
+      "forms": [
+        [
+          "expulsion",
+          "N",
+          "sự trục xuất"
+        ],
+        [
+          "expel",
+          "V",
+          "trục xuất"
+        ]
+      ],
+      "example": "The student appealed against his expulsion."
+    },
+    {
+      "id": "233",
+      "forms": [
+        [
+          "exploitation",
+          "N",
+          "sự khai thác"
+        ],
+        [
+          "exploit",
+          "V",
+          "khai thác"
+        ]
+      ],
+      "example": "The law limits the exploitation of natural resources."
+    },
+    {
+      "id": "234",
+      "forms": [
+        [
+          "fabrication",
+          "N",
+          "sự chế tạo"
+        ],
+        [
+          "fabricate",
+          "V",
+          "chế tạo"
+        ]
+      ],
+      "example": "The fabrication of the steel frame took weeks."
+    },
+    {
+      "id": "235",
+      "forms": [
+        [
+          "recognition",
+          "N",
+          "sự nhận ra"
+        ],
+        [
+          "recognise",
+          "V",
+          "nhận ra"
+        ]
+      ],
+      "example": "The system uses voice recognition."
+    },
+    {
+      "id": "236",
+      "forms": [
+        [
+          "tendency",
+          "N",
+          "xu hướng"
+        ],
+        [
+          "tend",
+          "V",
+          "có xu hướng"
+        ]
+      ],
+      "example": "I have a tendency to speak quickly."
+    },
+    {
+      "id": "237",
+      "forms": [
+        [
+          "representation",
+          "N",
+          "sự biểu đạt"
+        ],
+        [
+          "represent",
+          "V",
+          "đại diện"
+        ]
+      ],
+      "example": "The map is a simplified representation of the region."
+    },
+    {
+      "id": "238",
+      "forms": [
+        [
+          "separation",
+          "N",
+          "sự tách biệt"
+        ],
+        [
+          "separate",
+          "V",
+          "tách ra"
+        ]
+      ],
+      "example": "A wall provides separation between the rooms."
+    },
+    {
+      "id": "239",
+      "forms": [
+        [
+          "collision",
+          "N",
+          "sự va chạm"
+        ],
+        [
+          "collide",
+          "V",
+          "va chạm"
+        ]
+      ],
+      "example": "The drivers avoided a collision."
+    },
+    {
+      "id": "240",
+      "forms": [
+        [
+          "preservation",
+          "N",
+          "sự bảo tồn"
+        ],
+        [
+          "preserve",
+          "V",
+          "bảo tồn"
+        ]
+      ],
+      "example": "The preservation of historic buildings is expensive."
+    },
+    {
+      "id": "241",
+      "forms": [
+        [
+          "objection",
+          "N",
+          "sự phản đối"
+        ],
+        [
+          "object",
+          "V",
+          "phản đối"
+        ],
+        [
+          "objectionable",
+          "Adj",
+          "đáng phản đối"
+        ],
+        [
+          "objectionably",
+          "Adv",
+          "một cách khó chấp nhận"
+        ]
+      ],
+      "example": "She raised an objection to the proposal."
+    },
+    {
+      "id": "242",
+      "forms": [
+        [
+          "decoration",
+          "N",
+          "đồ trang trí"
+        ],
+        [
+          "decorate",
+          "V",
+          "trang trí"
+        ],
+        [
+          "decorative",
+          "Adj",
+          "để trang trí"
+        ],
+        [
+          "decoratively",
+          "Adv",
+          "theo cách trang trí"
+        ]
+      ],
+      "example": "The lantern was a beautiful decoration."
+    },
+    {
+      "id": "243",
+      "forms": [
+        [
+          "apology",
+          "N",
+          "lời xin lỗi"
+        ],
+        [
+          "apologise",
+          "V",
+          "xin lỗi"
+        ],
+        [
+          "apologetic",
+          "Adj",
+          "hối lỗi"
+        ],
+        [
+          "apologetically",
+          "Adv",
+          "với vẻ hối lỗi"
+        ]
+      ],
+      "example": "She offered an apology for the delay."
+    },
+    {
+      "id": "244",
+      "forms": [
+        [
+          "invention",
+          "N",
+          "phát minh"
+        ],
+        [
+          "invent",
+          "V",
+          "phát minh"
+        ],
+        [
+          "inventive",
+          "Adj",
+          "có óc sáng tạo"
+        ],
+        [
+          "inventively",
+          "Adv",
+          "một cách sáng tạo"
+        ]
+      ],
+      "example": "This invention saves energy."
+    },
+    {
+      "id": "245",
+      "forms": [
+        [
+          "excitement",
+          "N",
+          "sự phấn khích"
+        ],
+        [
+          "excite",
+          "V",
+          "làm hào hứng"
+        ],
+        [
+          "exciting",
+          "Adj",
+          "thú vị"
+        ],
+        [
+          "excitedly",
+          "Adv",
+          "một cách hào hứng"
+        ]
+      ],
+      "example": "We could feel the excitement in the crowd."
+    },
+    {
+      "id": "246",
+      "forms": [
+        [
+          "intention",
+          "N",
+          "ý định"
+        ],
+        [
+          "intend",
+          "V",
+          "có ý định"
+        ],
+        [
+          "intentional",
+          "Adj",
+          "có chủ ý"
+        ],
+        [
+          "intentionally",
+          "Adv",
+          "cố ý"
+        ]
+      ],
+      "example": "She had no intention of leaving."
+    },
+    {
+      "id": "247",
+      "forms": [
+        [
+          "reflection",
+          "N",
+          "sự suy ngẫm"
+        ],
+        [
+          "reflect",
+          "V",
+          "suy ngẫm"
+        ],
+        [
+          "reflective",
+          "Adj",
+          "hay suy ngẫm"
+        ],
+        [
+          "reflectively",
+          "Adv",
+          "một cách trầm tư"
+        ]
+      ],
+      "example": "The walk gave me time for reflection."
+    },
+    {
+      "id": "248",
+      "forms": [
+        [
+          "reaction",
+          "N",
+          "phản ứng"
+        ],
+        [
+          "react",
+          "V",
+          "phản ứng"
+        ],
+        [
+          "reactive",
+          "Adj",
+          "mang tính phản ứng"
+        ],
+        [
+          "reactively",
+          "Adv",
+          "theo cách bị động phản ứng"
+        ]
+      ],
+      "example": "Her reaction surprised us."
+    },
+    {
+      "id": "249",
+      "forms": [
+        [
+          "sensitivity",
+          "N",
+          "độ nhạy"
+        ],
+        [
+          "sensitise",
+          "V",
+          "làm nhạy cảm"
+        ],
+        [
+          "sensitive",
+          "Adj",
+          "nhạy cảm"
+        ],
+        [
+          "sensitively",
+          "Adv",
+          "một cách tinh tế"
+        ]
+      ],
+      "example": "The sensor has high sensitivity."
+    },
+    {
+      "id": "250",
+      "forms": [
+        [
+          "appreciation",
+          "N",
+          "sự trân trọng"
+        ],
+        [
+          "appreciate",
+          "V",
+          "trân trọng"
+        ],
+        [
+          "appreciative",
+          "Adj",
+          "biết ơn"
+        ],
+        [
+          "appreciatively",
+          "Adv",
+          "đầy cảm kích"
+        ]
+      ],
+      "example": "The audience showed its appreciation."
+    },
+    {
+      "id": "251",
+      "forms": [
+        [
+          "enthusiasm",
+          "N",
+          "sự nhiệt tình"
+        ],
+        [
+          "enthuse",
+          "V",
+          "hào hứng nói về"
+        ],
+        [
+          "enthusiastic",
+          "Adj",
+          "nhiệt tình"
+        ],
+        [
+          "enthusiastically",
+          "Adv",
+          "một cách nhiệt tình"
+        ]
+      ],
+      "example": "Her enthusiasm inspired the class."
+    },
+    {
+      "id": "252",
+      "forms": [
+        [
+          "tolerance",
+          "N",
+          "sự khoan dung"
+        ],
+        [
+          "tolerate",
+          "V",
+          "khoan dung"
+        ],
+        [
+          "intolerant",
+          "Adj",
+          "không khoan dung"
+        ],
+        [
+          "tolerantly",
+          "Adv",
+          "một cách khoan dung"
+        ]
+      ],
+      "example": "The school promotes tolerance."
+    },
+    {
+      "id": "253",
+      "forms": [
+        [
+          "impression",
+          "N",
+          "ấn tượng"
+        ],
+        [
+          "impress",
+          "V",
+          "gây ấn tượng"
+        ],
+        [
+          "impressive",
+          "Adj",
+          "ấn tượng"
+        ],
+        [
+          "impressively",
+          "Adv",
+          "một cách ấn tượng"
+        ]
+      ],
+      "example": "The film left a strong impression."
+    },
+    {
+      "id": "254",
+      "forms": [
+        [
+          "suitability",
+          "N",
+          "sự phù hợp"
+        ],
+        [
+          "suit",
+          "V",
+          "phù hợp với"
+        ],
+        [
+          "unsuitable",
+          "Adj",
+          "không phù hợp"
+        ],
+        [
+          "suitably",
+          "Adv",
+          "một cách phù hợp"
+        ]
+      ],
+      "example": "The interview tested her suitability for the role."
+    },
+    {
+      "id": "255",
+      "forms": [
+        [
+          "restriction",
+          "N",
+          "sự hạn chế"
+        ],
+        [
+          "restrict",
+          "V",
+          "hạn chế"
+        ],
+        [
+          "restrictive",
+          "Adj",
+          "mang tính hạn chế"
+        ],
+        [
+          "restrictively",
+          "Adv",
+          "theo cách hạn chế"
+        ]
+      ],
+      "example": "The new restriction applies to visitors."
+    },
+    {
+      "id": "256",
+      "forms": [
+        [
+          "admiration",
+          "N",
+          "sự ngưỡng mộ"
+        ],
+        [
+          "admire",
+          "V",
+          "ngưỡng mộ"
+        ],
+        [
+          "admirable",
+          "Adj",
+          "đáng khâm phục"
+        ],
+        [
+          "admirably",
+          "Adv",
+          "đáng khâm phục"
+        ]
+      ],
+      "example": "She earned the admiration of her peers."
+    },
+    {
+      "id": "257",
+      "forms": [
+        [
+          "affordability",
+          "N",
+          "khả năng chi trả"
+        ],
+        [
+          "afford",
+          "V",
+          "có đủ khả năng chi trả"
+        ],
+        [
+          "unaffordable",
+          "Adj",
+          "quá đắt"
+        ],
+        [
+          "affordably",
+          "Adv",
+          "với giá phải chăng"
+        ]
+      ],
+      "example": "Housing affordability is a local concern."
+    },
+    {
+      "id": "258",
+      "forms": [
+        [
+          "persistence",
+          "N",
+          "sự kiên trì"
+        ],
+        [
+          "persist",
+          "V",
+          "kiên trì"
+        ],
+        [
+          "persistent",
+          "Adj",
+          "dai dẳng"
+        ],
+        [
+          "persistently",
+          "Adv",
+          "bền bỉ"
+        ]
+      ],
+      "example": "Her persistence helped her finish the task."
+    },
+    {
+      "id": "259",
+      "forms": [
+        [
+          "hesitation",
+          "N",
+          "sự do dự"
+        ],
+        [
+          "hesitate",
+          "V",
+          "do dự"
+        ],
+        [
+          "hesitant",
+          "Adj",
+          "ngần ngại"
+        ],
+        [
+          "hesitantly",
+          "Adv",
+          "một cách ngập ngừng"
+        ]
+      ],
+      "example": "He accepted without hesitation."
+    },
+    {
+      "id": "260",
+      "forms": [
+        [
+          "sufficiency",
+          "N",
+          "sự đầy đủ"
+        ],
+        [
+          "suffice",
+          "V",
+          "đủ"
+        ],
+        [
+          "insufficient",
+          "Adj",
+          "không đủ"
+        ],
+        [
+          "sufficiently",
+          "Adv",
+          "đủ mức"
+        ]
+      ],
+      "example": "The report assesses the sufficiency of the evidence."
+    },
+    {
+      "id": "261",
+      "forms": [
+        [
+          "amazement",
+          "N",
+          "sự kinh ngạc"
+        ],
+        [
+          "amaze",
+          "V",
+          "làm kinh ngạc"
+        ],
+        [
+          "amazing",
+          "Adj",
+          "đáng kinh ngạc"
+        ],
+        [
+          "amazingly",
+          "Adv",
+          "đáng kinh ngạc"
+        ]
+      ],
+      "example": "We watched in amazement."
+    },
+    {
+      "id": "262",
+      "forms": [
+        [
+          "disappointment",
+          "N",
+          "sự thất vọng"
+        ],
+        [
+          "disappoint",
+          "V",
+          "làm thất vọng"
+        ],
+        [
+          "disappointing",
+          "Adj",
+          "đáng thất vọng"
+        ],
+        [
+          "disappointingly",
+          "Adv",
+          "đáng thất vọng"
+        ]
+      ],
+      "example": "The result was a disappointment."
+    },
+    {
+      "id": "263",
+      "forms": [
+        [
+          "correction",
+          "N",
+          "sự sửa chữa"
+        ],
+        [
+          "correct",
+          "V",
+          "sửa"
+        ],
+        [
+          "incorrect",
+          "Adj",
+          "sai"
+        ],
+        [
+          "incorrectly",
+          "Adv",
+          "không chính xác"
+        ]
+      ],
+      "example": "The editor made a correction."
+    },
+    {
+      "id": "264",
+      "forms": [
+        [
+          "deception",
+          "N",
+          "sự lừa dối"
+        ],
+        [
+          "deceive",
+          "V",
+          "lừa dối"
+        ],
+        [
+          "deceptive",
+          "Adj",
+          "dễ gây hiểu lầm"
+        ],
+        [
+          "deceptively",
+          "Adv",
+          "theo cách gây lầm tưởng"
+        ]
+      ],
+      "example": "The story centres on deception."
+    },
+    {
+      "id": "265",
+      "forms": [
+        [
+          "distrust",
+          "N",
+          "sự nghi ngờ"
+        ],
+        [
+          "trust",
+          "V",
+          "tin tưởng"
+        ],
+        [
+          "trustworthy",
+          "Adj",
+          "đáng tin"
+        ],
+        [
+          "trustingly",
+          "Adv",
+          "đầy tin tưởng"
+        ]
+      ],
+      "example": "Repeated errors created distrust."
+    },
+    {
+      "id": "266",
+      "forms": [
+        [
+          "discomfort",
+          "N",
+          "cảm giác khó chịu"
+        ],
+        [
+          "comfort",
+          "V",
+          "an ủi"
+        ],
+        [
+          "comfortable",
+          "Adj",
+          "thoải mái"
+        ],
+        [
+          "uncomfortably",
+          "Adv",
+          "một cách không thoải mái"
+        ]
+      ],
+      "example": "The tight shoes caused discomfort."
+    },
+    {
+      "id": "267",
+      "forms": [
+        [
+          "intrusion",
+          "N",
+          "sự xâm phạm"
+        ],
+        [
+          "intrude",
+          "V",
+          "xâm phạm"
+        ],
+        [
+          "intrusive",
+          "Adj",
+          "xâm phạm riêng tư"
+        ],
+        [
+          "intrusively",
+          "Adv",
+          "theo cách gây phiền"
+        ]
+      ],
+      "example": "The camera felt like an intrusion."
+    },
+    {
+      "id": "268",
+      "forms": [
+        [
+          "commission",
+          "N",
+          "đơn đặt hàng"
+        ],
+        [
+          "commissioner",
+          "N",
+          "uỷ viên"
+        ]
+      ],
+      "example": "The artist received a commission for a portrait."
+    },
+    {
+      "id": "269",
+      "forms": [
+        [
+          "alertness",
+          "N",
+          "sự tỉnh táo"
+        ],
+        [
+          "alert",
+          "Adj",
+          "tỉnh táo"
+        ]
+      ],
+      "example": "The task requires constant alertness."
+    },
+    {
+      "id": "270",
+      "forms": [
+        [
+          "invitation",
+          "N",
+          "lời mời"
+        ],
+        [
+          "invite",
+          "V",
+          "mời"
+        ],
+        [
+          "uninviting",
+          "Adj",
+          "không hấp dẫn"
+        ],
+        [
+          "invitingly",
+          "Adv",
+          "đầy mời gọi"
+        ]
+      ],
+      "example": "She accepted the invitation."
+    },
+    {
+      "id": "271",
+      "forms": [
+        [
+          "disobedience",
+          "N",
+          "sự không vâng lời"
+        ],
+        [
+          "obey",
+          "V",
+          "tuân theo"
+        ],
+        [
+          "obedient",
+          "Adj",
+          "biết vâng lời"
+        ],
+        [
+          "obediently",
+          "Adv",
+          "một cách ngoan ngoãn"
+        ]
+      ],
+      "example": "The story explores civil disobedience."
+    },
+    {
+      "id": "272",
+      "forms": [
+        [
+          "interruption",
+          "N",
+          "sự gián đoạn"
+        ],
+        [
+          "interrupt",
+          "V",
+          "làm gián đoạn"
+        ]
+      ],
+      "example": "The show continued without interruption."
+    },
+    {
+      "id": "273",
+      "forms": [
+        [
+          "dispute",
+          "N",
+          "tranh chấp"
+        ],
+        [
+          "disputable",
+          "Adj",
+          "có thể tranh cãi"
+        ]
+      ],
+      "example": "The dispute lasted several months."
+    },
+    {
+      "id": "274",
+      "forms": [
+        [
+          "unpopularity",
+          "N",
+          "sự không được ưa chuộng"
+        ],
+        [
+          "popularise",
+          "V",
+          "phổ biến"
+        ],
+        [
+          "popular",
+          "Adj",
+          "phổ biến"
+        ],
+        [
+          "popularly",
+          "Adv",
+          "một cách rộng rãi"
+        ]
+      ],
+      "example": "The policy was withdrawn because of its unpopularity."
+    },
+    {
+      "id": "275",
+      "forms": [
+        [
+          "navigation",
+          "N",
+          "sự định hướng"
+        ],
+        [
+          "navigate",
+          "V",
+          "định hướng"
+        ]
+      ],
+      "example": "Good navigation is essential at sea."
+    },
+    {
+      "id": "276",
+      "forms": [
+        [
+          "colony",
+          "N",
+          "thuộc địa"
+        ],
+        [
+          "colonise",
+          "V",
+          "thiết lập thuộc địa"
+        ]
+      ],
+      "example": "The island became a colony."
+    },
+    {
+      "id": "277",
+      "forms": [
+        [
+          "inability",
+          "N",
+          "sự bất lực"
+        ],
+        [
+          "enable",
+          "V",
+          "cho phép"
+        ],
+        [
+          "unable",
+          "Adj",
+          "không thể"
+        ],
+        [
+          "ably",
+          "Adv",
+          "một cách tài tình"
+        ]
+      ],
+      "example": "His inability to swim limited his options."
+    },
+    {
+      "id": "278",
+      "forms": [
+        [
+          "irregularity",
+          "N",
+          "sự bất thường"
+        ],
+        [
+          "regulate",
+          "V",
+          "điều chỉnh"
+        ],
+        [
+          "irregular",
+          "Adj",
+          "bất thường"
+        ],
+        [
+          "regularly",
+          "Adv",
+          "đều đặn"
+        ]
+      ],
+      "example": "The review exposed an irregularity."
+    },
+    {
+      "id": "279",
+      "forms": [
+        [
+          "provision",
+          "N",
+          "sự cung cấp"
+        ],
+        [
+          "provide",
+          "V",
+          "cung cấp"
+        ]
+      ],
+      "example": "The report calls for better provision of public services."
+    },
+    {
+      "id": "280",
+      "forms": [
+        [
+          "behaviour",
+          "N",
+          "hành vi"
+        ],
+        [
+          "behave",
+          "V",
+          "cư xử"
+        ]
+      ],
+      "example": "His behaviour changed over time."
+    },
+    {
+      "id": "281",
+      "forms": [
+        [
+          "speculation",
+          "N",
+          "sự suy đoán"
+        ],
+        [
+          "speculate",
+          "V",
+          "suy đoán"
+        ],
+        [
+          "speculative",
+          "Adj",
+          "mang tính suy đoán"
+        ],
+        [
+          "speculatively",
+          "Adv",
+          "đầy suy đoán"
+        ]
+      ],
+      "example": "There was speculation about the result."
+    },
+    {
+      "id": "282",
+      "forms": [
+        [
+          "assertion",
+          "N",
+          "lời khẳng định"
+        ],
+        [
+          "assert",
+          "V",
+          "khẳng định"
+        ],
+        [
+          "assertive",
+          "Adj",
+          "quyết đoán"
+        ],
+        [
+          "assertively",
+          "Adv",
+          "một cách quyết đoán"
+        ]
+      ],
+      "example": "The evidence supports her assertion."
+    },
+    {
+      "id": "283",
+      "forms": [
+        [
+          "distinction",
+          "N",
+          "sự khác biệt"
+        ],
+        [
+          "distinguish",
+          "V",
+          "phân biệt"
+        ],
+        [
+          "distinct",
+          "Adj",
+          "khác biệt"
+        ],
+        [
+          "distinctly",
+          "Adv",
+          "rõ rệt"
+        ]
+      ],
+      "example": "The distinction is important."
+    },
+    {
+      "id": "284",
+      "forms": [
+        [
+          "curiosity",
+          "N",
+          "sự tò mò"
+        ],
+        [
+          "curious",
+          "Adj",
+          "tò mò"
+        ]
+      ],
+      "example": "Curiosity led them to explore the cave."
+    },
+    {
+      "id": "285",
+      "forms": [
+        [
+          "inference",
+          "N",
+          "sự suy luận"
+        ],
+        [
+          "infer",
+          "V",
+          "suy ra"
+        ],
+        [
+          "inferential",
+          "Adj",
+          "thuộc suy luận"
+        ],
+        [
+          "inferentially",
+          "Adv",
+          "bằng suy luận"
+        ]
+      ],
+      "example": "That inference follows from the evidence."
+    },
+    {
+      "id": "286",
+      "forms": [
+        [
+          "deduction",
+          "N",
+          "sự suy diễn"
+        ],
+        [
+          "deduce",
+          "V",
+          "suy ra"
+        ],
+        [
+          "deductive",
+          "Adj",
+          "theo lối diễn dịch"
+        ],
+        [
+          "deductively",
+          "Adv",
+          "bằng diễn dịch"
+        ]
+      ],
+      "example": "Her deduction was correct."
+    },
+    {
+      "id": "287",
+      "forms": [
+        [
+          "reality",
+          "N",
+          "thực tế"
+        ],
+        [
+          "realistic",
+          "Adj",
+          "thực tế"
+        ]
+      ],
+      "example": "The plan became a reality."
+    },
+    {
+      "id": "288",
+      "forms": [
+        [
+          "defence",
+          "N",
+          "sự phòng thủ"
+        ],
+        [
+          "defend",
+          "V",
+          "bảo vệ"
+        ],
+        [
+          "defensive",
+          "Adj",
+          "phòng thủ"
+        ],
+        [
+          "defensively",
+          "Adv",
+          "theo lối phòng thủ"
+        ]
+      ],
+      "example": "The team improved its defence."
+    },
+    {
+      "id": "289",
+      "forms": [
+        [
+          "personification",
+          "N",
+          "sự nhân hoá"
+        ],
+        [
+          "personify",
+          "V",
+          "nhân hoá"
+        ]
+      ],
+      "example": "The poem uses personification to describe the wind."
+    },
+    {
+      "id": "290",
+      "forms": [
+        [
+          "discrimination",
+          "N",
+          "sự phân biệt đối xử"
+        ],
+        [
+          "discriminate",
+          "V",
+          "phân biệt đối xử"
+        ],
+        [
+          "discriminatory",
+          "Adj",
+          "phân biệt đối xử"
+        ],
+        [
+          "indiscriminately",
+          "Adv",
+          "không phân biệt"
+        ]
+      ],
+      "example": "The policy aims to reduce discrimination."
+    },
+    {
+      "id": "291",
+      "forms": [
+        [
+          "exposure",
+          "N",
+          "sự tiếp xúc"
+        ],
+        [
+          "expose",
+          "V",
+          "để tiếp xúc"
+        ]
+      ],
+      "example": "Long exposure to sunlight faded the photo."
+    },
+    {
+      "id": "292",
+      "forms": [
+        [
+          "conviction",
+          "N",
+          "niềm tin vững chắc"
+        ],
+        [
+          "convince",
+          "V",
+          "thuyết phục"
+        ],
+        [
+          "convincing",
+          "Adj",
+          "thuyết phục"
+        ],
+        [
+          "convincingly",
+          "Adv",
+          "một cách thuyết phục"
+        ]
+      ],
+      "example": "She spoke with conviction."
+    },
+    {
+      "id": "293",
+      "forms": [
+        [
+          "assurance",
+          "N",
+          "sự cam đoan"
+        ],
+        [
+          "assure",
+          "V",
+          "đảm bảo"
+        ]
+      ],
+      "example": "The manager gave us an assurance of quality."
+    },
+    {
+      "id": "294",
+      "forms": [
+        [
+          "obligation",
+          "N",
+          "nghĩa vụ"
+        ],
+        [
+          "oblige",
+          "V",
+          "bắt buộc"
+        ]
+      ],
+      "example": "We have an obligation to help."
+    },
+    {
+      "id": "295",
+      "forms": [
+        [
+          "intensification",
+          "N",
+          "sự tăng cường"
+        ],
+        [
+          "intensify",
+          "V",
+          "làm mạnh thêm"
+        ],
+        [
+          "intense",
+          "Adj",
+          "mãnh liệt"
+        ],
+        [
+          "intensely",
+          "Adv",
+          "một cách mãnh liệt"
+        ]
+      ],
+      "example": "The chart shows an intensification of demand."
+    },
+    {
+      "id": "296",
+      "forms": [
+        [
+          "emergence",
+          "N",
+          "sự xuất hiện"
+        ],
+        [
+          "emerge",
+          "V",
+          "xuất hiện"
+        ]
+      ],
+      "example": "The chart shows the emergence of a new trend."
+    },
+    {
+      "id": "297",
+      "forms": [
+        [
+          "inquiry",
+          "N",
+          "sự tìm hiểu"
+        ],
+        [
+          "inquire",
+          "V",
+          "hỏi"
+        ],
+        [
+          "inquisitive",
+          "Adj",
+          "ham tìm hiểu"
+        ],
+        [
+          "inquisitively",
+          "Adv",
+          "tò mò"
+        ]
+      ],
+      "example": "The project encourages scientific inquiry."
+    },
+    {
+      "id": "298",
+      "forms": [
+        [
+          "comprehension",
+          "N",
+          "sự hiểu"
+        ],
+        [
+          "comprehend",
+          "V",
+          "hiểu"
+        ],
+        [
+          "comprehensive",
+          "Adj",
+          "toàn diện"
+        ],
+        [
+          "comprehensively",
+          "Adv",
+          "một cách toàn diện"
+        ]
+      ],
+      "example": "Reading improves comprehension."
+    },
+    {
+      "id": "299",
+      "forms": [
+        [
+          "association",
+          "N",
+          "mối liên hệ"
+        ],
+        [
+          "associate",
+          "V",
+          "liên hệ"
+        ]
+      ],
+      "example": "The study identified an association between sleep and memory."
+    },
+    {
+      "id": "300",
+      "forms": [
+        [
+          "recovery",
+          "N",
+          "sự phục hồi"
+        ],
+        [
+          "recover",
+          "V",
+          "phục hồi"
+        ]
+      ],
+      "example": "The region saw a rapid recovery."
     }
   ],
   "missions": [
     {
       "n": "01",
       "name": "First Access",
-      "skill": "Nhận ra phần gốc quen thuộc",
+      "skill": "Ghép các cặp từ học thuật",
       "lock": "10 × 2 thẻ"
     },
     {
       "n": "02",
       "name": "Security Layer",
-      "skill": "Nhận ra biến đổi chính tả",
+      "skill": "Tìm từ gốc khi cách viết thay đổi",
       "lock": "10 × 2 thẻ"
     },
     {
@@ -4342,13 +6372,13 @@ window.WhFamilyLesson = {
     {
       "n": "04",
       "name": "Restricted Access",
-      "skill": "Nhận ra cùng họ dù khác hướng nghĩa",
+      "skill": "Nhận ra từ cùng họ dù có tiền tố phủ định",
       "lock": "5 × 4 thẻ"
     },
     {
       "n": "05",
       "name": "Master Vault",
-      "skill": "Giải mã các họ từ học thuật",
+      "skill": "Phân biệt các họ từ trừu tượng dễ nhầm",
       "lock": "5 × 4 thẻ"
     }
   ],

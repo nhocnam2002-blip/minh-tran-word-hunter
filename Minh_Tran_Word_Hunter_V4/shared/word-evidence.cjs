@@ -1,16 +1,26 @@
 'use strict';
-const crypto=require('node:crypto');
+const {shuffle}=require('./word-deck.cjs');
 const cards=require('./word-evidence.json');
 const classes=['Noun','Verb','Adjective','Adverb','Pronoun','Preposition','Conjunction','Article','Interjection'];
 const pairs=new Set(['change','process','post','human','call','better']);
 const missions=[1,2,3,4,5];
 
-function newRun(mission,now){
-  const deck=Object.keys(cards).filter(key=>key.startsWith('M0'+mission+'-'));
-  for(let i=deck.length-1;i>0;i--){
-    const j=crypto.randomInt(i+1);
-    [deck[i],deck[j]]=[deck[j],deck[i]];
+function newRun(mission,now,entry){
+  // M01–M05 keys remain readable for games already in progress.
+  const pool=Object.keys(cards).filter(k=>k.startsWith('P'+mission+'-')&&!entry.lastDeck?.includes(k));
+  function sample(keys,count){
+    const groups=shuffle([1,2,3].map(n=>shuffle(keys.filter(k=>cards[k].source.includes('Test '+n+' ·')))));
+    const picks=[];
+    for(let i=0;picks.length<count&&i<keys.length;i++){
+      for(const group of groups)if(group[i]&&picks.length<count)picks.push(group[i]);
+    }
+    return picks;
   }
+  const deck=shuffle(mission===4?[
+    ...sample(pool.filter(k=>cards[k].contrast),6),
+    ...sample(pool.filter(k=>!cards[k].contrast),14)
+  ]:sample(pool,20));
+  entry.lastDeck=deck;
   return {deck,secured:0,first:{},wrong:0,caught:0,since:now,feedback:null};
 }
 
@@ -60,7 +70,7 @@ function classify(run,mission,body,now,fail){
       run.secured++;
       const previous=mission===4&&pairs.has(card.target)&&run.deck.slice(0,run.secured-1)
         .find(k=>cards[k].target===card.target&&cards[k].answer!==card.answer);
-      run.feedback={type:'correct',xp:first?10:0,card:explain(key),pair:previous?explain(previous):null};
+      run.feedback={type:'correct',xp:first?10:0,card:explain(key),pair:card.contrast||(previous?explain(previous):null)};
     }else{
       run.wrong++;
       run.feedback={type:'wrong',pick,...(first&&card.hint?{hint:card.hint}:{card:explain(key)})};
@@ -104,7 +114,7 @@ module.exports=function createWordEvidence({db,fail,id,consumeBudget,now=Date.no
     const run=entry.run;
     if(op==='start'){
       if(run)return view(state,mission,time);
-      entry.run=newRun(mission,time);
+      entry.run=newRun(mission,time,entry);
     }else if(op==='continue'&&run?.feedback){
       run.feedback=null;
       run.since=time;
