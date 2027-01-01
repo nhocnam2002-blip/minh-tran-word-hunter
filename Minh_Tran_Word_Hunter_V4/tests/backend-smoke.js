@@ -282,6 +282,17 @@ assert.equal(JSON.parse((await request('studentExp',{},demoCookie)).body).totalE
 assert.deepEqual(JSON.parse((await request('studentExp',{petNotices:true},demoCookie)).body).petGifts,['cow','tiger','chubby']);
 assert.equal((await request('battleCreate',{kind:'studio',mapId:'sample-garden',mode:'duel',minutes:10},demoCookie)).statusCode,200);
 assert.equal((await request('decoderCatalog',{},presenceCookie)).statusCode,403);
+assert.equal((await request('decoderEvidence',{op:'list'},presenceCookie)).statusCode,403);
+assert.equal((await request('decoderEvidence',{op:'list'},teacherCookie)).statusCode,403);
+assert.equal((await request('decoderEvidence',{op:'list'},demoCookie)).statusCode,200);
+const evidenceStart=JSON.parse((await request('decoderEvidence',{op:'start',mission:1,revision:null},adminCookie)).body);
+assert.equal(evidenceStart.play.secured,0);
+assert.deepEqual(Object.keys(evidenceStart.play.card).sort(),['key','text']);
+const evidenceKey=evidenceStart.play.card.key;
+const evidenceMove=await request('decoderEvidence',{op:'move',mission:1,revision:evidenceStart.revision,key:evidenceKey,pick:require('../shared/word-evidence.json')[evidenceKey].answer},adminCookie);
+assert.equal(evidenceMove.statusCode,200,evidenceMove.body);
+assert.equal(JSON.parse(evidenceMove.body).play.secured,1);
+assert.equal(JSON.parse((await request('decoderEvidence',{op:'list'},demoCookie)).body).progress[0].active,false);
 const demoPet=JSON.parse((await request('studentPet',{},demoCookie)).body);
 assert.equal(demoPet.unlocked,true);
 assert.equal(demoPet.coins,200);

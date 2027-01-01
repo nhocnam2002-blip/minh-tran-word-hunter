@@ -85,6 +85,7 @@ async function visitRows(db, table, base, visit) {
 }
 
 const sources = [
+  {mode:'evidence', prefix:'word-evidence-', fields:['awards','wins'], filters:'&data->>wins=gt.0'},
   {mode:'word', table:'wh_results', doc:'result', fields:['gameId','total','completed','accuracy','attempts'], filters:'&result->>attempts=gt.0&result->>gameId=not.is.null'},
   {mode:'scan', prefix:'scan-progress-', fields:['wrong'], filters:'&data->>completed=eq.true'},
   {mode:'scan', prefix:'scan-player-', fields:['wrong'], filters:'&data->>completed=eq.true'},
@@ -115,6 +116,11 @@ module.exports = function createStudentProgress({db, auth, consumeBudget, now=Da
       const prefixFilter = prefix ? '&id=like.'+prefix+'*' : '';
       const query = 'select='+select+'&order=id.asc&limit=400'+owner+prefixFilter+filters+'&'+doc+'->>removedAt=is.null';
       return visitRows(db,table,query,row=>{
+        if(mode==='evidence'){
+          for(const award of row.awards||[])record(row.userId,award.exp,award.at);
+          if(rewards)rewards.food.soup+=row.wins||0;
+          return;
+        }
         const exp=earnedExp(mode,row);
         record(row.userId,exp,timestamp(row.at||row.completedAt||row.submittedAt||row.createdAt),row.name,mode==='word'?row.gameId:null);
         if(!rewards||!exp)return;

@@ -1,0 +1,762 @@
+{
+  "M01-01": {
+    "text": "**information**",
+    "target": "information",
+    "answer": "Noun",
+    "why": "Đuôi -tion gợi ý danh từ chỉ thông tin.",
+    "source": "T1"
+  },
+  "M01-02": {
+    "text": "**normally**",
+    "target": "normally",
+    "answer": "Adverb",
+    "why": "Normal thêm -ly, nghĩa là thường.",
+    "source": "T1"
+  },
+  "M01-03": {
+    "text": "**optimistic**",
+    "target": "optimistic",
+    "answer": "Adjective",
+    "why": "Đuôi -ic, mô tả người có thái độ lạc quan.",
+    "source": "T1"
+  },
+  "M01-04": {
+    "text": "**investigate**",
+    "target": "investigate",
+    "answer": "Verb",
+    "why": "Động từ chỉ hành động tìm hiểu, nghiên cứu.",
+    "source": "T1"
+  },
+  "M01-05": {
+    "text": "**likelihood**",
+    "target": "likelihood",
+    "answer": "Noun",
+    "why": "Đuôi -hood tạo danh từ chỉ khả năng xảy ra.",
+    "source": "T1"
+  },
+  "M01-06": {
+    "text": "**rapidly**",
+    "target": "rapidly",
+    "answer": "Adverb",
+    "why": "Rapid thêm -ly, diễn tả tốc độ nhanh.",
+    "source": "T1"
+  },
+  "M01-07": {
+    "text": "**stressful**",
+    "target": "stressful",
+    "answer": "Adjective",
+    "why": "Đuôi -ful, mô tả điều gây căng thẳng.",
+    "source": "T1"
+  },
+  "M01-08": {
+    "text": "**respond**",
+    "target": "respond",
+    "answer": "Verb",
+    "why": "Diễn tả hành động phản ứng.",
+    "source": "T1"
+  },
+  "M01-09": {
+    "text": "**reaction**",
+    "target": "reaction",
+    "answer": "Noun",
+    "why": "Danh từ chỉ một phản ứng, cùng họ với react.",
+    "source": "T1"
+  },
+  "M01-10": {
+    "text": "**suddenly**",
+    "target": "suddenly",
+    "answer": "Adverb",
+    "why": "Sudden thêm -ly, nghĩa là đột ngột.",
+    "source": "T1"
+  },
+  "M01-11": {
+    "text": "**physiological**",
+    "target": "physiological",
+    "answer": "Adjective",
+    "why": "Đuôi -al, mô tả đặc điểm thuộc sinh lý.",
+    "source": "T1"
+  },
+  "M01-12": {
+    "text": "**ignore**",
+    "target": "ignore",
+    "answer": "Verb",
+    "why": "Diễn tả hành động phớt lờ.",
+    "source": "T1"
+  },
+  "M01-13": {
+    "text": "**ability**",
+    "target": "ability",
+    "answer": "Noun",
+    "why": "Đuôi -ity, chỉ khả năng làm gì đó.",
+    "source": "T1"
+  },
+  "M01-14": {
+    "text": "**automatically**",
+    "target": "automatically",
+    "answer": "Adverb",
+    "why": "Diễn tả cách thức tự động.",
+    "source": "T1"
+  },
+  "M01-15": {
+    "text": "**useful**",
+    "target": "useful",
+    "answer": "Adjective",
+    "why": "Đuôi -ful, mô tả đặc điểm hữu ích.",
+    "source": "T1"
+  },
+  "M01-16": {
+    "text": "**emerge**",
+    "target": "emerge",
+    "answer": "Verb",
+    "why": "Dạng nguyên mẫu của emerged, nghĩa là xuất hiện.",
+    "source": "T1"
+  },
+  "M01-17": {
+    "text": "**environment**",
+    "target": "environment",
+    "answer": "Noun",
+    "why": "Đuôi -ment, gọi tên môi trường.",
+    "source": "T1"
+  },
+  "M01-18": {
+    "text": "**temporarily**",
+    "target": "temporarily",
+    "answer": "Adverb",
+    "why": "Từ temporary chuyển thành trạng từ chỉ tính tạm thời.",
+    "source": "T1"
+  },
+  "M01-19": {
+    "text": "**anxious**",
+    "target": "anxious",
+    "answer": "Adjective",
+    "why": "Đuôi -ous, mô tả trạng thái lo âu.",
+    "source": "T1"
+  },
+  "M01-20": {
+    "text": "**realise**",
+    "target": "realise",
+    "answer": "Verb",
+    "why": "Động từ chỉ quá trình nhận ra điều gì đó.",
+    "source": "T1"
+  },
+  "M02-01": {
+    "text": "**they** will ignore",
+    "target": "they",
+    "answer": "Pronoun",
+    "why": "They làm chủ ngữ và chỉ people đã nêu.",
+    "source": "T1"
+  },
+  "M02-02": {
+    "text": "**under** stress",
+    "target": "under",
+    "answer": "Preposition",
+    "why": "Under đi với stress để chỉ hoàn cảnh.",
+    "source": "T1"
+  },
+  "M02-03": {
+    "text": "**the** firefighters",
+    "target": "the",
+    "answer": "Article",
+    "why": "The xác định nhóm lính cứu hỏa đã được nhắc đến.",
+    "source": "T1"
+  },
+  "M02-04": {
+    "text": "**a** different pattern",
+    "target": "a",
+    "answer": "Article",
+    "why": "A giới thiệu một kiểu phản ứng mới.",
+    "source": "T1"
+  },
+  "M02-05": {
+    "text": "ignore bad news **and** embrace the good",
+    "target": "and",
+    "answer": "Conjunction",
+    "why": "And nối hai cụm động từ cùng chủ ngữ.",
+    "source": "T1"
+  },
+  "M02-06": {
+    "text": "**an** accident",
+    "target": "an",
+    "answer": "Article",
+    "why": "An đứng trước danh từ số ít bắt đầu bằng âm nguyên âm.",
+    "source": "T1"
+  },
+  "M02-07": {
+    "text": "**when** they were under stress",
+    "target": "when",
+    "answer": "Conjunction",
+    "why": "When mở đầu mệnh đề chỉ thời gian.",
+    "source": "T1"
+  },
+  "M02-08": {
+    "text": "**in** response",
+    "target": "in",
+    "answer": "Preposition",
+    "why": "In kết hợp với danh từ response.",
+    "source": "T1"
+  },
+  "M02-09": {
+    "text": "We then gave **them** either good news … or bad news",
+    "target": "them",
+    "answer": "Pronoun",
+    "why": "Them thay cho nhóm lính cứu hỏa nhận tin.",
+    "source": "T1"
+  },
+  "M02-10": {
+    "text": "**but** when they were under stress",
+    "target": "but",
+    "answer": "Conjunction",
+    "why": "But báo hiệu sự tương phản với lúc thư giãn.",
+    "source": "T1"
+  },
+  "M02-11": {
+    "text": "**we** observed",
+    "target": "we",
+    "answer": "Pronoun",
+    "why": "We chỉ nhóm nghiên cứu và làm chủ ngữ.",
+    "source": "T1"
+  },
+  "M02-12": {
+    "text": "**about** hazards",
+    "target": "about",
+    "answer": "Preposition",
+    "why": "About giới thiệu chủ đề được tìm hiểu.",
+    "source": "T1"
+  },
+  "M02-13": {
+    "text": "a different **pattern**",
+    "target": "pattern",
+    "answer": "Noun",
+    "why": "Pattern là từ trung tâm của cụm danh từ.",
+    "source": "T1"
+  },
+  "M02-14": {
+    "text": "**normally** quite optimistic",
+    "target": "normally",
+    "answer": "Adverb",
+    "why": "Normally chỉ xu hướng thường thấy.",
+    "source": "T1"
+  },
+  "M02-15": {
+    "text": "**adverse** events",
+    "target": "adverse",
+    "answer": "Adjective",
+    "why": "Adverse mô tả tính bất lợi của events.",
+    "source": "T1"
+  },
+  "M02-16": {
+    "text": "**ignore** bad news",
+    "target": "ignore",
+    "answer": "Verb",
+    "why": "Ignore diễn tả hành động, có tân ngữ bad news.",
+    "source": "T1"
+  },
+  "M02-17": {
+    "text": "**If** a co-worker is stressed",
+    "target": "If",
+    "answer": "Conjunction",
+    "why": "If mở đầu mệnh đề điều kiện.",
+    "source": "T1"
+  },
+  "M02-18": {
+    "text": "**with** someone",
+    "target": "with",
+    "answer": "Preposition",
+    "why": "With đi trước đại từ someone.",
+    "source": "T1"
+  },
+  "M02-19": {
+    "text": "**they** became hyper-vigilant",
+    "target": "they",
+    "answer": "Pronoun",
+    "why": "They thay cho the firefighters và làm chủ ngữ.",
+    "source": "T1"
+  },
+  "M02-20": {
+    "text": "**the** same pattern",
+    "target": "the",
+    "answer": "Article",
+    "why": "The giúp xác định kiểu phản ứng đã nhắc trước đó.",
+    "source": "T1"
+  },
+  "M03-01": {
+    "text": "quite **optimistic**",
+    "target": "optimistic",
+    "answer": "Adjective",
+    "why": "Optimistic mô tả thái độ, quite chỉ mức độ.",
+    "source": "T1",
+    "hint": "Từ nào được quite bổ nghĩa?"
+  },
+  "M03-02": {
+    "text": "**normally** quite optimistic",
+    "target": "normally",
+    "answer": "Adverb",
+    "why": "Normally cho biết đây là trạng thái thường thấy.",
+    "source": "T1",
+    "hint": "Từ nào nói về tần suất của trạng thái này?"
+  },
+  "M03-03": {
+    "text": "a **different** pattern",
+    "target": "different",
+    "answer": "Adjective",
+    "why": "Different là tính từ vì nó mô tả pattern. Cả cụm a different pattern có nghĩa là một kiểu phản ứng khác.",
+    "source": "T1",
+    "hint": "Từ nào mô tả pattern?"
+  },
+  "M03-04": {
+    "text": "a different **pattern**",
+    "target": "pattern",
+    "answer": "Noun",
+    "why": "Pattern gọi tên điều xuất hiện.",
+    "source": "T1",
+    "hint": "Nếu bỏ different, từ nào còn lại sau a?"
+  },
+  "M03-05": {
+    "text": "their **beliefs**",
+    "target": "beliefs",
+    "answer": "Noun",
+    "why": "Beliefs là danh từ số nhiều sau từ hạn định their.",
+    "source": "T1",
+    "hint": "Their cho biết thứ gì thuộc về họ?"
+  },
+  "M03-06": {
+    "text": "**bad** news",
+    "target": "bad",
+    "answer": "Adjective",
+    "why": "Bad nêu tính chất của news.",
+    "source": "T1",
+    "hint": "Từ nào đánh giá news?"
+  },
+  "M03-07": {
+    "text": "bad **news**",
+    "target": "news",
+    "answer": "Noun",
+    "why": "News là danh từ không đếm được dù kết thúc bằng s.",
+    "source": "T1",
+    "hint": "Bad mô tả điều gì?"
+  },
+  "M03-08": {
+    "text": "**extremely** rapidly",
+    "target": "extremely",
+    "answer": "Adverb",
+    "why": "Extremely bổ nghĩa cho trạng từ rapidly.",
+    "source": "T1",
+    "hint": "Từ nào làm tăng mức độ của rapidly?"
+  },
+  "M03-09": {
+    "text": "it spreads extremely **rapidly**",
+    "target": "rapidly",
+    "answer": "Adverb",
+    "why": "Rapidly chỉ tốc độ lan truyền của spreads.",
+    "source": "T1",
+    "hint": "Từ nào cho biết tốc độ lan truyền?"
+  },
+  "M03-10": {
+    "text": "a **physiological** change",
+    "target": "physiological",
+    "answer": "Adjective",
+    "why": "Physiological mô tả loại thay đổi.",
+    "source": "T1",
+    "hint": "Change được mô tả ra sao?"
+  },
+  "M03-11": {
+    "text": "an **increased** ability",
+    "target": "increased",
+    "answer": "Adjective",
+    "why": "Increased là phân từ dùng như tính từ, mô tả khả năng đã tăng lên.",
+    "source": "T1",
+    "hint": "Ability ở đây có thay đổi như thế nào?"
+  },
+  "M03-12": {
+    "text": "unexpected warning **signs**",
+    "target": "signs",
+    "answer": "Noun",
+    "why": "Signs là danh từ trung tâm số nhiều.",
+    "source": "T1",
+    "hint": "Bỏ unexpected và warning, điều gì còn lại?"
+  },
+  "M03-13": {
+    "text": "**negative** messages",
+    "target": "negative",
+    "answer": "Adjective",
+    "why": "Negative mô tả sắc thái của messages.",
+    "source": "T1",
+    "hint": "Messages có sắc thái gì?"
+  },
+  "M03-14": {
+    "text": "**collective** fear",
+    "target": "collective",
+    "answer": "Adjective",
+    "why": "Collective cho biết nỗi sợ mang tính tập thể.",
+    "source": "T1",
+    "hint": "Fear là của một người hay cả nhóm?"
+  },
+  "M03-15": {
+    "text": "a reliable **pattern**",
+    "target": "pattern",
+    "answer": "Noun",
+    "why": "Pattern là danh từ được reliable bổ nghĩa.",
+    "source": "T1",
+    "hint": "Reliable mô tả điều gì?"
+  },
+  "M03-16": {
+    "text": "**emotional** state",
+    "target": "emotional",
+    "answer": "Adjective",
+    "why": "Emotional cho biết state thuộc về cảm xúc.",
+    "source": "T1",
+    "hint": "State ở đây liên quan đến điều gì?"
+  },
+  "M03-17": {
+    "text": "**profoundly** consistent",
+    "target": "profoundly",
+    "answer": "Adverb",
+    "why": "Profoundly chỉ mức độ của consistent.",
+    "source": "T2",
+    "hint": "Consistent được nhấn mạnh đến mức nào?"
+  },
+  "M03-18": {
+    "text": "a **human** hand",
+    "target": "human",
+    "answer": "Adjective",
+    "why": "Human mô tả hand, ở đây gợi sự can thiệp của con người.",
+    "source": "T2",
+    "hint": "Từ nào cho biết đó là bàn tay của ai?"
+  },
+  "M03-19": {
+    "text": "**creative** intelligence",
+    "target": "creative",
+    "answer": "Adjective",
+    "why": "Creative mô tả loại trí thông minh.",
+    "source": "T3",
+    "hint": "Intelligence có đặc điểm gì?"
+  },
+  "M03-20": {
+    "text": "Moral **questions**",
+    "target": "questions",
+    "answer": "Noun",
+    "why": "Questions là danh từ số nhiều được moral mô tả.",
+    "source": "T3",
+    "hint": "Moral mô tả điều gì?"
+  },
+  "M04-01": {
+    "text": "a physiological **change**",
+    "target": "change",
+    "answer": "Noun",
+    "why": "Change gọi tên một sự thay đổi về sinh lý.",
+    "source": "T1",
+    "hint": "Điều gì được physiological mô tả?"
+  },
+  "M04-02": {
+    "text": "stress didn't **change** how they responded",
+    "target": "change",
+    "answer": "Verb",
+    "why": "Sau didn't là động từ nguyên mẫu, nghĩa là làm thay đổi.",
+    "source": "T1",
+    "hint": "Sau didn’t cần dạng từ nào?"
+  },
+  "M04-03": {
+    "text": "the **process** of learning",
+    "target": "process",
+    "answer": "Noun",
+    "why": "The đứng trước process, cụm of learning cho biết đó là quá trình gì.",
+    "source": "T1+",
+    "hint": "The giới thiệu điều gì?"
+  },
+  "M04-04": {
+    "text": "**process** warnings",
+    "target": "process",
+    "answer": "Verb",
+    "why": "Process nhận tân ngữ warnings, nghĩa là xử lý các cảnh báo.",
+    "source": "T1",
+    "hint": "Warnings là đối tượng của hành động nào?"
+  },
+  "M04-05": {
+    "text": "an online **post**",
+    "target": "post",
+    "answer": "Noun",
+    "why": "Post là một bài đăng, được online mô tả.",
+    "source": "T1",
+    "hint": "An online giới thiệu một thứ hay hành động?"
+  },
+  "M04-06": {
+    "text": "**post** uplifting messages",
+    "target": "post",
+    "answer": "Verb",
+    "why": "Post diễn tả hành động đăng thông điệp tích cực.",
+    "source": "T1",
+    "hint": "Ai đó làm gì với các thông điệp?"
+  },
+  "M04-07": {
+    "text": "a different **pattern**",
+    "target": "pattern",
+    "answer": "Noun",
+    "why": "Pattern là danh từ trung tâm, nghĩa là kiểu phản ứng.",
+    "source": "T1",
+    "hint": "Bỏ different, từ nào vẫn đi được với a?"
+  },
+  "M04-08": {
+    "text": "**pattern** recognition",
+    "target": "pattern",
+    "answer": "Noun",
+    "why": "Pattern vẫn là danh từ, ở đây bổ nghĩa cho danh từ recognition.",
+    "source": "T1+",
+    "hint": "Thử hiểu là recognition of a pattern."
+  },
+  "M04-09": {
+    "text": "good **news**",
+    "target": "news",
+    "answer": "Noun",
+    "why": "News gọi tên thông tin được tiếp nhận.",
+    "source": "T1",
+    "hint": "Good mô tả điều gì?"
+  },
+  "M04-10": {
+    "text": "**good** news",
+    "target": "good",
+    "answer": "Adjective",
+    "why": "Good đánh giá tính chất của tin tức.",
+    "source": "T1",
+    "hint": "Từ nào mô tả news?"
+  },
+  "M04-11": {
+    "text": "a **human** hand",
+    "target": "human",
+    "answer": "Adjective",
+    "why": "Human bổ nghĩa cho hand.",
+    "source": "T2",
+    "hint": "Từ nào mô tả hand?"
+  },
+  "M04-12": {
+    "text": "A **human**, at least, yells back.",
+    "target": "human",
+    "answer": "Noun",
+    "why": "Human đứng sau a và gọi tên một người.",
+    "source": "T2",
+    "hint": "Ai đang lên tiếng?"
+  },
+  "M04-13": {
+    "text": "a judgment **call**",
+    "target": "call",
+    "answer": "Noun",
+    "why": "Call là danh từ trung tâm, chỉ quyết định dựa trên nhận định cá nhân.",
+    "source": "T2",
+    "hint": "A judgment đi trước từ chỉ một quyết định."
+  },
+  "M04-14": {
+    "text": "**call** a strike",
+    "target": "call",
+    "answer": "Verb",
+    "why": "Call diễn tả hành động đưa ra phán quyết trong bóng chày.",
+    "source": "T2+",
+    "hint": "Trọng tài làm gì trong tình huống này?"
+  },
+  "M04-15": {
+    "text": "became **better** at processing",
+    "target": "better",
+    "answer": "Adjective",
+    "why": "Better đứng sau became, mô tả năng lực đã cải thiện.",
+    "source": "T1",
+    "hint": "Sau became, trạng thái thay đổi ra sao?"
+  },
+  "M04-16": {
+    "text": "**better** understand the problem",
+    "target": "better",
+    "answer": "Adverb",
+    "why": "Better bổ nghĩa cho understand, nghĩa là hiểu rõ hơn.",
+    "source": "T1+",
+    "hint": "Better tác động lên understand hay problem?"
+  },
+  "M04-17": {
+    "text": "a **safe** environment",
+    "target": "safe",
+    "answer": "Adjective",
+    "why": "Safe mô tả môi trường an toàn.",
+    "source": "T1",
+    "hint": "Environment có đặc điểm gì?"
+  },
+  "M04-18": {
+    "text": "**daily** activities",
+    "target": "daily",
+    "answer": "Adjective",
+    "why": "Daily bổ nghĩa cho activities dù có đuôi -ly.",
+    "source": "T1",
+    "hint": "Hãy nhìn activities thay vì chỉ nhìn đuôi -ly."
+  },
+  "M04-19": {
+    "text": "collective fear **that** is not always justified",
+    "target": "that",
+    "answer": "Pronoun",
+    "why": "Theo cách phân loại của bài, that là đại từ quan hệ thay cho collective fear và làm chủ ngữ của is.",
+    "source": "T1",
+    "hint": "Thử thay that bằng collective fear. Ai làm chủ ngữ của is?"
+  },
+  "M04-20": {
+    "text": "Studies show **that** we observe patterns.",
+    "target": "that",
+    "answer": "Conjunction",
+    "why": "That dẫn vào mệnh đề nội dung đã có chủ ngữ we và động từ observe.",
+    "source": "T1+",
+    "hint": "Mệnh đề we observe patterns đã có chủ ngữ chưa?"
+  },
+  "M05-01": {
+    "text": "People are **normally** quite optimistic.",
+    "target": "normally",
+    "answer": "Adverb",
+    "why": "Normally diễn tả xu hướng thường thấy của con người.",
+    "source": "T1",
+    "hint": "Từ nào cho biết tần suất?"
+  },
+  "M05-02": {
+    "text": "People are normally quite **optimistic**.",
+    "target": "optimistic",
+    "answer": "Adjective",
+    "why": "Optimistic mô tả people sau động từ liên kết are.",
+    "source": "T1",
+    "hint": "People ở trạng thái nào sau are?"
+  },
+  "M05-03": {
+    "text": "They will **ignore** bad news and embrace the good.",
+    "target": "ignore",
+    "answer": "Verb",
+    "why": "Sau will là động từ nguyên mẫu, ở đây mang nghĩa phớt lờ.",
+    "source": "T1",
+    "hint": "Sau will cần dạng từ gì?"
+  },
+  "M05-04": {
+    "text": "When they were **under** stress, a different pattern emerged.",
+    "target": "under",
+    "answer": "Preposition",
+    "why": "Under kết hợp với stress để chỉ hoàn cảnh.",
+    "source": "T1",
+    "hint": "Từ nào giới thiệu hoàn cảnh stress?"
+  },
+  "M05-05": {
+    "text": "When they were under stress, a different **pattern** emerged.",
+    "target": "pattern",
+    "answer": "Noun",
+    "why": "Pattern là từ trung tâm của cụm chủ ngữ đứng trước emerged.",
+    "source": "T1",
+    "hint": "Điều gì emerged?"
+  },
+  "M05-06": {
+    "text": "Under these conditions, **they** became hyper-vigilant to bad news.",
+    "target": "they",
+    "answer": "Pronoun",
+    "why": "They làm chủ ngữ, thay cho the firefighters.",
+    "source": "T1",
+    "hint": "Ai trở nên cảnh giác?"
+  },
+  "M05-07": {
+    "text": "Stress didn't **change** how they responded to good news.",
+    "target": "change",
+    "answer": "Verb",
+    "why": "Change sau didn't diễn tả hành động làm thay đổi.",
+    "source": "T1",
+    "hint": "Sau didn’t cần dạng từ gì?"
+  },
+  "M05-08": {
+    "text": "**A** physiological change is triggered.",
+    "target": "A",
+    "answer": "Article",
+    "why": "A giới thiệu một thay đổi sinh lý chưa được xác định cụ thể.",
+    "source": "T1",
+    "hint": "Thay đổi này đã được nhắc tới trước đó chưa?"
+  },
+  "M05-09": {
+    "text": "The contraption looked like a **large** black pizza box.",
+    "target": "large",
+    "answer": "Adjective",
+    "why": "Large mô tả kích thước chiếc hộp.",
+    "source": "T2",
+    "hint": "Từ nào nói về kích thước chiếc hộp?"
+  },
+  "M05-10": {
+    "text": "Nobody said **a** word.",
+    "target": "a",
+    "answer": "Article",
+    "why": "A đi trước danh từ đếm được số ít word.",
+    "source": "T2",
+    "hint": "Word có đếm được không? Đây có phải một từ cụ thể đã biết?"
+  },
+  "M05-11": {
+    "text": "The rules of play have **evolved** in various stages.",
+    "target": "evolved",
+    "answer": "Verb",
+    "why": "Evolved là phân từ quá khứ trong cụm hiện tại hoàn thành have evolved.",
+    "source": "T2",
+    "hint": "Have và evolved kết hợp để chỉ thì nào?"
+  },
+  "M05-12": {
+    "text": "The following year the consensus was that ABS is **profoundly** consistent.",
+    "target": "profoundly",
+    "answer": "Adverb",
+    "why": "Profoundly chỉ mức độ của tính từ consistent.",
+    "source": "T2",
+    "hint": "Từ nào cho biết mức độ consistent?"
+  },
+  "M05-13": {
+    "text": "A **human**, at least, yells back.",
+    "target": "human",
+    "answer": "Noun",
+    "why": "A human là chủ ngữ chỉ một người.",
+    "source": "T2",
+    "hint": "Ai đang lên tiếng?"
+  },
+  "M05-14": {
+    "text": "**When** the robo-umpires came, however, the arguments stopped.",
+    "target": "When",
+    "answer": "Conjunction",
+    "why": "When dẫn vào mệnh đề thời gian. However đánh dấu ý tương phản.",
+    "source": "T2",
+    "hint": "Phần nào mở đầu mệnh đề chỉ thời gian?"
+  },
+  "M05-15": {
+    "text": "Robots are still **limited** in their ability to sense their environment.",
+    "target": "limited",
+    "answer": "Adjective",
+    "why": "Limited mô tả trạng thái còn hạn chế về khả năng cảm nhận của robot.",
+    "source": "T3",
+    "hint": "Robots ở trạng thái nào sau are still?"
+  },
+  "M05-16": {
+    "text": "Moral **questions** then arise.",
+    "target": "questions",
+    "answer": "Noun",
+    "why": "Questions là danh từ trung tâm của chủ ngữ, còn arise là động từ.",
+    "source": "T3",
+    "hint": "Điều gì arise?"
+  },
+  "M05-17": {
+    "text": "Machines can **already** navigate, remember and search for items.",
+    "target": "already",
+    "answer": "Adverb",
+    "why": "Already cho biết khả năng này đã tồn tại ở thời điểm nói.",
+    "source": "T3",
+    "hint": "Từ nào cho biết khả năng đã tồn tại?"
+  },
+  "M05-18": {
+    "text": "The benefits of computers **outweigh** the damage that computer viruses cause.",
+    "target": "outweigh",
+    "answer": "Verb",
+    "why": "Outweigh là động từ chính, diễn tả lợi ích lớn hơn thiệt hại.",
+    "source": "T3",
+    "hint": "Benefits và damage được so sánh qua hành động nào?"
+  },
+  "M05-19": {
+    "text": "**She** believes that as robots have never shown themselves to be a threat to humans, it seems unlikely that they ever will.",
+    "target": "She",
+    "answer": "Pronoun",
+    "why": "She thay cho giáo sư Kathleen Richardson ở câu trước.",
+    "source": "T3",
+    "hint": "Thử thay She bằng tên người ở câu trước."
+  },
+  "M05-20": {
+    "text": "Science fiction has often been remarkable **at** predicting the future.",
+    "target": "at",
+    "answer": "Preposition",
+    "why": "At đi sau remarkable và dẫn vào cụm predicting the future.",
+    "source": "T3",
+    "hint": "Từ nào nối remarkable với predicting?"
+  }
+}
