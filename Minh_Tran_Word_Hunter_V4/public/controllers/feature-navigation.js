@@ -49,11 +49,10 @@
     }
     function showDecoder(direct=false) {
       if (!authSession.user || !runtime.decoderEnabled) return;
-      const params = direct ? new URLSearchParams(location.search) : new URLSearchParams();
       if (!direct) history.replaceState({},'','/decoding-lab');
       if (authSession.user.role==='student') {state.studentPage='decoder';student();}
       else {state.page='decoder';teacher();}
-      return lifecycle.enter('decoder',$('#decoderApp'),{api,user:authSession.user,passage:params.get('passage'),attempt:params.get('attempt'),assignment:params.get('classAssignment'),content:params.get('content')});
+      // Keep the empty workspace reachable from the menu, island and saved links.
     }
     function showReading(mode,options={}) {
       const role = authSession.user?.role, teacherAccess = role==='teacher'||role==='admin';

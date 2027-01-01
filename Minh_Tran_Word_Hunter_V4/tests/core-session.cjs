@@ -423,3 +423,15 @@ test('composition root dispatches real registered actions to the student and sta
   await t.click('nav','feedback');
   assert.equal(t.toast.textContent,'Admin access required.');
 });
+
+test('Decoding Lab keeps its empty workspace for menu and old lesson links',async()=>{
+  const user={...teacher,role:'admin'};
+  const direct=await bootApp({user,pathname:'/decoding-lab',search:'?passage=old&attempt=old',remembered:true});
+  const menu=await bootApp({user,pathname:'/admin',remembered:true});
+  await menu.click('nav','decoder');
+  for(const page of [direct,menu]){
+    assert.match(page.app.innerHTML,/<div id="decoderApp"><\/div>/);
+    assert.equal(page.views.some(view=>view.type==='decoder'),false);
+    assert.equal(page.calls.some(call=>call.body.action.startsWith('decoder')),false);
+  }
+});
