@@ -20,7 +20,9 @@ const bank=require('../shared/word-escape.json');
           return state?[{data:structuredClone(state)}]:[];
         }
       });
+      const stars=require('./decoder-stars-fixture.cjs')(()=>state);
       await page.exposeFunction('testApi',async(action,b,auth)=>{
+        if(action==='decoderStars')return stars(b);
         assert.equal(action,'decoderEscape');
         assert.ok(auth);
         latest=await svc({sub:'test'},b);return latest;
@@ -64,11 +66,14 @@ const bank=require('../shared/word-escape.json');
       await act('replay');await act('sound');
       await page.keyboard.press(side()?'a':'d');
       await wait('.ex-bad');
+      await tap('[data-lab-star]');
+      await wait('[data-lab-star][aria-pressed=true]');
       await snap('captured');
       await act('review-0');
       await wait('.ex-evidence input');
       await page.locator('.ex-evidence input').fill('a turning point');
       await tap('[data-side="'+side()+'"]');
+      await wait('[data-lab-star][aria-pressed=true]');
       await act('back');
       await act('start-01');
       const end=width===375?'05B':'05';
@@ -87,6 +92,10 @@ const bank=require('../shared/word-escape.json');
           if(width===375)await tap('[data-side="'+side()+'"]');
           else await page.keyboard.press(side()?'d':'a');
           await wait('.ex-ok');
+          if(i===0&&m===end){
+            await tap('[data-lab-star]');
+            await wait('[data-lab-star][aria-pressed=true]');
+          }
           if(i<9)await act('continue');
         }
         await wait('.ex-stats');

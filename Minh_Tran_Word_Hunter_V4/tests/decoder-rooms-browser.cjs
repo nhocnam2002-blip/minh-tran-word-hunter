@@ -17,13 +17,17 @@ const {chromium}=require('playwright');
           return saved?[{data:structuredClone(saved)}]:[];
         }
       });
+      const stars=require('./decoder-stars-fixture.cjs')(()=>saved);
       await page.exposeFunction('wcApi',async(action,b,auth)=>{
+        if(action==='decoderStars')return stars(b);
         assert.equal(action,'decoderEvidence');
         assert.equal(auth,true);
         latest=await service({sub:'test'},b);
         return latest;
       });
-      await page.setContent('<main><h1>Decoding Lab</h1><div id="decoderApp"></div></main>');
+      await page.route('https://example.invalid/undercover-agent.webp',route=>route.fulfill({path:'public/undercover-agent.webp',contentType:'image/webp'}));
+      await page.setContent('<base href="https://example.invalid/"><main><h1>Decoding Lab</h1><div id="decoderApp"></div></main>');
+      await page.addScriptTag({path:'public/starred-review.js'});
       for(const file of ['style','reading','decoder-rooms','word-evidence','word-vault','word-escape'])await page.addStyleTag({path:'public/'+file+'.css'});
       for(const file of ['word-lesson','word-evidence','word-family-lesson','word-vault','confused-lesson','word-escape','word-family','decoder-rooms'])await page.addScriptTag({path:'public/'+file+'.js'});
       const open=()=>page.evaluate(()=>window.WhDecoderRooms.mount(document.querySelector('#decoderApp'),{api:window.wcApi}));
@@ -53,6 +57,10 @@ const {chromium}=require('playwright');
 
       assert.equal(await page.locator('.wc-topic').count(),9);
       await click('Game');
+      await page.locator('.wf-choices img[alt="Undercover Agent"]').waitFor();
+      await page.locator('.wf-choices img').evaluate(el=>el.decode());
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.LAB_PREVIEW)await page.screenshot({path:process.env.LAB_PREVIEW+'catalog-'+width+'.png',fullPage:true});
       await page.locator('[data-word-open=classification]').click();
       await page.locator('.wc-mission').first().waitFor().catch(async e=>{throw Error([e.message,errors,await page.locator('.wc-library').innerText()].join(' '));});
       assert.equal(await page.locator('.wc-mission').count(),5);
@@ -67,13 +75,30 @@ const {chromium}=require('playwright');
       if(width>500)await file.dragTo(bin());
       else {await file.click();await bin().click();}
       await page.locator('.wc-feedback').waitFor();
+      const layout=await page.locator('.wc-feedback').evaluate(el=>{
+        const next=el.querySelector('[data-wc=continue]').getBoundingClientRect();
+        return {size:parseFloat(getComputedStyle(el.querySelector('p')).fontSize),
+          midpoint:next.x+next.width/2,source:el.textContent.includes('Orange 20')};
+      });
+      assert.ok(layout.size>=18);
+      assert.equal(layout.source,false);
+      assert.ok(Math.abs(layout.midpoint-width/2)<10);
+      await page.locator('[data-lab-star]').click();
+      await page.locator('[data-lab-star][aria-pressed=true]').waitFor();
+      if(process.env.LAB_PREVIEW)await page.screenshot({path:process.env.LAB_PREVIEW+'feedback-'+width+'.png'});
       assert.equal(latest.play.secured,1);
       await click('← Missions');
       await open();
       await click('Word');
       await click('Game');
+      await page.locator('[data-word-open=stars]').click();
+      await page.locator('.lab-saved summary').click();
+      assert.ok((await page.locator('.lab-saved').innerText()).includes(latest.play.feedback.card.why));
+      await page.locator('[data-word-back]').click();
       await page.locator('[data-word-open=classification]').click();
       await page.locator('.wc-brief button').click();
+      await page.locator('[data-lab-star][aria-pressed=true]').click();
+      await page.locator('[data-lab-star][aria-pressed=false]').waitFor();
       await click('Thẻ tiếp theo');
       await file.waitFor();
       assert.equal(latest.play.secured,1);

@@ -3,6 +3,21 @@ window.WhStarredReview=(()=>{
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const modes={exam:'Word Hunter',scan:'Scanning Zone',studio:'Reading Studio',escape:'Escape Room',decision:'Critical Strike',battle:'Battlefield',decoder:'Decoding Lab'};
   const id=x=>x.kind+':'+x.key;
+  const instructions={synonym:'Tìm từ đồng nghĩa',antonym:'Tìm từ trái nghĩa',paraphrase:'Tìm câu tương đương',
+    evidence:'Xác định từ loại của từ này trong ngữ cảnh bên dưới',
+    vault:'Chọn tất cả các từ cùng họ với từ này',escape:'Chọn đáp án phù hợp với bản tin'};
+  function decoderCard(item,control){
+    const q=item.question;
+    return `<article class="study-card lab-saved" lang="vi">
+      <div class="row"><span class="tag">${esc(item.title)}</span><span class="grow"></span>${control}</div>
+      <details data-star-key="${esc(item.key)}">
+        <summary><strong lang="en">${esc(q.prompt)}</strong></summary>
+        <p>${esc(instructions[q.type])}</p>
+        ${q.context?'<p lang="en">'+esc(q.context)+'</p>':''}
+        <p lang="en"><strong>${esc(q.options.filter(o=>o.correct).map(o=>o.text).join(' · '))}</strong></p>
+        ${q.vi?'<p>'+esc(q.vi)+'</p>':''}<p>${esc(q.explanation)}</p>
+      </details></article>`;
+  }
   const labelDate=ts=>new Date(ts).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});
   let app,api,who,owner=null,items=[],loaded=false,pending=null,dirty=true,lastFetch=0,offset=0,error='';
   let chosen=[],mistakes=0,answerFeedback='';
@@ -38,12 +53,12 @@ window.WhStarredReview=(()=>{
       if(cardLoading)body='<p role="status">Đang tải thẻ…</p>';
       else if(current){
         const q=current.item.question,term=q?q.prompt:current.item.term;
-        const questionType=q?({synonym:'Tìm từ đồng nghĩa',antonym:'Tìm từ trái nghĩa',paraphrase:'Tìm câu tương đương'}[q.type]||'Nhớ đáp án'):'Nhớ nghĩa của từ/cụm từ';
+        const questionType=q?(instructions[q.type]||'Nhớ đáp án'):'Nhớ nghĩa của từ/cụm từ';
         const options=q&&Array.isArray(q.options)?q.options:[];
         const context=q?q.context:current.item.context;
         const answer=q?options.filter(o=>o.correct).map(o=>o.text).join(' · '):current.item.meaning;
         const meaning=q?(q.vi||q.study?.translation||''):'';
-        body='<article class="srs-card"><span class="tag">'+esc(modes[current.meta.mode]||'Starred Zone')+'</span><p class="srs-instruction">'+esc(questionType)+'</p><h3 lang="en">'+esc(term)+'</h3>'+(context?'<p class="srs-context" lang="en">'+esc(context)+'</p>':'')+
+        body='<article class="srs-card'+(current.item.mode==='decoder'?' lab-review':'')+'"><span class="tag">'+esc(modes[current.meta.mode]||'Starred Zone')+'</span><p class="srs-instruction">'+esc(questionType)+'</p><h3 lang="en">'+esc(term)+'</h3>'+(context?'<p class="srs-context" lang="en">'+esc(context)+'</p>':'')+
           (options.length?'<div class="srs-options">'+options.map((o,i)=>'<button type="button" class="ghost '+(chosen.includes(i)?'srs-selected':'')+'" data-srs="choose" data-choice="'+i+'" aria-pressed="'+chosen.includes(i)+'" '+(revealed?'disabled':'')+'>'+esc(o.text)+(revealed&&o.correct?' ✓':'')+'</button>').join('')+'</div>':'')+
           (answerFeedback?'<p role="status" class="srs-feedback">'+esc(answerFeedback)+'</p>':'')+
           (revealed?'<div class="srs-answer"><strong>Đáp án / nghĩa</strong><p>'+esc(answer||'Chưa có nghĩa được lưu. Dựa vào ngữ cảnh để tự kiểm tra.')+'</p>'+(meaning?'<p>'+esc(meaning)+'</p>':'')+(q?.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</div>'+(options.length?'<button type="button" class="ghost" data-srs="retry">Tự làm lại câu này</button>':'')+'<p>Em nhớ tốt tới mức nào?</p><div class="srs-ratings">'+[['again','Quên','Ôn lại sau 10 phút'],['hard','Khó','Ôn sớm hơn'],['good','Nhớ','Theo lịch'],['easy','Rất dễ','Giãn lịch hơn']].map(([key,name,desc])=>'<button type="button" class="srs-rating srs-'+key+'" data-srs="rate" data-rating="'+key+'" '+(rating?'disabled':'')+'><strong>'+name+'</strong><small>'+desc+'</small></button>').join('')+'</div>':(options.length?'<button type="button" class="primary" data-srs="check" '+(!chosen.length?'disabled':'')+'>Kiểm tra đáp án</button> ':'')+'<button type="button" class="ghost" data-srs="reveal">Hiện đáp án</button>')+'</article>';
@@ -145,5 +160,5 @@ window.WhStarredReview=(()=>{
     setInterval(()=>{if(identity()&&app.querySelector('.nav [data-act="studentstars"]')){badge();if(!queue)void sync();}},60000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&identity()&&app.querySelector('.nav [data-act="studentstars"]')){badge();if(!queue)void sync(true);}});
   }
-  return {install,mount,changed};
+  return {install,mount,changed,decoderCard};
 })();

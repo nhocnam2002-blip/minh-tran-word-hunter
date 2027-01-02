@@ -14,6 +14,7 @@ module.exports=function createDecoder({db,auth,fail,id=()=>crypto.randomUUID(),c
  const escapeGame=require('./word-escape.cjs')({db,fail,id,consumeBudget});
  const vault=require('./word-vault.cjs')({db,fail,id,consumeBudget});
  const evidence=require('./word-evidence.cjs')({db,fail,id,consumeBudget});
+ const stars=require('./decoder-stars.cjs')({db,fail,consumeBudget});
  let bank=content,lessons=null,loading=null;
  const checkId=x=>{if(!R.validId(x))fail('Invalid Decoder identifier.');return x;};
  const get=async key=>(await db('wh_workspace','id=eq.'+q(key)+'&select=data'))[0]?.data;
@@ -134,7 +135,8 @@ module.exports=function createDecoder({db,auth,fail,id=()=>crypto.randomUUID(),c
   if(!enabled)fail('Decoding Lab is currently unavailable.',503);
   const u=await auth.requireUser(event,['student','teacher','admin']);
   if(!u.sub)fail('Invalid session.',401);
-  if((adminOnly||action==='decoderEvidence'||action==='decoderVault'||action==='decoderEscape')&&u.role!=='admin'&&!u.demoStudent)fail('Decoding Lab is not yet available for this account.',403);
+  if((adminOnly||['decoderEvidence','decoderVault','decoderEscape','decoderStars'].includes(action))&&u.role!=='admin'&&!u.demoStudent)fail('Decoding Lab is not yet available for this account.',403);
+  if(action==='decoderStars')return stars(u,b);
   if(action==='decoderEscape')return escapeGame(u,b);
   if(action==='decoderVault')return vault(u,b);
   if(action==='decoderEvidence')return evidence(u,b);

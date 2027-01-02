@@ -19,7 +19,7 @@ function finish(state,mission,now,won){
   const entry=state.entries[mission],run=entry.run;
   const used=duration-remaining(run,now);
   const errors=Object.entries(run.errors).sort((a,b)=>b[1]-a[1]);
-  entry.last={won,used,opened:run.matched.length,errors};
+  entry.last={won,used,opened:run.matched.length,matched:run.matched,errors};
   if(won){
     entry.best=Math.min(entry.best??duration,used);
     state.wins++;

@@ -169,12 +169,12 @@
       <small>MISSION ${pad(mission)} · ${missions[mission-1].name}</small>
       <h3>${ending?'Đã lấy được USB!':r.won?'Đã mở két!':'Hết giờ · Dữ liệu trong két đã bị xoá'}</h3>
       <p>Thời gian đã dùng <b>${clock(r.used)}</b> · Đã mở <b>${r.opened}/${mission<=2?10:5} chốt</b></p>
-      ${ending?'<blockquote>“Phía trước có hai cửa. Hãy nghe kỹ mật mã để chọn đường ra.”</blockquote><p>Tiếp theo · 1.1.2 Confused Words — The Escape</p>':''}
+      ${ending?'<blockquote>“Phía trước có hai cửa. Hãy nghe kỹ mật mã để chọn đường ra.”</blockquote><p>Tiếp theo · 1.1.2 Commonly Confused Words — The Escape</p>':''}
       <div class="wc-actions">${r.won&&!ending?btn('start-'+(mission+1),'Mission '+pad(mission+1)+' →'):''}
       ${btn('start-'+mission,'Chơi lại',r.won?'ghost':'primary')}${btn('exit','Danh sách nhiệm vụ','ghost')}</div>
       <h4>Họ từ hay ghép nhầm</h4>
       ${r.errors.length?btn('saveall',r.errors.every(([id])=>data.marks[id]?.saved)?'✓ Đã lưu tất cả':'Lưu tất cả để ôn','ghost tiny',r.errors.every(([id])=>data.marks[id]?.saved)):'<p>Bạn chưa ghép nhầm họ từ nào.</p>'}
-      ${r.errors.map(([id,n])=>`<details class="wf-entry" data-entry="${id}"><summary>${byId(id).forms[0][0]} · ${n} lần</summary>${record(id,data.marks)}</details>`).join('')}</div>`;
+      ${r.errors.map(([id,n])=>`<details class="wf-entry" data-entry="${id}"><summary>${byId(id).forms[0][0]} · ${n} lần</summary>${record(id,data.marks)}${window.WhWordHub.star('vault:'+id)}</details>`).join('')}</div>`;
   }
   function mount(root,api){
     root.innerHTML='<div class="wc-library"></div><dialog class="wc-dialog wv-dialog" aria-label="Crack the Vault"></dialog>';
@@ -213,7 +213,7 @@
       const panel=document.createElement('section');
       panel.className='wv-overlay';
       panel.innerHTML=`<div class="wv-sheet"><small>✓ ĐÃ MỞ CHỐT · ${clock(data.play?.remaining??durationLeft())} CÒN LẠI</small>
-        ${record(id,data.marks)}${btn('next','Tiếp tục')}</div>`;
+        ${record(id,data.marks)}${window.WhWordHub.star('vault:'+id)}${btn('next','Tiếp tục')}</div>`;
       dialog.append(panel);
       panel.querySelector('[data-vault=next]').focus({preventScroll:true});
     }

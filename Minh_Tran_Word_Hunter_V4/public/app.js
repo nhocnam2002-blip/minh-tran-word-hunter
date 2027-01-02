@@ -735,18 +735,22 @@ async function prepareStudentReview(result){
 }
 function starredPage(){
   const words=window.WhVocabulary.items(),modes=window.WhVocabulary.modes;
+  const saved=id=>studentStars.filter(item=>(item.mode==='decoder'?'decoder':'exam')===id);
   const tabs='<div class="star-mode-tabs" role="group" aria-label="Saved by mode">'+Object.entries(modes).map(([id,label])=>{
-    const count=words.filter(w=>w.mode===id).length+(id==='exam'?studentStars.length:0);
+    const count=words.filter(w=>w.mode===id).length+saved(id).length;
     return `<button class="${starMode===id?'primary':'ghost'}" data-act="starmode" data-id="${id}" aria-pressed="${starMode===id}">${esc(label)} (${count})</button>`;
   }).join('')+'</div>';
   const vocab=window.WhVocabulary.cards(starMode);
-  const content=starMode==='exam'?wordHunterStars()+vocab:vocab||(!window.WhVocabulary.loaded()?'<p>Chưa tải được từ đã lưu. <button class="ghost" data-act="studentstars">Thử lại</button></p>':'<div class="empty">Chưa có từ đã lưu ở chế độ này.</div>');
+  const cards=starMode==='exam'||starMode==='decoder'?questionStars(saved(starMode),!!vocab):'';
+  const content=cards+vocab||(!window.WhVocabulary.loaded()?'<p>Chưa tải được từ đã lưu. <button class="ghost" data-act="studentstars">Thử lại</button></p>':'<div class="empty">Chưa có từ đã lưu ở chế độ này.</div>');
   return '<section class="panel srs-panel" data-starred-review></section>'+tabs+content;
 }
-function wordHunterStars(){
+function questionStars(items,hasVocabulary){
   if(!studentStarsLoaded)return '<section class="panel"><p>Chưa tải được câu đã đánh dấu.</p><button class="ghost" data-act="studentstars">Thử lại</button></section>';
-  if(!studentStars.length)return '<div class="empty">Bấm ngôi sao ở phần kết quả để lưu câu hỏi vào đây.</div>';
-  return [...studentStars].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=>{
+  if(!items.length)return hasVocabulary?'':'<div class="empty">Bấm ngôi sao ở phần kết quả để lưu câu hỏi vào đây.</div>';
+  return items.sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=>{
+    if(item.mode==='decoder')return window.WhStarredReview.decoderCard(item,
+      `<button class="tiny ghost" data-act="unstarstudent" data-id="${esc(item.key)}">★ Bỏ lưu</button>`);
     const q=item.question;
     const detail=window.WhStudyContent.details(q);
     return `<article class="study-card" lang="vi"><div class="row"><span class="tag">${esc(item.title)}</span><span class="grow"></span><button class="tiny ghost" data-act="unstarstudent" data-id="${esc(item.key)}">Bỏ đánh dấu</button></div>
