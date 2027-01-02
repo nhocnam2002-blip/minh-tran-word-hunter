@@ -8,9 +8,9 @@
     "lint": "eslint .",
     "integration": "node tests/backend-smoke.js",
     "regression": "node --test tests/frontend-modules.cjs tests/router-controllers.cjs",
-    "e2e": "node tests/backend-smoke.js --browser && node tests/learning-fixes-browser.cjs && node tests/reading-correction-browser.cjs && node tests/festival-browser.cjs && node tests/decoder-rooms-browser.cjs && node tests/vault-browser.cjs && node tests/word-escape-browser.cjs && node tests/phrase-browser.cjs",
+    "e2e": "node tests/backend-smoke.js --browser && node tests/learning-fixes-browser.cjs && node tests/reading-correction-browser.cjs && node tests/reading-full-browser.cjs && node tests/festival-browser.cjs && node tests/decoder-rooms-browser.cjs && node tests/vault-browser.cjs && node tests/word-escape-browser.cjs && node tests/phrase-browser.cjs",
     "smoke": "node scripts/production-smoke.cjs",
-    "unit": "node tests/map-unit-test.cjs && node tests/adventure-learning.cjs && node --test tests/festival.mjs tests/reading-room-analysis.cjs tests/reading-reasoning.cjs tests/reading-escape.cjs tests/reading-voice.cjs tests/learning-extras.cjs tests/classroom.cjs tests/classroom-learning.cjs tests/decoder.cjs tests/word-evidence.cjs tests/word-vault.cjs tests/word-escape.cjs tests/phrase-game.cjs tests/starred-review.cjs tests/student-welcome.cjs tests/student-pet.cjs tests/pet-actions.cjs tests/pet-model.mjs tests/core-session.cjs tests/feature-lifecycle.cjs tests/world-assets.cjs tests/world-building-palette.cjs tests/reading-covers.cjs",
+    "unit": "node tests/map-unit-test.cjs && node tests/adventure-learning.cjs && node --test tests/festival.mjs tests/reading-room-analysis.cjs tests/reading-full.cjs tests/reading-reasoning.cjs tests/reading-escape.cjs tests/reading-voice.cjs tests/learning-extras.cjs tests/classroom.cjs tests/classroom-learning.cjs tests/decoder.cjs tests/word-evidence.cjs tests/word-vault.cjs tests/word-escape.cjs tests/phrase-game.cjs tests/starred-review.cjs tests/student-welcome.cjs tests/student-pet.cjs tests/pet-actions.cjs tests/pet-model.mjs tests/core-session.cjs tests/feature-lifecycle.cjs tests/world-assets.cjs tests/world-building-palette.cjs tests/reading-covers.cjs",
     "verify": "npm run lint && npm run check && npm test && npm run e2e"
   },
   "engines": {

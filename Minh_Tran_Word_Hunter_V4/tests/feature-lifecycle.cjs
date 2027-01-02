@@ -28,8 +28,8 @@ function loaderFixture(){
 
 test('login entry defers feature files and each fixed manifest points to a shipped asset',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-  assert.equal(names.length,18);
-  assert.equal(new Set(names.map(a=>a.src)).size,18);
+  assert.equal(names.length,20);
+  assert.equal(new Set(names.map(a=>a.src)).size,20);
   const decoderGlobals=manifest.decoder.map(([,name])=>name);
   for(const name of ['WhConfusedLesson','WhWordEscape']){
     assert.ok(decoderGlobals.includes(name)&&decoderGlobals.indexOf(name)<decoderGlobals.indexOf('WhWordHub'));
@@ -58,7 +58,8 @@ test('Reading dependencies load in order; concurrent and repeated opens share th
   assert.equal(await first,f.globals.WhReading);
   assert.equal(await second,f.globals.WhReading);
   assert.equal(await f.loader.load('reading'),f.globals.WhReading);
-  assert.equal(f.scripts.length,4);
+  assert.equal(f.scripts.length,6);
+  assert.deepEqual(manifest.reading.slice(-3).map(([,name])=>name),['WhReadingPlan','WhReadingFull','WhReading']);
   await assert.rejects(f.loader.load('constructor'),/Unknown feature/);
 });
 
