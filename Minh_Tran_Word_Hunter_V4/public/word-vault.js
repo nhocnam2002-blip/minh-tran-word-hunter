@@ -68,7 +68,7 @@
       </div>${art}</header>
       <details class="wc-unit"><summary>Luật chơi · 5 phút mỗi lượt</summary><div class="wc-copy">
         <blockquote>“Đặc vụ, cậu có 5 phút. Ghép các từ cùng họ để mở từng chốt. Mang USB về trước khi dữ liệu bị xoá!”</blockquote>
-        <ol><li>Lật thẻ đầu tiên để bắt đầu. Ghép các từ cùng họ theo thứ tự bất kỳ.</li>
+        <ol><li>Lật thẻ đầu tiên để bắt đầu. Ghép các từ cùng họ theo thứ tự bất kỳ. Mỗi ván mới ưu tiên những họ từ bạn chưa gặp.</li>
         <li>Nếu chọn khác họ, các thẻ sẽ úp lại sau một giây. Hãy nhớ vị trí để thử lại.</li>
         <li>Mỗi bộ đúng mở một chốt. Đồng hồ dừng để bạn xem nghĩa và nghe phát âm.</li>
         <li>Còn một phút, đèn chuyển đỏ. Mười giây cuối có âm báo. Rời màn chơi khi đồng hồ đang chạy vẫn tính giờ.</li>
@@ -118,12 +118,30 @@
     'creative|ly success|ful success|fully attrac|tion attract|ive attrac|tively differ|ence differ|ent differ|ently compe|tition compe|titive competi|tively '+
     'unpredict|ability unpredict|able unpredict|ably disagree|ment agree|able agree|ably dissatis|faction satis|factory satis|factorily indepen|dence indepen|dent indepen|dently '+
     'misunder|standing under|stand under|standable under|standably ana|lytical analyti|cally criti|cism criti|cise criti|cally justifi|cation justifi|able justifi|ably '+
-    'inter|pretation inter|pret inter|pretive inter|pretively per|suasion per|suasive persua|sively'
-  ).split(' ').map(s=>[s.replace('|',''),s.split('|')]));
+    'inter|pretation inter|pret inter|pretive inter|pretively per|suasion per|suasive persua|sively '+
+    'percep|tion likeli|hood fraudu|lent contro|versy contro|versial discre|tion discre|tionary dimen|sional auton|omous '+
+    'intelli|gence intelli|gent commis|sion commis|sioner dispu|table depres|sion absorp|tion exagger|ation exag|gerate '+
+    'cancel|lation repe|tition trans|mission acqui|sition inter|vention exploi|tation fabri|cation recog|nition represen|tation '+
+    'sepa|ration preser|vation inter|ruption navi|gation personi|fication obli|gation associ|ation objec|tionable objec|tionably '+
+    'deco|ration deco|rative decora|tively apolo|getic apolo|getically inven|tively excite|ment inten|tional inten|tionally '+
+    'reflec|tion reflec|tive reflec|tively reac|tively sensi|tivity sensi|tively appre|ciation appre|ciate appre|ciative '+
+    'apprecia|tively enthu|siasm enthu|siastic enthusi|astically impres|sion impres|sive impres|sively restric|tion restric|tive '+
+    'restric|tively admi|ration persis|tence persis|tent persis|tently hesi|tation hesi|tantly protec|tion protec|tive '+
+    'protec|tively produc|tion produc|tive produc|tively imagi|nation imagi|native imagina|tively compa|rison compar|ative '+
+    'compara|tively cooper|ation cooper|ative coopera|tively intol|erant toler|antly suita|bility unsuit|able afford|ability '+
+    'unafford|able afford|ably suffi|ciency insuf|ficient suffi|ciently disap|point|ment disap|point disap|point|ing disap|point|ingly '+
+    'correc|tion incor|rectly decep|tively trust|worthy trust|ingly dis|comfort comfort|able uncomfort|ably intru|sively '+
+    'invi|tation unin|viting invit|ingly disobe|dience obedi|ently unpopu|larity popu|larise irregu|larity expec|tation '+
+    'unex|pected unex|pectedly prefer|ence prefer|able prefer|ably specu|lation specu|lative specula|tively asser|tively '+
+    'distinc|tion distin|guish dis|tinctly infer|ential inferen|tially deduc|tively defen|sively discrim|ination discrim|inate '+
+    'discrimi|natory indis|crim|inately convic|tion convinc|ing convinc|ingly intensi|fication inqui|sitive inquisi|tively '+
+    'compre|hension compre|hend compre|hensive compre|hen|sively simpli|city econom|ically knowledge|able knowledge|ably '+
+    'conclu|sion conclu|sive conclu|sively suspi|cious suspi|ciously emphat|ically exten|sively relia|bility'
+  ).split(' ').map(s=>[s.replaceAll('|',''),s.split('|')]));
   function face(front,word){
     if(front.textContent===word)return;
     const parts=breaks.get(word);
-    if(parts)front.replaceChildren(parts[0],document.createElement('wbr'),parts[1]);
+    if(parts)front.replaceChildren(...parts.flatMap((part,i)=>i?[document.createElement('wbr'),part]:[part]));
     else front.textContent=word;
     front.classList.toggle('compact',word.length>9);
   }
@@ -186,7 +204,7 @@
     function savedList(){
       const saved=records.filter(r=>data.marks[r.id]?.saved);
       open(`<div class="wc-report wv-report"><div class="wc-meta"><h3>Danh sách ôn · ${saved.length}</h3>${btn('exit','← Missions','ghost tiny')}</div>
-        ${saved.map(r=>`<details class="wf-entry" data-entry="${r.id}"><summary>${r.id} · ${r.forms[0][0]}</summary>${record(r.id,data.marks)}</details>`).join('')||'<p>Chọn Lưu ôn tập khi mở chốt hoặc trong kho 200 họ từ.</p>'}</div>`,'saved');
+        ${saved.map(r=>`<details class="wf-entry" data-entry="${r.id}"><summary>${r.id} · ${r.forms[0][0]}</summary>${record(r.id,data.marks)}</details>`).join('')||`<p>Chọn Lưu ôn tập khi mở chốt hoặc trong kho ${records.length} họ từ.</p>`}</div>`,'saved');
     }
     function showFeedback(id){
       clearInterval(tick);feedback=id;

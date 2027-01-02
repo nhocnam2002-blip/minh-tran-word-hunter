@@ -1,10 +1,37 @@
 /* Decoding Lab uses the same paper, ink, outline and primary controls as the reading library. */
-.wc-lesson,.wc-library {min-width:0;max-width:1320px}
+.wc-lesson,.wc-library {min-width:0}
+.wc-lesson,.wc-unit {font-size:clamp(max(16px,1rem),1.36vw,max(18px,1.15rem))}
+.wc-unit>summary {font-size:1.12em}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n+1) {--wc-accent:#287ec3}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n+2) {--wc-accent:#d16b31}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n+3) {--wc-accent:#17876e}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n+4) {--wc-accent:#8257c3}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n+5) {--wc-accent:#c04472}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n+6) {--wc-accent:#c58c0d}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n+7) {--wc-accent:#098da4}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n+8) {--wc-accent:#cc4f48}
+:is(.wc-unit,.wc-topic,.wc-mission,.wf-entry):nth-of-type(9n) {--wc-accent:#649530}
+.wc-lesson :is(details.wc-unit,.wc-topic,.wf-entry),.wf-bank .wf-entry {
+  border:1px solid color-mix(in srgb,var(--wc-accent) 44%,var(--paper));
+  border-inline-start:5px solid var(--wc-accent);
+}
+.wc-lesson details>summary,.wf-bank .wf-entry>summary {
+  background:color-mix(in srgb,var(--wc-accent) 13%,var(--paper));
+}
+.wc-lesson details:is([open],:hover)>summary,.wf-bank .wf-entry:is([open],:hover)>summary {
+  background:color-mix(in srgb,var(--wc-accent) 21%,var(--paper));
+}
+.wc-lesson summary::marker,.wf-bank summary::marker {color:var(--wc-accent)}
+.wc-lesson .wc-table th {background:color-mix(in srgb,var(--wc-accent) 10%,var(--paper))}
+.wc-lesson .wc-table tr:nth-child(even) {background:color-mix(in srgb,var(--wc-accent) 4%,var(--paper))}
+.wc-lesson .wc-table td:first-child {font-weight:600}
+.wc-library .wc-mission {border-top:5px solid var(--wc-accent);background:linear-gradient(color-mix(in srgb,var(--wc-accent) 12%,var(--paper)),var(--paper))}
+.wc-done .wc-meta b {background:#d4eee2;color:#165443}
 .wc-hero,.wc-unit,.wc-mission {border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 4px 12px #263f480b}
 .wc-hero {display:flex;align-items:center;justify-content:space-between;overflow:hidden;gap:18px;padding:24px 30px;background:linear-gradient(120deg,#e2eef3,#f8fbfc);color:#273d47}
 .wc-hero small,.wc-meta small,.wc-top small,.wc-report small {font-size:.74rem;font-weight:750;letter-spacing:.12em}
 .wc-hero h3 {font-size:clamp(1.5rem,3vw,2.15rem);letter-spacing:-.035em;margin:6px 0}
-.wc-hero p {max-width:72ch;line-height:1.65;margin:0}
+.wc-hero p {line-height:1.65;margin:0}
 .wc-index {display:grid;grid-template-columns:1fr 1fr;gap:8px;transform:rotate(-5deg);margin-inline:15px}
 .wc-index b {padding:10px 16px;border-radius:10px;background:#fbe1d5;border:1px solid #c08779;text-align:center;box-shadow:0 3px 0 #263f4821}
 .wc-index b:nth-child(2){background:#ffe9b0;border-color:#cca857}
@@ -12,18 +39,18 @@
 .wc-index b:nth-child(4){background:#e6ddf9;border-color:#afa3cd}
 .wc-unit {margin-top:14px;overflow:hidden}
 .wc-unit summary {cursor:pointer;font-weight:700;line-height:1.55;padding:16px 22px}
-.wc-unit summary:hover,.wc-unit[open]>summary {background:var(--surface)}
+.wc-library .wc-unit summary:hover,.wc-library .wc-unit[open]>summary {background:var(--surface)}
 .wc-unit summary:focus-visible {outline:3px solid var(--primary);outline-offset:-4px}
 .wc-copy {padding:0 22px 12px;line-height:1.7;overflow-wrap:anywhere}
-.wc-copy p,.wc-copy :is(ul,ol),.wc-copy h4 {margin:14px 0;max-width:90ch}
-.wc-copy blockquote {max-width:82ch;margin:20px 0 12px;padding:14px 22px;border-left:4px solid #c49234;background:#fff6df;color:#283c46;font:1.18rem/1.7 Georgia,serif}
+.wc-copy p,.wc-copy :is(ul,ol),.wc-copy h4 {margin:14px 0}
+.wc-copy blockquote {margin:20px 0 12px;padding:14px 22px;border-left:4px solid #c49234;background:#fff6df;color:#283c46;font:1.08em/1.7 Georgia,serif}
 .wc-copy blockquote p {margin:0}
 .wc-table {overflow:auto;border-radius:12px;margin:14px 0;border:1px solid var(--line)}
-.wc-table table {width:100%;min-width:480px;font-size:.92rem;line-height:1.55}
+.wc-table table {width:100%;min-width:480px;font-size:max(16px,.96em);line-height:1.55}
 .wc-table :is(th,td) {white-space:normal;vertical-align:top;overflow-wrap:normal;padding:10px 12px}
 .wc-table tr:nth-child(even) {background:color-mix(in srgb,var(--surface) 45%,transparent)}
-.wc-topic {border-top:1px solid var(--line)}
-.wc-topic summary {padding:12px 4px}
+.wc-topic {margin:12px 0;border-radius:12px;overflow:hidden;padding-inline:16px}
+.wc-topic summary {padding:12px 16px;margin-inline:-16px}
 .wc-brief {background:linear-gradient(115deg,#f8edd4 10%,#fbf6e9 48%,#d4e6e4);padding-right:0}
 .wc-brief button {margin-top:16px}
 .wc-scene {display:block;height:100%;width:auto;max-width:100%;margin:auto}
@@ -105,7 +132,13 @@ dialog.wc-dialog {width:min(850px,96vw);max-width:96vw;max-height:96dvh;border-r
   .wc-brief .wc-scene {width:100%;max-width:340px;margin:12px auto -18px}
   .wc-copy {padding:0 14px 12px}
   .wc-unit summary {padding:12px 14px}
-  .wc-copy blockquote {padding:10px 12px;font-size:1.02rem}
+  .wc-copy blockquote {padding:10px 12px;font-size:1.04em}
+  .wc-copy :is(ul,ol) {padding-inline-start:1.35em}
+  .wc-lesson .wc-topic {padding-inline:10px}
+  .wc-lesson .wc-topic summary {margin-inline:-10px}
+  .wc-lesson .wc-table :is(td,th) {padding:8px}
+  .wc-lesson .wc-table table:has(tr>:last-child:nth-child(3)):not(:has(tr>:nth-child(4))) {min-width:0}
+  .wc-lesson .wc-table td {overflow-wrap:anywhere}
   .wc-top {padding:10px;gap:5px}
   .wc-top h3 {font-size:.95rem}
   .wc-top small {font-size:.65rem;letter-spacing:.03em}

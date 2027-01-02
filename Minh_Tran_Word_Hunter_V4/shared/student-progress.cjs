@@ -85,6 +85,7 @@ async function visitRows(db, table, base, visit) {
 }
 
 const sources = [
+  {mode:'evidence', prefix:'word-escape-', fields:['awards','wins'], filters:'&data->>awards=not.is.null'},
   {mode:'evidence', prefix:'word-evidence-', fields:['awards','wins'], filters:'&data->>wins=gt.0'},
   {mode:'word', table:'wh_results', doc:'result', fields:['gameId','total','completed','accuracy','attempts'], filters:'&result->>attempts=gt.0&result->>gameId=not.is.null'},
   {mode:'scan', prefix:'scan-progress-', fields:['wrong'], filters:'&data->>completed=eq.true'},

@@ -27,8 +27,8 @@ const create=require('../shared/word-vault.cjs');
         return last;
       });
       await page.setContent('<main><h1>Decoding Lab</h1><div id="decoderApp"></div></main>');
-      for(const file of ['style','reading','decoder-rooms','word-evidence','word-vault'])await page.addStyleTag({path:'public/'+file+'.css'});
-      for(const file of ['word-lesson','word-evidence','word-family-lesson','word-vault','word-family','decoder-rooms'])await page.addScriptTag({path:'public/'+file+'.js'});
+      for(const file of ['style','reading','decoder-rooms','word-evidence','word-vault','word-escape'])await page.addStyleTag({path:'public/'+file+'.css'});
+      for(const file of ['word-lesson','word-evidence','word-family-lesson','word-vault','confused-lesson','word-escape','word-family','decoder-rooms'])await page.addScriptTag({path:'public/'+file+'.js'});
       const open=()=>page.evaluate(()=>window.WhDecoderRooms.mount(document.querySelector('#decoderApp'),{api:window.vaultApi}));
       const tap=selector=>page.locator(selector).first().click();
       const snap=async label=>{if(process.env.LAB_PREVIEW)await page.screenshot({path:process.env.LAB_PREVIEW+'vault-'+label+'-'+width+'.png'});};
@@ -40,9 +40,27 @@ const create=require('../shared/word-vault.cjs');
       const wait=selector=>page.locator(selector).first().waitFor();
       await open();await tap('[data-lab=Word]');
       await snap('catalog');
+      await tap('[data-word-open=database]');
+      await wait('.wf-entry');
+      assert.equal(await page.locator('.wf-count b').innerText(),'300 hồ sơ');
+      await page.locator('.wf-tools select').selectOption('new');
+      assert.equal(await page.locator('.wf-count b').innerText(),'100 hồ sơ');
+      await tap('[data-entry="201"] summary');
+      await snap('bank');
+      await page.locator('.wf-tools input').fill('300');
+      assert.equal(await page.locator('.wf-entry').count(),1);
+      await tap('[data-entry="300"] summary');
+      await tap('[data-entry="300"] [data-mark=known]');
+      await wait('[data-mark=known][aria-pressed=true]');
+      await tap('[data-word-back]');
       await tap('[data-word-open=family]');
       await wait('.wf-entry');
       await snap('lesson');
+      await page.locator('.wf-bank').evaluate(el=>el.previousElementSibling.scrollIntoView({block:'end'}));
+      await snap('topics');
+      assert.ok(await page.locator('.wc-copy p').first().evaluate(p=>parseFloat(getComputedStyle(p).fontSize)>=16&&p.offsetWidth>p.parentNode.clientWidth-50));
+      assert.equal(await page.locator('details.wc-unit>summary').evaluateAll(items=>new Set(items.map(item=>getComputedStyle(item).backgroundColor)).size),9);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await page.locator('.wf-tools input').fill('unsuccessfully');
       await tap('.wf-entry summary');await wait('[data-entry="012"][open]');
       await tap('[data-entry="012"] [data-mark=saved]');
@@ -107,23 +125,25 @@ const create=require('../shared/word-vault.cjs');
         for(let mission=2;mission<=5;mission++){
           await wait('[data-flip]');
           const shuffled=state.entries[mission].run.deck;
+          const longest=shuffled.reduce((a,b)=>a.word.length>b.word.length?a:b);
           for(const id of new Set(shuffled.map(c=>c.id))){
             const indexes=shuffled.flatMap((c,i)=>c.id===id?[i]:[]);
             // Always exercise the long word both as a match and as a readable caption.
-            indexes.sort((a,b)=>Number(shuffled[a].word==='unpredictability')-Number(shuffled[b].word==='unpredictability'));
+            indexes.sort((a,b)=>Number(shuffled[a]===longest)-Number(shuffled[b]===longest));
             for(const i of indexes){
               await flip(i);
-              if(shuffled[i].word==='unpredictability'){
+              if(shuffled[i]===longest){
                 await wait('[data-flip="'+i+'"].up');
-                assert.match(await page.locator('.wv-message').innerText(),/unpredictability.*Đã mở chốt/);
+                assert.match(await page.locator('.wv-message').innerText(),new RegExp(longest.word+'.*Đã mở chốt'));
                 assert.ok(await page.locator('[data-flip="'+i+'"] .wv-front').evaluate(el=>el.scrollWidth<=el.clientWidth));
+                if(longest.word.length>9)assert.ok(await page.locator('[data-flip="'+i+'"] .wv-front wbr').count());
                 await snap('long');
               }
             }
             await wait('.wv-sheet');
-            if(id==='012'){
-              await wait('[data-say=unsuccessfully]');
-              assert.equal(await page.locator('.wf-record .wf-form').count(),6);
+            if(id===longest.id){
+              await wait('[data-say="'+longest.word+'"]');
+              assert.ok(await page.locator('.wf-record .wf-form').count()>=indexes.length);
             }
             await tap('[data-vault=next]');
           }

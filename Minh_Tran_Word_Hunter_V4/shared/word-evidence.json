@@ -758,5 +758,1653 @@
     "why": "At đi sau remarkable và dẫn vào cụm predicting the future.",
     "source": "T3",
     "hint": "Từ nào nối remarkable với predicting?"
+  },
+  "P1-01": {
+    "text": "My colleague and I, both **neuroscientists**, wanted to investigate",
+    "target": "neuroscientists",
+    "answer": "Noun",
+    "why": "Neuroscientists chỉ hai nhà khoa học thần kinh và giải thích thêm cho My colleague and I.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 2",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-02": {
+    "text": "who had **commissioned** the system",
+    "target": "commissioned",
+    "answer": "Verb",
+    "why": "Commissioned đứng sau had, diễn tả việc đặt làm hệ thống.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-03": {
+    "text": "a **genuine** interest in \"the Other\"",
+    "target": "genuine",
+    "answer": "Adjective",
+    "why": "Genuine đứng trước interest, cho biết sự quan tâm này là chân thành.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 3",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-04": {
+    "text": "we are all **sometimes** required to weigh up information",
+    "target": "sometimes",
+    "answer": "Adverb",
+    "why": "Sometimes cho biết tần suất phải cân nhắc thông tin.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 1",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P1-05": {
+    "text": "no heckling and no shouted **disagreement**",
+    "target": "disagreement",
+    "answer": "Noun",
+    "why": "Disagreement nằm sau no và shouted, chỉ sự phản đối. Đuôi -ment cũng gợi ý đây là danh từ.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-06": {
+    "text": "enabling **fabrication** of large structures in space",
+    "target": "fabrication",
+    "answer": "Noun",
+    "why": "Fabrication gọi tên quá trình chế tạo, là đối tượng của enabling.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 1",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-07": {
+    "text": "Other days can be **hectic**",
+    "target": "hectic",
+    "answer": "Adjective",
+    "why": "Hectic đứng sau be để tả những ngày bận rộn, tất bật.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 2",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-08": {
+    "text": "your car **never** breaks down",
+    "target": "never",
+    "answer": "Adverb",
+    "why": "Never bổ nghĩa cho cụm động từ breaks down và cho biết tần suất, ở đây nghĩa là không bao giờ.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 9",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P1-09": {
+    "text": "mining of **asteroids**",
+    "target": "asteroids",
+    "answer": "Noun",
+    "why": "Asteroids đứng sau of, chỉ những tiểu hành tinh được khai thác.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 1",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-10": {
+    "text": "and **assist** with medical emergencies",
+    "target": "assist",
+    "answer": "Verb",
+    "why": "Assist nối với rescue qua and, chỉ hành động hỗ trợ trong các ca cấp cứu.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 2",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-11": {
+    "text": "**pedantic**, almost legalistic",
+    "target": "pedantic",
+    "answer": "Adjective",
+    "why": "Pedantic đi cùng legalistic để mô tả cách xử lý quá cứng nhắc, câu đầy đủ có động từ nối was.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 5",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-12": {
+    "text": "seemed **morally** dubious",
+    "target": "morally",
+    "answer": "Adverb",
+    "why": "Morally bổ nghĩa cho dubious, nêu khía cạnh đạo đức.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 3",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P1-13": {
+    "text": "with numerous life-threatening **incidents** to attend to",
+    "target": "incidents",
+    "answer": "Noun",
+    "why": "Incidents gọi tên các sự việc nguy hiểm, đi sau numerous và life-threatening.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 2",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-14": {
+    "text": "MLB decided to **tweak** the dimensions of the zone",
+    "target": "tweak",
+    "answer": "Verb",
+    "why": "Tweak theo sau decided to, diễn tả việc điều chỉnh nhẹ.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-15": {
+    "text": "all the **raw** materials from Earth",
+    "target": "raw",
+    "answer": "Adjective",
+    "why": "Raw mô tả materials trong cụm raw materials, nghĩa là nguyên liệu thô.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 1",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-16": {
+    "text": "it **conveyed** bad news",
+    "target": "conveyed",
+    "answer": "Verb",
+    "why": "Conveyed là hành động truyền tải tin xấu, có chủ ngữ it.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 3",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-17": {
+    "text": "the **consensus** was that ABS is profoundly consistent",
+    "target": "consensus",
+    "answer": "Noun",
+    "why": "Consensus đi sau the và làm chủ ngữ của was, chỉ sự đồng thuận.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-18": {
+    "text": "we are **increasingly** dependent on computer networks",
+    "target": "increasingly",
+    "answer": "Adverb",
+    "why": "Increasingly bổ nghĩa cho tính từ dependent, diễn tả mức độ ngày càng tăng.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 7",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P1-19": {
+    "text": "was **lower** than they'd thought",
+    "target": "lower",
+    "answer": "Adjective",
+    "why": "Lower theo sau was và so sánh mức độ với dự đoán qua than.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 4",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-20": {
+    "text": "reduce **controversy** in the game",
+    "target": "controversy",
+    "answer": "Noun",
+    "why": "Controversy là điều người nói muốn giảm bớt, nghĩa là sự tranh cãi.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-21": {
+    "text": "not to **impose** a particular model",
+    "target": "impose",
+    "answer": "Verb",
+    "why": "Impose đứng sau to, diễn tả hành động áp đặt một mô hình.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 3",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-22": {
+    "text": "**constantly** ready to tackle demanding emails",
+    "target": "constantly",
+    "answer": "Adverb",
+    "why": "Constantly bổ nghĩa cho ready, nói về việc luôn trong tư thế sẵn sàng.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 10",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P1-23": {
+    "text": "have **evolved** in various stages",
+    "target": "evolved",
+    "answer": "Verb",
+    "why": "Evolved đứng sau have, diễn tả quá trình thay đổi dần của luật chơi.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-24": {
+    "text": "this is more realistic and **benign**",
+    "target": "benign",
+    "answer": "Adjective",
+    "why": "Benign đi cùng realistic, mô tả phương án này ít gây hại.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 1",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-25": {
+    "text": "their **cortisol** levels spiked",
+    "target": "cortisol",
+    "answer": "Noun",
+    "why": "Cortisol gọi tên loại hormone. Ở đây tên chất đứng trước levels để nói đến nồng độ của nó.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 6",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-26": {
+    "text": "losing **younger** fans",
+    "target": "younger",
+    "answer": "Adjective",
+    "why": "Younger đứng trước fans, là dạng so sánh hơn của young, mô tả nhóm người xem trẻ hơn.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 6",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-27": {
+    "text": "How soon will machine intelligence **outstrip** human intelligence",
+    "target": "outstrip",
+    "answer": "Verb",
+    "why": "Outstrip diễn tả hành động vượt qua, dùng dạng nguyên thể với will.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 4",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-28": {
+    "text": "they suddenly **became** better at processing",
+    "target": "became",
+    "answer": "Verb",
+    "why": "Became nối chủ ngữ they với tính từ so sánh better.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 6",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-29": {
+    "text": "**often** referred to as the 'robo-umpire'",
+    "target": "often",
+    "answer": "Adverb",
+    "why": "Often bổ nghĩa cho referred to, chỉ tần suất cách gọi này được sử dụng.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 1",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P1-30": {
+    "text": "their more advanced **successors** may relate to their surroundings",
+    "target": "successors",
+    "answer": "Noun",
+    "why": "Successors là chủ ngữ của may relate, chỉ những thế hệ robot kế tiếp.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 4",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-31": {
+    "text": "a **physiological** change is triggered",
+    "target": "physiological",
+    "answer": "Adjective",
+    "why": "Physiological đứng giữa a và danh từ change, cho biết đây là thay đổi về sinh lý.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 7",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-32": {
+    "text": "It **flattened** the game into strikeouts, walks, and home runs",
+    "target": "flattened",
+    "answer": "Verb",
+    "why": "Flattened là động từ chính sau It, diễn tả việc khiến trận đấu trở nên đơn điệu.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 6",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-33": {
+    "text": "as **adeptly** as we do",
+    "target": "adeptly",
+    "answer": "Adverb",
+    "why": "Adeptly cho biết mức độ thành thạo khi tương tác, trong cấu trúc so sánh as … as.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 4",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P1-34": {
+    "text": "complaints about a long **queue** at the coffee shop",
+    "target": "queue",
+    "answer": "Noun",
+    "why": "Queue đi sau a long, chỉ hàng người chờ ở quán cà phê.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-35": {
+    "text": "something **physical**",
+    "target": "physical",
+    "answer": "Adjective",
+    "why": "Physical đứng sau đại từ bất định something để mô tả tính chất cụ thể, hữu hình.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 8",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-36": {
+    "text": "using robots to **gather** resources nearer to home",
+    "target": "gather",
+    "answer": "Verb",
+    "why": "Gather đứng sau to và nhận resources làm tân ngữ, diễn tả hành động thu gom tài nguyên.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 2",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P1-37": {
+    "text": "in a safe environment, however, it would have been **wasteful**",
+    "target": "wasteful",
+    "answer": "Adjective",
+    "why": "Wasteful đứng sau been, đánh giá việc luôn cảnh giác là lãng phí.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 8",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-38": {
+    "text": "the **geometry** of the field",
+    "target": "geometry",
+    "answer": "Noun",
+    "why": "Geometry đứng giữa the và of, chỉ hình dạng và kích thước sân.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 7",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P1-39": {
+    "text": "is currently **inaccessible** to us",
+    "target": "inaccessible",
+    "answer": "Adjective",
+    "why": "Inaccessible đứng sau is và được currently bổ nghĩa, chỉ tình trạng chưa thể tiếp cận.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 2",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P1-40": {
+    "text": "a state in which they **absorb** all the negative messages",
+    "target": "absorb",
+    "answer": "Verb",
+    "why": "Absorb có chủ ngữ they trong phần sau in which, chỉ hành động tiếp nhận thông tin.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 8",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P2-01": {
+    "text": "box **with** one glowing green eye",
+    "target": "with",
+    "answer": "Preposition",
+    "why": "With dẫn vào cụm one glowing green eye, bổ sung đặc điểm của chiếc hộp.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 1",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-02": {
+    "text": "I don't see a pressing need to colonise other planets **unless** we can bring these resources back to Earth",
+    "target": "unless",
+    "answer": "Conjunction",
+    "why": "Unless nối mệnh đề với một điều kiện ngoại lệ, nghĩa là trừ khi.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 2",
+    "hint": "Hai ý hoặc hai thành phần nào được nối với nhau?"
+  },
+  "P2-03": {
+    "text": "we then gave **them** either good news",
+    "target": "them",
+    "answer": "Pronoun",
+    "why": "Them thay cho những người lính cứu hỏa. Đây là những người nhận tin trong cấu trúc give someone something.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 4",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-04": {
+    "text": "Instead of making any judgments **himself**",
+    "target": "himself",
+    "answer": "Pronoun",
+    "why": "Himself nhấn mạnh chính trọng tài là người đưa ra phán quyết.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 1",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-05": {
+    "text": "**From** medical decisions to financial and professional ones",
+    "target": "From",
+    "answer": "Preposition",
+    "why": "From mở đầu một dải ví dụ theo cấu trúc from … to.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 1",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-06": {
+    "text": "by **the** end of the century",
+    "target": "the",
+    "answer": "Article",
+    "why": "The đứng trước end, xác định thời điểm cuối của thế kỷ nói đến.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 1",
+    "hint": "Chú ý danh từ theo sau và việc đối tượng đã được xác định hay chưa."
+  },
+  "P2-07": {
+    "text": "the mind operates under stress, **so** we visited some local fire stations",
+    "target": "so",
+    "answer": "Conjunction",
+    "why": "So nối nguyên nhân với kết quả, nghĩa là vì thế.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 2",
+    "hint": "Hai ý hoặc hai thành phần nào được nối với nhau?"
+  },
+  "P2-08": {
+    "text": "it was mounted **above** the press stand",
+    "target": "above",
+    "answer": "Preposition",
+    "why": "Above đứng trước the press stand, cho biết vị trí phía trên.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 1",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-09": {
+    "text": "**something** we create as a copy",
+    "target": "something",
+    "answer": "Pronoun",
+    "why": "Something đại diện cho một vật chưa gọi tên cụ thể, theo sau là phần giải thích we create.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 12",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-10": {
+    "text": "to be in the same room with **someone**",
+    "target": "someone",
+    "answer": "Pronoun",
+    "why": "Someone chỉ một người không xác định, làm bổ ngữ của with.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-11": {
+    "text": "had decisions fed to him **through** an earpiece",
+    "target": "through",
+    "answer": "Preposition",
+    "why": "Through mở đầu cụm chỉ phương tiện truyền quyết định đến trọng tài.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 1",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-12": {
+    "text": "in space **without** having to bring",
+    "target": "without",
+    "answer": "Preposition",
+    "why": "Without đứng trước having, mở đầu cụm chỉ điều không cần làm khi chế tạo trong không gian.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 1",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-13": {
+    "text": "to tense up **and** feel stressed ourselves",
+    "target": "and",
+    "answer": "Conjunction",
+    "why": "And nối hai hành động ngang hàng là tense up và feel stressed.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Hai ý hoặc hai thành phần nào được nối với nhau?"
+  },
+  "P2-14": {
+    "text": "**Nobody** said a word",
+    "target": "Nobody",
+    "answer": "Pronoun",
+    "why": "Nobody tự làm chủ ngữ cho said và có nghĩa là không ai.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-15": {
+    "text": "**whether** we do something on Earth or on Mars",
+    "target": "whether",
+    "answer": "Conjunction",
+    "why": "Whether mở đầu cụm nêu hai khả năng, đi cùng or.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 3",
+    "hint": "Hai ý hoặc hai thành phần nào được nối với nhau?"
+  },
+  "P2-16": {
+    "text": "**between** people's emotional state and how they process information",
+    "target": "between",
+    "answer": "Preposition",
+    "why": "Between đặt hai yếu tố trong quan hệ với nhau theo mẫu between … and ….",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 12",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-17": {
+    "text": "the robot's strike zone seems **too** precise",
+    "target": "too",
+    "answer": "Adverb",
+    "why": "Too đứng trước precise để diễn tả mức độ quá mức.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 5",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P2-18": {
+    "text": "human nature than **anything** intrinsic",
+    "target": "anything",
+    "answer": "Pronoun",
+    "why": "Anything đại diện cho một điều bất kỳ, còn intrinsic là tính từ mô tả điều đó.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 6",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-19": {
+    "text": "the disaster took place **across** the globe",
+    "target": "across",
+    "answer": "Preposition",
+    "why": "Across chỉ không gian trải khắp toàn cầu.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-20": {
+    "text": "**but** you must never shout personal abuse at them or touch them",
+    "target": "but",
+    "answer": "Conjunction",
+    "why": "But nối ý được phép phản đối với giới hạn không được xúc phạm trọng tài.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Hai ý hoặc hai thành phần nào được nối với nhau?"
+  },
+  "P2-21": {
+    "text": "robots that are advanced **enough** to beat humans at chess",
+    "target": "enough",
+    "answer": "Adverb",
+    "why": "Enough đứng sau advanced để chỉ mức độ đủ làm được việc gì.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 4",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P2-22": {
+    "text": "even when **it** had nothing to do with their job",
+    "target": "it",
+    "answer": "Pronoun",
+    "why": "It thay cho tin xấu vừa được nhắc tới và làm chủ ngữ của had.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 5",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-23": {
+    "text": "**During** the first robo-umpire season",
+    "target": "During",
+    "answer": "Preposition",
+    "why": "During đứng trước cụm danh từ chỉ mùa giải, nêu khoảng thời gian.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-24": {
+    "text": "we create machines based on representations of **ourselves**",
+    "target": "ourselves",
+    "answer": "Pronoun",
+    "why": "Ourselves chỉ lại chính nhóm người được gọi là we.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 6",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-25": {
+    "text": "involved in **an** accident",
+    "target": "an",
+    "answer": "Article",
+    "why": "An đứng trước danh từ số ít accident bắt đầu bằng âm nguyên âm, chưa chỉ tai nạn cụ thể.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 4",
+    "hint": "Chú ý danh từ theo sau và việc đối tượng đã được xác định hay chưa."
+  },
+  "P2-26": {
+    "text": "MLB says the device is **near-perfect**",
+    "target": "near-perfect",
+    "answer": "Adjective",
+    "why": "Near-perfect theo sau động từ nối is, mô tả thiết bị gần như hoàn hảo.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P2-27": {
+    "text": "**On** the question of using robots",
+    "target": "On",
+    "answer": "Preposition",
+    "why": "On đi với the question of, mở đầu cụm nêu chủ đề đang được bàn.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 2",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-28": {
+    "text": "**when** they were under stress, a different pattern emerged",
+    "target": "when",
+    "answer": "Conjunction",
+    "why": "When mở đầu mệnh đề chỉ thời gian.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 5",
+    "hint": "Hai ý hoặc hai thành phần nào được nối với nhau?"
+  },
+  "P2-29": {
+    "text": "Today, **everyone** knows that",
+    "target": "everyone",
+    "answer": "Pronoun",
+    "why": "Everyone là đại từ bất định chỉ mọi người, làm chủ ngữ của động từ số ít knows.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-30": {
+    "text": "**within** the next 50 years",
+    "target": "within",
+    "answer": "Preposition",
+    "why": "Within dẫn vào cụm chỉ giới hạn thời gian là 50 năm tới.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 5",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-31": {
+    "text": "Joe Russo, **who** plays for a New Jersey team",
+    "target": "who",
+    "answer": "Pronoun",
+    "why": "Who thay cho Joe Russo và làm chủ ngữ của plays trong phần bổ sung thông tin.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 9",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-32": {
+    "text": "it would be a strike, even **if** it was an inch or two outside",
+    "target": "if",
+    "answer": "Conjunction",
+    "why": "If đưa ra một điều kiện giả định sau even.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 5",
+    "hint": "Hai ý hoặc hai thành phần nào được nối với nhau?"
+  },
+  "P2-33": {
+    "text": "**Those** who should be worried are the futurologists",
+    "target": "Those",
+    "answer": "Pronoun",
+    "why": "Those đứng độc lập để chỉ những người được mô tả ở phần who theo sau.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 7",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-34": {
+    "text": "**Repeatedly** checking your phone",
+    "target": "Repeatedly",
+    "answer": "Adverb",
+    "why": "Repeatedly cho biết việc kiểm tra điện thoại diễn ra nhiều lần.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 10",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P2-35": {
+    "text": "**toward** the robots too, believing that accuracy is not the answer",
+    "target": "toward",
+    "answer": "Preposition",
+    "why": "Toward đứng trước the robots, chỉ đối tượng mà thái độ phản đối hướng tới.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 9",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P2-36": {
+    "text": "**none** have in fact risen up and challenged human supremacy",
+    "target": "none",
+    "answer": "Pronoun",
+    "why": "None làm chủ ngữ của have risen, nghĩa là không một robot nào.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 9",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-37": {
+    "text": "images of **a** pink sunset",
+    "target": "a",
+    "answer": "Article",
+    "why": "A là mạo từ đứng trước cụm tính từ và danh từ pink sunset.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Chú ý danh từ theo sau và việc đối tượng đã được xác định hay chưa."
+  },
+  "P2-38": {
+    "text": "when **I** spoke with Frank Viola",
+    "target": "I",
+    "answer": "Pronoun",
+    "why": "I làm chủ ngữ của spoke, chỉ người kể chuyện.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 5",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P2-39": {
+    "text": "**while** there may be misuses of robotics in the near future, the benefits",
+    "target": "while",
+    "answer": "Conjunction",
+    "why": "While dẫn vào một ý nhượng bộ, ở đây có nghĩa là mặc dù.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 8",
+    "hint": "Hai ý hoặc hai thành phần nào được nối với nhau?"
+  },
+  "P2-40": {
+    "text": "it spreads **extremely** rapidly",
+    "target": "extremely",
+    "answer": "Adverb",
+    "why": "Extremely nhấn mạnh mức độ của rapidly.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P3-01": {
+    "text": "the **reliability** and flexibility of humans",
+    "target": "reliability",
+    "answer": "Noun",
+    "why": "Reliability cùng với flexibility gọi tên hai phẩm chất của con người sau with.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 5",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-02": {
+    "text": "rescue **trapped** residents",
+    "target": "trapped",
+    "answer": "Adjective",
+    "why": "Trapped đứng trước residents để nói đến những người bị mắc kẹt.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 2",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-03": {
+    "text": "connected to a modified **missile-tracking** system",
+    "target": "missile-tracking",
+    "answer": "Adjective",
+    "why": "Missile-tracking bổ nghĩa cho system, cho biết hệ thống dùng để theo dõi tên lửa.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 1",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-04": {
+    "text": "their **likelihood** of experiencing these events",
+    "target": "likelihood",
+    "answer": "Noun",
+    "why": "Likelihood là từ trung tâm của cụm chỉ khả năng xảy ra sự việc.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 4",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-05": {
+    "text": "anything **intrinsic** to the machines themselves",
+    "target": "intrinsic",
+    "answer": "Adjective",
+    "why": "Intrinsic đứng sau đại từ anything, mô tả điều vốn có ở máy móc.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 6",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-06": {
+    "text": "precise to within **fractions** of an inch",
+    "target": "fractions",
+    "answer": "Noun",
+    "why": "Fractions chỉ phần nhỏ của một inch.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-07": {
+    "text": "avoid **famished** predators",
+    "target": "famished",
+    "answer": "Adjective",
+    "why": "Famished bổ nghĩa cho predators. Từ có đuôi -ed này mô tả những con thú săn mồi đang rất đói.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 10",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-08": {
+    "text": "the game's **animating** force",
+    "target": "animating",
+    "answer": "Adjective",
+    "why": "Animating đứng trước force, diễn tả sức mạnh khiến trò chơi sống động.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-09": {
+    "text": "the **vast** majority of Earth",
+    "target": "vast",
+    "answer": "Adjective",
+    "why": "Vast đứng trước majority để nhấn mạnh quy mô rất lớn.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 2",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-10": {
+    "text": "the perfect **setting** for an experiment",
+    "target": "setting",
+    "answer": "Noun",
+    "why": "Setting đứng giữa perfect và for, chỉ bối cảnh thí nghiệm.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 2",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-11": {
+    "text": "a **recorded** voice told DeJesus it was a strike",
+    "target": "recorded",
+    "answer": "Adjective",
+    "why": "Recorded đứng trước voice, cho biết giọng nói đã được ghi âm.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-12": {
+    "text": "fears of artificial intelligence and robots **persist**",
+    "target": "persist",
+    "answer": "Verb",
+    "why": "Persist là hành động tiếp diễn của fears.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 9",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P3-13": {
+    "text": "40 different **adverse** events in their life",
+    "target": "adverse",
+    "answer": "Adjective",
+    "why": "Adverse bổ nghĩa cho events, diễn tả những sự kiện bất lợi.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 4",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-14": {
+    "text": "a minor **league** baseball game",
+    "target": "league",
+    "answer": "Noun",
+    "why": "League gọi tên giải đấu và góp phần mô tả loại trận đấu.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 1",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-15": {
+    "text": "no machine that can identify **visual** objects or speech",
+    "target": "visual",
+    "answer": "Adjective",
+    "why": "Visual mô tả objects là các đối tượng có thể nhận biết bằng mắt.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 5",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-16": {
+    "text": "the **task** of processing information",
+    "target": "task",
+    "answer": "Noun",
+    "why": "Task là từ trung tâm đứng sau the. Cụm of theo sau giải thích nhiệm vụ gì.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 3",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-17": {
+    "text": "**Historically**, a certain discretion has been appreciated",
+    "target": "Historically",
+    "answer": "Adverb",
+    "why": "Historically bổ nghĩa cho toàn bộ nhận định, đặt nó trong bối cảnh lịch sử.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 8",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P3-18": {
+    "text": "would be **highly** ambitious",
+    "target": "highly",
+    "answer": "Adverb",
+    "why": "Highly đứng trước tính từ ambitious và tăng mức độ của tính từ này.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 5",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P3-19": {
+    "text": "they became **hyper-vigilant** to bad news",
+    "target": "hyper-vigilant",
+    "answer": "Adjective",
+    "why": "Hyper-vigilant đi sau became, diễn tả trạng thái cực kỳ cảnh giác.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 5",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-20": {
+    "text": "the **boundaries** of action are precise",
+    "target": "boundaries",
+    "answer": "Noun",
+    "why": "Boundaries là chủ ngữ số nhiều của are, chỉ các ranh giới.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 8",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-21": {
+    "text": "the **capacity** to outwit us",
+    "target": "capacity",
+    "answer": "Noun",
+    "why": "Capacity là từ trung tâm, cụm to outwit us nói rõ năng lực gì.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 7",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-22": {
+    "text": "a **stressful** public event",
+    "target": "stressful",
+    "answer": "Adjective",
+    "why": "Stressful đứng trước public event để mô tả sự kiện gây căng thẳng.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-23": {
+    "text": "some **pitchers** have complained",
+    "target": "pitchers",
+    "answer": "Noun",
+    "why": "Pitchers là danh từ số nhiều làm chủ ngữ của have complained. Đuôi -er chỉ người thực hiện cú ném.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 5",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-24": {
+    "text": "the **malicious** designer",
+    "target": "malicious",
+    "answer": "Adjective",
+    "why": "Malicious miêu tả người thiết kế có ý đồ xấu.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 8",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-25": {
+    "text": "People are **normally** quite optimistic",
+    "target": "normally",
+    "answer": "Adverb",
+    "why": "Normally cho biết tần suất của trạng thái được nói đến. Đừng nhầm với quite, từ chỉ mức độ của optimistic.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 5",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P3-26": {
+    "text": "the **precision** can sometimes cause problems",
+    "target": "precision",
+    "answer": "Noun",
+    "why": "Precision là chủ ngữ của can cause, chỉ độ chính xác.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 8",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-27": {
+    "text": "a vivid **spectrum** of possible futures",
+    "target": "spectrum",
+    "answer": "Noun",
+    "why": "Spectrum là trung tâm của cụm sau a vivid, nghĩa là một loạt các khả năng.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 11",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-28": {
+    "text": "a **reliable** pattern emerges",
+    "target": "reliable",
+    "answer": "Adjective",
+    "why": "Reliable miêu tả pattern là khuôn mẫu đáng tin cậy.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-29": {
+    "text": "the **following** year the consensus was",
+    "target": "following",
+    "answer": "Adjective",
+    "why": "Following bổ nghĩa cho year, xác định năm kế tiếp.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-30": {
+    "text": "exploiting **sophisticated** robots",
+    "target": "sophisticated",
+    "answer": "Adjective",
+    "why": "Sophisticated đứng trước robots để chỉ những rô-bốt tinh vi.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 4",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-31": {
+    "text": "we are more likely to post **uplifting** messages ourselves",
+    "target": "uplifting",
+    "answer": "Adjective",
+    "why": "Uplifting bổ nghĩa cho messages, chỉ những thông điệp khiến người đọc phấn chấn.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-32": {
+    "text": "players complained about some strange **calls**",
+    "target": "calls",
+    "answer": "Noun",
+    "why": "Calls đứng sau strange, chỉ những phán quyết của trọng tài.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-33": {
+    "text": "exploit mineral **resources**",
+    "target": "resources",
+    "answer": "Noun",
+    "why": "Resources là từ chính trong cụm mineral resources, đóng vai trò tân ngữ của exploit.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 2",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-34": {
+    "text": "a victim of **card** fraud",
+    "target": "card",
+    "answer": "Noun",
+    "why": "Card gọi tên loại thẻ trong cụm danh từ chỉ gian lận thẻ.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 4",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-35": {
+    "text": "take a **dissenting** stance",
+    "target": "dissenting",
+    "answer": "Adjective",
+    "why": "Dissenting đứng trước stance để mô tả lập trường phản đối, dù có đuôi -ing.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 9",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-36": {
+    "text": "a **copy** of ourselves",
+    "target": "copy",
+    "answer": "Noun",
+    "why": "Copy là từ trung tâm sau a, chỉ một bản sao.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 12",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-37": {
+    "text": "become **conscientious** agents of change",
+    "target": "conscientious",
+    "answer": "Adjective",
+    "why": "Conscientious đứng trước agents, diễn tả những người có ý thức trách nhiệm.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 12",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-38": {
+    "text": "once you get the **technology** right",
+    "target": "technology",
+    "answer": "Noun",
+    "why": "Technology đi sau the và gọi tên công nghệ. Trong get the technology right, đây là thứ cần được hoàn thiện.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 7",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P3-39": {
+    "text": "from cute and helpful robots to **dystopian** robotic societies",
+    "target": "dystopian",
+    "answer": "Adjective",
+    "why": "Dystopian đứng trước robotic societies để mô tả xã hội tương lai u ám.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 11",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P3-40": {
+    "text": "the **effect** of exaggerating existing danger",
+    "target": "effect",
+    "answer": "Noun",
+    "why": "Effect đứng giữa the và of, gọi tên tác động.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-01": {
+    "text": "a neural **switch** that automatically increases or decreases",
+    "target": "switch",
+    "answer": "Noun",
+    "why": "Switch đi sau a neural và được mệnh đề that giải thích, chỉ một cơ chế chuyển đổi trong hệ thần kinh.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 8",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này.",
+    "contrast": {
+      "text": "You can **switch** seats.",
+      "answer": "Verb"
+    }
+  },
+  "P4-02": {
+    "text": "Even if the batter does not **hit** the ball",
+    "target": "hit",
+    "answer": "Verb",
+    "why": "Hit sau does not, chỉ hành động đánh bóng.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ.",
+    "contrast": {
+      "text": "His first **hit** won the game.",
+      "answer": "Noun"
+    }
+  },
+  "P4-03": {
+    "text": "the **damage** that computer viruses cause",
+    "target": "damage",
+    "answer": "Noun",
+    "why": "Damage đi sau the, chỉ thiệt hại do virus gây ra.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 8",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này.",
+    "contrast": {
+      "text": "Storms **damage** crops.",
+      "answer": "Verb"
+    }
+  },
+  "P4-04": {
+    "text": "our ability to **process** warnings",
+    "target": "process",
+    "answer": "Verb",
+    "why": "Process sau to, nhận warnings làm tân ngữ.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 8",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ.",
+    "contrast": {
+      "text": "Learning is a gradual **process**.",
+      "answer": "Noun"
+    }
+  },
+  "P4-05": {
+    "text": "the rules of **play** have evolved",
+    "target": "play",
+    "answer": "Noun",
+    "why": "Play đứng sau of, gọi tên hoạt động thi đấu.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này.",
+    "contrast": {
+      "text": "They **play** every week.",
+      "answer": "Verb"
+    }
+  },
+  "P4-06": {
+    "text": "they can't yet recognise and **move** the pieces",
+    "target": "move",
+    "answer": "Verb",
+    "why": "Move song song với recognise, chỉ hành động di chuyển quân cờ.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 4",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ.",
+    "contrast": {
+      "text": "That was a clever **move**.",
+      "answer": "Noun"
+    }
+  },
+  "P4-07": {
+    "text": "raises your **pulse**",
+    "target": "pulse",
+    "answer": "Noun",
+    "why": "Pulse đi sau your, chỉ nhịp đập của tim.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 10",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này.",
+    "contrast": {
+      "text": "The lights **pulse** in the dark.",
+      "answer": "Verb"
+    }
+  },
+  "P4-08": {
+    "text": "when the first **pitch** came in",
+    "target": "pitch",
+    "answer": "Noun",
+    "why": "Pitch được first bổ nghĩa và làm chủ ngữ của came, chỉ cú ném.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này.",
+    "contrast": {
+      "text": "Can you **pitch** the ball?",
+      "answer": "Verb"
+    }
+  },
+  "P4-09": {
+    "text": "robots are still limited in their ability to **sense** their environment",
+    "target": "sense",
+    "answer": "Verb",
+    "why": "Sense theo sau to, chỉ khả năng cảm nhận môi trường.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 4",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ.",
+    "contrast": {
+      "text": "It makes **sense**.",
+      "answer": "Noun"
+    }
+  },
+  "P4-10": {
+    "text": "on high **alert** constantly",
+    "target": "alert",
+    "answer": "Noun",
+    "why": "Alert đứng sau high trong cụm on high alert, chỉ trạng thái cảnh giác.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 8",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này.",
+    "contrast": {
+      "text": "Sirens **alert** residents.",
+      "answer": "Verb"
+    }
+  },
+  "P4-11": {
+    "text": "you can **load** any strike zone you want into the system",
+    "target": "load",
+    "answer": "Verb",
+    "why": "Load theo sau can, chỉ việc nạp dữ liệu.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 7",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ.",
+    "contrast": {
+      "text": "The truck carries a heavy **load**.",
+      "answer": "Noun"
+    }
+  },
+  "P4-12": {
+    "text": "a **mind** of its own",
+    "target": "mind",
+    "answer": "Noun",
+    "why": "Mind đứng sau a, chỉ trí óc.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 7",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này.",
+    "contrast": {
+      "text": "Would you **mind** waiting?",
+      "answer": "Verb"
+    }
+  },
+  "P4-13": {
+    "text": "we will **focus** more on alarming messages",
+    "target": "focus",
+    "answer": "Verb",
+    "why": "Focus sau will, nghĩa là tập trung.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-14": {
+    "text": "the arguments **stopped**",
+    "target": "stopped",
+    "answer": "Verb",
+    "why": "Stopped là động từ chính, chỉ việc tranh cãi chấm dứt.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-15": {
+    "text": "an autonomous **threat**",
+    "target": "threat",
+    "answer": "Noun",
+    "why": "Threat đi sau an và tính từ autonomous, chỉ một mối đe dọa.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 6",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-16": {
+    "text": "their emotions to **influence** our behaviour",
+    "target": "influence",
+    "answer": "Verb",
+    "why": "Influence theo sau to và nhận our behaviour làm tân ngữ.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-17": {
+    "text": "umpires rewarded **skill**",
+    "target": "skill",
+    "answer": "Noun",
+    "why": "Skill là điều được trọng tài ghi nhận, đứng sau rewarded.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 5",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-18": {
+    "text": "In some cases, we need to **bring** these different understandings together",
+    "target": "bring",
+    "answer": "Verb",
+    "why": "Bring đứng sau need to, nhận these different understandings làm tân ngữ. Bring … together nghĩa là kết hợp.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 12",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-19": {
+    "text": "Studies **show** that if we observe positive feeds",
+    "target": "show",
+    "answer": "Verb",
+    "why": "Show đi sau chủ ngữ Studies và dẫn vào điều các nghiên cứu cho thấy.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-20": {
+    "text": "ABS works as designed, but that it was also **unforgiving** and pedantic",
+    "target": "unforgiving",
+    "answer": "Adjective",
+    "why": "Unforgiving nêu đặc điểm cứng nhắc của ABS, song song với pedantic.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 5",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P4-21": {
+    "text": "the **divide** is not so clear cut",
+    "target": "divide",
+    "answer": "Noun",
+    "why": "Divide đứng sau the, làm chủ ngữ của is, chỉ ranh giới.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 12",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-22": {
+    "text": "information about **rates** of disease and violence",
+    "target": "rates",
+    "answer": "Noun",
+    "why": "Rates sau about, chỉ các tỷ lệ, không phải hành động đánh giá.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 6",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-23": {
+    "text": "sports have **moved** away from judgment calls",
+    "target": "moved",
+    "answer": "Verb",
+    "why": "Moved dùng sau have, diễn tả sự chuyển dịch.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 8",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-24": {
+    "text": "what can science fiction **tell** us about robotics",
+    "target": "tell",
+    "answer": "Verb",
+    "why": "Tell dùng dạng nguyên thể với can, nhận us làm tân ngữ.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 10",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-25": {
+    "text": "there is often a **wave** of alarming information",
+    "target": "wave",
+    "answer": "Noun",
+    "why": "Wave đứng giữa a và of, chỉ làn sóng thông tin.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-26": {
+    "text": "**Hardly** a day goes by",
+    "target": "Hardly",
+    "answer": "Adverb",
+    "why": "Hardly đặt trước a day để diễn tả hầu như không ngày nào.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 9",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P4-27": {
+    "text": "in the **spirit** of a genuine interest",
+    "target": "spirit",
+    "answer": "Noun",
+    "why": "Spirit đứng sau the, chỉ tinh thần hay thái độ.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 3",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-28": {
+    "text": "stress **travels** rapidly",
+    "target": "travels",
+    "answer": "Verb",
+    "why": "Travels có chủ ngữ số ít stress và được rapidly bổ nghĩa, chỉ sự lan truyền.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-29": {
+    "text": "baseball has used instant **replay** on the base paths",
+    "target": "replay",
+    "answer": "Noun",
+    "why": "Replay đi sau instant, là thứ được dùng để xem lại tình huống.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 8",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-30": {
+    "text": "artificial intelligence in the **form** of computer viruses",
+    "target": "form",
+    "answer": "Noun",
+    "why": "Form đứng sau the trong cụm chỉ hình thức xuất hiện.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 8",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-31": {
+    "text": "we will in turn **create** more negative posts",
+    "target": "create",
+    "answer": "Verb",
+    "why": "Create đứng sau will với cụm in turn chen giữa, chỉ hành động tạo ra bài đăng.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 9",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-32": {
+    "text": "Any rule that **existed**, they talked about changing",
+    "target": "existed",
+    "answer": "Verb",
+    "why": "Existed là động từ trong phần bổ nghĩa cho rule. Chủ ngữ của existed là that, thay cho rule.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 7",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-33": {
+    "text": "first-rate science fiction than **second-rate** science",
+    "target": "second-rate",
+    "answer": "Adjective",
+    "why": "Second-rate đứng trước science, đánh giá chất lượng là hạng hai.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 10",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P4-34": {
+    "text": "Back in our **lab**",
+    "target": "lab",
+    "answer": "Noun",
+    "why": "Lab đứng sau từ chỉ sở hữu our và gọi tên phòng thí nghiệm.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 6",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-35": {
+    "text": "We **watch** baseball to kill time",
+    "target": "watch",
+    "answer": "Verb",
+    "why": "Watch là hành động của We, có tân ngữ baseball.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 9",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-36": {
+    "text": "moral **questions** then arise",
+    "target": "questions",
+    "answer": "Noun",
+    "why": "Questions là chủ ngữ của arise, chỉ các vấn đề đạo đức.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 4",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-37": {
+    "text": "their **heart** rates went up",
+    "target": "heart",
+    "answer": "Noun",
+    "why": "Heart gọi tên cơ quan trong cụm chỉ nhịp tim.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 6",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P4-38": {
+    "text": "you may **scream** your disagreement",
+    "target": "scream",
+    "answer": "Verb",
+    "why": "Scream theo sau may và nhận your disagreement làm tân ngữ, diễn tả hành động hét lên để phản đối.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-39": {
+    "text": "machines can already navigate, remember and **search** for items",
+    "target": "search",
+    "answer": "Verb",
+    "why": "Search song song với navigate và remember sau can.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 5",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P4-40": {
+    "text": "makes you sweat, and **enlarges** your pupils",
+    "target": "enlarges",
+    "answer": "Verb",
+    "why": "Enlarges nối với makes qua and và nhận your pupils làm tân ngữ, nghĩa là làm giãn đồng tử.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 10",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-01": {
+    "text": "Some of the most important decisions of our lives **occur** while we're feeling stressed and anxious",
+    "target": "occur",
+    "answer": "Verb",
+    "why": "Occur đi với chủ ngữ số nhiều decisions ở đầu câu. Cụm of our lives chen giữa, nghĩa là xảy ra.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 1",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-02": {
+    "text": "when DeJesus **announced** calls, there was no heckling",
+    "target": "announced",
+    "answer": "Verb",
+    "why": "Announced đứng sau DeJesus trong mệnh đề mở đầu bằng when, chỉ hành động công bố quyết định.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-03": {
+    "text": "he believed the solar system would be **mapped** by robotic craft",
+    "target": "mapped",
+    "answer": "Verb",
+    "why": "Mapped đứng sau would be trong cấu trúc bị động, nói đến việc lập bản đồ.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 1",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-04": {
+    "text": "We found that perceived threat **acted** as a trigger for a stress reaction",
+    "target": "acted",
+    "answer": "Verb",
+    "why": "Acted là động từ trong mệnh đề sau found that, nghĩa là đóng vai trò.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 3",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-05": {
+    "text": "The contraption **looked** like a large black pizza box",
+    "target": "looked",
+    "answer": "Verb",
+    "why": "Looked đi với chủ ngữ The contraption và theo sau là like, nghĩa là trông giống.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 1",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-06": {
+    "text": "he maintains that colonised planets should be preserved with a status that is **analogous** to Antarctica",
+    "target": "analogous",
+    "answer": "Adjective",
+    "why": "Analogous sau is và đi với to để diễn tả sự tương đồng.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 1",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P5-07": {
+    "text": "we observed the same pattern in students who were told they had to give a surprise public speech, **which** would be judged by a panel",
+    "target": "which",
+    "answer": "Pronoun",
+    "why": "Which thay cho speech và làm chủ ngữ của would be judged.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 6",
+    "hint": "Đối tượng nào đã được nhắc tới hoặc được thay thế ở đây?"
+  },
+  "P5-08": {
+    "text": "**over** its boundaries and whether a ball had crossed through it",
+    "target": "over",
+    "answer": "Preposition",
+    "why": "Over dẫn vào nội dung gây tranh cãi, ở đây có nghĩa là về.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Xem từ nào dẫn vào một cụm chỉ vị trí, thời gian hoặc mối quan hệ."
+  },
+  "P5-09": {
+    "text": "the benefits of computers **outweigh** the damage",
+    "target": "outweigh",
+    "answer": "Verb",
+    "why": "Outweigh là động từ chính có chủ ngữ benefits. Từ này nói rằng lợi ích lớn hơn thiệt hại.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 8",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-10": {
+    "text": "Brain imaging **reveals** that this switch is related to a sudden boost",
+    "target": "reveals",
+    "answer": "Verb",
+    "why": "Reveals đứng sau chủ ngữ Brain imaging và dẫn vào mệnh đề that nêu kết quả nghiên cứu.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 7",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-11": {
+    "text": "countless **arguments** between a team's manager and the umpire have taken place over its boundaries",
+    "target": "arguments",
+    "answer": "Noun",
+    "why": "Arguments là từ trung tâm của cụm chủ ngữ số nhiều, phù hợp với have taken place.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 3",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P5-12": {
+    "text": "it stems from humans' **tendency** to personify inanimate objects",
+    "target": "tendency",
+    "answer": "Noun",
+    "why": "Tendency sau sở hữu cách humans', gọi tên xu hướng. Cụm to personify bổ sung nội dung.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 6",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P5-13": {
+    "text": "important for learning, **specifically** in response to unexpected warning signs",
+    "target": "specifically",
+    "answer": "Adverb",
+    "why": "Specifically giới hạn ý vừa nói, nghĩa là cụ thể hơn. Sau nó là cụm giới từ in response to.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 7",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P5-14": {
+    "text": "a pitch that passes through the 'strike zone' (an imaginary zone about seventeen inches wide, stretching from the batter's knees to the middle of his chest) is **considered** a strike",
+    "target": "considered",
+    "answer": "Verb",
+    "why": "Considered sau is tạo thể bị động, cho biết cú ném được xem là gì.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-15": {
+    "text": "one of the consequences of thinking that the problem **lies** with machines",
+    "target": "lies",
+    "answer": "Verb",
+    "why": "Lies đi với chủ ngữ the problem. Lies with ở đây nghĩa là nằm ở, không phải lời nói dối.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 6",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-16": {
+    "text": "when our ancestors found themselves surrounded by hungry animals, they would have **benefited** from an increased ability to learn about hazards",
+    "target": "benefited",
+    "answer": "Verb",
+    "why": "Benefited đi sau would have, diễn tả việc được hưởng lợi trong giả định về quá khứ.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 8",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-17": {
+    "text": "**Previously**, calling a strike was a judgment call on the part of the umpire",
+    "target": "Previously",
+    "answer": "Adverb",
+    "why": "Previously cho biết mốc thời gian của cả nhận định.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 2",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P5-18": {
+    "text": "we tend to imagine they are greater and more powerful than they really are and **subsequently** they become so",
+    "target": "subsequently",
+    "answer": "Adverb",
+    "why": "Subsequently đặt trước mệnh đề sau, cho biết việc xảy ra tiếp theo.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 6",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P5-19": {
+    "text": "people with clinical depression and anxiety seem **unable** to switch away from a state",
+    "target": "unable",
+    "answer": "Adjective",
+    "why": "Unable đứng sau seem, diễn tả việc không có khả năng làm gì.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 8",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P5-20": {
+    "text": "the question is whether controversy is **worth** reducing",
+    "target": "worth",
+    "answer": "Adjective",
+    "why": "Worth đứng sau is và đi với dạng -ing để đánh giá việc đó có đáng làm hay không.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 4",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P5-21": {
+    "text": "goals that may be **contrary** to human welfare",
+    "target": "contrary",
+    "answer": "Adjective",
+    "why": "Contrary sau may be và đi với to, chỉ tính chất trái ngược.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 7",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P5-22": {
+    "text": "stress is **triggered**, spreading from one person to the next",
+    "target": "triggered",
+    "answer": "Verb",
+    "why": "Triggered đứng sau is tạo thành cụm bị động, cho biết căng thẳng bị kích hoạt.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-23": {
+    "text": "This type of baseball essentially hasn't existed since the 1960s, when the hundred-mile-an-hour fastball, which is difficult to hit and control, **entered** the game",
+    "target": "entered",
+    "answer": "Verb",
+    "why": "Entered động từ của fastball, sau phần bổ sung bắt đầu bằng which.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 6",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-24": {
+    "text": "we should **ensure** that robots remain as no more than \"idiot savants\"",
+    "target": "ensure",
+    "answer": "Verb",
+    "why": "Ensure sau should và trước mệnh đề that, nghĩa là đảm bảo.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 7",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-25": {
+    "text": "which temporarily **enhances** the likelihood that people will take in negative reports",
+    "target": "enhances",
+    "answer": "Verb",
+    "why": "Enhances có chủ ngữ which, nghĩa là làm tăng. Temporarily chỉ thời gian của hành động.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-26": {
+    "text": "But while all of these were **ruled** out as potential fixes, ABS was seen as a perfect vehicle for change",
+    "target": "ruled",
+    "answer": "Verb",
+    "why": "Ruled đi với were và out tạo dạng bị động của rule out, nghĩa là bị loại trừ.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 7",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-27": {
+    "text": "even though they may greatly **surpass** us in the ability to calculate and process information",
+    "target": "surpass",
+    "answer": "Verb",
+    "why": "Surpass động từ nguyên thể sau may, có greatly bổ nghĩa, nghĩa là vượt xa.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 7",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-28": {
+    "text": "positive emotions, such as hope, are **contagious** too",
+    "target": "contagious",
+    "answer": "Adjective",
+    "why": "Contagious đi sau are, miêu tả cảm xúc có khả năng lan truyền.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 12",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P5-29": {
+    "text": "This is **widely** liked",
+    "target": "widely",
+    "answer": "Adverb",
+    "why": "Widely bổ nghĩa cho liked, diễn đạt việc được nhiều người yêu thích.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 8",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P5-30": {
+    "text": "the **benefits** that they will bring are likely to outweigh these negative aspects",
+    "target": "benefits",
+    "answer": "Noun",
+    "why": "Benefits là chủ ngữ số nhiều của are, dù giữa hai phần có mệnh đề that they will bring.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 8",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P5-31": {
+    "text": "As a result, trips are **cancelled**",
+    "target": "cancelled",
+    "answer": "Verb",
+    "why": "Cancelled kết hợp với are trong cấu trúc bị động. Các chuyến đi là đối tượng bị hủy.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 11",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-32": {
+    "text": "This is part of a **movement** to use algorithms to take the hard choices of living out of life",
+    "target": "movement",
+    "answer": "Noun",
+    "why": "Movement sau a, được cụm to use algorithms giải thích, chỉ một xu hướng.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 9",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P5-33": {
+    "text": "it seems **unlikely** that they ever will",
+    "target": "unlikely",
+    "answer": "Adjective",
+    "why": "Unlikely theo sau động từ nối seems và diễn tả mức độ có thể xảy ra của điều phía sau. Dù có đuôi -ly, từ này là tính từ.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 9",
+    "hint": "Từ này miêu tả danh từ nào, hoặc nêu đặc điểm nào sau động từ nối?"
+  },
+  "P5-34": {
+    "text": "can help us frame our messages more **effectively**",
+    "target": "effectively",
+    "answer": "Adverb",
+    "why": "Effectively bổ nghĩa cho động từ frame, nói về cách truyền đạt thông điệp hiệu quả hơn.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 12",
+    "hint": "Từ này làm rõ cách thức, thời gian hay mức độ của phần nào?"
+  },
+  "P5-35": {
+    "text": "the results showed that everyone wanted more **action**",
+    "target": "action",
+    "answer": "Noun",
+    "why": "Action là danh từ đứng sau more, chỉ điều mà người xem muốn có thêm trong trận đấu.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 6",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
+  },
+  "P5-36": {
+    "text": "almost no science fiction **envisages** a future without robots",
+    "target": "envisages",
+    "answer": "Verb",
+    "why": "Envisages đi với chủ ngữ science fiction, có tân ngữ a future, nghĩa là hình dung.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 11",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-37": {
+    "text": "a pre-programmed physiological reaction, which evolution has **equipped** us with",
+    "target": "equipped",
+    "answer": "Verb",
+    "why": "Equipped đi cùng has và us with, diễn tả việc con người được trang bị một phản ứng qua quá trình tiến hóa.",
+    "source": "Orange 20 · Test 1 · Passage 3 · Đoạn 10",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-38": {
+    "text": "He explains how they **began** the process by asking fans what version of baseball they found most exciting",
+    "target": "began",
+    "answer": "Verb",
+    "why": "Began động từ quá khứ của begin, có tân ngữ the process.",
+    "source": "Orange 20 · Test 2 · Passage 3 · Đoạn 6",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-39": {
+    "text": "the worlds seem to **collide** at times",
+    "target": "collide",
+    "answer": "Verb",
+    "why": "Collide đứng sau seem to, diễn tả hai thế giới va chạm.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 12",
+    "hint": "Tìm chủ ngữ và xem từ nào diễn tả hành động hoặc trạng thái của chủ ngữ."
+  },
+  "P5-40": {
+    "text": "carve out the **sphere** of their work",
+    "target": "sphere",
+    "answer": "Noun",
+    "why": "Sphere đi sau the, theo sau là of their work, nghĩa là phạm vi.",
+    "source": "Orange 20 · Test 3 · Passage 3 · Đoạn 12",
+    "hint": "Thử tìm từ gọi tên người, vật hoặc khái niệm trong cụm này."
   }
 }
