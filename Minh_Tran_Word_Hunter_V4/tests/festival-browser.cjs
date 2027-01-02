@@ -22,7 +22,7 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
       const target = Date.now()+60000;
       let now = target-60000;
       let state = change(initial(), {type:'set',revision:0,patch:{target,year:'2027'}},target-60000);
-      let send, skyStart;
+      let send, crossingBoundary = false;
       await page.exposeFunction('testAdmin',async (action,payload)=>{
         if (action==='festivalControl') {
           await new Promise(resolve=>setTimeout(resolve,100));
@@ -32,8 +32,8 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
         return {now,state};
       });
       await page.routeWebSocket('**/api/festival',socket=>{
-        send = () => socket.send(JSON.stringify({now:skyStart ? now + Date.now() - skyStart : now,state}));
-        socket.onMessage(send);
+        send = () => socket.send(JSON.stringify({now,state}));
+        socket.onMessage(()=>{ if (!crossingBoundary) send(); });
       });
       await page.route('**/*',route=>{
         const path = new URL(route.request().url()).pathname;
@@ -114,15 +114,19 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
       for (const [time, beforeSky, afterSky] of [
         ['2027-01-02T19:40:00+07:00', 0, 1], ['2027-01-03T06:00:00+07:00', 1, 0]
       ]) {
-        now = Date.parse(time) - 1800;
-        skyStart = Date.now();
+        // Allow a software renderer to finish the initial frame before arming the
+        // short transition. No periodic clock sync can redraw the map for us.
+        now = Date.parse(time) - 60000;
         send();
-        await page.waitForFunction(n=>window.waterNight===n,beforeSky,{timeout:5500});
-        await page.waitForFunction(n=>window.waterNight===n,afterSky,{timeout:5500});
+        await page.waitForFunction(n=>window.waterNight===n,beforeSky,{timeout:15000});
+        crossingBoundary = true;
+        now = Date.parse(time) - 1200;
+        send();
+        await page.waitForFunction(n=>window.waterNight===n,afterSky,{timeout:12000});
+        crossingBoundary = false;
         if (process.env.SKY_PREVIEW && !mobile) await page.screenshot({path:process.env.SKY_PREVIEW+afterSky+'.png'});
         assert.equal(await page.evaluate(()=>window.trails),stopped);
       }
-      skyStart = undefined;
       now += 3000;
       // Exercise a second, independent Admin control panel against the same
       // simulated event. Keep its render loop idle while the student watches.
