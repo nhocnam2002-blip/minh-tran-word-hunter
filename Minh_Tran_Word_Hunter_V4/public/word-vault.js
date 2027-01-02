@@ -49,14 +49,14 @@
     line.onend=()=>{speaking=false;};
     speaking=true;window.speechSynthesis.speak(line);
   }
-  function record(id,marks,showTitle=true){
-    const item=byId(id);
+  function record(id,marks,showTitle=true,item=byId(id)){
+    const escape=t=>window.WhKnowledgeFormat?.escape(t)??t;
     const flags=marks[id]||{};
     const mark=(field,yes,no)=>`<button type="button" class="tiny ${flags[field]?'primary':'ghost'}" aria-pressed="${!!flags[field]}" data-id="${id}" data-mark="${field}">${flags[field]?yes:no}</button>`;
     return `<div class="wf-record">${showTitle?'<h4>Hồ sơ '+id+'</h4>':''}
-      ${item.forms.map(([word,pos,meaning])=>`<div class="wf-form"><button type="button" class="ghost tiny" lang="en" data-say="${word}" aria-label="Nghe ${word}">▷ ${word}</button><small>${pos}</small><span>${meaning}</span></div>`).join('')}
-      <p lang="en">${item.example}</p>
-      <div class="wc-actions"><button class="tiny ghost" data-say="${[...new Set(item.forms.map(f=>f[0]))].join('. ')}">Nghe phát âm</button>
+      ${item.forms.map(row=>row.map(escape)).map(([word,pos,meaning])=>`<div class="wf-form"><button type="button" class="ghost tiny" lang="en" data-say="${word}" aria-label="Nghe ${word}">▷ ${word}</button><small>${pos}</small><span>${meaning}</span></div>`).join('')}
+      <p lang="en">${escape(item.example)}</p>
+      <div class="wc-actions"><button class="tiny ghost" data-say="${escape([...new Set(item.forms.map(f=>f[0]))].join('. '))}">Nghe phát âm</button>
       ${mark('saved','★ Đã lưu','☆ Lưu ôn tập')}${mark('known','✓ Đã thuộc','Đánh dấu đã thuộc')}</div></div>`;
   }
   function library(data){

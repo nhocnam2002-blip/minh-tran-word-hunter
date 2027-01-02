@@ -20,14 +20,14 @@
   }
   let dispose;
   function unmount(){dispose?.();dispose=null;}
-  function mount(root,{api}={}){
+  function mount(root,{api,user}={}){
     unmount();
     let folder = '', section = '';
     root.innerHTML = '<div class="read-library-tabs lab-tabs" role="group" aria-label="Decoding Lab">'+
       ['Learning Room','Practice Room'].map(name=>'<button type="button" data-lab="'+name+'">'+name+'</button>').join('')+
       '</div><div class="lab-body"></div>';
     const body=root.querySelector('.lab-body');
-    let disposePhrase;
+    let disposePhrase,revision=0;
     function render(practice,focus){
       disposePhrase?.();disposePhrase=null;
       window.WhWordHub.unmount();
@@ -42,16 +42,26 @@
       const heading=`<div class="lab-heading"><button type="button" class="ghost tiny" data-lab="back">← Learning Room</button><div class="lab-title"><h2 tabindex="-1">${folder}</h2>${buttons}</div></div>`;
       const content=section?`<section aria-label="${section}" data-section="${section}">${empty}</section>`:empty;
       body.innerHTML=practice?empty:folder?heading+(folder==='Phrase'?'<section aria-label="Phrase"></section>':content):cards();
-      if(folder==='Word'&&section)window.WhWordHub.mount(body.querySelector('[data-section]'),{section,api,openPhrase:()=>{
+      const turn=++revision;
+      const target=body.querySelector('section');
+      if(section==='Knowledge'&&user&&window.WhKnowledgeEditor){
+        target.innerHTML='<p role="status">Đang tải bài học…</p>';
+        window.WhKnowledgeEditor.load('lab-'+folder.toLowerCase(),api,user).then(edition=>{
+          if(turn===revision)show(edition);
+        });
+      }else show();
+      if(focus)body.querySelector(focus)?.focus();
+    }
+    function show(edition){
+      if(folder==='Word'&&section)window.WhWordHub.mount(body.querySelector('[data-section]'),{section,api,edition,openPhrase:()=>{
         folder='Phrase';section='';render(false,'h2');
       }});
       if(folder==='Phrase'){
         const target=body.querySelector('section');
-        disposePhrase=section?window.WhPhrase.mount(target,{section,api,openSentence:()=>{
+        disposePhrase=section?window.WhPhrase.mount(target,{section,api,edition,openSentence:()=>{
           folder='Sentence';section='';render(false,'h2');
         }}):window.WhWordEscape.phrase(target,api);
       }
-      if(focus)body.querySelector(focus)?.focus();
     }
     function navigate(e){
       const name=e.target.closest('[data-lab]')?.dataset.lab;
@@ -73,7 +83,7 @@
       }
     }
     root.addEventListener('click',navigate);
-    dispose=()=>{disposePhrase?.();window.WhWordHub.unmount();root.removeEventListener('click',navigate);};
+    dispose=()=>{revision++;disposePhrase?.();window.WhWordHub.unmount();root.removeEventListener('click',navigate);};
     render(false);
   }
   window.WhDecoderRooms={mount,unmount};
