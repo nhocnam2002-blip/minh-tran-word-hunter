@@ -28,7 +28,7 @@
   const subsection=t=>`<details class="wc-topic"><summary>${t.title}</summary>${t.html}</details>`;
   const topic=(t,i)=>`<details class="wc-unit" ${i===0?'open':''}><summary>${t.title}</summary>
     <div class="wc-copy">${t.html}${t.children?.map(subsection).join('')||''}</div></details>`;
-  function lesson(root){
+  function lesson(root,edition){
     root.innerHTML=`<article class="wc-lesson">
       <header class="wc-hero ex-peach"><div><small>WORD · BÀI 1.1.2</small><h3>Commonly Confused Words</h3>
       <p>Hai lối thoát, hai bản tin gần giống nhau. Hãy tìm chi tiết quyết định cách dùng từ và xem vì sao một từ có thể đảo ngược đáp án IELTS Reading.</p></div>${tags}</header>
@@ -45,10 +45,18 @@
     const $=s=>root.querySelector(s),input=$('input'),filter=$('select');
     const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
     function draw(){
-      const list=pairs.filter((r,i)=>(!filter.value||+filter.value===Math.floor(i/10))&&norm([r.id,r.label,r.html.replace(/<[^>]+>/g,' ')].join(' ')).includes(norm(input.value.trim())));
+      const list=pairs.map(r=>{const saved=edition?.get('pair-'+r.id);return saved?{...r,label:esc(saved.title),html:saved.html}:r;}).filter((r,i)=>(!filter.value||+filter.value===Math.floor(i/10))&&norm([r.id,r.label,r.html.replace(/<[^>]+>/g,' ')].join(' ')).includes(norm(input.value.trim())));
       $('.ex-count').textContent=list.length+' cặp từ';
       $('.ex-list').innerHTML=list.map(r=>`<details class="wf-entry" data-pair="${r.id}"><summary><small>${r.id}</small> ${r.label}</summary>
         <div class="wc-copy">${r.html}</div></details>`).join('');
+      if(edition?.admin)for(const el of root.querySelectorAll('[data-pair]')){
+        const pair=pairs.find(p=>p.id===el.dataset.pair);
+        window.WhKnowledgeEditor.button(el.querySelector('.wc-copy'),edition,'pair-'+pair.id,{title:pair.label,html:pair.html},()=>{
+          input.value='';filter.value='';draw();
+          const changed=$('[data-pair="'+pair.id+'"]');
+          changed.open=true;changed.scrollIntoView({block:'nearest'});
+        });
+      }
     }
     input.oninput=filter.onchange=draw;draw();
     root.onclick=e=>{
@@ -334,7 +342,7 @@
     act('list');
     return ()=>{closed=true;clearTimeout(tick);radioSet.close();root.removeEventListener('click',click);d.close();d.remove();};
   }
-  window.WhWordEscape={catalog,phrase,mount(root,{game,api,openPhrase}){
-    return game?gameMount(root,api,openPhrase):lesson(root);
+  window.WhWordEscape={catalog,phrase,mount(root,{game,api,openPhrase,edition}){
+    return game?gameMount(root,api,openPhrase):lesson(root,edition);
   }};
 })();

@@ -1,0 +1,61 @@
+/* Teaching materials use the same type, paper and controls as the library. */
+.ke-library-tools {display:flex;align-items:center;justify-content:end;flex-wrap:wrap;gap:10px}
+.knowledge-content-head .ke-library-tools {flex:none}
+#decoderApp button.ke-edit,.ke-library-tools [data-act="knowledge-edit"] {white-space:nowrap;color:var(--primary);background:var(--paper);border:1px solid var(--line);padding:8px 13px;font-weight:650}
+#decoderApp .wc-copy>button.ke-edit,#decoderApp .wf-record>button.ke-edit {display:block;margin:14px 0 8px auto}
+#decoderApp .wc-hero>button.ke-edit {order:3;flex:none;align-self:flex-start}
+.ke-summary {line-height:1.6}
+html:has(.ke-dialog[open]) {overflow:hidden}
+dialog.ke-dialog {
+  width:min(1020px,96vw);padding:0;max-height:94dvh;box-sizing:border-box;
+  border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);
+  box-shadow:0 16px 68px #152d4252;overflow:hidden;
+}
+.ke-dialog::backdrop {background:#142f3d99}
+dialog.ke-dialog[open] {display:flex;flex-direction:column}
+.ke-dialog>header,.ke-dialog>footer,.ke-dialog>footer>div {display:flex;align-items:center;justify-content:space-between;gap:14px}
+.ke-dialog>header,.ke-dialog>footer {padding:18px 24px;flex:none}
+.ke-dialog>header {background:var(--surface);border-bottom:1px solid var(--line)}
+.ke-dialog>header small {font-size:.76rem;font-weight:700;letter-spacing:.13em}
+.ke-dialog>header h2 {font-size:clamp(1.2rem,2vw,1.55rem);margin:4px 0 0}
+.ke-dialog>footer {border-top:1px solid var(--line)}
+.ke-dialog>footer>div {justify-content:flex-end;flex-wrap:wrap;gap:10px;flex:none}
+.ke-dialog>footer p {font-size:.9rem;line-height:1.45;margin:0}
+.ke-scroll {overflow:auto;overscroll-behavior:contain;padding:20px 24px;min-height:0}
+.ke-fields .field {margin-bottom:12px}
+.ke-fields textarea {min-height:74px}
+.ke-tools {position:sticky;top:-20px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;background:var(--paper);padding:8px 0}
+.ke-tools button {min-width:36px;min-height:36px}
+.ke-dialog .ke-body {padding:14px 18px;min-height:190px;border-radius:12px;border:1px solid var(--line);overflow-x:auto;line-height:1.6}
+.ke-dialog .ke-body:focus {outline:2px solid var(--primary);outline-offset:1px}
+.ke-dialog :is(.ke-body,.ke-preview) :is(table,th,td) {font-size:inherit;white-space:normal}
+.ke-dialog :is(.ke-body,.ke-preview) :is(td,th) {border:1px solid var(--line);padding:9px;vertical-align:top}
+.ke-dialog .ke-body a {cursor:text}
+.ke-dialog :is(.ke-body,.ke-preview) .knowledge-table td {overflow-wrap:normal;word-break:normal;min-width:145px}
+.ke-dialog :is(.ke-body,.ke-preview) .knowledge-table td:first-child {min-width:170px}
+.ke-dialog :is(.ke-body,.ke-preview) .knowledge-table-wrap {max-height:none}
+.ke-dialog .ke-body :is(td,th):focus-within {background:var(--surface);color:var(--ink)}
+.ke-dialog [hidden] {display:none}
+.ke-dialog .ke-tools button {touch-action:manipulation}
+.ke-toast {position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:11000;padding:12px 20px;border-radius:14px;background:#204b43;color:white;box-shadow:0 4px 14px #152d4238;text-align:center}
+.ke-dialog :is(.ke-body,.ke-preview) pre {white-space:pre-wrap}
+.ke-dialog .ke-body summary {cursor:pointer}
+.ke-dialog[aria-busy=true] {cursor:progress}
+.ke-dialog[aria-busy=true] button {opacity:.6;pointer-events:none}
+.ke-error {color:#95351f;background:#fff1e8;padding:8px 12px;border-radius:8px}
+@media(max-width:760px) {
+  #decoderApp .wc-hero:has(.ke-edit) {flex-wrap:wrap}
+  #decoderApp .wc-hero>button.ke-edit {margin-left:auto}
+  .knowledge-content-head:has(.ke-library-tools) {flex-wrap:wrap}
+  .knowledge-content-head .ke-library-tools {flex:1 1 100%;justify-content:space-between}
+  dialog.ke-dialog {width:100vw;height:100dvh;max-height:100dvh;max-width:100vw;border-radius:0}
+  .ke-dialog>header,.ke-dialog>footer {padding:12px;gap:8px}
+  .ke-dialog>header button {flex:none}
+  .ke-dialog>footer {flex-direction:column;align-items:stretch}
+  .ke-dialog>footer>div {gap:7px}
+  .ke-dialog>footer button {padding:8px 10px;font-size:.9rem}
+  .ke-dialog>footer p {font-size:.82rem}
+  .ke-scroll {flex:1;padding:10px}
+  .ke-tools {top:-10px}
+  .ke-dialog .ke-body {padding:8px}
+}

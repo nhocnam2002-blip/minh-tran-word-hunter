@@ -5,7 +5,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WhArchiveActions = factory();
 })(typeof window === 'object' ? window : null, () => {
-function create({state, $, authSession, changeStudentStar, loadStudentStars, showStudentHistory, student, teacher}) {
+function create({state, $, api, authSession, changeStudentStar, loadStudentStars, showStudentHistory, student, teacher}) {
   async function studenthistoryAction({}) {
     {state.studentPage='history';history.replaceState({},'','/history');await showStudentHistory();return;}
   }
@@ -31,7 +31,7 @@ function create({state, $, authSession, changeStudentStar, loadStudentStars, sho
   }
 
   async function knowledgeBookAction({id}) {
-    await window.WhKnowledgeLibrary.openBook(id);if(authSession.user?.role==='student')student();else teacher();return;
+    await window.WhKnowledgeLibrary.openBook(id,api,authSession.user);if(authSession.user?.role==='student')student();else teacher();return;
   }
 
   async function knowledgeBooksAction({}) {
@@ -60,6 +60,11 @@ function create({state, $, authSession, changeStudentStar, loadStudentStars, sho
     'starmode': starmodeAction,
     'unstarvocab': unstarvocabAction,
     'unstarstudent': unstarstudentAction,
+    'knowledge-edit': ()=>{
+      if(authSession.user?.role==='admin')window.WhKnowledgeLibrary.edit(()=>{
+        if(authSession.user?.role==='admin'&&document.querySelector('.knowledge-content'))teacher();
+      });
+    },
     'knowledge-book': knowledgeBookAction,
     'knowledge-books': knowledgeBooksAction,
     'knowledge-chapter': knowledgeChapterAction,

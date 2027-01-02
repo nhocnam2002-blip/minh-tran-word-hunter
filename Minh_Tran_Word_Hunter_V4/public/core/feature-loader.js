@@ -23,13 +23,13 @@
       ['/word-lesson.js?v=word-plus-1','WhWordLesson'],
       ['/word-evidence.js?v=undercover-1','WhWordEvidence'],
       ['/word-family-lesson.js?v=word-plus-1','WhFamilyLesson'],
-      ['/word-vault.js?v=undercover-1','WhWordVault'],
+      ['/word-vault.js?v=editor-1','WhWordVault'],
       ['/confused-lesson.js?v=escape-1','WhConfusedLesson'],
-      ['/word-escape.js?v=undercover-1','WhWordEscape'],
-      ['/word-family.js?v=phrase-1','WhWordHub'],
+      ['/word-escape.js?v=editor-1','WhWordEscape'],
+      ['/word-family.js?v=editor-1','WhWordHub'],
       ['/phrase-lesson.js?v=1','WhPhraseLesson'],
-      ['/phrase.js?v=1','WhPhrase'],
-      ['/decoder-rooms.js?v=phrase-1','WhDecoderRooms']
+      ['/phrase.js?v=editor-1','WhPhrase'],
+      ['/decoder-rooms.js?v=editor-1','WhDecoderRooms']
     ].map(Object.freeze))
   });
 

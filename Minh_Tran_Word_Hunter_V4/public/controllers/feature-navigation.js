@@ -52,7 +52,7 @@
       if (!direct) history.replaceState({},'','/decoding-lab');
       if (authSession.user.role==='student') {state.studentPage='decoder';student();}
       else {state.page='decoder';teacher();}
-      return lifecycle.enter('decoder',$('#decoderApp'),{api});
+      return lifecycle.enter('decoder',$('#decoderApp'),{api,user:authSession.user});
     }
     function showReading(mode,options={}) {
       const role = authSession.user?.role, teacherAccess = role==='teacher'||role==='admin';

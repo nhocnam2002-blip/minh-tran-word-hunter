@@ -12,6 +12,7 @@ const sign=s=>crypto.createHmac('sha256',E.SESSION_SECRET).update(s).digest('bas
 const createAuth=require('./auth.cjs');
 const auth=createAuth({env:E,fail,safeEqual:eq,sign,db,consumeBudget});
 const wordRoomRemoved='Bạn đã bị loại khỏi phòng.';
+const knowledgeEdits=require('./knowledge-edits.cjs')({db,auth,id,fail,consumeBudget,decoder:['1','admin'].includes(E.DECODER_ENABLED)});
 const teacher=event=>auth.requireUser(event,['teacher','admin']);
 const studentOrTeacher=event=>auth.requireUser(event,['teacher','student','admin']);
 const studentProgress=require('./student-progress.cjs')({db,auth,consumeBudget});
@@ -394,6 +395,7 @@ async function handle(b,event,classContext){
   const a=b.action;
   if(a==='config')return {online:online(),ai:ai(),decoder:['1','admin'].includes(E.DECODER_ENABLED),decoderAdminOnly:E.DECODER_ENABLED==='admin'};
   if(!online())fail('Cloud not configured.',503);
+  if(a==='knowledgeEdits')return knowledgeEdits(b,event);
   if(typeof a==='string'&&/^classroom(?:Assignment|Results|Announcement|Live|Overview)/.test(a))return classroomLearning.run(a,b,event);
   if(typeof a==='string'&&a.startsWith('classroom'))return classroom(a,b,event);
   if(b.classAssignmentId!==undefined)return classroomLearning.launch(a,b,event);
