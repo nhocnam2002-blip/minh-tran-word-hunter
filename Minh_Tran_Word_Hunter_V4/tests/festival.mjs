@@ -2,7 +2,39 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, program } from "../public/reasy-world/program.mjs";
 import { change } from "../festival.mjs";
-const start = 1700000000000;
+const start = Date.parse("2027-01-02T10:00:00+07:00");
+const dusk = Date.parse("2027-01-02T19:40:00+07:00");
+const dawn = Date.parse("2027-01-03T06:00:00+07:00");
+test("Vietnam sky switches daily on the exact second, independently of device time zone and fireworks", () => {
+  for (const [now, night, next] of [
+    [dusk - 1, false, dusk], [dusk, true, dawn],
+    [Date.parse("2027-01-03T00:00:00+07:00"), true, dawn],
+    [dawn - 1, true, dawn], [dawn, false, dusk + 86400000],
+    [dusk + 86400000, true, dawn + 86400000]
+  ]) {
+    const frame = program(initial(), now);
+    assert.equal(frame.s.night, night);
+    assert.equal(frame.nextSky, next);
+    assert.deepEqual(frame.shots, []);
+    assert.equal(frame.title, "");
+  }
+});
+test("manual sky is temporary, scheduled shows take precedence and reset restores local time", () => {
+  const day = change(initial(), {revision:0, type:"day"}, dusk + 1);
+  assert.equal(program(day, dusk + 2000).s.night, false);
+  assert.equal(program(day, dusk + 86400000).s.night, true);
+  const night = set({night:true});
+  assert.equal(program(night,start+5).s.night,true);
+  assert.equal(program(night,dawn).s.night,false);
+  const paused = change(initial(), {revision:0,type:"pause"}, dusk - 1000);
+  assert.equal(program(paused,dusk).s.night,true);
+  const timed = set({target:dusk - 1000, end:dusk + 20000, night:false});
+  assert.equal(program(timed,dusk - 2000).s.night,true);
+  assert.equal(program(timed,dusk + 20000).s.night,true);
+  assert.equal(program(timed,dawn).s.night,false);
+  assert.equal(program(change(day,{revision:1,type:"reset"},dusk+2),dusk+3).s.night,true);
+  assert.throws(()=>set({skyUntil:dawn}));
+});
 const set = (patch) =>
   change(initial(), { revision: 0, type: "set", patch }, start);
 test("live greetings never launch, delay or restart the show", () => {

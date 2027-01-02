@@ -79,7 +79,7 @@ export function display(
   let n = 0,
     scale = 1,
     night = 0,
-    last = performance.now();
+    last;
   function dot(x, y, z, r, hex, a) {
     if (n >= capacity || a <= 0) return;
     color.setHex(hex).convertLinearToSRGB();
@@ -283,11 +283,12 @@ export function display(
   }
   return ({ s, shots, time }) => {
     const now = performance.now(),
-      dt = (now - last) / 1000;
+      dt = last === undefined ? null : (now - last) / 1000;
     last = now;
     const motion = ctx.motion() && !s.paused;
     if (!night && !s.night && !shots.length && !points.visible) return;
-    night = motion
+    // Enter the map with the right sky already visible. Fade only subsequent changes.
+    night = motion && dt !== null
       ? T.MathUtils.clamp(+s.night, night - dt / 6, night + dt / 6)
       : +s.night;
     controls.frameFestival(night);
