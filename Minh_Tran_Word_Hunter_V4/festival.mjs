@@ -1,4 +1,4 @@
-import { initial, defaults, patterns } from "./public/reasy-world/program.mjs";
+import { initial, defaults, patterns, vietnamSky } from "./public/reasy-world/program.mjs";
 function valid(key, v) {
   if (key === "target" || key === "end")
     return Number.isSafeInteger(v) && v >= 0 && v < 8640000000000000;
@@ -25,8 +25,12 @@ export function change(old, c, now) {
   state.revision = old.revision + 1;
   state.shots = state.shots.filter((x) => x.at > (s.paused || now) - 6000);
   switch (c.type) {
-    case "reset":
-      return { ...initial(), revision: state.revision };
+    case "day":
+    case "reset": {
+      const clean = initial();
+      if (c.type === "day") clean.settings.skyUntil = vietnamSky(now).next;
+      return { ...clean, revision: state.revision };
+    }
     case "set":
       if (
         !c.patch ||
@@ -43,6 +47,8 @@ export function change(old, c, now) {
       }
       if (c.patch.auto && !s.auto) s.since = now + 600;
       Object.assign(s, c.patch);
+      if (c.patch.target) delete s.skyUntil;
+      else if (Object.hasOwn(c.patch, "night")) s.skyUntil = vietnamSky(now).next;
       if (s.end && s.end <= Math.max(now, s.target))
         throw Error("Check end time");
       break;

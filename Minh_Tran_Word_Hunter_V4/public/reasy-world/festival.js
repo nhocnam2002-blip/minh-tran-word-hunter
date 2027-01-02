@@ -1,5 +1,5 @@
-import { initial, program, patterns } from "./program.mjs?v=live-greeting-1";
-import { display } from "./display.js?v=still-1";
+import { initial, program, patterns } from "./program.mjs?v=vn-sky-1";
+import { display } from "./display.js?v=vn-sky-1";
 import { audio } from "./sound.js";
 export function festival(opts) {
   const { ctx, stage, tool, life, invalidate } = opts;
@@ -84,7 +84,7 @@ export function festival(opts) {
     if (delivery) delivery.textContent = hint;
   }
   function send(type, data = {}, version) {
-    if (type === "stop" || type === "reset") cancelDraft();
+    if (type === "stop" || type === "reset" || type === "day") cancelDraft();
     // Live edits and show controls must use successive server revisions.
     queue = queue.then(() => transmit(type, data, version));
     return queue;
@@ -184,10 +184,10 @@ export function festival(opts) {
     editor.oninput = edit;
     editor.oncompositionend = edit;
     section("Presets");
-    const reset = () => {
-      if (confirm("Kết thúc sự kiện cho tất cả tài khoản?")) send("reset");
+    const reset = (type) => {
+      if (confirm("Kết thúc sự kiện cho tất cả tài khoản?")) send(type);
     };
-    btn("Normal Day", reset);
+    btn("Normal Day", () => reset("day"));
     btn("Peaceful Night", () =>
       set({ night: true, end: 0, auto: false, target: 0 }),
     );
@@ -267,7 +267,7 @@ export function festival(opts) {
     }
     btn("Schedule", () => schedule(localTime(target)));
     btn("Start 60s", () => schedule());
-    btn("End / Reset", reset);
+    btn("End / Reset", () => reset("reset"));
     btn("Emergency Stop", () => send("reset"));
   }
   function sync() {
@@ -331,7 +331,7 @@ export function festival(opts) {
     wake = undefined;
     if (ctx.motion()) return;
     const {target, end, paused, auto, since} = frame.s;
-    let next = end || Infinity;
+    let next = Math.min(frame.nextSky, end || Infinity);
     if (!paused) {
       if (target > now) next = Math.min(next, target - (Math.ceil((target - now) / 1000) - 1) * 1000);
       else if (target && now < target + 30000) next = Math.min(next, target + 30000);
@@ -373,6 +373,7 @@ export function festival(opts) {
     if (now - last > 1000 && received && Date.now() - received < 30000) {
       last = now;
       const s = frame.s;
+      if (controls.night) controls.night.checked = s.night;
       status.textContent =
         (ws?.readyState === 1 ? "● Live · " : "HTTP · ") +
         (s.paused ? "Paused" : s.auto ? "Auto" : s.night ? "Night" : "Day") +

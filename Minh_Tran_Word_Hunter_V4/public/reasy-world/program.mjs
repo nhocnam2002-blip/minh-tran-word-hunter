@@ -44,12 +44,22 @@ export const initial = () => ({
   settings: { ...defaults },
   shots: [],
 });
+// Reasy's daily sky follows Vietnam (UTC+7), even on devices in other time zones.
+const dayMs = 86400000, dawnMs = 6 * 3600000, duskMs = (19 * 60 + 40) * 60000;
+export function vietnamSky(now) {
+  const local = (now + 7 * 3600000) % dayMs;
+  const night = local < dawnMs || local >= duskMs;
+  const boundary = local < dawnMs ? dawnMs : local < duskMs ? duskMs : dayMs + dawnMs;
+  return { night, next: now - local + boundary };
+}
+
 // Derive the current frame directly from server time, including late joins.
 export function program(state, now) {
+  if (state.settings.end && now >= state.settings.end) state = initial();
+  const sky = vietnamSky(now);
   const s = state.settings,
     time = s.paused || now,
     left = s.target ? s.target - time : Infinity;
-  if (s.end && now >= s.end) return { s: defaults, shots: [], title: "" };
   const shots = state.shots.filter(
     (x) => x.at >= s.target && time >= x.at && time - x.at < 6000,
   );
@@ -95,5 +105,8 @@ export function program(state, now) {
         : left > -30000
           ? [s.greeting, s.year].join(" ")
           : "";
-  return { s: { ...s, night: s.night || left <= 600000 }, shots, title, time };
+  // Only the event clock pauses. An expired show or manual override falls back to the daily sky.
+  const ambient = s.skyUntil > now ? s.night : sky.night;
+  const night = left <= 600000 || (s.auto && s.night) || ambient;
+  return { s: { ...s, night }, shots, title, time, nextSky: sky.next };
 }

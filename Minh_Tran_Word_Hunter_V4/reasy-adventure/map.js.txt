@@ -392,7 +392,7 @@ export async function mountAdventureMap(target, options = {}) {
     };
     const lookup=id=>localized.find(b=>b.id===id);
     try{
-      const {createWorld}=await import('/reasy-world/world.js?v=live-greeting-1');
+      const {createWorld}=await import('/reasy-world/world.js?v=vn-sky-1');
       if(disposed)return {dispose,setMotion,updateProgress,openGuide:()=>{}};
       world=await createWorld({
         admin:options.admin,festivalApi:options.festivalApi,root,stage,byId,localized,vi:language==='vi',signal:loading.signal,motion:()=>motion,fallback,

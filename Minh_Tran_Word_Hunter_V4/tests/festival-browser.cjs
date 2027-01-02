@@ -15,13 +15,14 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
     for (const mobile of [false, true]) {
       const page = await browser.newPage({
         viewport:mobile ? {width:390,height:844} : {width:960,height:640},
+        timezoneId:mobile ? 'America/Los_Angeles' : 'Asia/Ho_Chi_Minh',
         reducedMotion:mobile ? 'reduce' : 'no-preference', hasTouch:mobile
       });
       page.on('pageerror',e=>errors.push(e.message));
       const target = Date.now()+60000;
       let now = target-60000;
       let state = change(initial(), {type:'set',revision:0,patch:{target,year:'2027'}},target-60000);
-      let send;
+      let send, skyStart;
       await page.exposeFunction('testAdmin',async (action,payload)=>{
         if (action==='festivalControl') {
           await new Promise(resolve=>setTimeout(resolve,100));
@@ -31,7 +32,7 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
         return {now,state};
       });
       await page.routeWebSocket('**/api/festival',socket=>{
-        send = () => socket.send(JSON.stringify({now,state}));
+        send = () => socket.send(JSON.stringify({now:skyStart ? now + Date.now() - skyStart : now,state}));
         socket.onMessage(send);
       });
       await page.route('**/*',route=>{
@@ -49,6 +50,17 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
       await page.evaluate(async () => {
         // Count the actual spark-trail draws, not the countdown or the stars.
         const gl = WebGL2RenderingContext.prototype, draw = gl.drawElementsInstanced;
+        // Observe the value actually sent to the water shader on the 3D map.
+        const locations = new WeakSet(), lookup = gl.getUniformLocation, scalar = gl.uniform1f;
+        gl.getUniformLocation = function(program, name) {
+          const location = lookup.call(this, program, name);
+          if (name === 'night' && location) locations.add(location);
+          return location;
+        };
+        gl.uniform1f = function(location, value) {
+          if (locations.has(location)) window.waterNight = value;
+          return scalar.call(this, location, value);
+        };
         window.trails = 0;
         gl.drawElementsInstanced = function(mode,count,type,offset,instances) {
           if (count===22*6 && instances>0 && this.getAttribLocation(this.getParameter(this.CURRENT_PROGRAM),'originAge')>=0)
@@ -97,10 +109,25 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
       await page.waitForTimeout(700);
       assert.equal(await page.evaluate(()=>window.trails),stopped,'no shells after admin reset');
       assert.equal(await page.locator('.festival-composer').count(),0);
+      // A still map must wake at both boundaries without another server message.
+      await page.evaluate(()=>window.mapHandle.setMotion(false));
+      for (const [time, beforeSky, afterSky] of [
+        ['2027-01-02T19:40:00+07:00', 0, 1], ['2027-01-03T06:00:00+07:00', 1, 0]
+      ]) {
+        now = Date.parse(time) - 1800;
+        skyStart = Date.now();
+        send();
+        await page.waitForFunction(n=>window.waterNight===n,beforeSky,{timeout:5500});
+        await page.waitForFunction(n=>window.waterNight===n,afterSky,{timeout:5500});
+        if (process.env.SKY_PREVIEW && !mobile) await page.screenshot({path:process.env.SKY_PREVIEW+afterSky+'.png'});
+        assert.equal(await page.evaluate(()=>window.trails),stopped);
+      }
+      skyStart = undefined;
+      now += 3000;
       // Exercise a second, independent Admin control panel against the same
       // simulated event. Keep its render loop idle while the student watches.
       await page.evaluate(async()=>{
-        const {festival} = await import('/reasy-world/festival.js?v=live-greeting-1');
+        const {festival} = await import('/reasy-world/festival.js?v=vn-sky-1');
         const stage = document.body.appendChild(document.createElement('div'));
         const life = new AbortController();
         window.adminLife = life;
@@ -136,7 +163,7 @@ const csp = fs.readFileSync('public/_headers','utf8').split('Content-Security-Po
       await page.evaluate(()=>window.mapHandle.dispose());
       await page.close();
       assert.deepEqual(errors,[]);
-      console.log('PASS automatic 3D fireworks, admin pause, resume, reset and live greetings',mobile?'mobile reduced motion':'desktop paused');
+      console.log('PASS Vietnam day/night transitions, automatic 3D fireworks, admin pause, resume, reset and live greetings',mobile?'mobile reduced motion':'desktop paused');
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
