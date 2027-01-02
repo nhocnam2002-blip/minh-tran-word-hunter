@@ -7,12 +7,14 @@ const evidence=require('./word-evidence.json');
 const escape=require('./word-escape.json');
 const vault=require('./word-vault.json').flat();
 const {shuffle}=require('./word-deck.cjs');
-const titles={evidence:'Steal the Evidence',vault:'Crack the Vault',escape:'The Escape'};
+const phrase=require('./phrase-game.cjs');
+const titles={...phrase.titles,evidence:'Steal the Evidence',vault:'Crack the Vault',escape:'The Escape'};
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const clean=s=>s.replaceAll('*','');
 const classes=['Noun','Verb','Adjective','Adverb','Pronoun','Preposition','Conjunction','Article','Interjection'];
 
 function reviewQuestion(game,id,entries){
+  if(Object.hasOwn(phrase.titles,game))return phrase.review(game,id,entries);
   if(game==='evidence'){
     const card=Object.hasOwn(evidence,id)&&evidence[id];
     if(!card||!Object.values(entries).some(e=>e.run?.first[id]||
@@ -51,14 +53,15 @@ module.exports=({db,fail,consumeBudget})=>async(user,{op,ref})=>{
       if(rows.length<200)return {items};
     }
   }
-  if(!['save','remove'].includes(op)||typeof ref!=='string'||!/^(evidence|vault|escape):[A-Za-z0-9-]{1,24}$/.test(ref))fail('Câu hỏi không hợp lệ.');
+  if(!['save','remove'].includes(op)||typeof ref!=='string'||!/^(evidence|vault|escape|spot|unmask):[A-Za-z0-9-]{1,24}$/.test(ref))fail('Câu hỏi không hợp lệ.');
   const [game,id]=ref.split(':'),gameId='decoder-'+game;
   const key=digest(JSON.stringify([gameId,id]));
   if(op==='remove'){
     await db('wh_workspace','id=eq.'+prefix+key,'DELETE');
     return {saved:false};
   }
-  const row=(await db('wh_workspace','id=eq.'+encodeURIComponent('word-'+game+'-'+user.sub)+'&select=data'))[0];
+  const source=Object.hasOwn(phrase.titles,game)?'phrase':game;
+  const row=(await db('wh_workspace','id=eq.'+encodeURIComponent('word-'+source+'-'+user.sub)+'&select=data'))[0];
   const card=reviewQuestion(game,id,row?.data?.entries||{});
   if(!card)fail('Hãy làm câu này trước khi lưu vào Starred Zone.',403);
   const item={key,gameId,mode:'decoder',title:titles[game],date:new Date().toISOString(),

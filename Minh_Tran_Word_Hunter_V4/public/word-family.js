@@ -165,7 +165,7 @@
   function mount(root,{section,api,openPhrase}){
     unmount();
     const game=section==='Game';
-    if(game)bookmarks=bindStars(root,api);
+    const releaseStars=game&&connectStars(root,api);
     let clean,active;
     function choose(id){
       clean?.();clean=null;
@@ -192,15 +192,22 @@
       if(root.getBoundingClientRect().top<0)root.scrollIntoView({block:'start'});
     }
     function click(e){
-      const save=e.target.closest('[data-lab-star]');
-      if(save&&bookmarks){void bookmarks.toggle(save);return;}
-      if(e.target.closest('[data-star-reload]')&&bookmarks){void bookmarks.load();return;}
       const b=e.target.closest('[data-word-open],[data-word-back]');
       if(b)choose(b.dataset.wordOpen);
     }
     root.addEventListener('click',click);choose();
-    if(game)void bookmarks.load();
-    dispose=()=>{bookmarks=null;clean?.();root.removeEventListener('click',click);};
+    dispose=()=>{if(releaseStars)releaseStars();clean?.();root.removeEventListener('click',click);};
   }
-  window.WhWordHub={mount,unmount,star};
+  function connectStars(root,api){
+    bookmarks=bindStars(root,api);
+    function onStar(e){
+      const save=e.target.closest('[data-lab-star]');
+      if(save&&bookmarks){void bookmarks.toggle(save);return;}
+      if(e.target.closest('[data-star-reload]')&&bookmarks){void bookmarks.load();return;}
+    }
+    root.addEventListener('click',onStar);
+    void bookmarks.load();
+    return ()=>{bookmarks=null;root.removeEventListener('click',onStar);};
+  }
+  window.WhWordHub={mount,unmount,star,connectStars,openStars:()=>bookmarks?.open()};
 })();

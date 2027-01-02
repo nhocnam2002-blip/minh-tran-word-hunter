@@ -1,0 +1,116 @@
+/* Phrase shares Word's typography, lesson colours, tabs and full-tab dialog. */
+.np-lesson .wc-copy pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);padding:16px;border-radius:12px}
+.np-lesson .wc-copy a {color:var(--primary);font-weight:700;text-decoration:underline}
+.np-lesson .wc-copy h3,.np-reference h3 {margin-block:1em .3em;font-size:1.14em}
+.np-lesson details,.np-reference {scroll-margin-top:16px}
+.np-games {container-type:inline-size;grid-template-columns:repeat(2,minmax(0,1fr))}
+#decoderApp .np-games button.wf-choice {display:flex;flex-direction:column-reverse;align-items:stretch;justify-content:flex-end;gap:14px}
+#decoderApp .np-games button.wf-choice:disabled {opacity:1;cursor:default}
+.np-games .wf-text {flex:1;grid-template-rows:auto auto 1fr auto auto}
+.np-games .np-art {width:100%;height:clamp(96px,10cqw,148px)}
+.np-trail {display:flex;gap:7px;flex-wrap:wrap;margin-block:6px}
+.np-trail span {font-size:.81em;font-weight:600;border:1px solid #274b5f38;background:#ffffffad;border-radius:10px;padding:4px 9px}
+.np-trail .np-cleared {color:#155331;background:#d7f2e5}
+.np-rules {grid-column:1/-1;font-size:.96em;line-height:1.6}
+@container (max-width:770px) {
+  .np-games .wf-choice {grid-column:1/-1}
+}
+.np-dialog>* {flex:none}
+.np-dialog .wc-top {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(14px,3vw,60px)}
+.np-dialog .wc-top h3 {font-size:clamp(1.05rem,1.6vw,1.48rem);margin:.25em 0 0}
+.np-dialog .wc-top button {flex:none}
+.np-meter {display:flex;gap:18px;justify-content:space-between;align-items:center;color:white;background:#304c58;padding:10px clamp(14px,3vw,60px);font-size:.98rem}
+.np-meter progress {accent-color:#ffc257;height:12px;flex:1;min-width:0}
+.np-case {text-align:center;line-height:1.55;font-size:clamp(17px,1.28vw,21px);padding-bottom:24px}
+.np-intro {margin:auto;padding:clamp(14px,3vh,38px) 16px;max-width:1120px}
+.np-intro p {font-weight:600;margin:0}
+.np-intro span {display:block;font-size:.9em;margin-top:6px}
+.np-intro h2 {font-size:clamp(1.4rem,2.3vw,2.2rem);line-height:1.3;letter-spacing:-.025em;margin:10px auto 0;text-wrap:balance}
+.np-intro u {text-decoration:underline .13em #d68622;text-underline-offset:.12em}
+.np-wall {
+  background:linear-gradient(90deg,#345c6840,transparent 32%,transparent 68%,#345c6840),
+    repeating-linear-gradient(0deg,#d9e6e5 0 31px,#96aeae 31px 33px);
+  border-block:5px solid #536d75;display:flex;justify-content:center;gap:clamp(8px,1vw,20px);
+  padding:clamp(18px,4vh,50px) 3%;flex-wrap:wrap;align-items:end;
+}
+#decoderApp .np-option {position:relative;display:flex;align-items:center;justify-content:center;font-size:1em;color:#193442;font-weight:600;white-space:normal;line-height:1.5}
+#decoderApp .np-option:disabled {opacity:1;cursor:default}
+#decoderApp .np-wall .np-option {flex-direction:column;background:none;box-shadow:none;border:none;padding:0;min-width:clamp(95px,10vw,159px);max-width:100%}
+.np-option :is(svg,img) {display:block;width:clamp(90px,9vw,150px);height:auto;border-radius:8px 8px 0 0}
+.np-option:nth-child(3n) svg {transform:scaleY(.91);transform-origin:bottom}
+.np-option:nth-child(even) svg {transform:scaleX(.91)}
+.np-option span {display:flex;align-items:center;gap:9px}
+.np-option b {font-size:.8em;background:#dce9ec;padding:3px 7px;border-radius:6px;color:#2f5362}
+.np-wall .np-option span {justify-content:center;background:#fbfaf4;padding:9px 12px;border:1px solid #71858a;border-radius:10px;width:100%;box-shadow:0 3px 0 #536771}
+#decoderApp .np-option:not(:disabled):is(:hover,:focus-visible) {outline:4px solid #ca8323;outline-offset:3px}
+#decoderApp .np-option.np-right-answer,.np-wall .np-right-answer span {background:#e1f6e4;color:#124634;border-color:#227552;box-shadow:0 3px 0 #227552}
+.np-wall .np-right-answer img {box-shadow:0 0 28px 6px #ffe799}
+.np-wrong svg {opacity:.64}
+.np-wrong i {position:absolute;top:32%;left:50%;transform:translate(-50%,-50%) rotate(8deg);color:#bf372a;font:900 clamp(40px,4vw,68px)/1 sans-serif;text-shadow:0 0 3px #fff}
+.np-desk {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1vw,24px);padding:clamp(16px,2.4vh,32px) max(3%,(100% - 1350px)/2);
+  background:repeating-linear-gradient(2deg,#58250d10 0 2px,transparent 2px 12px),linear-gradient(90deg,#a26a43,#d39e66,#af7145);border-block:4px solid #805236}
+#decoderApp .np-desk .np-option {background:#fff6dc;border:1px solid #87572d;box-shadow:0 4px 0 #674831;padding:15px 18px;min-height:84px;text-align:left}
+.np-desk .np-option span {align-items:baseline;width:100%;gap:12px}
+#decoderApp .np-desk .np-wrong {background:#f5dace;padding-right:46px}
+.np-desk .np-wrong i {font-size:28px;top:50%;right:4px;left:auto}
+.np-hint,.np-feedback,.np-end {padding:0 14px;margin:20px auto 0;max-width:1050px;text-align:center;overflow-wrap:anywhere}
+.np-end {margin:auto;padding-block:35px;line-height:1.55}
+.np-end .np-stamp,.np-hint {color:#ac3926}
+.np-feedback p,.np-hint p {margin:10px auto}
+.np-feedback .np-reference {text-align:left}
+.np-feedback .np-reference pre {white-space:pre-wrap}
+.np-lesson .wc-actions {margin-top:18px}
+.np-reveal {color:#185344;font-weight:600}
+.np-reveal b {background:#253e4c;color:#ffdb8e;padding:2px 9px;border-radius:5px}
+.np-actions {display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.np-stamp {display:inline-block;border:3px double currentColor;font-size:1em;font-weight:800;color:#17634e;letter-spacing:.055em;padding:5px 12px;border-radius:7px;transform:rotate(-2deg)}
+.np-board {
+  --height:clamp(110px,18vh,225px);
+  background:radial-gradient(ellipse at top,#f9c47499,transparent 67%),
+    radial-gradient(#57321847 .8px,transparent 1px) 0 0/5px 6px,#975b32;
+  border-block:6px solid #55361e;box-shadow:inset 0 1px 15px #38170099;
+  padding:8px 0 11px;
+}
+.np-pinboard {position:relative;height:var(--height);margin:auto;width:min(100%,var(--height)*4.5)}
+.np-map,.np-note,.np-photo {position:absolute;border:4px solid #fff1ce;box-shadow:0 3px 8px #391d11a8}
+.np-map {width:28%;height:66%;left:8%;top:17%;transform:rotate(-9deg);
+  background:linear-gradient(60deg,transparent 46%,#82b7b4 46% 53%,transparent 53%),repeating-linear-gradient(45deg,transparent 0 9px,#faf0d2 9px 12px),repeating-linear-gradient(-35deg,#cfb278 0 15px,#fcedc4 15px 18px)}
+.np-note {width:21%;height:72%;right:10%;top:16%;transform:rotate(7deg);background:repeating-linear-gradient(#f9e7b3 0 9px,#b7a17a 9px 10px)}
+.np-photo {height:67%;aspect-ratio:1;top:20%;left:12%;background:#9ea9a9;transform:rotate(6deg)}
+.np-photo :is(img,svg),.np-threads {display:block;width:100%;height:100%}
+.np-right {right:12%;left:auto;transform:rotate(-8deg)}
+.np-threads {position:absolute;inset:0;filter:drop-shadow(0 1px 1px #411b13aa)}
+.np-threads path {stroke:#ac211d;stroke-width:2.8;fill:none}
+.np-threads circle {fill:#ef4932;stroke:#791613}
+.np-boss {top:3%;height:90%;left:50%;transform:translateX(-50%) rotate(-3deg);border-width:5px}
+.np-name {display:flex;justify-content:center;gap:4px}
+.np-name b {background:#20313d;color:#ffdb8e;border:1px solid #dca554;border-radius:5px;box-shadow:0 2px 0 #301905;line-height:1.55;font-size:clamp(18px,2vw,26px);width:1.65em}
+.np-final {background:radial-gradient(ellipse at top,#fff8c7,#dd9640 34%,#6e3d21 70%)}
+@media (prefers-reduced-motion:no-preference){
+  .np-flip {animation:np-turn .55s ease-out}
+  .np-final .np-threads path {stroke-dasharray:1;animation:np-thread .65s ease-out}
+  .np-stamp {animation:np-stamp .32s both}
+  .np-final~.np-feedback .np-stamp {animation-delay:.7s}
+}
+@keyframes np-turn {from{transform:rotateX(100deg)}}
+@keyframes np-thread {from{stroke-dashoffset:1}}
+@keyframes np-stamp {from{opacity:0;transform:scale(1.35) rotate(-9deg)}}
+@media (max-width:740px){
+  .np-meter {gap:10px;font-size:.88rem}
+  .np-dialog .wc-top {padding-block:10px}
+  .np-dialog .wc-top small {font-size:.68rem}
+  .np-wall {gap:14px 8px;padding-inline:8px}
+  #decoderApp .np-wall .np-option {min-width:clamp(80px,28vw,118px);font-size:16px}
+  .np-wall .np-option :is(img,svg) {width:68px}
+  .np-wall .np-option span {padding:6px;gap:4px}
+  .np-option b {padding:2px 5px}
+  .np-desk {grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:10px}
+  #decoderApp .np-desk .np-option {min-height:50px;padding:9px 12px}
+  .np-board {--height:100px}
+  .np-intro {padding-block:14px}
+  .np-feedback {margin-top:14px}
+  #decoderApp .np-desk .np-option.np-wrong {padding-right:40px}
+  .np-lesson .wc-copy {padding-inline:12px}
+  .np-lesson .wc-table table {min-width:460px}
+  .np-lesson .wc-table:first-child table {min-width:0}
+}

@@ -5,6 +5,7 @@ window.WhStarredReview=(()=>{
   const id=x=>x.kind+':'+x.key;
   const instructions={synonym:'Tìm từ đồng nghĩa',antonym:'Tìm từ trái nghĩa',paraphrase:'Tìm câu tương đương',
     evidence:'Xác định từ loại của từ này trong ngữ cảnh bên dưới',
+    spot:'Chọn vị trí danh từ trung tâm của cả cụm',unmask:'Chọn bản dịch đúng của cụm danh từ',
     vault:'Chọn tất cả các từ cùng họ với từ này',escape:'Chọn đáp án phù hợp với bản tin'};
   function decoderCard(item,control){
     const q=item.question;

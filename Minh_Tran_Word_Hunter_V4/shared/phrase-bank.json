@@ -1,0 +1,1665 @@
+{
+  "spot": [
+    {
+      "title": "The Lineup",
+      "subtitle": "Nhận diện nghi phạm",
+      "hint": "Chọn từ gọi tên cả nhóm. Cẩn thận với những danh từ đứng sau giới từ.",
+      "finish": "Đã nhận diện nhóm nghi phạm. Tiếp tục đối chiếu lời khai.",
+      "cards": [
+        {
+          "phrase": "these results",
+          "options": [
+            "these",
+            "results"
+          ],
+          "correct": 1,
+          "head": "results",
+          "meaning": "những kết quả này",
+          "reason": "These xác định tập kết quả vừa được nhắc đến.",
+          "lesson": "Bài 2.1"
+        },
+        {
+          "phrase": "their beliefs",
+          "options": [
+            "their",
+            "beliefs"
+          ],
+          "correct": 1,
+          "head": "beliefs",
+          "meaning": "những điều họ tin",
+          "reason": "Their chỉ người có niềm tin. Beliefs gọi tên điều được nói tới.",
+          "lesson": "Bài 2.1"
+        },
+        {
+          "phrase": "the contraption",
+          "options": [
+            "the",
+            "contraption"
+          ],
+          "correct": 1,
+          "head": "contraption",
+          "meaning": "thiết bị lạ mắt ấy",
+          "reason": "The trỏ lại thiết bị theo dõi bóng vừa được giới thiệu.",
+          "lesson": "Bài 2.1"
+        },
+        {
+          "phrase": "the solar system",
+          "options": [
+            "the",
+            "solar",
+            "system"
+          ],
+          "correct": 2,
+          "head": "system",
+          "meaning": "hệ Mặt Trời",
+          "reason": "Solar cho biết đó là hệ nào. Cả cụm gọi tên một hệ.",
+          "lesson": "Bài 2.2"
+        },
+        {
+          "phrase": "the keys of a piano",
+          "options": [
+            "the",
+            "keys",
+            "of",
+            "a",
+            "piano"
+          ],
+          "correct": 1,
+          "head": "keys",
+          "meaning": "các phím của một cây đàn piano",
+          "reason": "Keys chỉ các bộ phận được so sánh, piano là tổng thể sau of.",
+          "lesson": "Bài 2.6"
+        },
+        {
+          "phrase": "some strange calls",
+          "options": [
+            "some",
+            "strange",
+            "calls"
+          ],
+          "correct": 2,
+          "head": "calls",
+          "meaning": "một số phán quyết lạ",
+          "reason": "Trong bóng chày, calls chỉ phán quyết của trọng tài. Strange đánh giá các phán quyết ấy.",
+          "lesson": "Bài 2.2"
+        },
+        {
+          "phrase": "mineral resources",
+          "options": [
+            "mineral",
+            "resources"
+          ],
+          "correct": 1,
+          "head": "resources",
+          "meaning": "tài nguyên khoáng sản",
+          "reason": "Mineral cho biết loại tài nguyên đang được nhắc đến.",
+          "lesson": "Bài 2.2"
+        },
+        {
+          "phrase": "burning homes",
+          "options": [
+            "burning",
+            "homes"
+          ],
+          "correct": 1,
+          "head": "homes",
+          "meaning": "những ngôi nhà đang cháy",
+          "reason": "Homes là những vật đang cháy. Burning mô tả trạng thái của chúng.",
+          "lesson": "Bài 2.4"
+        },
+        {
+          "phrase": "a victim of card fraud",
+          "options": [
+            "a",
+            "victim",
+            "of",
+            "card",
+            "fraud"
+          ],
+          "correct": 1,
+          "head": "victim",
+          "meaning": "một nạn nhân của hành vi gian lận thẻ",
+          "reason": "Sau of là loại hành vi gây hại. Cả cụm gọi tên một người.",
+          "lesson": "Bài 2.6"
+        },
+        {
+          "phrase": "a recorded voice",
+          "options": [
+            "a",
+            "recorded",
+            "voice"
+          ],
+          "correct": 2,
+          "head": "voice",
+          "meaning": "một giọng nói được ghi âm sẵn",
+          "reason": "Voice là thứ được ghi âm.",
+          "lesson": "Bài 2.4"
+        },
+        {
+          "phrase": "their heart rates",
+          "options": [
+            "their",
+            "heart",
+            "rates"
+          ],
+          "correct": 2,
+          "head": "rates",
+          "meaning": "nhịp tim của họ",
+          "reason": "Heart giới hạn loại nhịp. Rates là danh từ số nhiều.",
+          "lesson": "Bài 2.3"
+        },
+        {
+          "phrase": "The rules of play",
+          "options": [
+            "The",
+            "rules",
+            "of",
+            "play"
+          ],
+          "correct": 1,
+          "head": "rules",
+          "meaning": "luật chơi",
+          "reason": "Play giới hạn phạm vi của rules. Trong bài, rules đi với have evolved.",
+          "lesson": "Bài 2.6"
+        },
+        {
+          "phrase": "computer networks",
+          "options": [
+            "computer",
+            "networks"
+          ],
+          "correct": 1,
+          "head": "networks",
+          "meaning": "các mạng máy tính",
+          "reason": "Cụm đang nói về mạng, computer cho biết mạng kết nối gì.",
+          "lesson": "Bài 2.3"
+        },
+        {
+          "phrase": "some local fire stations",
+          "options": [
+            "some",
+            "local",
+            "fire",
+            "stations"
+          ],
+          "correct": 3,
+          "head": "stations",
+          "meaning": "một số trạm cứu hoả địa phương",
+          "reason": "Gom fire stations trước, rồi gắn local và some.",
+          "lesson": "Bài 2.5"
+        },
+        {
+          "phrase": "a large black pizza box",
+          "options": [
+            "a",
+            "large",
+            "black",
+            "pizza",
+            "box"
+          ],
+          "correct": 4,
+          "head": "box",
+          "meaning": "một hộp đựng pizza lớn màu đen",
+          "reason": "Pizza nêu công dụng của hộp. Large và black cùng tả hộp.",
+          "lesson": "Bài 2.5"
+        }
+      ]
+    },
+    {
+      "title": "Check the Statements",
+      "subtitle": "Lọc lời khai",
+      "hint": "Tìm nơi kết thúc phần lõi. Đừng để phần mô tả phía sau đánh lạc hướng.",
+      "finish": "Các lời khai bắt đầu khớp nhau. Mở hồ sơ có nhiều tầng thông tin.",
+      "cards": [
+        {
+          "phrase": "trapped residents",
+          "options": [
+            "trapped",
+            "residents"
+          ],
+          "correct": 1,
+          "head": "residents",
+          "meaning": "những cư dân bị mắc kẹt",
+          "reason": "Trapped cho biết tình trạng của những cư dân đó.",
+          "lesson": "Bài 2.4"
+        },
+        {
+          "phrase": "the press stand",
+          "options": [
+            "the",
+            "press",
+            "stand"
+          ],
+          "correct": 2,
+          "head": "stand",
+          "meaning": "khu khán đài dành cho báo chí",
+          "reason": "Cụm chỉ một khu chỗ ngồi. Press nêu người sử dụng.",
+          "lesson": "Bài 2.3"
+        },
+        {
+          "phrase": "the end of the century",
+          "options": [
+            "the",
+            "end",
+            "of",
+            "the",
+            "century"
+          ],
+          "correct": 1,
+          "head": "end",
+          "meaning": "cuối thế kỷ",
+          "reason": "Century cho biết giai đoạn nào đang được nhắc đến. End chỉ mốc thời gian.",
+          "lesson": "Bài 2.6"
+        },
+        {
+          "phrase": "faces expressing fear",
+          "options": [
+            "faces",
+            "expressing",
+            "fear"
+          ],
+          "correct": 0,
+          "head": "faces",
+          "meaning": "những gương mặt biểu lộ nỗi sợ",
+          "reason": "Khôi phục faces that express fear. Fear là điều được biểu lộ.",
+          "lesson": "Bài 2.7"
+        },
+        {
+          "phrase": "medical decisions",
+          "options": [
+            "medical",
+            "decisions"
+          ],
+          "correct": 1,
+          "head": "decisions",
+          "meaning": "những quyết định về y tế",
+          "reason": "Medical giới hạn lĩnh vực của các quyết định.",
+          "lesson": "Bài 2.2"
+        },
+        {
+          "phrase": "the pieces on a real chessboard",
+          "options": [
+            "the",
+            "pieces",
+            "on",
+            "a",
+            "real",
+            "chessboard"
+          ],
+          "correct": 1,
+          "head": "pieces",
+          "meaning": "các quân cờ trên một bàn cờ thật",
+          "reason": "On a real chessboard định vị các quân cờ.",
+          "lesson": "Bài 2.6"
+        },
+        {
+          "phrase": "an increased ability to learn about hazards",
+          "options": [
+            "an",
+            "increased",
+            "ability",
+            "to",
+            "learn",
+            "about",
+            "hazards"
+          ],
+          "correct": 2,
+          "head": "ability",
+          "meaning": "khả năng học cách nhận biết các mối nguy tốt hơn",
+          "reason": "To learn nêu nội dung của ability. Increased cho biết mức độ đã tăng.",
+          "lesson": "Bài 2.8"
+        },
+        {
+          "phrase": "a larger project to make baseball more exciting",
+          "options": [
+            "a",
+            "larger",
+            "project",
+            "to",
+            "make",
+            "baseball",
+            "more",
+            "exciting"
+          ],
+          "correct": 2,
+          "head": "project",
+          "meaning": "một dự án quy mô lớn hơn nhằm làm bóng chày hấp dẫn hơn",
+          "reason": "To make nêu mục tiêu của project. Baseball là đối tượng của make.",
+          "lesson": "Bài 2.8"
+        },
+        {
+          "phrase": "the capacity to outwit us",
+          "options": [
+            "the",
+            "capacity",
+            "to",
+            "outwit",
+            "us"
+          ],
+          "correct": 1,
+          "head": "capacity",
+          "meaning": "khả năng qua mặt chúng ta",
+          "reason": "To outwit us cho biết đây là khả năng gì.",
+          "lesson": "Bài 2.8"
+        },
+        {
+          "phrase": "Some players I have met",
+          "options": [
+            "Some",
+            "players",
+            "I",
+            "have",
+            "met"
+          ],
+          "correct": 1,
+          "head": "players",
+          "meaning": "một số cầu thủ tôi từng gặp",
+          "reason": "Sau players có thể thêm whom. I là chủ ngữ của mệnh đề bên trong.",
+          "lesson": "Bài 2.9"
+        },
+        {
+          "phrase": "a survey conducted by the American Psychological Association",
+          "options": [
+            "a",
+            "survey",
+            "conducted",
+            "by",
+            "the",
+            "American",
+            "Psychological",
+            "Association"
+          ],
+          "correct": 1,
+          "head": "survey",
+          "meaning": "một khảo sát do Hiệp hội Tâm lý học Hoa Kỳ thực hiện",
+          "reason": "Survey được thực hiện. Association chỉ bên thực hiện sau by.",
+          "lesson": "Bài 2.7"
+        },
+        {
+          "phrase": "The executive tasked with running the experiment for MLB",
+          "options": [
+            "The",
+            "executive",
+            "tasked",
+            "with",
+            "running",
+            "the",
+            "experiment",
+            "for",
+            "MLB"
+          ],
+          "correct": 1,
+          "head": "executive",
+          "meaning": "vị quản lý được giao phụ trách thử nghiệm cho MLB",
+          "reason": "Tasked miêu tả người được giao việc. Experiment là đối tượng của running.",
+          "lesson": "Bài 2.7"
+        },
+        {
+          "phrase": "the damage that computer viruses cause",
+          "options": [
+            "the",
+            "damage",
+            "that",
+            "computer",
+            "viruses",
+            "cause"
+          ],
+          "correct": 1,
+          "head": "damage",
+          "meaning": "thiệt hại do vi-rút máy tính gây ra",
+          "reason": "Computer viruses là chủ ngữ của cause. Damage là phần còn thiếu sau cause.",
+          "lesson": "Bài 2.9"
+        },
+        {
+          "phrase": "a perfect vehicle for change",
+          "options": [
+            "a",
+            "perfect",
+            "vehicle",
+            "for",
+            "change"
+          ],
+          "correct": 2,
+          "head": "vehicle",
+          "meaning": "một phương tiện lý tưởng để tạo ra thay đổi",
+          "reason": "Vehicle mang nghĩa công cụ ở đây. For change cho biết mục đích.",
+          "lesson": "Bài 2.6"
+        },
+        {
+          "phrase": "complaints about a long queue at the coffee shop",
+          "options": [
+            "complaints",
+            "about",
+            "a",
+            "long",
+            "queue",
+            "at",
+            "the",
+            "coffee",
+            "shop"
+          ],
+          "correct": 0,
+          "head": "complaints",
+          "meaning": "những lời phàn nàn về hàng người dài ở quán cà phê",
+          "reason": "Lược phần bắt đầu bằng about còn complaints. Queue và shop thuộc hai cụm bên trong.",
+          "lesson": "Bài 2.10"
+        }
+      ]
+    },
+    {
+      "title": "Track Down the Boss",
+      "subtitle": "Lần ra ông trùm",
+      "hint": "Một cụm có thể chứa nhiều nhóm nhỏ. Chọn head ở tầng ngoài cùng.",
+      "finish": "Đã nhận ra gương mặt đứng đầu đường dây. Danh tính vẫn bị che. Chuyển sang Game 2 · Unmask the Mastermind với bộ đếm lỗi mới.",
+      "cards": [
+        {
+          "phrase": "the creative intelligence of a human",
+          "options": [
+            "the",
+            "creative",
+            "intelligence",
+            "of",
+            "a",
+            "human"
+          ],
+          "correct": 2,
+          "head": "intelligence",
+          "meaning": "trí thông minh sáng tạo của con người",
+          "reason": "Human chỉ người sở hữu năng lực. Creative miêu tả loại trí thông minh.",
+          "lesson": "Bài 2.6"
+        },
+        {
+          "phrase": "a pitch that passes through the 'strike zone'",
+          "options": [
+            "a",
+            "pitch",
+            "that",
+            "passes",
+            "through",
+            "the",
+            "'strike",
+            "zone'"
+          ],
+          "correct": 1,
+          "head": "pitch",
+          "meaning": "một cú ném đi qua vùng strike",
+          "reason": "That thay cho pitch ở vị trí chủ ngữ của passes. Zone là đích của through.",
+          "lesson": "Bài 2.9"
+        },
+        {
+          "phrase": "countless arguments between a team's manager and the umpire",
+          "options": [
+            "countless",
+            "arguments",
+            "between",
+            "a",
+            "team's",
+            "manager",
+            "and",
+            "the",
+            "umpire"
+          ],
+          "correct": 1,
+          "head": "arguments",
+          "meaning": "vô số cuộc tranh cãi giữa người quản lý đội bóng và trọng tài",
+          "reason": "Giữa hai người xảy ra chuyện gì? Arguments. Hai người nằm sau between.",
+          "lesson": "Bài 2.6"
+        },
+        {
+          "phrase": "robots that are advanced enough to beat humans at chess",
+          "options": [
+            "robots",
+            "that",
+            "are",
+            "advanced",
+            "enough",
+            "to",
+            "beat",
+            "humans",
+            "at",
+            "chess"
+          ],
+          "correct": 0,
+          "head": "robots",
+          "meaning": "những rô-bốt đủ tiên tiến để thắng con người khi chơi cờ vua",
+          "reason": "Robots là chủ thể của are. Humans là đối thủ trong phần to beat.",
+          "lesson": "Bài 2.9"
+        },
+        {
+          "phrase": "goals that may be contrary to human welfare",
+          "options": [
+            "goals",
+            "that",
+            "may",
+            "be",
+            "contrary",
+            "to",
+            "human",
+            "welfare"
+          ],
+          "correct": 0,
+          "head": "goals",
+          "meaning": "những mục tiêu có thể đi ngược lại lợi ích của con người",
+          "reason": "May be là vị ngữ của mệnh đề quan hệ. Welfare nằm sau giới từ to.",
+          "lesson": "Bài 2.9"
+        },
+        {
+          "phrase": "a state in which they absorb all the negative messages around them",
+          "options": [
+            "a",
+            "state",
+            "in",
+            "which",
+            "they",
+            "absorb",
+            "all",
+            "the",
+            "negative",
+            "messages",
+            "around",
+            "them"
+          ],
+          "correct": 1,
+          "head": "state",
+          "meaning": "một trạng thái mà trong đó họ tiếp nhận mọi thông điệp tiêu cực quanh mình",
+          "reason": "In which quy chiếu về state. Messages nằm trong mệnh đề quan hệ.",
+          "lesson": "Bài 2.9"
+        },
+        {
+          "phrase": "our fear of machines becoming too advanced",
+          "options": [
+            "our",
+            "fear",
+            "of",
+            "machines",
+            "becoming",
+            "too",
+            "advanced"
+          ],
+          "correct": 1,
+          "head": "fear",
+          "meaning": "nỗi lo của chúng ta rằng máy móc sẽ trở nên quá tiên tiến",
+          "reason": "Chúng ta mang nỗi lo. Máy móc là chủ thể của becoming trong nội dung gây lo.",
+          "lesson": "Bài 2.10"
+        },
+        {
+          "phrase": "the hundred-mile-an-hour fastball, which is difficult to hit and control",
+          "options": [
+            "the",
+            "hundred-mile-an-hour",
+            "fastball,",
+            "which",
+            "is",
+            "difficult",
+            "to",
+            "hit",
+            "and",
+            "control"
+          ],
+          "correct": 2,
+          "head": "fastball",
+          "meaning": "cú ném bóng nhanh 100 dặm một giờ, rất khó đánh trúng và kiểm soát",
+          "reason": "Cụm có gạch nối chỉ tốc độ. Which trở lại fastball để thêm nhận xét.",
+          "lesson": "Bài 2.9"
+        },
+        {
+          "phrase": "a stress reaction that made the task of processing information easier for the firefighters",
+          "options": [
+            "a",
+            "stress",
+            "reaction",
+            "that",
+            "made",
+            "the",
+            "task",
+            "of",
+            "processing",
+            "information",
+            "easier",
+            "for",
+            "the",
+            "firefighters"
+          ],
+          "correct": 2,
+          "head": "reaction",
+          "meaning": "một phản ứng căng thẳng giúp lính cứu hoả xử lý thông tin dễ hơn",
+          "reason": "That mở mệnh đề tả reaction. Task là tân ngữ của made ở tầng trong.",
+          "lesson": "Bài 2.9"
+        },
+        {
+          "phrase": "Wolpert's response to the question about machine intelligence outstripping human intelligence",
+          "options": [
+            "Wolpert's",
+            "response",
+            "to",
+            "the",
+            "question",
+            "about",
+            "machine",
+            "intelligence",
+            "outstripping",
+            "human",
+            "intelligence"
+          ],
+          "correct": 1,
+          "head": "response",
+          "meaning": "câu trả lời của Wolpert cho câu hỏi về việc trí tuệ máy vượt qua trí tuệ con người",
+          "reason": "Wolpert là người trả lời. To the question gắn với response, còn about nêu nội dung câu hỏi.",
+          "lesson": "Bài 2.10"
+        },
+        {
+          "phrase": "a movement to use algorithms to take the hard choices of living out of life",
+          "options": [
+            "a",
+            "movement",
+            "to",
+            "use",
+            "algorithms",
+            "to",
+            "take",
+            "the",
+            "hard",
+            "choices",
+            "of",
+            "living",
+            "out",
+            "of",
+            "life"
+          ],
+          "correct": 1,
+          "head": "movement",
+          "meaning": "một trào lưu dùng thuật toán để con người khỏi phải đưa ra những lựa chọn khó khăn trong cuộc sống",
+          "reason": "To use cho biết trào lưu làm gì. To take nêu mục đích của việc dùng thuật toán.",
+          "lesson": "Bài 2.8"
+        },
+        {
+          "phrase": "the close relationship between people's emotional state and how they process information",
+          "options": [
+            "the",
+            "close",
+            "relationship",
+            "between",
+            "people's",
+            "emotional",
+            "state",
+            "and",
+            "how",
+            "they",
+            "process",
+            "information"
+          ],
+          "correct": 2,
+          "head": "relationship",
+          "meaning": "mối liên hệ chặt chẽ giữa trạng thái cảm xúc của con người và cách họ xử lý thông tin",
+          "reason": "Between nối một cụm danh từ với một mệnh đề how. Relationship bao quát cả hai vế.",
+          "lesson": "Bài 2.10"
+        },
+        {
+          "phrase": "the perfect setting for an experiment on how people's ability to use information changes when they feel under pressure",
+          "options": [
+            "the",
+            "perfect",
+            "setting",
+            "for",
+            "an",
+            "experiment",
+            "on",
+            "how",
+            "people's",
+            "ability",
+            "to",
+            "use",
+            "information",
+            "changes",
+            "when",
+            "they",
+            "feel",
+            "under",
+            "pressure"
+          ],
+          "correct": 2,
+          "head": "setting",
+          "meaning": "bối cảnh lý tưởng cho một thí nghiệm về sự thay đổi trong khả năng sử dụng thông tin của con người khi chịu áp lực",
+          "reason": "Nhìn từ ngoài vào, setting chứa for an experiment. How mở phần mô tả vấn đề thí nghiệm khảo sát.",
+          "lesson": "Bài 2.10"
+        },
+        {
+          "phrase": "The fact that stress increases the likelihood that we will focus more on alarming messages",
+          "options": [
+            "The",
+            "fact",
+            "that",
+            "stress",
+            "increases",
+            "the",
+            "likelihood",
+            "that",
+            "we",
+            "will",
+            "focus",
+            "more",
+            "on",
+            "alarming",
+            "messages"
+          ],
+          "correct": 1,
+          "head": "fact",
+          "meaning": "việc căng thẳng làm tăng khả năng chúng ta chú ý nhiều hơn đến các thông điệp đáng lo ngại",
+          "reason": "That thứ nhất nêu nội dung của fact. That thứ hai nêu điều có khả năng xảy ra sau likelihood.",
+          "lesson": "Bài 2.10"
+        },
+        {
+          "phrase": "a neural switch that automatically increases or decreases our ability to process warnings in response to changes in our environment",
+          "options": [
+            "a",
+            "neural",
+            "switch",
+            "that",
+            "automatically",
+            "increases",
+            "or",
+            "decreases",
+            "our",
+            "ability",
+            "to",
+            "process",
+            "warnings",
+            "in",
+            "response",
+            "to",
+            "changes",
+            "in",
+            "our",
+            "environment"
+          ],
+          "correct": 2,
+          "head": "switch",
+          "meaning": "một cơ chế thần kinh tự động tăng hoặc giảm khả năng xử lý cảnh báo của chúng ta trước những thay đổi trong môi trường sống",
+          "reason": "Switch là cơ chế thực hiện cả increases lẫn decreases. Ability là tân ngữ chung, warnings thuộc to process.",
+          "lesson": "Bài 2.10"
+        }
+      ]
+    }
+  ],
+  "unmask": [
+    {
+      "title": "Match the Nameplates",
+      "subtitle": "Ghép thẻ tên",
+      "hint": "Đọc thẻ từ trái qua phải. Loại bản dịch đã đổi người thành vật, hành động thành đối tượng hoặc đặc điểm thành sự vật.",
+      "finish": "Ba chữ đầu hiện lên. Giữ nguyên bảng tên khi chuyển sang Mission 02.",
+      "cards": [
+        {
+          "phrase": "stressful conditions",
+          "context": "",
+          "options": [
+            "những điều kiện giúp giảm căng thẳng",
+            "những điều kiện gây căng thẳng",
+            "sự căng thẳng do điều kiện gây ra"
+          ],
+          "correct": 1,
+          "head": "conditions",
+          "emphasis": "điều kiện",
+          "reason": "Conditions là hoàn cảnh, stressful nói hoàn cảnh ấy gây căng thẳng.",
+          "lesson": "Bài 2.2",
+          "notes": [
+            "Đảo nghĩa gây căng thẳng thành giảm căng thẳng.",
+            null,
+            "Chọn trạng thái stress làm trung tâm."
+          ]
+        },
+        {
+          "phrase": "new estimates",
+          "context": "",
+          "options": [
+            "những ước tính mới",
+            "những điều mới được ước tính",
+            "những ước tính về tin tức"
+          ],
+          "correct": 0,
+          "head": "estimates",
+          "emphasis": "ước tính",
+          "reason": "Estimates là kết quả ước tính. New cho biết đây là lần ước tính mới.",
+          "lesson": "Bài 2.2",
+          "notes": [
+            null,
+            "Đổi kết quả thành đối tượng được ước tính.",
+            "Nhầm tính từ new với danh từ news."
+          ]
+        },
+        {
+          "phrase": "human umpires",
+          "context": "",
+          "options": [
+            "các trọng tài có tính nhân đạo",
+            "những người được trọng tài đánh giá",
+            "các trọng tài là con người"
+          ],
+          "correct": 2,
+          "head": "umpires",
+          "emphasis": "trọng tài",
+          "reason": "Cụm chỉ trọng tài bằng xương bằng thịt, đối lập với hệ thống tự động.",
+          "lesson": "Bài 2.2",
+          "notes": [
+            "Nhầm human với humane.",
+            "Đổi vai từ trọng tài thành người được đánh giá.",
+            null
+          ]
+        },
+        {
+          "phrase": "robotic craft",
+          "context": "Trong bài thảo luận về các tàu thăm dò dùng để lập bản đồ hệ Mặt Trời.",
+          "options": [
+            "rô-bốt trên tàu vũ trụ",
+            "tàu vũ trụ tự động",
+            "nghề chế tạo rô-bốt"
+          ],
+          "correct": 1,
+          "head": "craft",
+          "emphasis": "tàu vũ trụ",
+          "reason": "Trong câu về lập bản đồ hệ Mặt Trời, craft là tàu thăm dò. Robotic miêu tả cách vận hành.",
+          "lesson": "Bài 2.2",
+          "notes": [
+            "Chọn rô-bốt làm đối tượng chính.",
+            null,
+            "Chọn nghĩa nghề thủ công của craft, sai ngữ cảnh không gian."
+          ]
+        },
+        {
+          "phrase": "card fraud",
+          "context": "",
+          "options": [
+            "chiếc thẻ bị dùng để gian lận",
+            "công cụ phát hiện gian lận thẻ",
+            "hành vi gian lận thẻ"
+          ],
+          "correct": 2,
+          "head": "fraud",
+          "emphasis": "hành vi gian lận",
+          "reason": "Fraud gọi tên hành vi. Card cho biết loại giao dịch liên quan.",
+          "lesson": "Bài 2.3",
+          "notes": [
+            "Chọn vật bị lợi dụng thay cho hành vi.",
+            "Tự thêm một công cụ phát hiện.",
+            null
+          ]
+        },
+        {
+          "phrase": "a judgment call",
+          "context": "Trọng tài đang xác định cú ném trong một trận bóng chày.",
+          "options": [
+            "một cuộc điện thoại xin ý kiến trọng tài",
+            "một phán quyết dựa vào nhận định của trọng tài",
+            "một lời nhận xét về phán quyết của trọng tài"
+          ],
+          "correct": 1,
+          "head": "call",
+          "emphasis": "phán quyết",
+          "reason": "Trong trận bóng, call là phán quyết. Judgment chỉ cơ sở để đưa ra phán quyết.",
+          "lesson": "Bài 2.3",
+          "notes": [
+            "Dịch call theo nghĩa cuộc gọi.",
+            null,
+            "Đưa nhận xét lên làm ý chính."
+          ]
+        },
+        {
+          "phrase": "their cortisol levels",
+          "context": "",
+          "options": [
+            "sự gia tăng cortisol của họ",
+            "loại cortisol có trong cơ thể họ",
+            "nồng độ cortisol của họ"
+          ],
+          "correct": 2,
+          "head": "levels",
+          "emphasis": "nồng độ",
+          "reason": "Levels chỉ nồng độ. Riêng cụm danh từ chưa nêu nó tăng hay giảm.",
+          "lesson": "Bài 2.3",
+          "notes": [
+            "Mượn ý tăng từ động từ bên ngoài cụm.",
+            "Dịch chất thay cho chỉ số.",
+            null
+          ]
+        },
+        {
+          "phrase": "Some pitchers",
+          "context": "Bài báo đang dẫn ý kiến của những người chơi bóng chày.",
+          "options": [
+            "một số cầu thủ ném bóng",
+            "một số cú ném bóng",
+            "một số người đánh bóng"
+          ],
+          "correct": 0,
+          "head": "pitchers",
+          "emphasis": "cầu thủ ném bóng",
+          "reason": "Pitcher là người ném bóng trong bóng chày.",
+          "lesson": "Bài 2.1",
+          "notes": [
+            null,
+            "Nhầm người thực hiện với cú ném.",
+            "Đổi vai người ném thành người đánh."
+          ]
+        },
+        {
+          "phrase": "human welfare",
+          "context": "",
+          "options": [
+            "hệ thống trợ cấp cho người lao động",
+            "phúc lợi của con người",
+            "những người nhận trợ cấp"
+          ],
+          "correct": 1,
+          "head": "welfare",
+          "emphasis": "phúc lợi",
+          "reason": "Welfare chỉ phúc lợi nói chung, human nêu đối tượng.",
+          "lesson": "Bài 2.2",
+          "notes": [
+            "Thêm hệ thống trợ cấp và thu hẹp đối tượng.",
+            null,
+            "Chọn người thụ hưởng làm trung tâm."
+          ]
+        },
+        {
+          "phrase": "a physiological change",
+          "context": "",
+          "options": [
+            "một thay đổi về sinh lý",
+            "ngành sinh lý học về sự thay đổi",
+            "một thay đổi về tâm lý"
+          ],
+          "correct": 0,
+          "head": "change",
+          "emphasis": "thay đổi",
+          "reason": "Change là sự thay đổi của cơ thể.",
+          "lesson": "Bài 2.2",
+          "notes": [
+            null,
+            "Chuyển sang tên ngành khoa học.",
+            "Nhầm physiological với psychological."
+          ]
+        },
+        {
+          "phrase": "computer viruses",
+          "context": "",
+          "options": [
+            "các loại vi-rút máy tính",
+            "các máy tính bị nhiễm vi-rút",
+            "các phần mềm chống vi-rút"
+          ],
+          "correct": 0,
+          "head": "viruses",
+          "emphasis": "vi-rút",
+          "reason": "Viruses là tác nhân. Computer cho biết lĩnh vực.",
+          "lesson": "Bài 2.3",
+          "notes": [
+            null,
+            "Chọn vật bị nhiễm thay cho tác nhân.",
+            "Thêm ý phòng chống, làm đảo nghĩa."
+          ]
+        },
+        {
+          "phrase": "a natural disaster",
+          "context": "",
+          "options": [
+            "một thảm hoạ do con người gây ra",
+            "thiên nhiên sau một thảm hoạ",
+            "một thảm hoạ thiên nhiên"
+          ],
+          "correct": 2,
+          "head": "disaster",
+          "emphasis": "thảm hoạ",
+          "reason": "Danh từ disaster gọi tên biến cố. Natural chỉ nguồn gốc.",
+          "lesson": "Bài 2.2",
+          "notes": [
+            "Đảo nguồn gốc thảm hoạ.",
+            "Chọn thiên nhiên làm trung tâm và tự thêm sau.",
+            null
+          ]
+        },
+        {
+          "phrase": "the first robo-umpire season",
+          "context": "",
+          "options": [
+            "mùa giải đầu tiên dùng trọng tài rô-bốt",
+            "trọng tài rô-bốt đầu tiên của mùa giải",
+            "mùa giải đầu tiên của một đội rô-bốt"
+          ],
+          "correct": 0,
+          "head": "season",
+          "emphasis": "mùa giải",
+          "reason": "Season là mùa giải. First xác định thứ tự mùa, robo-umpire cho biết công nghệ sử dụng.",
+          "lesson": "Bài 2.5",
+          "notes": [
+            null,
+            "Gắn first vào trọng tài, bỏ mất trọng tâm mùa giải.",
+            "Biến rô-bốt làm trọng tài thành một đội thi đấu."
+          ]
+        },
+        {
+          "phrase": "a pink sunset",
+          "context": "",
+          "options": [
+            "cảnh bình minh màu hồng",
+            "một cảnh hoàng hôn màu hồng",
+            "sắc hồng của buổi hoàng hôn"
+          ],
+          "correct": 1,
+          "head": "sunset",
+          "emphasis": "cảnh hoàng hôn",
+          "reason": "Sunset chỉ cảnh lúc mặt trời lặn, pink là màu của cảnh.",
+          "lesson": "Bài 2.2",
+          "notes": [
+            "Nhầm hoàng hôn với bình minh.",
+            null,
+            "Đặt trọng tâm vào màu thay cho cảnh."
+          ]
+        },
+        {
+          "phrase": "one glowing green eye",
+          "context": "Cụm miêu tả một bộ phận của thiết bị trọng tài tự động.",
+          "options": [
+            "một con mắt đang nhìn ánh đèn xanh",
+            "ánh sáng xanh lục từ một con mắt",
+            "một con mắt xanh lục phát sáng"
+          ],
+          "correct": 2,
+          "head": "eye",
+          "emphasis": "con mắt",
+          "reason": "Eye gọi tên bộ phận trên thiết bị, glowing và green miêu tả nó.",
+          "lesson": "Bài 2.5",
+          "notes": [
+            "Đổi bộ phận phát sáng thành bộ phận quan sát.",
+            "Chọn ánh sáng làm trung tâm.",
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cross-Check the Files",
+      "subtitle": "Đối chiếu hồ sơ",
+      "hint": "Kiểm tra xem đặc điểm gắn với ai, đâu là nơi xuất phát và đâu là mục đích.",
+      "finish": "Sáu chữ đã được xác minh. Còn ba chữ cuối trong hồ sơ.",
+      "cards": [
+        {
+          "phrase": "images of a pink sunset",
+          "context": "",
+          "options": [
+            "cảnh hoàng hôn bên những bức ảnh màu hồng",
+            "những hình ảnh về hoàng hôn màu hồng",
+            "những bức ảnh màu hồng chụp lúc bình minh"
+          ],
+          "correct": 1,
+          "head": "images",
+          "emphasis": "hình ảnh",
+          "reason": "Images là vật được chia sẻ. A pink sunset là nội dung hình ảnh.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            "Đảo quan hệ giữa ảnh và cảnh.",
+            null,
+            "Nhầm sunset và gắn màu sai đối tượng."
+          ]
+        },
+        {
+          "phrase": "a modified missile-tracking system",
+          "context": "Một công nghệ vốn dùng để theo dõi tên lửa được chuyển sang dùng trong bóng chày.",
+          "options": [
+            "một hệ thống theo dõi các tên lửa đã được cải biến",
+            "một hệ thống được cải biến từ thiết bị theo dõi tên lửa",
+            "những tên lửa đã được cải biến để theo dõi hệ thống"
+          ],
+          "correct": 1,
+          "head": "system",
+          "emphasis": "hệ thống",
+          "reason": "Modified miêu tả system. Thiết bị theo dõi tên lửa được cải biến để dùng trong bóng chày.",
+          "lesson": "Bài 2.5",
+          "notes": [
+            "Đặt modified vào tên lửa thay vì hệ thống.",
+            null,
+            "Đặt tên lửa làm trung tâm và đảo chức năng theo dõi."
+          ]
+        },
+        {
+          "phrase": "all the raw materials from Earth",
+          "context": "",
+          "options": [
+            "toàn bộ nguyên liệu thô từ Trái Đất",
+            "toàn bộ nguyên liệu thô được đưa về Trái Đất",
+            "Trái Đất với toàn bộ nguyên liệu thô"
+          ],
+          "correct": 0,
+          "head": "materials",
+          "emphasis": "nguyên liệu thô",
+          "reason": "Materials là thứ cần vận chuyển. From Earth chỉ xuất phát điểm.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            null,
+            "Đảo từ nơi đi thành nơi đến.",
+            "Chọn địa điểm làm trung tâm."
+          ]
+        },
+        {
+          "phrase": "comments on social media",
+          "context": "Đoạn văn nhắc đến việc xem thông báo và trả lời bình luận trên mạng.",
+          "options": [
+            "các bình luận trên mạng xã hội",
+            "các bình luận của nhà cung cấp mạng xã hội",
+            "mạng xã hội có phần bình luận"
+          ],
+          "correct": 0,
+          "head": "comments",
+          "emphasis": "bình luận",
+          "reason": "Trong đoạn về thông báo, on nêu nơi xuất hiện bình luận.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            null,
+            "Suy thêm tác giả từ nơi đăng.",
+            "Chọn nền tảng thay cho lời bình luận."
+          ]
+        },
+        {
+          "phrase": "the dimensions of the zone",
+          "context": "",
+          "options": [
+            "các vị trí bên trong vùng đó",
+            "các kích thước của vùng đó",
+            "vùng được xác định bằng các kích thước ấy"
+          ],
+          "correct": 1,
+          "head": "dimensions",
+          "emphasis": "kích thước",
+          "reason": "Thứ MLB muốn điều chỉnh là kích thước. Of the zone cho biết kích thước của cái gì.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            "Nhầm số đo với vị trí.",
+            null,
+            "Đưa vùng lên làm danh từ trung tâm."
+          ]
+        },
+        {
+          "phrase": "their more advanced successors",
+          "context": "Tác giả đang so sánh các thế hệ rô-bốt.",
+          "options": [
+            "những tiến bộ của thế hệ kế tiếp",
+            "nhiều thế hệ tiên tiến kế tiếp của chúng",
+            "những thế hệ kế tiếp tiên tiến hơn của chúng"
+          ],
+          "correct": 2,
+          "head": "successors",
+          "emphasis": "thế hệ",
+          "reason": "Successors chỉ thế hệ kế tiếp. More bổ nghĩa cho advanced.",
+          "lesson": "Bài 2.5",
+          "notes": [
+            "Đổi thực thể thành sự tiến bộ.",
+            "Đọc more là số lượng thay vì mức độ so sánh.",
+            null
+          ]
+        },
+        {
+          "phrase": "people with clinical depression and anxiety",
+          "context": "",
+          "options": [
+            "những người mắc chứng trầm cảm lâm sàng và lo âu",
+            "những người điều trị trầm cảm và lo âu cho bệnh nhân",
+            "chứng trầm cảm và lo âu ở con người"
+          ],
+          "correct": 0,
+          "head": "people",
+          "emphasis": "người",
+          "reason": "People đứng ngoài cụm with. Các tình trạng sau with miêu tả những người đó.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            null,
+            "Biến người có triệu chứng thành người điều trị.",
+            "Đặt bệnh lý làm trung tâm thay vì con người."
+          ]
+        },
+        {
+          "phrase": "a coach for a North Carolina team",
+          "context": "",
+          "options": [
+            "một huấn luyện viên quê ở Bắc Carolina",
+            "một đội ở Bắc Carolina do một huấn luyện viên dẫn dắt",
+            "một huấn luyện viên của một đội ở Bắc Carolina"
+          ],
+          "correct": 2,
+          "head": "coach",
+          "emphasis": "huấn luyện viên",
+          "reason": "Coach là người được giới thiệu. North Carolina đi cùng team.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            "Suy quê quán của huấn luyện viên từ địa điểm của đội.",
+            "Đưa đội bóng lên làm trung tâm.",
+            null
+          ]
+        },
+        {
+          "phrase": "their ability to sense their environment",
+          "context": "Từ their chỉ các rô-bốt trong bài.",
+          "options": [
+            "môi trường xung quanh có khả năng cảm nhận chúng",
+            "khả năng thay đổi môi trường xung quanh của chúng",
+            "khả năng cảm nhận môi trường xung quanh của chúng"
+          ],
+          "correct": 2,
+          "head": "ability",
+          "emphasis": "khả năng",
+          "reason": "Ability gọi tên năng lực. Chủ thể cảm nhận là rô-bốt, environment là đối tượng.",
+          "lesson": "Bài 2.8",
+          "notes": [
+            "Đảo chủ thể cảm nhận và đối tượng.",
+            "Đổi cảm nhận thành thay đổi.",
+            null
+          ]
+        },
+        {
+          "phrase": "a long queue at the coffee shop",
+          "context": "",
+          "options": [
+            "một quán cà phê có hàng người xếp dài",
+            "một hàng người xếp dài ở quán cà phê",
+            "một hàng dài các quán cà phê"
+          ],
+          "correct": 1,
+          "head": "queue",
+          "emphasis": "hàng người",
+          "reason": "Queue là hàng người. Quán cà phê chỉ địa điểm.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            "Đổi trọng tâm thành cửa hàng.",
+            null,
+            "Biến quán thành các phần tử của hàng."
+          ]
+        },
+        {
+          "phrase": "a type of play lacking much action",
+          "context": "",
+          "options": [
+            "những pha bóng còn thiếu trong một lối chơi",
+            "một lối chơi có nhiều pha bóng sôi động",
+            "một lối chơi có ít pha bóng sôi động"
+          ],
+          "correct": 2,
+          "head": "type",
+          "emphasis": "lối chơi",
+          "reason": "Gom a type of play thành một lối chơi. Lacking much action nói lối chơi thiếu diễn biến sôi động.",
+          "lesson": "Bài 2.7",
+          "notes": [
+            "Chọn pha bóng làm trung tâm.",
+            "Đảo ít thành nhiều vì bỏ qua lacking.",
+            null
+          ]
+        },
+        {
+          "phrase": "mining of asteroids",
+          "context": "",
+          "options": [
+            "các tiểu hành tinh đang được khai thác",
+            "việc hình thành các tiểu hành tinh",
+            "việc khai thác các tiểu hành tinh"
+          ],
+          "correct": 2,
+          "head": "mining",
+          "emphasis": "việc khai thác",
+          "reason": "Mining là danh từ chỉ hoạt động. Asteroids chỉ đối tượng của hoạt động đó.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            "Đổi hoạt động thành đối tượng được khai thác.",
+            "Đổi khai thác thành hình thành.",
+            null
+          ]
+        },
+        {
+          "phrase": "a surprise public speech",
+          "context": "Sinh viên bất ngờ được yêu cầu nói trước công chúng.",
+          "options": [
+            "một bài phát biểu công khai được chuẩn bị từ lâu",
+            "một bài phát biểu đột xuất trước công chúng",
+            "sự ngạc nhiên của công chúng trước bài phát biểu"
+          ],
+          "correct": 1,
+          "head": "speech",
+          "emphasis": "bài phát biểu",
+          "reason": "Speech là nhiệm vụ sinh viên bất ngờ được giao thực hiện trước công chúng.",
+          "lesson": "Bài 2.5",
+          "notes": [
+            "Thêm chi tiết chuẩn bị từ lâu, trái bối cảnh.",
+            null,
+            "Gắn sự bất ngờ cho khán giả thay vì tình huống giao nhiệm vụ."
+          ]
+        },
+        {
+          "phrase": "a dissenting stance toward the robots",
+          "context": "Một số cầu thủ đang nêu quan điểm về trọng tài rô-bốt.",
+          "options": [
+            "một lập trường phản đối việc dùng các rô-bốt ấy",
+            "một lập trường ủng hộ việc dùng các rô-bốt ấy",
+            "những rô-bốt phản đối một lập trường"
+          ],
+          "correct": 0,
+          "head": "stance",
+          "emphasis": "lập trường",
+          "reason": "Stance là quan điểm của một số cầu thủ. Toward giới thiệu đối tượng của thái độ.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            null,
+            "Đảo nghĩa dissenting.",
+            "Gán lập trường cho rô-bốt."
+          ]
+        },
+        {
+          "phrase": "first-rate science fiction",
+          "context": "",
+          "options": [
+            "tác phẩm khoa học viễn tưởng hạng nhất",
+            "khoa học hạng nhất trong truyện viễn tưởng",
+            "tác phẩm khoa học viễn tưởng đầu tiên"
+          ],
+          "correct": 0,
+          "head": "fiction",
+          "emphasis": "tác phẩm khoa học viễn tưởng",
+          "reason": "Gom science fiction thành tên thể loại rồi gắn first-rate, nghĩa là xuất sắc.",
+          "lesson": "Bài 2.5",
+          "notes": [
+            null,
+            "Bẻ đôi tên thể loại và chọn science làm trung tâm.",
+            "Đọc first-rate thành thứ tự thời gian."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reveal the Identity",
+      "subtitle": "Khôi phục danh tính",
+      "hint": "Kiểm tra cả cụm lồng, chủ thể thực hiện hành động và mức độ chắc chắn. Chữ cuối chỉ hiện sau câu số 15.",
+      "finish": "Lật chữ cái cuối cùng. Giữ toàn bộ tên trên bảng điều tra.",
+      "cards": [
+        {
+          "phrase": "a professor at Berkeley University",
+          "context": "Người viết giới thiệu nơi một chuyên gia đang công tác.",
+          "options": [
+            "một giáo sư làm việc tại Đại học Berkeley",
+            "một trường đại học có giáo sư ở Berkeley",
+            "một giáo sư từng tốt nghiệp Đại học Berkeley"
+          ],
+          "correct": 0,
+          "head": "professor",
+          "emphasis": "giáo sư",
+          "reason": "Professor chỉ người, at nêu nơi công tác trong lời giới thiệu.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            null,
+            "Chọn trường đại học làm trung tâm.",
+            "Suy thêm nơi tốt nghiệp từ nơi công tác."
+          ]
+        },
+        {
+          "phrase": "the geometry of the field",
+          "context": "Các nhà quản lý cân nhắc thay đổi sân bóng chày.",
+          "options": [
+            "hình dạng và bố cục của sân bóng",
+            "sân bóng dành cho việc học hình học",
+            "hình dạng của quả bóng trên sân"
+          ],
+          "correct": 0,
+          "head": "geometry",
+          "emphasis": "hình dạng và bố cục",
+          "reason": "Trong ngữ cảnh đề xuất sửa luật bóng chày, geometry chỉ đặc điểm hình học của sân.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            null,
+            "Chọn sân làm trung tâm và tự thêm mục đích.",
+            "Chuyển thuộc tính hình học từ sân sang bóng."
+          ]
+        },
+        {
+          "phrase": "a dialogue between pitcher and umpire",
+          "context": "",
+          "options": [
+            "một cuộc đối thoại giữa người đánh bóng và trọng tài",
+            "người ném bóng đối thoại với trọng tài",
+            "một cuộc đối thoại giữa người ném bóng và trọng tài"
+          ],
+          "correct": 2,
+          "head": "dialogue",
+          "emphasis": "cuộc đối thoại",
+          "reason": "Dialogue gọi tên cuộc trao đổi. Between xác định hai người tham gia.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            "Đổi pitcher thành người đánh bóng.",
+            "Chuyển cụm chỉ cuộc trao đổi thành lời kể về một người.",
+            null
+          ]
+        },
+        {
+          "phrase": "a pre-programmed physiological reaction",
+          "context": "",
+          "options": [
+            "một phản ứng tâm lý được lập trình sẵn",
+            "một phản ứng sinh lý đã được lập trình sẵn",
+            "một chương trình huấn luyện phản ứng sinh lý"
+          ],
+          "correct": 1,
+          "head": "reaction",
+          "emphasis": "phản ứng",
+          "reason": "Reaction là phản ứng. Pre-programmed và physiological lần lượt chỉ tính có sẵn và bản chất sinh lý.",
+          "lesson": "Bài 2.5",
+          "notes": [
+            "Nhầm sinh lý với tâm lý.",
+            null,
+            "Biến tính chất có sẵn thành chương trình huấn luyện."
+          ]
+        },
+        {
+          "phrase": "the benefits that they will bring",
+          "context": "Đoạn văn bàn về lợi ích của những ứng dụng rô-bốt trong tương lai.",
+          "options": [
+            "những lợi ích mà chúng đã nhận được",
+            "những lợi ích mà chúng sẽ mang lại",
+            "những thứ sẽ mang lại các lợi ích ấy"
+          ],
+          "correct": 1,
+          "head": "benefits",
+          "emphasis": "lợi ích",
+          "reason": "Đọc they will bring ___, chỗ trống ứng với benefits. Will chỉ tương lai.",
+          "lesson": "Bài 2.9",
+          "notes": [
+            "Đảo vai nhận và mang lại, đồng thời đổi thì.",
+            null,
+            "Đưa chủ thể mang lại lợi ích lên thay lợi ích."
+          ]
+        },
+        {
+          "phrase": "a better use of our robotic tools",
+          "context": "",
+          "options": [
+            "một cách sử dụng các công cụ rô-bốt của chúng ta tốt hơn",
+            "những công cụ rô-bốt tốt hơn để chúng ta sử dụng",
+            "một cách chế tạo công cụ rô-bốt tốt hơn cho chúng ta"
+          ],
+          "correct": 0,
+          "head": "use",
+          "emphasis": "cách sử dụng",
+          "reason": "Better đánh giá cách sử dụng. Cụm sau of cho biết ta sử dụng cái gì.",
+          "lesson": "Bài 2.6",
+          "notes": [
+            null,
+            "Gắn better cho công cụ thay cho cách dùng.",
+            "Đổi hoạt động sử dụng thành chế tạo."
+          ]
+        },
+        {
+          "phrase": "a vivid spectrum of possible futures",
+          "context": "",
+          "options": [
+            "nhiều viễn cảnh tương lai có thể xảy ra, được khắc hoạ sinh động",
+            "một tương lai duy nhất được khắc hoạ sinh động",
+            "một loạt viễn cảnh chắc chắn sẽ trở thành hiện thực"
+          ],
+          "correct": 0,
+          "head": "spectrum",
+          "emphasis": "viễn cảnh tương lai",
+          "reason": "Spectrum diễn tả nhiều khả năng trải trên một dải. Possible không khẳng định chúng sẽ xảy ra.",
+          "lesson": "Bài 2.10",
+          "notes": [
+            null,
+            "Chọn một tương lai riêng lẻ và đánh mất cả dải khả năng.",
+            "Biến khả năng thành điều chắc chắn."
+          ]
+        },
+        {
+          "phrase": "the likelihood that people will take in negative reports",
+          "context": "",
+          "options": [
+            "những bản tin tiêu cực mà mọi người có thể tiếp nhận",
+            "khả năng những bản tin sẽ khiến mọi người trở nên tiêu cực",
+            "khả năng mọi người sẽ tiếp nhận những bản tin tiêu cực"
+          ],
+          "correct": 2,
+          "head": "likelihood",
+          "emphasis": "khả năng",
+          "reason": "Likelihood là xác suất. Mệnh đề that nêu việc có thể xảy ra, gồm người tiếp nhận và bản tin.",
+          "lesson": "Bài 2.9",
+          "notes": [
+            "Lấy reports trong mệnh đề làm trung tâm của cả cụm.",
+            "Chuyển tính tiêu cực từ bản tin sang người đọc.",
+            null
+          ]
+        },
+        {
+          "phrase": "a wave of alarming information in traditional and social media",
+          "context": "",
+          "options": [
+            "các phương tiện truyền thông gây lo ngại trước một làn sóng thông tin",
+            "một làn sóng cảnh báo về sự nguy hiểm của truyền thông truyền thống và mạng xã hội",
+            "một làn sóng thông tin đáng lo ngại trên các phương tiện truyền thông truyền thống và mạng xã hội"
+          ],
+          "correct": 2,
+          "head": "wave",
+          "emphasis": "làn sóng",
+          "reason": "Wave chỉ hiện tượng lan rộng, of nêu nội dung, in nêu kênh xuất hiện.",
+          "lesson": "Bài 2.10",
+          "notes": [
+            "Chọn các kênh làm trung tâm.",
+            "Biến nơi đăng thành chủ đề cảnh báo.",
+            null
+          ]
+        },
+        {
+          "phrase": "a sudden boost in a neural signal important for learning",
+          "context": "",
+          "options": [
+            "một tín hiệu thần kinh làm việc học tiến bộ đột ngột",
+            "sự gia tăng đột ngột của một tín hiệu thần kinh quan trọng đối với việc học",
+            "sự gia tăng của việc học nhờ một tín hiệu thần kinh mới xuất hiện"
+          ],
+          "correct": 1,
+          "head": "boost",
+          "emphasis": "sự gia tăng",
+          "reason": "Boost chỉ sự tăng lên. Important for learning bổ nghĩa cho signal.",
+          "lesson": "Bài 2.10",
+          "notes": [
+            "Chọn tín hiệu làm trung tâm và gán sự tăng cho việc học.",
+            null,
+            "Thay đại lượng tăng và thêm ý tín hiệu mới xuất hiện."
+          ]
+        },
+        {
+          "phrase": "their likelihood of experiencing 40 different adverse events in their life",
+          "context": "",
+          "options": [
+            "40 biến cố bất lợi họ chắc chắn đã trải qua trong đời",
+            "tần suất họ gây ra 40 loại biến cố bất lợi trong đời",
+            "khả năng họ gặp 40 loại biến cố bất lợi khác nhau trong đời"
+          ],
+          "correct": 2,
+          "head": "likelihood",
+          "emphasis": "khả năng",
+          "reason": "Likelihood chỉ khả năng xảy ra. Experiencing cho biết họ là người có thể gặp biến cố.",
+          "lesson": "Bài 2.10",
+          "notes": [
+            "Đổi xác suất thành những sự kiện đã xảy ra.",
+            "Đổi khả năng thành tần suất và người trải qua thành tác nhân.",
+            null
+          ]
+        },
+        {
+          "phrase": "the first umpire in a minor league baseball game to use something called the Automated Ball-Strike System (ABS)",
+          "context": "Ball và strike là hai cách phân loại cú ném. ABS là tên viết tắt của hệ thống tự động.",
+          "options": [
+            "hệ thống tự động xác định ball và strike (ABS) đầu tiên được trọng tài sử dụng ở một trận bóng chày hạng dưới",
+            "trọng tài đầu tiên sử dụng hệ thống tự động xác định ball và strike (ABS) trong một trận bóng chày hạng dưới",
+            "trận bóng chày hạng dưới đầu tiên có trọng tài sử dụng hệ thống tự động xác định ball và strike (ABS)"
+          ],
+          "correct": 1,
+          "head": "umpire",
+          "emphasis": "trọng tài",
+          "reason": "First đi cùng umpire. In định vị trận đấu, to use cho biết người này là người đầu tiên làm gì.",
+          "lesson": "Bài 2.8",
+          "notes": [
+            "Đặt first vào hệ thống thay vì người sử dụng.",
+            null,
+            "Đặt first vào trận đấu và chọn game làm trung tâm."
+          ]
+        },
+        {
+          "phrase": "the damaging effects of artificial intelligence in the form of computer viruses",
+          "context": "",
+          "options": [
+            "những vi-rút máy tính bị trí tuệ nhân tạo gây hại",
+            "những tác hại của trí tuệ nhân tạo biểu hiện dưới dạng vi-rút máy tính",
+            "những tác động có lợi của trí tuệ nhân tạo dưới dạng vi-rút máy tính"
+          ],
+          "correct": 1,
+          "head": "effects",
+          "emphasis": "tác hại",
+          "reason": "Effects gọi tên tác động. Damaging xác định chiều tiêu cực. In the form of nêu dạng biểu hiện.",
+          "lesson": "Bài 2.10",
+          "notes": [
+            "Lấy dạng biểu hiện làm trung tâm và đổi vai của vi-rút.",
+            null,
+            "Đảo nghĩa damaging."
+          ]
+        },
+        {
+          "phrase": "our ability to process warnings in response to changes in our environment",
+          "context": "",
+          "options": [
+            "khả năng xử lý cảnh báo của chúng ta để ứng phó với thay đổi trong môi trường sống",
+            "những cảnh báo về sự thay đổi khả năng xử lý môi trường của chúng ta",
+            "khả năng thay đổi môi trường để đáp lại những cảnh báo"
+          ],
+          "correct": 0,
+          "head": "ability",
+          "emphasis": "khả năng",
+          "reason": "Bắt đầu với khả năng, thêm xử lý gì rồi thêm bối cảnh ứng phó.",
+          "lesson": "Bài 2.10",
+          "notes": [
+            null,
+            "Chọn warnings làm trung tâm.",
+            "Đảo đối tượng của process với nội dung sau in response to."
+          ]
+        },
+        {
+          "phrase": "no machine that can identify visual objects or speech with the reliability and flexibility of humans",
+          "context": "",
+          "options": [
+            "độ tin cậy và tính linh hoạt mà con người còn thiếu khi dùng máy nhận dạng vật thể hoặc lời nói",
+            "không cỗ máy nào đáng tin cậy và linh hoạt có thể nhận ra con người qua vật thể hoặc lời nói",
+            "không cỗ máy nào có thể nhận dạng vật thể hoặc lời nói một cách đáng tin cậy và linh hoạt như con người"
+          ],
+          "correct": 2,
+          "head": "machine",
+          "emphasis": "cỗ máy",
+          "reason": "Machine là chủ thể của identify. With nêu tiêu chuẩn thực hiện. No phủ định sự tồn tại của máy như vậy.",
+          "lesson": "Bài 2.9",
+          "notes": [
+            "Chọn tiêu chuẩn đánh giá làm trung tâm.",
+            "Đổi người thành đối tượng được nhận dạng.",
+            null
+          ]
+        }
+      ]
+    }
+  ]
+}

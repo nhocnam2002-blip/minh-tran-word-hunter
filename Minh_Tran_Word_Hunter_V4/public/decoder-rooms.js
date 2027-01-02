@@ -37,15 +37,20 @@
         tab.setAttribute('aria-pressed',String(active));
       }
       const empty='<p class="panel" role="status">Chưa có nội dung.</p>';
-      const buttons=folder==='Word' ? '<div class="lab-sections" role="group" aria-label="Word">'+
+      const buttons=['Word','Phrase'].includes(folder) ? '<div class="lab-sections" role="group" aria-label="'+folder+'">'+
         sections.map(name=>`<button type="button" class="tiny ${section===name?'primary':'ghost'}" data-lab="${name}" aria-pressed="${section===name}">${name}</button>`).join('')+'</div>' : '';
       const heading=`<div class="lab-heading"><button type="button" class="ghost tiny" data-lab="back">← Learning Room</button><div class="lab-title"><h2 tabindex="-1">${folder}</h2>${buttons}</div></div>`;
       const content=section?`<section aria-label="${section}" data-section="${section}">${empty}</section>`:empty;
       body.innerHTML=practice?empty:folder?heading+(folder==='Phrase'?'<section aria-label="Phrase"></section>':content):cards();
-      if(section)window.WhWordHub.mount(body.querySelector('[data-section]'),{section,api,openPhrase:()=>{
+      if(folder==='Word'&&section)window.WhWordHub.mount(body.querySelector('[data-section]'),{section,api,openPhrase:()=>{
         folder='Phrase';section='';render(false,'h2');
       }});
-      if(folder==='Phrase')disposePhrase=window.WhWordEscape.phrase(body.querySelector('section'),api);
+      if(folder==='Phrase'){
+        const target=body.querySelector('section');
+        disposePhrase=section?window.WhPhrase.mount(target,{section,api,openSentence:()=>{
+          folder='Sentence';section='';render(false,'h2');
+        }}):window.WhWordEscape.phrase(target,api);
+      }
       if(focus)body.querySelector(focus)?.focus();
     }
     function navigate(e){
@@ -57,7 +62,7 @@
         render(false,'[data-lab="'+previous+'"]');
       }else if(folders.includes(name)){
         folder=name;
-        section=folder==='Word'?sections[0]:'';
+        section=['Word','Phrase'].includes(folder)?sections[0]:'';
         render(false,section?'[aria-pressed=true]':'h2');
       }else if(sections.includes(name)){
         section=name;
