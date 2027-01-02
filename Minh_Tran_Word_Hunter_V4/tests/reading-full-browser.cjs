@@ -70,6 +70,8 @@ const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="
       await press('full-passage',2);await visible(2);
       offset+=61000;await p.clock.fastForward(61000);await pace('P3');
       await p.waitForFunction(()=>document.querySelector('[data-read="full-passage"][data-id="1"]').disabled);
+      // Headless Chromium on Linux cannot resize a fullscreen window.
+      await p.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen();});
       await p.setViewportSize({width:390,height:820});
       await mount(attemptId);await pace('P3');await fit();
       await p.fill('[name="q0"]','city');
