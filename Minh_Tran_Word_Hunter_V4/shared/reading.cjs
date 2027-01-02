@@ -2,6 +2,7 @@
 const {parseTest,correctAt,publicQuestion,optionsFor,normalize,answerValue}=require('./reading-rules.cjs');
 const {clientIp}=require('./security.cjs');
 const passages=require('./passage-store.cjs');
+const fullTests=require('./reading-full.cjs');
 const {boardChanges}=require('./board-delta.cjs');
 
 const sampleId='sample-garden';
@@ -100,8 +101,12 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     if(testId===sampleId&&revision===sample.revision)return sample;
     const key=testId+'-'+revision;
     if(historicalCache.has(key))return historicalCache.get(key);
-    const test=await get('revision',testId+'-'+revision);
+    let test=await get('revision',testId+'-'+revision);
     if(!test)fail('Test version unavailable.',409);
+    if(test.parts&&testId.startsWith('full-')){
+      const sections=await Promise.all(test.parts.map(part=>historical(part.id,part.revision)));
+      test=fullTests.combine(test,sections);
+    }
     if(historicalCache.size>=32)historicalCache.delete(historicalCache.keys().next().value);
     historicalCache.set(key,test);
     return test;
@@ -150,7 +155,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     const result=finished?resultFor(test,attempt):null;
     if(status==='waiting')return {attempt:meta,room:publicRoom(room),status};
     const activeQuestion=attempt.mode==='escape'?test.questions[attempt.index]:null;
-    const view=testView(test,finished);
+    const view=test.sections?{...titleInfo(test),sections:test.sections.map(section=>testView(section,finished))}:testView(test,finished);
     // The prize belongs to the completed run, never to a timeout or an early room closure.
     const escaped=attempt.mode==='escape'&&finished&&test.questions.length>0&&attempt.index===test.questions.length&&result.score===test.questions.length;
     view.chestMessage=escaped?(room?.chestMessage||test.chestMessage||'You escaped! Well done.'):'';
@@ -168,7 +173,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         q.eliminated=attempt.rewards?.cut===attempt.index?attempt.rewards.cutOption:'';
       }
     }
-    return {attempt:meta,test:view,room:room?publicRoom(room):null,status:finished?'finished':status,deadline,serverNow:Date.now(),
+    return {attempt:meta,test:view,...(attempt.full?{full:attempt.full,marks:attempt.marks,revision:attempt.revision}:{}),room:room?publicRoom(room):null,status:finished?'finished':status,deadline,serverNow:Date.now(),
       answers:attempt.answers,currentQuestion:attempt.currentQuestion??0,index:attempt.index||0,wrong:attempt.wrong||0,questionWrong:attempt.questionWrong||0,lockedUntil:attempt.lockedUntil||0,
       notes:attempt.notes||'',annotations:attempt.annotations||[],teacherNote:attempt.teacherNote||'',teacherMarks:attempt.teacherMarks||[],
       rewards:attempt.rewards||{},result};
@@ -288,6 +293,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     return {iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]};
   }
   const validSdp=value=>typeof value==='string'&&value.startsWith('v=0')&&value.length<=128000;
+  const startFull=fullTests.create({requireTest,snapshot,makeAttempt,insert,db,key,hash:passages.hash,fail,state});
   const publicActions=new Set(['readingRoomInfo','readingJoin','readingState','readingAnswer','readingReward','readingRank','readingLive','readingAnnotate']);
   return async function reading(action,b,event,classContext){
     const authorization=event.headers?.authorization||event.headers?.Authorization;
@@ -310,7 +316,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
         }
         if(rows.length<200)break;
       }
-      return {tests:tests.map(test=>({...test,completedModes:[...(modesByTest.get(test.id)||[])]}))};
+      return {completedPapers:[...modesByTest.keys()].filter(k=>k?.startsWith('full-')),tests:tests.map(test=>({...test,completedModes:[...(modesByTest.get(test.id)||[])]}))};
     }
     if(action==='readingGet'){
       const test=await requireTest(b.id,user);
@@ -399,6 +405,7 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       await snapshot(next);
       return {test:titleInfo(next)};
     }
+    if(action==='readingFullStart')return startFull(b,user,classContext);
     if(action==='readingStart'){
       if(!user||!modeValid(b.mode))fail('Choose a valid Reading mode.');
       const currentTest=await requireTest(b.id,user);
@@ -621,11 +628,12 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
       await update('attempt',attempt.id,attempt,{...attempt,...next});
       return {ok:true,...(action==='readingTeacherNote'?{teacherNote:next.teacherNote}:{})};
     }
-    const attempt=await ownAttempt(b,user);
+    let attempt=await ownAttempt(b,user);
     const room=attempt.roomId?await requireRoom(attempt.roomId):null;
     const test=await historical(attempt.testId,attempt.testRevision);
+    if(attempt.full&&!attempt.submittedAt)attempt=fullTests.advance(attempt,Date.now());
     const expired=Boolean(deadlineFor(attempt,room)&&Date.now()>=deadlineFor(attempt,room));
-    if(action==='readingState'){
+    if(action==='readingState'||(attempt.full&&(expired||attempt.submittedAt)&&['readingDraft','readingSubmit'].includes(action))){
       if(!attempt.submittedAt&&(expired||room&&roomStatus(room)==='finished'))return state(await finish(attempt,test,room,'timeout'),room,test);
       return state(attempt,room,test);
     }
@@ -650,6 +658,12 @@ module.exports=function createReading({db,auth,fail,id,sign,eq,env={},consumeBud
     if(action==='readingDraft'||action==='readingSubmit'){
       if(attempt.mode!=='studio')fail('Invalid mode.',403);
       if(!Array.isArray(b.answers)||b.answers.length!==test.questions.length||b.answers.some(value=>typeof value!=='string'||value.length>2000))fail('Invalid answers.');
+      if(attempt.full){
+        const next=fullTests.apply(attempt,test,b,now,parseAnnotations,fail);
+        if(action==='readingSubmit')return state(await finish(next,test,null),null,test);
+        const saved=await update('attempt',attempt.id,attempt,next);
+        return {attempt:attemptMetadata(saved),full:saved.full,revision:saved.revision,answers:saved.answers,serverNow:Date.now()};
+      }
       const next={...attempt,answers:b.answers.map(value=>value.trim()),annotations:parseAnnotations(b.annotations),notes:String(b.notes??'').slice(0,3000),
         currentQuestion:Math.max(0,Math.min(test.questions.length-1,Number(b.currentQuestion)||0)),updatedAt:now};
       if(action==='readingSubmit')return state(await finish(next,test,room),room,test);

@@ -83,7 +83,7 @@ test('large bookmark libraries paginate safely',async()=>{
 });
 test('review divider clamps drag/keyboard width, preserves DOM, and restores preferences',()=>{
   const source=fs.readFileSync(require.resolve('../public/reading.js'),'utf8');
-  const fn=source.slice(source.indexOf('    function mountReviewDivider(){'),source.indexOf('    function renderReview(){'));
+  const fn=source.slice(source.indexOf('    function mountReviewDivider(){'),source.indexOf('    function renderReview('));
   const handlers={},values={},stored={},attrs={};
   let captured=null;
   const classes=new Set();
