@@ -777,10 +777,14 @@ window.WhReading=(()=>{
     function reviewAnswer(item,q,index){
       const given=displayReviewAnswer(q,item.answer),expected=item.expected.map(value=>displayReviewAnswer(q,value)).join(' / ');
       const status=item.correct?'correct':given?'incorrect':'unanswered';
+      // A teacher may add a solution later without changing the imported review status.
+      const showDetails=q.reviewStatus!=='answer-only'||q.explanation||q.paraphrases||q.distractors||
+        q.hintSentence||q.hintParagraphs||Object.values(q.reasoning||{}).some(Boolean);
+      const explain=showDetails?`<button type="button" class="ghost tiny read-locate" data-read="locate" data-id="${index}" aria-label="${reviewText('Giải thích và định vị câu ','Explain and locate question ')}${q.originalNumber||item.number}" title="${reviewText('Giải thích và định vị thông tin','Explain and locate evidence')}">${reviewText('Giải thích','Explain')}</button>`:'';
       return `<span class="read-review-answer ${status}" data-review-question="${index}"><b class="read-review-number">${q.originalNumber||item.number}</b>
         ${given?`<span class="read-review-given">${esc(given)}</span>`:'<span class="read-review-empty">Unanswered</span>'}
         ${item.correct?'':`<span aria-hidden="true">→</span><strong class="read-review-expected">${esc(expected)}</strong>`}
-        <button type="button" class="ghost tiny read-locate" data-read="locate" data-id="${index}" aria-label="${reviewText('Giải thích và định vị câu ','Explain and locate question ')}${q.originalNumber||item.number}" title="${reviewText('Giải thích và định vị thông tin','Explain and locate evidence')}">${reviewText('Giải thích','Explain')}</button></span>`;
+        ${explain}</span>`;
     }
     // Persist the split on this device; both Reading Studio and Escape Room use the same review.
     function mountReviewDivider(){

@@ -33,6 +33,13 @@ window.WhReadingCovers=(()=>{
   vol8Covers.set(id,Object.freeze({src:`/reading-covers/atlas-vol08-${atlas}.webp`,cols:4,rows:3,col:slot%4,row:Math.floor(slot/4)}));
  }
  const byId=new Map();
+ // VOL 9 uses three square atlases. Rows are tests, columns are passages.
+ for(let t=1;t<=9;t++){
+  const src=`/reading-covers/atlas-vol09-${Math.ceil(t/3)}.webp`;
+  for(let p=1;p<=3;p++){
+   byId.set(`vol9-t${t}-p${p}`,Object.freeze({src,cols:3,rows:3,col:p-1,row:(t-1)%3}));
+  }
+ }
  groups.forEach((ids,index)=>{const cols=index===0?3:4,rows=index===0?2:4;
   ids.forEach((id,slot)=>byId.set(id,Object.freeze({src:'/reading-covers/atlas-'+String(index+1).padStart(2,'0')+'.webp',cols,rows,col:slot%cols,row:Math.floor(slot/cols)})));
  });
