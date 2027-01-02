@@ -7,7 +7,7 @@ window.WhPhrase=(()=>{
   const hub=window.WhWordHub;
   const badge=`<span class="wc-index" aria-hidden="true"><b>the</b><b>key</b><b>to</b><b>success</b></span>`;
   const brief='Nhận diện danh từ trung tâm, tách các lớp bổ nghĩa và dịch đúng cả cụm trong ngữ cảnh.';
-  function knowledge(root){
+  function knowledge(root,edition){
     const {intro,road,units}=window.WhPhraseLesson;
     const catalog=()=>`<div class="wc-lesson wf-choices">
       <button type="button" class="wc-hero wf-choice" data-np="lesson">
@@ -25,6 +25,8 @@ window.WhPhrase=(()=>{
       const link=e.target.closest('a[href^="#"]');
       if(op==='back'||op==='lesson'){
         root.innerHTML=op==='back'?catalog():lesson();
+        if(op==='lesson'&&edition)window.WhKnowledgeEditor.decorate(root,edition,'phrase');
+        if(op==='back'&&edition)window.WhKnowledgeEditor.catalog(root,edition);
         root.querySelector('button').focus({preventScroll:true});
         if(root.getBoundingClientRect().top<0)root.scrollIntoView();
       }else if(link||op==='top'){
@@ -34,7 +36,9 @@ window.WhPhrase=(()=>{
         target.open=true;target.querySelector('summary').focus({preventScroll:true});target.scrollIntoView();
       }
     }
-    root.innerHTML=catalog();root.addEventListener('click',click);
+    root.innerHTML=catalog();
+    if(edition)window.WhKnowledgeEditor.catalog(root,edition);
+    root.addEventListener('click',click);
     return ()=>root.removeEventListener('click',click);
   }
 
@@ -203,7 +207,7 @@ window.WhPhrase=(()=>{
     panel.innerHTML='<p role="status">Đang tải hồ sơ…</p>';void send('list');
     return ()=>{active=false;release();root.removeEventListener('click',click);dialog.close();};
   }
-  return {mount(root,{section,api,openSentence}){
-    return section==='Knowledge'?knowledge(root):game(root,api,openSentence);
+  return {mount(root,{section,api,openSentence,edition}){
+    return section==='Knowledge'?knowledge(root,edition):game(root,api,openSentence);
   }};
 })();

@@ -361,7 +361,7 @@ function bindStaffSettings(){
     }catch(error){status.textContent=error.message;button.disabled=false;}
   };
 }
-function knowledgePage(){return window.WhKnowledgeLibrary.render()}
+function knowledgePage(){return window.WhKnowledgeLibrary.render(authSession.user?.role==='admin')}
 let adminDashboardData=null;
 async function refreshAdminDashboard(){adminDashboardData=await api('adminDashboard',{},true);}
 let feedbackInbox={items:[],hasMore:false,loading:false,error:''};
@@ -1031,7 +1031,7 @@ const actionDispatcher = window.WhActionRegistry.create([
       get studentPage(){return studentPage;}, set studentPage(value){studentPage=value;},
       get studentStars(){return studentStars;}
     },
-    $, authSession, changeStudentStar, loadStudentStars, showStudentHistory, student, teacher
+    $, api, authSession, changeStudentStar, loadStudentStars, showStudentHistory, student, teacher
   }),
   window.WhStaffActions.create({
     state: {

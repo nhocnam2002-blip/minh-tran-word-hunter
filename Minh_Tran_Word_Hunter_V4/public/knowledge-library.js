@@ -3,6 +3,7 @@
 window.WhKnowledgeLibrary = (() => {
   let books = null;
   let book = null;
+  let originalBook, edition;
   let latestSelection = 0;
   let chapterId = '';
   let lessonId = '';
@@ -36,7 +37,7 @@ window.WhKnowledgeLibrary = (() => {
     return books;
   }
 
-  async function openBook(id) {
+  async function openBook(id,api,user) {
     const selected = books?.find(item => item.id === id);
     if (!selected) return;
     const selection = ++latestSelection;
@@ -47,16 +48,42 @@ window.WhKnowledgeLibrary = (() => {
       if(!Array.isArray(content.chapters))throw Error('Không tải được nội dung sách. Bạn thử lại nhé.');
       contentCache.set(selected.file,content);
     }
+    const edits=await window.WhKnowledgeEditor?.load(id,api,user);
     if (selection !== latestSelection) return;
-    book = selected.id.startsWith('boost-cam') ? {...content,title:selected.title} : content;
+    edition=edits;
+    originalBook = selected.id.startsWith('boost-cam') ? {...content,title:selected.title} : content;
+    applyEdits();
     chapterId = book.chapters[0]?.id || '';
     lessonId = book.chapters[0]?.lessons[0]?.id || '';
     query = '';
   }
 
+  function applyEdits(){
+    book={...originalBook,chapters:originalBook.chapters.map(chapter=>({...chapter,
+      lessons:chapter.lessons.map(lesson=>{
+        const saved=edition?.get(lesson.id);
+        return saved?{...lesson,title:saved.title,description:saved.description,custom:saved}:lesson;
+      })
+    }))};
+  }
+
+  function edit(refresh){
+    if(!edition?.admin||!originalBook)return;
+    const source=originalBook.chapters.find(c=>c.id===chapterId)?.lessons.find(l=>l.id===lessonId);
+    if(!source)return;
+    const previous=edition;
+    const description=source.kind==='vocabulary'&&/^Trang PDF\b/i.test(source.description)?'':source.description||'';
+    edition.edit(source.id,{title:source.title,description,html:lessonBody(source)},()=>{
+      if(edition!==previous)return;
+      applyEdits();
+      query='';
+      refresh();
+    });
+  }
+
   function closeBook() {
     latestSelection++;
-    book = null;
+    originalBook=edition=book=null;
     chapterId = lessonId = query = '';
   }
 
@@ -76,6 +103,7 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   function lessonText(lesson) {
+    if(lesson.custom)return [lesson.title,lesson.description,lesson.custom.text].join(' ').toLowerCase();
     return `${lesson.title} ${lesson.description||''} ${(lesson.notes||[]).join(' ')} ${lesson.items.map(item => Object.values(item).map(value => typeof value === 'object' ? JSON.stringify(value) : value).join(' ')).join(' ')}`.toLowerCase();
   }
 
@@ -104,6 +132,7 @@ window.WhKnowledgeLibrary = (() => {
   }
 
   function lessonBody(lesson) {
+    if(lesson.custom)return lesson.custom.html;
     if (['synonyms', 'traps', 'contrasts', 'vocabulary'].includes(lesson.kind)) return itemTable(lesson);
     if (lesson.kind === 'handbook-pairs') return lesson.notes.map(note => `<section class="knowledge-note"><p>${esc(note)}</p></section>`).join('') +
       `<div class="knowledge-table-wrap"><table class="knowledge-table"><thead><tr><th>#</th><th>Passage-style wording</th><th>Question-style wording</th></tr></thead><tbody>${lesson.items.map(item =>
@@ -127,7 +156,7 @@ window.WhKnowledgeLibrary = (() => {
     return html + esc(text.slice(end));
   }
 
-  function render() {
+  function render(admin=false) {
     if (!books) return '<section class="panel"><p>Đang tải thư viện…</p></section>';
     if (!book) return `<section class="knowledge-library"><div class="grid read-illustrated-grid knowledge-book-grid">
       ${books.map(item => `<article class="panel library-card read-illustrated-test">
@@ -155,11 +184,11 @@ window.WhKnowledgeLibrary = (() => {
       <div class="knowledge-toolbar"><label class="field"><span>Tìm trong thư viện</span><input id="knowledgeSearch" value="${esc(query)}" placeholder="Tìm chương, từ vựng hoặc chủ điểm"></label><button class="primary" data-act="knowledge-search">Tìm</button><button class="ghost" data-act="knowledge-clear-search">Xóa tìm kiếm</button></div>
       <div class="knowledge-layout">
         <aside class="knowledge-outline" aria-label="Chương và bài học">${chapters.map(chapter => `<section class="knowledge-chapter ${chapter.id === activeChapter?.id ? 'selected' : ''}"><button class="knowledge-chapter-button" data-act="knowledge-chapter" data-id="${chapter.id}">${esc(chapter.title)}<small>${chapter.lessons.length} bài</small></button>${chapter.id === activeChapter?.id ? `<div class="knowledge-lessons">${chapter.lessons.map(lesson => `<button class="knowledge-lesson ${lesson.id === activeLesson?.id ? 'active' : ''}" data-act="knowledge-lesson" data-id="${lesson.id}">${esc(lesson.title)}</button>`).join('')}</div>` : ''}</section>`).join('') || '<p class="empty">Không tìm thấy nội dung phù hợp.</p>'}</aside>
-        <article class="knowledge-content">${activeLesson ? `<div class="knowledge-content-head"><div><span class="tag">${esc(activeChapter.title)}</span><h2>${esc(activeLesson.title)}</h2>${activeChapter.description ? `<p>${esc(activeChapter.description)}</p>` : ''}${activeLesson.description && !(activeLesson.kind === 'vocabulary' && /^Trang PDF\b/i.test(activeLesson.description)) ? `<p>${esc(activeLesson.description)}</p>` : ''}</div><span class="knowledge-count">${activeLesson.items.length} mục</span></div>${lessonBody(activeLesson)}` : '<div class="empty">Chọn một bài học để bắt đầu.</div>'}</article>
+        <article class="knowledge-content">${edition?.unavailable?window.WhKnowledgeEditor.unavailable:''}${activeLesson ? `<div class="knowledge-content-head"><div><span class="tag">${esc(activeChapter.title)}</span><h2>${esc(activeLesson.title)}</h2>${activeChapter.description ? `<p>${esc(activeChapter.description)}</p>` : ''}${activeLesson.description && !(activeLesson.kind === 'vocabulary' && /^Trang PDF\b/i.test(activeLesson.description)) ? `<p>${esc(activeLesson.description)}</p>` : ''}</div><div class="ke-library-tools"><span class="knowledge-count">${activeLesson.custom?.count||activeLesson.items.length} mục</span>${admin&&edition?.admin?'<button class="ghost tiny" data-act="knowledge-edit">✎ Chỉnh sửa lý thuyết</button>':''}</div></div>${lessonBody(activeLesson)}` : '<div class="empty">Chọn một bài học để bắt đầu.</div>'}</article>
       </div>
       ${book.guide?.length?`<details class="knowledge-guide"><summary>Cách học hiệu quả</summary><div class="knowledge-guide-grid">${book.guide.map((item, index) => `<article><span>${index + 1}</span><div><strong>${esc(item.title)}</strong><p>${esc(item.text)}</p></div></article>`).join('')}</div></details>`:''}
     </section>`;
   }
 
-  return { load, render, openBook, closeBook, setChapter, setLesson, setQuery };
+  return { load, render, edit, openBook, closeBook, setChapter, setLesson, setQuery };
 })();

@@ -46,25 +46,35 @@
         <p data-note role="status"></p><div class="wf-results"></div>
       </section>`;
   }
-  function bindBank(root,api){
+  function bindBank(root,api,edition){
     const bank=root.querySelector('.wf-bank');
     const search=bank.querySelector('input'),filter=bank.querySelector('select'),results=bank.querySelector('.wf-results');
     const note=bank.querySelector('[data-note]');
     const normalize=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
-    const corpus=records.map(r=>normalize([r.id,...r.forms.flat()].join(' ')));
+    const entries=()=>records.map(r=>({...r,...edition?.get('record-'+r.id)}));
+    let items=entries();
+    const escape=t=>window.WhKnowledgeFormat?.escape(t)??t;
     let data,page=0,closed=false,busy=false;
     function render(){
       const term=normalize(search.value.trim());
-      const list=records.filter((r,i)=>corpus[i].includes(term)&&(filter.value==='new'?Number(r.id)>200:filter.value==='all'||data?.marks[r.id]?.[filter.value]));
+      const list=items.filter(r=>normalize([r.id,...r.forms.flat(),r.example].join(' ')).includes(term)&&(filter.value==='new'?Number(r.id)>200:filter.value==='all'||data?.marks[r.id]?.[filter.value]));
       const start=page*25;
       const pages=Math.ceil(list.length/25);
       results.innerHTML=`<div class="wf-count"><b>${list.length} hồ sơ</b>${pages>1?`<span>Trang ${page+1}/${pages}</span>`:''}</div>`+
         list.slice(start,start+25).map(r=>`<details class="wf-entry" data-entry="${r.id}">
-          <summary><small>${r.id}</small> ${r.forms.map(f=>f[0]).filter((s,i,a)=>a.indexOf(s)===i).join(' · ')}
+          <summary><small>${r.id}</small> ${r.forms.map(f=>escape(f[0])).filter((s,i,a)=>a.indexOf(s)===i).join(' · ')}
           <b>${data?.marks[r.id]?.known?'✓ Đã thuộc':data?.marks[r.id]?.saved?'★':''}</b></summary>
-          ${vault.record(r.id,data?.marks||{},false)}</details>`).join('')+
+          ${vault.record(r.id,data?.marks||{},false,r)}</details>`).join('')+
         (pages>1?`<div class="wc-actions"><button class="ghost" data-page="-1" ${!page?'disabled':''}>← Trước</button>
           <button class="ghost" data-page="1" ${page===pages-1?'disabled':''}>Sau →</button></div>`:'');
+      if(edition?.admin)for(const el of results.querySelectorAll('[data-entry]')){
+        const id=el.dataset.entry;
+        window.WhKnowledgeEditor.button(el.querySelector('.wf-record'),edition,'record-'+id,records.find(r=>r.id===id),()=>{
+          items=entries();search.value='';filter.value='all';page=Math.floor((Number(id)-1)/25);render();
+          const changed=results.querySelector('[data-entry="'+id+'"]');
+          changed.open=true;changed.scrollIntoView({block:'nearest'});
+        });
+      }
     }
     function jump(){
       page=0;render();bank.scrollIntoView({block:'start'});search.focus({preventScroll:true});
@@ -162,7 +172,7 @@
     return Object.assign(state,{load,open,toggle});
   }
   function unmount(){dispose?.();dispose=null;}
-  function mount(root,{section,api,openPhrase}){
+  function mount(root,{section,api,openPhrase,edition}){
     unmount();
     const game=section==='Game';
     const releaseStars=game&&connectStars(root,api);
@@ -171,6 +181,7 @@
       clean?.();clean=null;
       if(!id){
         root.innerHTML=catalog(game);
+        if(!game&&edition)window.WhKnowledgeEditor.catalog(root,edition);
         if(active)root.querySelector('[data-word-open="'+active+'"]').focus();
         active=null;return;
       }
@@ -180,14 +191,15 @@
       if(id==='stars'&&game){
         content.setAttribute('data-lab-saved','');bookmarks.open();
       }else if(id==='confused'){
-        clean=window.WhWordEscape.mount(content,{game,api,openPhrase});
+        clean=window.WhWordEscape.mount(content,{game,api,openPhrase,edition});
       }else if(id==='classification'){
         evidence.mount(content,{section,api});clean=evidence.unmount;
       }else if(game){
         clean=vault.mount(content,api);
       }else{
-        content.innerHTML=id==='database'?database():familyLesson();clean=bindBank(content,api);
+        content.innerHTML=id==='database'?database():familyLesson();clean=bindBank(content,api,edition);
       }
+      if(!game&&edition)window.WhKnowledgeEditor.decorate(content,edition,id);
       root.querySelector('.wf-back').focus({preventScroll:true});
       if(root.getBoundingClientRect().top<0)root.scrollIntoView({block:'start'});
     }

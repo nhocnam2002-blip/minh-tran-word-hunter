@@ -289,6 +289,25 @@ for(const cookie of [presenceCookie,teacherCookie])assert.equal((await request('
 for(const cookie of [demoCookie,adminCookie])assert.equal((await request('decoderVault',{op:'list'},cookie)).statusCode,200);
 for(const cookie of [presenceCookie,teacherCookie])assert.equal((await request('decoderEscape',{op:'list'},cookie)).statusCode,403);
 for(const cookie of [demoCookie,adminCookie])assert.equal((await request('decoderEscape',{op:'list'},cookie)).statusCode,200);
+{
+  const content={title:'Test lesson',description:'',body:[['p','Test text']]};
+  for(const [scope,key] of [['lab-phrase','b21'],['lab-word','family-0'],['boost-cam10','test-1-passage-1']]){
+    const payload={scope,key,op:'save',content,revision:null};
+    const list=cookie=>request('knowledgeEdits',{op:'list',scope},cookie);
+    assert.equal((await list('')).statusCode,401);
+    for(const cookie of [presenceCookie,teacherCookie,demoCookie]){
+      assert.equal((await request('knowledgeEdits',payload,cookie)).statusCode,403);
+      assert.equal((await list(cookie)).statusCode,scope.startsWith('lab-')&&cookie!==demoCookie?403:200);
+    }
+    const written=await request('knowledgeEdits',payload,adminCookie);
+    assert.equal(written.statusCode,200,written.body);
+    const {entry}=JSON.parse(written.body);
+    assert.deepEqual(JSON.parse((await list(demoCookie)).body).entries,[entry]);
+    const restored=await request('knowledgeEdits',{scope,key,op:'restore',revision:entry.revision},adminCookie);
+    assert.equal(restored.statusCode,200,restored.body);
+    assert.equal(JSON.parse((await list(demoCookie)).body).entries[0].content,null);
+  }
+}
 const escapeStart=JSON.parse((await request('decoderEscape',{op:'start',mission:'01',revision:null},adminCookie)).body);
 assert.equal(escapeStart.play.options.length,2);
 assert.equal(escapeStart.play.correct,undefined);
