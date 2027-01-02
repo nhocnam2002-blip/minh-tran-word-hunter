@@ -31,6 +31,14 @@ function fixture(){
   const run=create({db,auth,fail,hash,consumeBudget:async()=>{},clock:()=>now});
   return {rows,student,other,teacher,key1,key2,prefix,get now(){return now;},advance:ms=>{now+=ms;},run:(action,b={},user=student)=>run(action,b,{user})};
 }
+test('Decoding Lab practice keeps its own mode and the legacy question mode stays Word Hunter',async()=>{
+  const f=fixture(),key=digest('lab');
+  f.rows.set(f.prefix('question')+key,{key,mode:'decoder',question:{prompt:'historic',options:[]}});
+  const {items}=await f.run('starredReviewList');
+  assert.equal(items.find(x=>x.key===key).mode,'decoder');
+  assert.equal(items.find(x=>x.key===f.key1).mode,'exam');
+  assert.equal((await f.run('starredReviewRate',{kind:'question',key,rating:'good',version:0})).mode,'decoder');
+});
 test('existing stars appear due immediately, mode is preserved, and only owner sees cards',async()=>{
   const f=fixture(),list=await f.run('starredReviewList');
   assert.equal(list.items.length,2);

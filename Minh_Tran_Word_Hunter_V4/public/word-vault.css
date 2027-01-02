@@ -30,6 +30,27 @@ dialog.wc-dialog[open] {display:flex;flex-direction:column}
   #decoderApp .wc-dialog .wc-case button {min-height:39px;padding-block:3px}
 }
 .wf-choices {display:grid;gap:16px}
+.wf-games {container-type:inline-size;grid-template-columns:repeat(3,minmax(0,1fr))}
+.wf-operation {grid-column:1/-1;position:relative}
+.wf-operation img {display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 3px 0 #173747}
+#decoderApp .wf-operation button {position:absolute;bottom:5%;right:1.6%;background:#fff7df;color:#153347;border:1px solid #ffbf53;box-shadow:0 2px 0 #9f5d15}
+#decoderApp .wf-operation button:hover {background:#ffe2a8}
+@container (min-width:800px){
+  #decoderApp .wf-games button.wf-choice {display:flex;flex-direction:column-reverse;align-items:stretch;justify-content:flex-end;padding:clamp(16px,1.6cqw,28px);gap:16px}
+  #decoderApp .wf-games .wf-choice>svg {display:block;width:100%;height:clamp(94px,9cqw,150px);margin:0 auto;flex:none}
+  #decoderApp .wf-games .wf-text {flex:1;grid-template-rows:auto auto 1fr auto}
+  #decoderApp .wf-games .wf-text>b {font-size:clamp(1.4rem,2.4cqw,2rem)}
+}
+@container (max-width:799px){
+  .wf-games .wf-choice {grid-column:1/-1}
+  #decoderApp .wf-games .wf-choice .ex-art {display:block;width:85%;height:110px;margin:8px auto -16px}
+  #decoderApp .wf-operation button {position:static;display:block;margin:12px 0 0 auto;font-size:.95rem;padding:7px 13px}
+  .wf-operation img {border-radius:12px}
+}
+.wv-sheet>.lab-star {display:flex;margin-top:12px}
+#decoderApp .wv-sheet .wf-record :is(p,.wf-form),#decoderApp .ex-result>p,#decoderApp .ex-translation {font-size:clamp(18px,1.3vw,22px);line-height:1.55}
+#decoderApp .wv-sheet .wf-form button {font-size:1rem}
+#decoderApp .ex-result>.lab-star {margin-top:14px}
 #decoderApp button.wf-choice {
   text-align:left;white-space:normal;width:100%;font-size:inherit;color:#273d47;
   border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 0 var(--line);line-height:1.6;

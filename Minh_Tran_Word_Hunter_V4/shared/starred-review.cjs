@@ -3,6 +3,7 @@
 const DAY=86400000,MINUTE=60000;
 const intervals=[1,3,7,14,30,60,120];
 const ratings=['again','hard','good','easy'];
+const cardMode=(kind,mode)=>kind==='question'?(mode==='decoder'?'decoder':'exam'):mode;
 function nextSchedule(previous,rating,now){
   const level=Math.max(0,Math.min(intervals.length,Number(previous?.level)||0));
   let nextLevel=level,delay;
@@ -29,7 +30,7 @@ module.exports=function create({db,auth,fail,hash,consumeBudget,clock=Date.now})
     const now=clock();
     if(action==='starredReviewList'){
       const [questions,words,schedules]=await Promise.all([
-        readAll(source.question,'id'),readAll(source.vocab,'id,mode:data->>mode'),
+        readAll(source.question,'id,mode:data->>mode'),readAll(source.vocab,'id,mode:data->>mode'),
         readAll(prefix,'id,data')
       ]);
       const lookup=new Map(schedules.map(r=>[r.id,r.data]));
@@ -39,7 +40,7 @@ module.exports=function create({db,auth,fail,hash,consumeBudget,clock=Date.now})
           const key=row.id.slice(source[kind].length);
           if(!/^[a-f0-9]{64}$/.test(key))continue;
           const schedule=lookup.get(prefix+kind+'-'+key);
-          items.push({kind,key,mode:kind==='question'?'exam':row.mode,dueAt:schedule?.dueAt||0,version:schedule?.version||0,level:schedule?.level||0});
+          items.push({kind,key,mode:cardMode(kind,row.mode),dueAt:schedule?.dueAt||0,version:schedule?.version||0,level:schedule?.level||0});
         }
       }
       return {items,serverNow:now};
@@ -57,7 +58,7 @@ module.exports=function create({db,auth,fail,hash,consumeBudget,clock=Date.now})
       ?await db('wh_workspace','id=eq.'+scheduleId+'&data->>version=eq.'+b.version,'PATCH',{data:schedule})
       :await db('wh_workspace','','POST',{id:scheduleId,data:schedule},true);
     if(!written.length)fail('This card has already been reviewed. Refresh your review list.',409);
-    return {kind:b.kind,key:b.key,mode:b.kind==='question'?'exam':item.mode,...schedule,serverNow:now};
+    return {kind:b.kind,key:b.key,mode:cardMode(b.kind,item.mode),...schedule,serverNow:now};
   };
 };
 module.exports.nextSchedule=nextSchedule;

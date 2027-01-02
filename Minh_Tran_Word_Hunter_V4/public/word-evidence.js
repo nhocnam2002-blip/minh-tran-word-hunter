@@ -99,20 +99,22 @@
     return `<section class="wc-feedback" role="status"><h3>${title}</h3>
       ${!f.card?'<p>'+bold(card.text)+'</p>':''}
       ${f.type==='caught'?'<p>Bị phát hiện khi chuyển tài liệu. Nghi ngờ tăng 1, điểm từ loại giữ nguyên.</p>':
-      f.hint?'<p>Gợi ý · '+esc(f.hint)+'</p>':`<p>${bold(f.card.text)} · <b>${f.card.answer}</b></p><p>${esc(f.card.why)}</p><small>${esc(f.card.source)}</small>`}
-      ${doubleAgent(f)}${btn('continue',f.type==='correct'?'Thẻ tiếp theo':'Thử lại')}</section>`;
+      f.hint?'<p>Gợi ý · '+esc(f.hint)+'</p>':`<p>${bold(f.card.text)} · <b>${f.card.answer}</b></p><p>${esc(f.card.why)}</p>`}
+      ${doubleAgent(f)}
+      ${f.type==='caught'?'':window.WhWordHub.star('evidence:'+(f.card||card).key)}
+      <div class="wc-next">${btn('continue',f.type==='correct'?'Thẻ tiếp theo':'Thử lại')}</div></section>`;
   }
   function report(r,mission,review){
     const grade=(correct,total)=>total?correct+'/'+total+' · '+Math.round(100*correct/total)+'%':'Chưa có dữ liệu';
     const failed=r.rank==='F';
     return `<section class="wc-report"><div class="wc-meta"><h3>${failed?'Identity exposed!':'Mission complete!'}</h3><b>${r.rank} · ${ranks[r.rank]}</b></div>
-      ${!failed?'<p><b>Evidence secured!'+(r.feedback.xp?' +10 XP':'')+'</b> · '+bold(r.feedback.card.text)+' → '+esc(r.feedback.card.answer)+'</p><p>'+esc(r.feedback.card.why)+'</p><small>'+esc(r.feedback.card.source)+'</small>':''}
+      ${!failed?'<p><b>Evidence secured!'+(r.feedback.xp?' +10 XP':'')+'</b> · '+bold(r.feedback.card.text)+' → '+esc(r.feedback.card.answer)+'</p><p>'+esc(r.feedback.card.why)+'</p>'+window.WhWordHub.star('evidence:'+r.feedback.card.key):''}
       ${doubleAgent(r.feedback)}
       <h4>Stealth Performance</h4>
       <p>Files ${r.secured}/20 · Bị bắt ${r.caught} lần · Phân loại sai ${r.wrong} lần · Suspicion ${r.caught+r.wrong}/5</p>
       <h4>Academic Performance</h4><p>Đúng lần đầu · ${grade(r.correct,r.total)} · ${r.xp}/200 XP</p>
       <div class="wc-stats">${r.groups.map(g=>`<div><b>${g.name}</b><span>${grade(g.correct,g.total)}</span></div>`).join('')}</div>
-      ${review?r.mistakes.map(c=>`<article><small>${c.key} · ${c.source}</small><p>${bold(c.text)}</p><p>Đã chọn <b>${c.pick}</b> → Đáp án <b>${c.answer}</b></p><p>${esc(c.why)}</p></article>`).join('')||'<p>Không có lỗi phân loại.</p>':''}
+      ${review?r.mistakes.map(c=>`<article><p>${bold(c.text)}</p><p>Đã chọn <b>${c.pick}</b> → Đáp án <b>${c.answer}</b></p><p>${esc(c.why)}</p>${window.WhWordHub.star('evidence:'+c.key)}</article>`).join('')||'<p>Không có lỗi phân loại.</p>':''}
       <div class="wc-actions">${btn('review',review?'Ẩn chi tiết':'Review Mistakes','ghost')}
         ${btn('start-'+mission,'Retry','ghost')}${!failed&&mission<5?btn('start-'+(mission+1),'Mission '+number(mission+1)+' →'):btn('exit','Danh sách nhiệm vụ')}</div>
     </section>`;

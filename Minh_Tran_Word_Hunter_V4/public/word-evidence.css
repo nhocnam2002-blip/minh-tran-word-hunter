@@ -120,6 +120,21 @@ dialog.wc-dialog {width:min(850px,96vw);max-width:96vw;max-height:96dvh;border-r
 .wc-case small {display:block;font-size:.65rem;font-weight:500}
 .wc-feedback,.wc-report {padding:22px;line-height:1.6}
 .wc-feedback {text-align:center}
+#decoderApp .wc-feedback h3 {font-size:clamp(1.5rem,2vw,2.1rem);line-height:1.25;margin:0 0 18px}
+#decoderApp .wc-feedback p,#decoderApp .wc-report article p,#decoderApp .wc-report>p {
+  font-size:clamp(18px,1.48vw,24px);line-height:1.55;max-width:none
+}
+#decoderApp .wc-feedback p:first-of-type {font-size:clamp(20px,1.65vw,28px)}
+.wc-next {display:flex;justify-content:center;margin-top:16px}
+#decoderApp .wc-next button {font-size:clamp(18px,1.25vw,21px);padding:12px 32px}
+.lab-star {display:inline-flex;align-items:center;flex-direction:column;gap:4px;max-width:100%}
+.lab-star [role=status]:empty {display:none}
+#decoderApp .lab-star button {font-size:1rem;line-height:1.45;white-space:normal;padding:8px 14px}
+#decoderApp .lab-star button[aria-pressed=true] {background:#ffefba;border-color:#d3a040;color:#69400b}
+.lab-saved {overflow-wrap:anywhere}
+.lab-saved summary {cursor:pointer;line-height:1.5}
+.lab-saved p,.srs-card.lab-review .srs-answer p {font-size:clamp(18px,1.3vw,22px);line-height:1.55}
+.lab-saved .lab-star [aria-pressed=true]:hover {text-decoration:underline}
 .wc-feedback p,.wc-report p {margin:8px 0 15px}
 .wc-pair,.wc-report article {background:var(--surface);padding:14px;border-radius:14px;margin-bottom:12px}
 .wc-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:20px}

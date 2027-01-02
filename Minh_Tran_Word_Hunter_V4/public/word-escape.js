@@ -223,6 +223,7 @@
         }).join('')}</div>
         <p><b>${f.ok?'Manh mối':'Manh mối bị bỏ qua'}</b> · ${rich(f.why)}</p>
         ${pair?`<details class="wc-unit"><summary>Ôn ${pair.id} · ${pair.label}</summary><div class="wc-copy">${pair.html}</div></details>`:''}
+        ${window.WhWordHub.star('escape:'+data.mission+'-'+f.i)}
         <div class="wc-actions">${actions}</div></section>`;
     }
     function report(){

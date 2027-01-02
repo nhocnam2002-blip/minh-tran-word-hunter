@@ -20,7 +20,9 @@ const create=require('../shared/word-vault.cjs');
           return state?[{data:structuredClone(state)}]:[];
         }
       });
+      const stars=require('./decoder-stars-fixture.cjs')(()=>state);
       await page.exposeFunction('vaultApi',async(action,b,auth)=>{
+        if(action==='decoderStars')return stars(b);
         assert.equal(action,'decoderVault');
         assert.ok(auth);
         last=await svc({sub:'test'},b);
@@ -96,11 +98,14 @@ const create=require('../shared/word-vault.cjs');
         await flip(pair[0]);await flip(pair[1]);
         await wait('.wv-sheet');
         if(i===0){
+          await tap('.wv-sheet [data-lab-star]');
+          await wait('.wv-sheet [data-lab-star][aria-pressed=true]');
           await snap('match');
           await page.keyboard.press('Escape');
           await enter();await tap('.wf-intro button');
           await wait('.wv-sheet');
           assert.equal(last.play.paused,id);
+          await wait('.wv-sheet [data-lab-star][aria-pressed=true]');
           assert.equal(last.play.remaining,299000);
         }
         await tap('[data-vault=next]');
